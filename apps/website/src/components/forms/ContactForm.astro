@@ -1,0 +1,206 @@
+---
+/**
+ * Anfrageformular wie Avada Forms auf der Live-Seite (Erstgespräch auf der
+ * Startseite, Paket auf /mein-angebot/). Nur die Darstellung: Validierung und
+ * Versand an die API folgen mit Issue #15 (ADR 0014). Bis dahin ist das
+ * Absenden abgeschaltet.
+ *
+ * Abstände gemessen bei 1440 und 390px: Felder 15px oben und unten (Flex,
+ * kein Zusammenfallen), Label-Bereich 34,8px, Eingabe 45px, Button 16px/30px.
+ */
+interface Props {
+  id: string;
+  /** Pflicht-Auswahl "Trainingsziel" wie im Paket-Formular. */
+  withGoal?: boolean;
+}
+
+const { id, withGoal = false } = Astro.props;
+
+const goals = [
+  'Abnehmen',
+  'Allgemeine Fitness',
+  'Athletik',
+  'Body Toning',
+  'Muskelaufbau',
+  'Schmerzreduktion',
+  'Bewegungs-Schulung',
+];
+const consentText =
+  'Ich stimme der Verarbeitung meiner personenbezogenen Daten zum Zweck der Reservierung zu. Weitere Informationen finden Sie in unserer Datenschutzerklärung.';
+---
+
+<form class="contact-form" id={id} method="post" action="#" novalidate data-contact-form>
+  <div class="field">
+    <div class="field__label">
+      <label for={`${id}-name`}>
+        Name <abbr title="Pflichtfeld">*</abbr>
+      </label>
+    </div>
+    <input id={`${id}-name`} name="name" type="text" autocomplete="name" required />
+  </div>
+
+  <div class="field">
+    <div class="field__label">
+      <label for={`${id}-telefon`}>
+        Telefon <abbr title="Pflichtfeld">*</abbr>
+      </label>
+    </div>
+    <input id={`${id}-telefon`} name="telefon" type="tel" autocomplete="tel" required />
+  </div>
+
+  <div class="field">
+    <div class="field__label">
+      <label for={`${id}-email`}>Email</label>
+    </div>
+    <input id={`${id}-email`} name="email" type="email" autocomplete="email" />
+  </div>
+
+  {withGoal && (
+    <div class="field">
+      <div class="field__label">
+        <label for={`${id}-ziel`}>
+          Trainingsziel <abbr title="Pflichtfeld">*</abbr>
+        </label>
+      </div>
+      <select id={`${id}-ziel`} name="trainingsziel" required>
+        <option value="" />
+        {goals.map((goal) => (
+          <option value={goal}>{goal}</option>
+        ))}
+      </select>
+    </div>
+  )}
+
+  <div class="field field--submit">
+    <button type="submit" class="submit">
+      Jetzt starten!
+    </button>
+  </div>
+
+  <div class="field field--consent">
+    <div class="consent">
+      <input id={`${id}-einwilligung`} name="einwilligung" type="checkbox" required />
+      <label for={`${id}-einwilligung`}>{consentText}</label>
+    </div>
+  </div>
+</form>
+
+<style>
+  .contact-form {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .field {
+    margin-block: 15px;
+  }
+
+  /* Label 15px Open Sans, Bereich bis zur Eingabe 34,8px wie live. */
+  .field__label {
+    min-height: 34.8px;
+  }
+
+  .field__label label {
+    font-size: 15px;
+    line-height: normal;
+  }
+
+  abbr {
+    text-decoration: none;
+  }
+
+  input[type='text'],
+  input[type='tel'],
+  input[type='email'],
+  select {
+    display: block;
+    width: 100%;
+    height: var(--gt-input-height);
+    padding: 0 13px;
+    border: var(--gt-input-border-width) solid var(--gt-input-border-color);
+    border-radius: var(--gt-input-radius);
+    background: rgba(38, 42, 44, 0.5);
+    color: var(--gt-input-text);
+    font-family: var(--gt-font-body);
+    font-size: var(--gt-input-font-size);
+    appearance: none;
+  }
+
+  input:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--gt-color-brand);
+    outline-offset: 0;
+  }
+
+  .submit {
+    width: 100%;
+    margin: 16px 0 30px;
+    padding: 17px 40px;
+    border: 0;
+    border-radius: 0;
+    background: var(--gt-button-background);
+    color: var(--gt-button-text);
+    font-family: var(--gt-font-heading);
+    font-size: 18px;
+    line-height: 1.2;
+    letter-spacing: 0.015em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  /*
+   * Live liegt die Checkbox absolut über dem linken Innenabstand des Labels.
+   * Das Label nutzt die volle Breite und bricht wie live um.
+   */
+  .consent {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin-bottom: 7.5px;
+  }
+
+  /*
+   * Wie Avada: Die echte Checkbox ist unsichtbar, sichtbar ist ein 13px-Kästchen
+   * vor dem Label (1px Rand #25292b, 4px Radius). Angehakt: Gold.
+   */
+  .consent input {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0;
+    opacity: 0;
+  }
+
+  .consent label {
+    position: relative;
+    width: 100%;
+    padding-left: 20.1px;
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  .consent label::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 13px;
+    height: 13px;
+    margin-top: -6.5px;
+    border: 1px solid var(--gt-color-surface);
+    border-radius: 4px;
+  }
+
+  .consent input:checked + label::before {
+    border-color: var(--gt-color-brand);
+    background: var(--gt-color-brand);
+    box-shadow: inset 0 0 0 2px var(--gt-color-background);
+  }
+
+  .consent input:focus-visible + label::before {
+    outline: 2px solid var(--gt-color-brand);
+    outline-offset: 2px;
+  }
+</style>

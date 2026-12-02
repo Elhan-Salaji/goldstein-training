@@ -1,0 +1,102 @@
+---
+/**
+ * Zitat vor Bildhintergrund (Avada Testimonial "clean", Parallax "up").
+ * Gemessen bei 1440px: Spalte 66,67 % mittig, Text Open Sans 30px/50px mit
+ * 2px Sperrung, Innenabstand 22,5px/27px, Autor 18px/36px mit 24px Abstand.
+ */
+import Column from '../layout/Column.astro';
+import Container from '../layout/Container.astro';
+import Row from '../layout/Row.astro';
+---
+
+<Container class="quote" as="section">
+  <div class="quote__bg" data-parallax aria-hidden="true"></div>
+  <Row justifyCenter>
+    <Column large={66.67} flush>
+      <figure class="quote__figure">
+        <blockquote class="quote__text">
+          <p>
+            “ Selbstdisziplin ist das, was die guten von den wirklich hervorragenden Unterscheidet ”
+          </p>
+        </blockquote>
+        <figcaption class="quote__author">
+          <strong>DAVID GOGGINS • QUOTE OF THE DAY</strong>
+        </figcaption>
+      </figure>
+    </Column>
+  </Row>
+</Container>
+
+<script>
+  /*
+   * Parallax wie Avada "up": Das Hintergrundbild ist höher als der Abschnitt
+   * und wandert beim Scrollen langsamer mit. Bei reduzierter Bewegung bleibt es stehen.
+   */
+  const layers = document.querySelectorAll<HTMLElement>('[data-parallax]');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (layers.length && !reduced) {
+    const update = () => {
+      for (const layer of layers) {
+        const section = layer.closest<HTMLElement>('.awb-container');
+        if (!section) continue;
+        const rect = section.getBoundingClientRect();
+        const progress = (window.innerHeight - rect.top) / (window.innerHeight + rect.height);
+        const travel = layer.offsetHeight - rect.height;
+        layer.style.transform = `translate3d(0, ${(-travel * Math.min(Math.max(progress, 0), 1)).toFixed(1)}px, 0)`;
+      }
+    };
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+  }
+</script>
+
+<style>
+  .quote {
+    overflow: hidden;
+    padding-block: 170px 140px;
+    background-color: var(--gt-color-background);
+  }
+
+  /* Wie Avada: Abschnittshöhe plus 30 % der Fensterhöhe (Parallax-Geschwindigkeit 0,3). */
+  .quote__bg {
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(100% + 30vh);
+    background-image: url('/wp-content/uploads/2025/12/pexels-victorfreitas-841130-scaled.jpg');
+    background-position: center center;
+    background-size: cover;
+    will-change: transform;
+  }
+
+  .quote :global(.awb-row) {
+    position: relative;
+  }
+
+  .quote__figure {
+    margin: 0;
+  }
+
+  .quote__text {
+    margin: 0;
+    padding: 22.5px 27px;
+    color: var(--gt-color-heading);
+    text-align: center;
+    letter-spacing: 2px;
+  }
+
+  .quote__text p {
+    margin: 0;
+    font-size: 30px;
+    line-height: 50px;
+  }
+
+  .quote__author {
+    margin-top: 24px;
+    color: var(--gt-color-heading);
+    font-size: 18px;
+    line-height: 36px;
+    letter-spacing: 2px;
+    text-align: center;
+  }
+</style>

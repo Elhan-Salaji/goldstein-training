@@ -26,3 +26,6 @@ strictDepBuilds: true
 allowBuilds:
   # Hooks installiert das prepare-Skript, das Postinstall von lefthook ist nicht nötig.
   lefthook: false
+  # Font Awesome 5: postinstall gibt nur einen Lizenzhinweis aus.
+  '@fortawesome/fontawesome-common-types': false
+  '@fortawesome/free-solid-svg-icons': false

@@ -4,16 +4,22 @@ interface Props {
   noSpacing?: boolean;
   /** Spalten vertikal zentrieren. */
   center?: boolean;
+  /** Spalten horizontal zentrieren (schmale Spalten wie live in der Mitte). */
+  justifyCenter?: boolean;
   class?: string;
 }
 
-const { noSpacing = false, center = false, class: className } = Astro.props;
+const { noSpacing = false, center = false, justifyCenter = false, class: className } = Astro.props;
 ---
 
 <div
   class:list={[
     'awb-row',
-    { 'awb-row--no-spacing': noSpacing, 'awb-row--center': center },
+    {
+      'awb-row--no-spacing': noSpacing,
+      'awb-row--center': center,
+      'awb-row--justify-center': justifyCenter,
+    },
     className,
   ]}
 >

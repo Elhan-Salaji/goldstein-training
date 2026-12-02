@@ -1,0 +1,130 @@
+---
+/**
+ * Vier Leistungen mit Icon im Kreis (Avada Content Boxes, "icon on top").
+ * Gemessen bei 1440, 834 und 390px: Spalten je 300px mit 15px Innenabstand,
+ * Kreis 142px (1px Goldrand), Icon 70px, Titel 16px, je 15px Abstand.
+ */
+// Font Awesome 5 wie Avada auf der Live-Seite (fa-hand-holding-heart, fa-medkit,
+// fa-chart-line, fa-running). Version 6+ zeichnet einige Icons anders.
+import { faChartLine, faHandHoldingHeart, faMedkit, faRunning } from 'fa5-solid';
+import Icon from '../Icon.astro';
+import Container from '../layout/Container.astro';
+
+const services = [
+  {
+    icon: faHandHoldingHeart,
+    title: 'Individuelles Coaching für deine Gesundheit',
+    text: 'Mit einem auf dich abgestimmten Trainingsplan bringen wir deinen Körper und Geist in Balance. Erreiche deine Gesundheitsziele und fühle dich rundum wohl!',
+  },
+  {
+    icon: faMedkit,
+    title: 'Schmerzfrei durchs Leben',
+    text: 'Rückenprobleme, Gelenkschmerzen oder Verspannungen? Gemeinsam erarbeiten wir eine nachhaltige Lösung, damit du schmerzfrei und beweglich bleibst.',
+  },
+  {
+    icon: faChartLine,
+    title: 'Maximale Leistungssteigerung',
+    text: 'Steigere deine Fitness und hol das Beste aus deinem Körper heraus. Durch fundiertes, aktuelles und studiengestütztes wissen helfen wir dir, dich auf das nächste Level zu bringen.',
+  },
+  {
+    icon: faRunning,
+    title: 'Mehr Flexibilität und Mobilität',
+    text: 'Egal ob du deine Beweglichkeit verbessern oder Verletzungen vorbeugen möchtest – wir sorgen dafür, dass du dich freier und mobiler bewegst.',
+  },
+];
+---
+
+<Container class="services">
+  <div class="services__grid">
+    {services.map((service) => (
+      <div class="service">
+        <div class="service__icon">
+          <Icon icon={service.icon} size="70px" />
+        </div>
+        <h2 class="service__title rt rt-16">{service.title}</h2>
+        <div class="service__text">
+          <p>{service.text}</p>
+        </div>
+      </div>
+    ))}
+  </div>
+</Container>
+
+<style>
+  /*
+   * Live liegt auf dem ganzen Abschnitt filter: opacity(0.72), also auch auf
+   * Icons und Text. Verlauf: --awb-color7 mit 90 % Deckkraft (HSL-gerundet 30/34/36).
+   */
+  .services {
+    padding-block: 140px 110px;
+    background-color: var(--gt-color-background);
+    background-image:
+      linear-gradient(rgba(30, 34, 36, 0.9), rgba(30, 34, 36, 0.9)),
+      url('/wp-content/uploads/2025/12/pexels-823sl-2294361-scaled.jpg');
+    background-position: center center;
+    filter: opacity(0.72);
+  }
+
+  .services__grid {
+    display: flex;
+    flex-wrap: wrap;
+    margin-inline: -15px;
+  }
+
+  .service {
+    width: 25%;
+    margin-bottom: 20px;
+    padding: 0 15px;
+    text-align: center;
+  }
+
+  .service__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 142px;
+    height: 142px;
+    margin: 0 auto 15px;
+    border: 1px solid var(--gt-color-brand);
+    border-radius: 50%;
+    color: var(--gt-color-brand);
+  }
+
+  .service__icon :global(.icon) {
+    width: 70px;
+  }
+
+  .service__title {
+    margin: 0 0 15px;
+    line-height: 1.2;
+  }
+
+  .service__text {
+    margin-bottom: 20px;
+  }
+
+  .service__text p {
+    margin: 0;
+  }
+
+  @media (max-width: 1099px) {
+    .service {
+      width: 50%;
+      margin-bottom: 55px;
+    }
+  }
+
+  /*
+   * Bis 800px sind die Boxen live keine Flex-Elemente: Der 20px-Abstand unter
+   * dem Text fällt mit dem 55px-Abstand der Box zusammen.
+   */
+  @media (max-width: 800px) {
+    .services__grid {
+      display: block;
+    }
+
+    .service {
+      width: auto;
+    }
+  }
+</style>

@@ -1,0 +1,24 @@
+---
+/** Goldenes "X" unter Abschnittsüberschriften (Bild aus WordPress, 30 × 30px). */
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<div class:list={['x-divider', className]}>
+  <img src="/wp-content/uploads/2025/12/X-ICON-e1765576109319.png" width="30" height="30" alt="" />
+</div>
+
+<style>
+  .x-divider {
+    display: flex;
+    justify-content: center;
+  }
+
+  .x-divider img {
+    width: 30px;
+    height: 30px;
+  }
+</style>

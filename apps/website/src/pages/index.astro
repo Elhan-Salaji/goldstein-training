@@ -1,8 +1,17 @@
 ---
 /**
- * Startseite. Vorläufig nur ein Platzhalter für den Hero, damit Header und
- * Footer vergleichbar sind. Die Abschnitte folgen mit Issue #13.
+ * Startseite. Abschnitte in der Reihenfolge der Live-Seite.
+ * Die Meta-Beschreibung ist ein Entwurf (Abweichungsliste Nr. 2): Die Live-Seite
+ * zeigt dort einen englischen Avada-Demotext. Freigabe durch Furkan offen.
  */
+import CtaBand from '../components/CtaBand.astro';
+import SectionArrow from '../components/SectionArrow.astro';
+import Consultation from '../components/home/Consultation.astro';
+import Hero from '../components/home/Hero.astro';
+import Intro from '../components/home/Intro.astro';
+import Locations from '../components/home/Locations.astro';
+import Quote from '../components/home/Quote.astro';
+import Services from '../components/home/Services.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
@@ -10,12 +19,14 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   title="START"
   description="Personal Training in Stuttgart: individuell, effektiv, schmerzfrei. Training zu Hause, im Büro, im Studio oder draußen. Jetzt kostenloses Erstgespräch vereinbaren."
 >
-  <div class="placeholder"></div>
+  <Hero />
+  <Intro />
+  <SectionArrow color="surface" />
+  <Consultation />
+  <Services />
+  <SectionArrow color="surface" />
+  <Locations />
+  <Quote />
+  <SectionArrow color="background" />
+  <CtaBand />
 </BaseLayout>
-
-<style>
-  .placeholder {
-    height: 900px;
-    background: #000000;
-  }
-</style>

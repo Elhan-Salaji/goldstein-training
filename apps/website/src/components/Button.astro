@@ -6,17 +6,28 @@
 interface Props {
   href: string;
   size?: 'large' | 'small';
+  /**
+   * Umriss statt Fläche, wie Hero- und CTA-Button live: weißer Rand und Text
+   * mit 70 % bzw. 60 % Deckkraft, beim Hover voll weiß.
+   */
+  outline?: 70 | 60;
   /** Volle Spaltenbreite (Footer-Buttons). */
   block?: boolean;
   class?: string;
 }
 
-const { href, size = 'large', block = false, class: className } = Astro.props;
+const { href, size = 'large', outline, block = false, class: className } = Astro.props;
 ---
 
 <a
   href={href}
-  class:list={['gt-button', `gt-button--${size}`, { 'gt-button--block': block }, className]}
+  class:list={[
+    'gt-button',
+    `gt-button--${size}`,
+    outline ? `gt-button--outline gt-button--outline-${outline}` : undefined,
+    { 'gt-button--block': block },
+    className,
+  ]}
 >
   <span>
     <slot />
@@ -55,6 +66,25 @@ const { href, size = 'large', block = false, class: className } = Astro.props;
     padding: 9px 20px;
     font-size: 12px;
     line-height: 14px;
+  }
+
+  .gt-button--outline {
+    background: transparent;
+    border: 1px solid var(--outline-color);
+    color: var(--outline-color);
+  }
+
+  .gt-button--outline-70 {
+    --outline-color: rgba(255, 255, 255, 0.7);
+  }
+
+  .gt-button--outline-60 {
+    --outline-color: rgba(255, 255, 255, 0.6);
+  }
+
+  .gt-button--outline:hover,
+  .gt-button--outline:focus-visible {
+    --outline-color: #ffffff;
   }
 
   .gt-button--block {

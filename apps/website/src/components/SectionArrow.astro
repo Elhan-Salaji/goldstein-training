@@ -1,0 +1,41 @@
+---
+/**
+ * Avada-Abschnittstrenner "divider candy, bottom": ein Dreieck (58 × 29px),
+ * das mittig an der Oberkante des nächsten Abschnitts nach unten zeigt.
+ * Farbe wie der Abschnitt darüber. Gemessen auf der Startseite.
+ */
+interface Props {
+  color: 'surface' | 'background';
+}
+
+const { color } = Astro.props;
+---
+
+<div class:list={['section-arrow', `section-arrow--${color}`]} aria-hidden="true"></div>
+
+<style>
+  .section-arrow {
+    position: relative;
+    z-index: 2;
+    height: 0;
+  }
+
+  .section-arrow::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    margin-left: -29px;
+    border-top: 29px solid var(--arrow-color);
+    border-left: 29px solid transparent;
+    border-right: 29px solid transparent;
+  }
+
+  .section-arrow--surface {
+    --arrow-color: var(--gt-color-surface);
+  }
+
+  .section-arrow--background {
+    --arrow-color: var(--gt-color-background);
+  }
+</style>
