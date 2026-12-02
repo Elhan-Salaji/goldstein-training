@@ -15,13 +15,13 @@ Dieses Dokument ist keine Rechtsberatung. Es sammelt, was ein Anwalt oder Datens
 
 ## Verträge (Art. 28 DSGVO)
 
-| Anbieter | Rolle | Ab wann |
-|---|---|---|
-| Hetzner Online GmbH | Server, Backups, Storage Box | vor dem Livegang |
-| Hostinger | Website-Hosting, E-Mail | besteht bereits, prüfen ob AVV abgeschlossen |
-| GitHub | Code und CI, keine Personendaten | kein AVV nötig, solange keine echten Daten in CI |
-| Apple, Google | Store, Push, Sign-in | Phase 6 |
-| Expo (650 Industries) | Push-Zustellung, Builds | Phase 6, US-Anbieter, Standardvertragsklauseln bzw. Data Privacy Framework prüfen |
+| Anbieter              | Rolle                            | Ab wann                                                                           |
+| --------------------- | -------------------------------- | --------------------------------------------------------------------------------- |
+| Hetzner Online GmbH   | Server, Backups, Storage Box     | vor dem Livegang                                                                  |
+| Hostinger             | Website-Hosting, E-Mail          | besteht bereits, prüfen ob AVV abgeschlossen                                      |
+| GitHub                | Code und CI, keine Personendaten | kein AVV nötig, solange keine echten Daten in CI                                  |
+| Apple, Google         | Store, Push, Sign-in             | Phase 6                                                                           |
+| Expo (650 Industries) | Push-Zustellung, Builds          | Phase 6, US-Anbieter, Standardvertragsklauseln bzw. Data Privacy Framework prüfen |
 
 ## Dokumente
 

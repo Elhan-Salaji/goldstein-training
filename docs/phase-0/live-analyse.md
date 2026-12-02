@@ -4,16 +4,16 @@ Abgerufen am 02.12.2026 mit `curl`. Quellen sind das HTML der Seiten, das Avada-
 
 ## Technik
 
-| Bereich | Befund |
-|---|---|
-| CMS | WordPress 6.8.13 (Meta-Generator) |
-| Theme | Avada 3.13.3 mit Avada Builder, Layouts für Header und Footer |
-| Server | LiteSpeed, PHP 8.2.36, Hostinger |
-| Plugins | Yoast SEO, Complianz GDPR, Click to Chat for WhatsApp 4.45, GTranslate 5.0.1, Avada Forms |
-| Inhalte | 7 Seiten, 1 Beitrag, 65 Medien, 0 Kommentare |
-| TLS | Let's Encrypt, gültig bis 09.01.2027 |
-| Security-Header | nur `content-security-policy: upgrade-insecure-requests`. HSTS, X-Content-Type-Options, Referrer-Policy, Permissions-Policy fehlen |
-| Offene Endpunkte | `/wp-json/wp/v2/users` antwortet 403, `xmlrpc.php` 405 |
+| Bereich          | Befund                                                                                                                             |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| CMS              | WordPress 6.8.13 (Meta-Generator)                                                                                                  |
+| Theme            | Avada 3.13.3 mit Avada Builder, Layouts für Header und Footer                                                                      |
+| Server           | LiteSpeed, PHP 8.2.36, Hostinger                                                                                                   |
+| Plugins          | Yoast SEO, Complianz GDPR, Click to Chat for WhatsApp 4.45, GTranslate 5.0.1, Avada Forms                                          |
+| Inhalte          | 7 Seiten, 1 Beitrag, 65 Medien, 0 Kommentare                                                                                       |
+| TLS              | Let's Encrypt, gültig bis 09.01.2027                                                                                               |
+| Security-Header  | nur `content-security-policy: upgrade-insecure-requests`. HSTS, X-Content-Type-Options, Referrer-Policy, Permissions-Policy fehlen |
+| Offene Endpunkte | `/wp-json/wp/v2/users` antwortet 403, `xmlrpc.php` 405                                                                             |
 
 ## Design-Tokens
 
@@ -21,16 +21,16 @@ Abgerufen am 02.12.2026 mit `curl`. Quellen sind das HTML der Seiten, das Avada-
 
 Avada definiert acht globale Farben als CSS-Variablen `--awb-color1` bis `--awb-color8`. Die Theme-Optionen verweisen darauf.
 
-| Token | Wert | Avada-Verwendung (Variable) |
-|---|---|---|
-| color1 | `#ffffff` | `--h1_typography-color` bis h6, `--link_color`, `--nav_typography-color`, `--menu_sub_color` |
-| color2 | `#ebeaea` | heller Akzent |
-| color3 | `#999999` | `--body_typography-color`, `--footer_text_color`, `--footer_link_color` |
+| Token  | Wert      | Avada-Verwendung (Variable)                                                                                                                                                               |
+| ------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| color1 | `#ffffff` | `--h1_typography-color` bis h6, `--link_color`, `--nav_typography-color`, `--menu_sub_color`                                                                                              |
+| color2 | `#ebeaea` | heller Akzent                                                                                                                                                                             |
+| color3 | `#999999` | `--body_typography-color`, `--footer_text_color`, `--footer_link_color`                                                                                                                   |
 | color4 | `#f9a22b` | `--primary_color`, `--link_hover_color`, `--menu_hover_first_color`, `--menu_highlight_background`, Button-Verlauf oben und unten, `--logo_background_color`, `--footer_link_color_hover` |
-| color5 | `#747474` | Sekundärtext |
-| color6 | `#25292b` | `--form_border_color`, `--form_focus_border_color`, `--footer_divider_color`, `--menu_h45_bg_color`; Formular-Hintergrund mit 50 % Deckkraft |
-| color7 | `#1e2123` | `--bg_color`, `--content_bg_color`, `--header_bg_color`, `--footer_bg_color`, `--copyright_bg_color`, `--menu_sub_bg_color` |
-| color8 | `#000000` | Basis für `--form_text_color` (Helligkeit +80 %, ergibt `#cccccc`) |
+| color5 | `#747474` | Sekundärtext                                                                                                                                                                              |
+| color6 | `#25292b` | `--form_border_color`, `--form_focus_border_color`, `--footer_divider_color`, `--menu_h45_bg_color`; Formular-Hintergrund mit 50 % Deckkraft                                              |
+| color7 | `#1e2123` | `--bg_color`, `--content_bg_color`, `--header_bg_color`, `--footer_bg_color`, `--copyright_bg_color`, `--menu_sub_bg_color`                                                               |
+| color8 | `#000000` | Basis für `--form_text_color` (Helligkeit +80 %, ergibt `#cccccc`)                                                                                                                        |
 
 Gold `#f9a22b` entspricht HSL 35° 94 % 57 %. Avada leitet daraus transparente Varianten ab (`--primary_color-2a` bis `-85a`).
 
@@ -38,51 +38,51 @@ Gold `#f9a22b` entspricht HSL 35° 94 % 57 %. Avada leitet daraus transparente V
 
 Avada hostet die Schriften selbst unter `/wp-content/uploads/fusion-gfonts/`. Google wird nicht angefragt.
 
-| Familie | Geladene Schnitte | Einsatz |
-|---|---|---|
-| Montserrat | 300, 400, 700 | Überschriften (Typo 1), Untertitel (Typo 2), Buttons und Labels (Typo 3) |
-| Open Sans | 400, 700 | Fließtext (Typo 4) |
-| Inter | keiner | als Typo 5 eingetragen, Browser fällt auf Arial zurück |
+| Familie    | Geladene Schnitte | Einsatz                                                                  |
+| ---------- | ----------------- | ------------------------------------------------------------------------ |
+| Montserrat | 300, 400, 700     | Überschriften (Typo 1), Untertitel (Typo 2), Buttons und Labels (Typo 3) |
+| Open Sans  | 400, 700          | Fließtext (Typo 4)                                                       |
+| Inter      | keiner            | als Typo 5 eingetragen, Browser fällt auf Arial zurück                   |
 
 Icon-Fonts: Font Awesome 5 (Free, Brands), Avada-Icons (icomoon), „Gym-Icon-Set“ unter `/wp-content/uploads/fusion-icons/Gym-Icon-Set-v1.0/`.
 
 ### Typografie
 
-| Stil | Familie | Größe | Gewicht | Zeilenhöhe | Sonstiges |
-|---|---|---|---|---|---|
-| Typo 1 / H1 | Montserrat | 100px | 700 | 1.2 | |
-| H2 | Montserrat | 36px | 700 | 1.2 | margin-bottom .95em |
-| H3 | Montserrat | 22px | 700 | 1.2 | margin-bottom .75em |
-| H4 | Montserrat | 15px | 700 | 1.2 | |
-| H5 | Montserrat | 14px | 700 | 1.2 | |
-| H6 | Montserrat | 13px | 700 | 1.2 | |
-| Typo 2 (Untertitel) | Montserrat | 20px | 300 | 1.1 | letter-spacing 1px |
-| Typo 3 (Buttons, Labels) | Montserrat | 18px | 400 | 1.2 | uppercase, letter-spacing 0.015em |
-| Typo 4 / Body | Open Sans | 15px | 400 | 2 | Farbe `#999999` |
-| Typo 5 | Inter | 13px | 400 | 1.72 | letter-spacing 0.015em |
-| Navigation | Fallback-Kette | 15px | 400 | | Farbe weiß, Hover gold, Padding 42px |
-| Footer-Überschriften | Fallback-Kette | 14px | 400 | 1.5 | Farbe `#999999` |
+| Stil                     | Familie        | Größe | Gewicht | Zeilenhöhe | Sonstiges                            |
+| ------------------------ | -------------- | ----- | ------- | ---------- | ------------------------------------ |
+| Typo 1 / H1              | Montserrat     | 100px | 700     | 1.2        |                                      |
+| H2                       | Montserrat     | 36px  | 700     | 1.2        | margin-bottom .95em                  |
+| H3                       | Montserrat     | 22px  | 700     | 1.2        | margin-bottom .75em                  |
+| H4                       | Montserrat     | 15px  | 700     | 1.2        |                                      |
+| H5                       | Montserrat     | 14px  | 700     | 1.2        |                                      |
+| H6                       | Montserrat     | 13px  | 700     | 1.2        |                                      |
+| Typo 2 (Untertitel)      | Montserrat     | 20px  | 300     | 1.1        | letter-spacing 1px                   |
+| Typo 3 (Buttons, Labels) | Montserrat     | 18px  | 400     | 1.2        | uppercase, letter-spacing 0.015em    |
+| Typo 4 / Body            | Open Sans      | 15px  | 400     | 2          | Farbe `#999999`                      |
+| Typo 5                   | Inter          | 13px  | 400     | 1.72       | letter-spacing 0.015em               |
+| Navigation               | Fallback-Kette | 15px  | 400     |            | Farbe weiß, Hover gold, Padding 42px |
+| Footer-Überschriften     | Fallback-Kette | 14px  | 400     | 1.5        | Farbe `#999999`                      |
 
 Die Großschreibung der Überschriften steckt in den Texten selbst und in einzelnen Elementen, global setzt Avada nur Typo 3 auf uppercase. Das prüft Phase 1 mit berechneten Styles.
 
 ### Komponenten
 
-| Element | Werte |
-|---|---|
-| Button | Hintergrund gold, Text weiß, Rahmen 0, Radius 0, Padding 17px 40px, Montserrat 18px uppercase, kein Schatten |
-| Formularfeld | Höhe 45px, Rahmen 1px `#25292b`, Radius 0, Text 13px `#cccccc`, Hintergrund `#25292b` mit 50 % Deckkraft |
-| Header | Hintergrund `#1e2123`, Padding 2.5 % oben/unten, 5 % links/rechts, Logo links |
-| Untermenü | Breite 180px, Hintergrund `#1e2123`, Text weiß, obere Kante 3px |
-| Footer | Hintergrund `#1e2123`, Padding 88px oben, 100px unten, Trennlinie 1px `#25292b` |
-| Seitenränder bei 100 %-Breite | 30px |
+| Element                       | Werte                                                                                                        |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Button                        | Hintergrund gold, Text weiß, Rahmen 0, Radius 0, Padding 17px 40px, Montserrat 18px uppercase, kein Schatten |
+| Formularfeld                  | Höhe 45px, Rahmen 1px `#25292b`, Radius 0, Text 13px `#cccccc`, Hintergrund `#25292b` mit 50 % Deckkraft     |
+| Header                        | Hintergrund `#1e2123`, Padding 2.5 % oben/unten, 5 % links/rechts, Logo links                                |
+| Untermenü                     | Breite 180px, Hintergrund `#1e2123`, Text weiß, obere Kante 3px                                              |
+| Footer                        | Hintergrund `#1e2123`, Padding 88px oben, 100px unten, Trennlinie 1px `#25292b`                              |
+| Seitenränder bei 100 %-Breite | 30px                                                                                                         |
 
 ### Breakpoints
 
-| Wert | Bedeutung |
-|---|---|
-| 1099px | `--grid_main_break_point` (Spalten brechen um) |
-| 800px | `--content_break_point` (Mobil-Layout) |
-| 768 bis 1024px | Tablet-Regeln in Media Queries |
+| Wert           | Bedeutung                                      |
+| -------------- | ---------------------------------------------- |
+| 1099px         | `--grid_main_break_point` (Spalten brechen um) |
+| 800px          | `--content_break_point` (Mobil-Layout)         |
+| 768 bis 1024px | Tablet-Regeln in Media Queries                 |
 
 Abstände einzelner Abschnitte setzt der Avada Builder inline pro Element. Phase 1 liest sie per Playwright als berechnete Styles aus.
 
@@ -134,28 +134,28 @@ Beitragskarte mit Bild `aktion-goldstein.jpg`, Titel, Auszug. Darunter ein engli
 
 ## Formulare
 
-| | Erstgespräch (Start, Avada-Form 954) | Paket (Angebot, Avada-Form 953) |
-|---|---|---|
-| Name | Text, Pflicht | Text, Pflicht |
-| Telefon | tel, Pflicht | tel, Pflicht |
-| E-Mail | email, optional | email, optional |
-| Trainingsziel | | Auswahl, Pflicht: Abnehmen, Allgemeine Fitness, Athletik, Body Toning, Muskelaufbau, Schmerzreduktion, Bewegungs-Schulung |
-| Einwilligung | Checkbox, Pflicht: „Ich stimme der Verarbeitung meiner personenbezogenen Daten zum Zweck der Reservierung zu. Weitere Informationen finden Sie in unserer Datenschutzerklärung.“ | fehlt |
-| Button | „Jetzt starten!“ | „Jetzt starten!“ |
-| Erfolg | „Vielen Dank für Ihre Nachricht. Sie wurde gesendet.“ | gleich |
-| Fehler | „Beim Senden Ihrer Nachricht ist ein Fehler aufgetreten. Bitte versuchen Sie es später erneut.“ | gleich |
-| Speicherung | Einträge in der WP-Datenbank, IP und User-Agent werden nach 48 Monaten anonymisiert | gleich |
+|               | Erstgespräch (Start, Avada-Form 954)                                                                                                                                             | Paket (Angebot, Avada-Form 953)                                                                                           |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Name          | Text, Pflicht                                                                                                                                                                    | Text, Pflicht                                                                                                             |
+| Telefon       | tel, Pflicht                                                                                                                                                                     | tel, Pflicht                                                                                                              |
+| E-Mail        | email, optional                                                                                                                                                                  | email, optional                                                                                                           |
+| Trainingsziel |                                                                                                                                                                                  | Auswahl, Pflicht: Abnehmen, Allgemeine Fitness, Athletik, Body Toning, Muskelaufbau, Schmerzreduktion, Bewegungs-Schulung |
+| Einwilligung  | Checkbox, Pflicht: „Ich stimme der Verarbeitung meiner personenbezogenen Daten zum Zweck der Reservierung zu. Weitere Informationen finden Sie in unserer Datenschutzerklärung.“ | fehlt                                                                                                                     |
+| Button        | „Jetzt starten!“                                                                                                                                                                 | „Jetzt starten!“                                                                                                          |
+| Erfolg        | „Vielen Dank für Ihre Nachricht. Sie wurde gesendet.“                                                                                                                            | gleich                                                                                                                    |
+| Fehler        | „Beim Senden Ihrer Nachricht ist ein Fehler aufgetreten. Bitte versuchen Sie es später erneut.“                                                                                  | gleich                                                                                                                    |
+| Speicherung   | Einträge in der WP-Datenbank, IP und User-Agent werden nach 48 Monaten anonymisiert                                                                                              | gleich                                                                                                                    |
 
 Der Neubau speichert keine Einträge. Die API schickt die Anfrage per E-Mail an info@goldsteinpt.de und verwirft sie danach.
 
 ## SEO
 
-| Seite | Title | Meta-Description |
-|---|---|---|
-| `/` | START - Goldstein Personal Training | Avada-Demotext (englisch) |
-| `/uber-mich/` | Über Mich - Goldstein Personal Training | Seitenanfang inkl. Zeilenumbrüche |
-| `/mein-angebot/` | Angebot - Goldstein Personal Training | Seitenanfang inkl. Zeilenumbrüche |
-| `/blog/` | Blog - Goldstein Personal Training | englischer Demo-Text |
+| Seite            | Title                                   | Meta-Description                  |
+| ---------------- | --------------------------------------- | --------------------------------- |
+| `/`              | START - Goldstein Personal Training     | Avada-Demotext (englisch)         |
+| `/uber-mich/`    | Über Mich - Goldstein Personal Training | Seitenanfang inkl. Zeilenumbrüche |
+| `/mein-angebot/` | Angebot - Goldstein Personal Training   | Seitenanfang inkl. Zeilenumbrüche |
+| `/blog/`         | Blog - Goldstein Personal Training      | englischer Demo-Text              |
 
 Open Graph: `og:locale de_DE`, `og:site_name Goldstein Personal Training`, `og:image` ist das Logo (979×216), Twitter-Card `summary_large_image`. Die Startseite gibt zwei `og:title` aus (Yoast und Avada). `robots.txt` erlaubt alles und verweist auf `sitemap_index.xml`. Google-Search-Console-Verifizierung per DNS-TXT.
 
@@ -163,42 +163,42 @@ Open Graph: `og:locale de_DE`, `og:site_name Goldstein Personal Training`, `og:i
 
 Quelle: alle Yoast-Teil-Sitemaps.
 
-| URL | Status heute | Neubau |
-|---|---|---|
-| `/` | 200 | gleiche URL |
-| `/uber-mich/` | 200 | gleiche URL |
-| `/mein-angebot/` | 200 | gleiche URL |
-| `/blog/` | 200 | gleiche URL |
-| `/impressum/` | 200 | gleiche URL |
-| `/datenschutzerklarung/` | 200 | gleiche URL |
-| `/cookie-richtlinie/` | 200 | gleiche URL |
-| `/neujahr-goldener-start-reden-ist-silber-taten-sind-gold-aktion/` | 200 | gleiche URL, Beiträge weiter ohne Präfix |
-| `/category/{cardio,fitness,health,weights}/` | 200 | gleiche URLs als Archivseiten |
-| `/tag/{20-rabatt,2026,neujahrsziele,reden-ist-silber-taten-sind-gold,weiterbildung}/` | 200 | gleiche URLs als Archivseiten |
-| `/author/furkan/` | 200 | 301 auf `/uber-mich/` |
-| `/feed/` | 200 | RSS aus Astro |
-| `/home/` | 301 auf `/` | 301 auf `/` |
-| `/comments/feed/`, `/home/feed/` | 200 | 301 auf `/feed/` |
-| `/slide-page/gym-*` (6), `/fusion_tb_category/*` (3), `/element_category/*` (2) | 200 bzw. Umleitung | 301 auf `/`, nicht in der Sitemap |
-| `/wp-admin/`, `/wp-login.php`, `/xmlrpc.php`, `/wp-json/*` | WordPress | 404 bzw. 410 |
-| `/wp-content/uploads/*` | Medien | Bilder bleiben unter denselben Pfaden erreichbar, damit externe Verweise und die Bildersuche funktionieren |
+| URL                                                                                   | Status heute       | Neubau                                                                                                     |
+| ------------------------------------------------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `/`                                                                                   | 200                | gleiche URL                                                                                                |
+| `/uber-mich/`                                                                         | 200                | gleiche URL                                                                                                |
+| `/mein-angebot/`                                                                      | 200                | gleiche URL                                                                                                |
+| `/blog/`                                                                              | 200                | gleiche URL                                                                                                |
+| `/impressum/`                                                                         | 200                | gleiche URL                                                                                                |
+| `/datenschutzerklarung/`                                                              | 200                | gleiche URL                                                                                                |
+| `/cookie-richtlinie/`                                                                 | 200                | gleiche URL                                                                                                |
+| `/neujahr-goldener-start-reden-ist-silber-taten-sind-gold-aktion/`                    | 200                | gleiche URL, Beiträge weiter ohne Präfix                                                                   |
+| `/category/{cardio,fitness,health,weights}/`                                          | 200                | gleiche URLs als Archivseiten                                                                              |
+| `/tag/{20-rabatt,2026,neujahrsziele,reden-ist-silber-taten-sind-gold,weiterbildung}/` | 200                | gleiche URLs als Archivseiten                                                                              |
+| `/author/furkan/`                                                                     | 200                | 301 auf `/uber-mich/`                                                                                      |
+| `/feed/`                                                                              | 200                | RSS aus Astro                                                                                              |
+| `/home/`                                                                              | 301 auf `/`        | 301 auf `/`                                                                                                |
+| `/comments/feed/`, `/home/feed/`                                                      | 200                | 301 auf `/feed/`                                                                                           |
+| `/slide-page/gym-*` (6), `/fusion_tb_category/*` (3), `/element_category/*` (2)       | 200 bzw. Umleitung | 301 auf `/`, nicht in der Sitemap                                                                          |
+| `/wp-admin/`, `/wp-login.php`, `/xmlrpc.php`, `/wp-json/*`                            | WordPress          | 404 bzw. 410                                                                                               |
+| `/wp-content/uploads/*`                                                               | Medien             | Bilder bleiben unter denselben Pfaden erreichbar, damit externe Verweise und die Bildersuche funktionieren |
 
 ## Abweichungsliste
 
 Jeder Punkt braucht eine Freigabe. Der Regressionstest nimmt genau diese Stellen aus.
 
-| Nr. | Stelle | Heute | Neubau | Status |
-|---|---|---|---|---|
-| 1 | Cookie-Banner | Platzhalter `{title}`, `{vendor_count}`, „Tercihler“ und türkischer Text | korrektes Deutsch | freigegeben |
-| 2 | Meta-Description `/` und `/blog/` | Avada-Demotext | deutsche Beschreibung von Furkan | offen |
-| 3 | `/blog/` unten | englischer Demo-Block, Link auf 404 | entfernen oder deutscher CTA aufs Erstgespräch | offen |
-| 4 | Footer-Telefon | `+491556589641` | `+4915565896413` | offen |
-| 5 | Formular auf `/mein-angebot/` | ohne Einwilligung | Checkbox wie auf der Startseite | offen |
-| 6 | Demo-URLs | in der Sitemap | 301 auf `/` | offen |
-| 7 | GTranslate | Umschalter unten links | entfällt | freigegeben |
-| 8 | Tippfehler Über mich | „ENTSHEIDEN“, „Trainingsprogram“ | korrigiert | offen |
-| 9 | Navigation | 4 Punkte | Punkt APP ergänzt | freigegeben |
-| 10 | Doppelte `og:title` | Yoast und Avada | ein Satz Open-Graph-Tags | offen |
+| Nr. | Stelle                            | Heute                                                                    | Neubau                                         | Status      |
+| --- | --------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------- | ----------- |
+| 1   | Cookie-Banner                     | Platzhalter `{title}`, `{vendor_count}`, „Tercihler“ und türkischer Text | korrektes Deutsch                              | freigegeben |
+| 2   | Meta-Description `/` und `/blog/` | Avada-Demotext                                                           | deutsche Beschreibung von Furkan               | offen       |
+| 3   | `/blog/` unten                    | englischer Demo-Block, Link auf 404                                      | entfernen oder deutscher CTA aufs Erstgespräch | offen       |
+| 4   | Footer-Telefon                    | `+491556589641`                                                          | `+4915565896413`                               | offen       |
+| 5   | Formular auf `/mein-angebot/`     | ohne Einwilligung                                                        | Checkbox wie auf der Startseite                | offen       |
+| 6   | Demo-URLs                         | in der Sitemap                                                           | 301 auf `/`                                    | offen       |
+| 7   | GTranslate                        | Umschalter unten links                                                   | entfällt                                       | freigegeben |
+| 8   | Tippfehler Über mich              | „ENTSHEIDEN“, „Trainingsprogram“                                         | korrigiert                                     | offen       |
+| 9   | Navigation                        | 4 Punkte                                                                 | Punkt APP ergänzt                              | freigegeben |
+| 10  | Doppelte `og:title`               | Yoast und Avada                                                          | ein Satz Open-Graph-Tags                       | offen       |
 
 ## Rechtlich auffällig
 
@@ -208,13 +208,13 @@ Jeder Punkt braucht eine Freigabe. Der Regressionstest nimmt genau diese Stellen
 
 ## DNS und E-Mail
 
-| Record | Wert |
-|---|---|
-| NS | ns1/ns2.dns-parking.com (Hostinger) |
-| A / AAAA | 82.198.227.192 / 2a02:4780:3f:2169:0:182b:ea93:2 |
-| www | zeigt auf goldsteinpt.de |
-| MX | mx1.hostinger.com (5), mx2.hostinger.com (10) |
-| TXT | SPF `include:_spf.mail.hostinger.com ~all`, Google-Site-Verification |
-| DMARC | `p=none` |
+| Record   | Wert                                                                 |
+| -------- | -------------------------------------------------------------------- |
+| NS       | ns1/ns2.dns-parking.com (Hostinger)                                  |
+| A / AAAA | 82.198.227.192 / 2a02:4780:3f:2169:0:182b:ea93:2                     |
+| www      | zeigt auf goldsteinpt.de                                             |
+| MX       | mx1.hostinger.com (5), mx2.hostinger.com (10)                        |
+| TXT      | SPF `include:_spf.mail.hostinger.com ~all`, Google-Site-Verification |
+| DMARC    | `p=none`                                                             |
 
 Der Neubau bleibt beim selben Hostinger-Tarif. Damit braucht der Livegang der Website keine DNS-Umstellung: Nach dem Backup ersetzt der Deploy die WordPress-Dateien im Webroot durch den statischen Build, die WordPress-Installation wandert in ein nicht öffentliches Verzeichnis und bleibt als Rückfallebene erhalten. Neu dazu kommen nur zwei Records: `staging.goldsteinpt.de` (Phase 1) und `api.goldsteinpt.de` (zeigt auf den Hetzner-Server). MX, SPF und die Verifizierung bleiben unverändert.

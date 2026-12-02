@@ -4,10 +4,10 @@ Fitness-App für iOS, Android und Web sowie Neubau der Website [goldsteinpt.de](
 
 Der Aufbau läuft in Phasen.
 
-| Dokument | Inhalt |
-|---|---|
+| Dokument                                | Inhalt                                                                     |
+| --------------------------------------- | -------------------------------------------------------------------------- |
 | [docs/phase-0/](docs/phase-0/README.md) | Analyse der Live-Seite, Kosten, Datenmodell, Bedrohungsmodell, Datenschutz |
-| [docs/adr/](docs/adr/README.md) | Architekturentscheidungen |
+| [docs/adr/](docs/adr/README.md)         | Architekturentscheidungen                                                  |
 
 ## Lizenz
 

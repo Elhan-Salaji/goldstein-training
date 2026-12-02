@@ -8,10 +8,10 @@ Startbestand aus einer offenen Datenbank, Lizenz geprüft, Quellenangabe dokumen
 
 ## Lizenzprüfung (02.12.2026)
 
-| Quelle | Lizenz | Umfang | Bewertung |
-|---|---|---|---|
-| wger (wger.de) | Code AGPL-3.0, Übungsdaten pro Eintrag CC-BY-SA 4.0, Bilder pro Bild eigene Lizenz mit Autor (CC-BY-SA 3.0/4.0, CC-BY 4.0, CC0) | 979 Übungen, 638 mit deutscher Übersetzung, 395 Bilder, 176 Videos | geeignet, Lizenzdaten maschinenlesbar über die API |
-| free-exercise-db (yuhonas) | Unlicense | über 800 Übungen, je 2 Bilder, nur Englisch | Herkunft der Bilder ungeklärt: Der Datensatz basiert auf wrkout/exercises.json, dessen Anbieter einen kommerziellen Bilddatensatz verkauft. Kein Import ohne Klärung |
+| Quelle                     | Lizenz                                                                                                                          | Umfang                                                             | Bewertung                                                                                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| wger (wger.de)             | Code AGPL-3.0, Übungsdaten pro Eintrag CC-BY-SA 4.0, Bilder pro Bild eigene Lizenz mit Autor (CC-BY-SA 3.0/4.0, CC-BY 4.0, CC0) | 979 Übungen, 638 mit deutscher Übersetzung, 395 Bilder, 176 Videos | geeignet, Lizenzdaten maschinenlesbar über die API                                                                                                                   |
+| free-exercise-db (yuhonas) | Unlicense                                                                                                                       | über 800 Übungen, je 2 Bilder, nur Englisch                        | Herkunft der Bilder ungeklärt: Der Datensatz basiert auf wrkout/exercises.json, dessen Anbieter einen kommerziellen Bilddatensatz verkauft. Kein Import ohne Klärung |
 
 Die AGPL betrifft nur den Code von wger. Wir nutzen ausschließlich die Daten über die API.
 
