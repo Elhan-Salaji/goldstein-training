@@ -3,3 +3,6 @@ node_modules/
 dist/
 coverage/
 .turbo/
+# Erzeugte Dateien
+apps/website/src/styles/grid-columns.css
+packages/design-tokens/dist/

@@ -1,0 +1,21 @@
+---
+interface Props {
+  /** Ohne Spaltenabstand (Avada "column spacing 0"). */
+  noSpacing?: boolean;
+  /** Spalten vertikal zentrieren. */
+  center?: boolean;
+  class?: string;
+}
+
+const { noSpacing = false, center = false, class: className } = Astro.props;
+---
+
+<div
+  class:list={[
+    'awb-row',
+    { 'awb-row--no-spacing': noSpacing, 'awb-row--center': center },
+    className,
+  ]}
+>
+  <slot />
+</div>

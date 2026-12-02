@@ -1,4 +1,5 @@
 import js from '@eslint/js';
+import astro from 'eslint-plugin-astro';
 import tseslint from 'typescript-eslint';
 
 /**
@@ -7,10 +8,18 @@ import tseslint from 'typescript-eslint';
  */
 export const base = tseslint.config(
   {
-    ignores: ['**/node_modules/**', '**/dist/**', '**/coverage/**', '**/.turbo/**'],
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/coverage/**',
+      '**/.turbo/**',
+      '**/.astro/**',
+      'reports/**',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.strict,
+  ...astro.configs.recommended,
   {
     rules: {
       // Ausgaben laufen über den Logger, damit keine Gesundheitsdaten in Logs landen.

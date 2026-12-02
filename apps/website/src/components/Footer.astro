@@ -1,0 +1,183 @@
+---
+/**
+ * Footer wie das Avada-Layout "Global Footer": vier Spalten auf Seitenbreite.
+ * Gemessen bei 1440, 834 und 390px. Telefonnummer korrigiert (Abweichung Nr. 4).
+ * "Phone:" und "Email:" stehen live englisch und bleiben so.
+ */
+import { faWhatsapp, faInstagram } from '@fortawesome/free-brands-svg-icons';
+import { latestPosts } from '../data/posts.ts';
+import { site } from '../data/site.ts';
+import Button from './Button.astro';
+import Icon from './Icon.astro';
+import Column from './layout/Column.astro';
+import Container from './layout/Container.astro';
+import Row from './layout/Row.astro';
+
+const posts = latestPosts(2);
+---
+
+<footer>
+  <Container class="site-footer">
+    <Row>
+      <Column large={25} medium={50}>
+        <h4 class="footer-title">KOMMEN SIE ZU UNS</h4>
+        <div class="contact">
+          <p>
+            <span class="contact__label">Phone:</span>
+            <a href={site.phoneHref}>{site.phoneFooter}</a>
+          </p>
+          <p>
+            <span class="contact__label">Email:</span>
+            <a href={`mailto:${site.email}`}>{site.email}</a>
+          </p>
+        </div>
+      </Column>
+
+      <Column large={25} medium={50}>
+        <h4 class="footer-title">LETZTE MITTEILUNGEN</h4>
+        <ul class="recent">
+          {posts.map((post) => (
+            <li>
+              <a href={post.href}>{post.title}</a>
+            </li>
+          ))}
+        </ul>
+      </Column>
+
+      <Column large={25} medium={50}>
+        <h4 class="footer-title footer-title--social">MEINE SOCIAL-MEDIA-KONTEN</h4>
+        <div class="social">
+          <a
+            href={site.instagramHref}
+            rel="noopener noreferrer"
+            target="_blank"
+            aria-label="Instagram"
+          >
+            <Icon icon={faInstagram} size="16px" />
+          </a>
+          <a
+            href={site.whatsappHref}
+            rel="noopener noreferrer"
+            target="_blank"
+            aria-label="WhatsApp"
+          >
+            <Icon icon={faWhatsapp} size="16px" />
+          </a>
+        </div>
+      </Column>
+
+      <Column large={25} medium={50}>
+        <div class="legal">
+          <Button href="/impressum/" size="small" block>
+            Impressum
+          </Button>
+          <Button href="/datenschutzerklarung/" size="small" block>
+            Datenschutz
+          </Button>
+        </div>
+      </Column>
+    </Row>
+  </Container>
+</footer>
+
+<style>
+  .site-footer {
+    padding-block: 86px;
+    background: var(--gt-color-surface);
+  }
+
+  @media (max-width: 1099px) {
+    .site-footer {
+      padding-block: 48px 36px;
+    }
+  }
+
+  /* Gemessen: 30px unter den Überschriften, 16px bei "Social-Media". */
+  .footer-title {
+    margin: 0 0 30px;
+    font-family: var(--gt-type-subheading-font-family);
+    font-size: 15px;
+    font-weight: 300;
+    line-height: 1.1;
+    letter-spacing: 1px;
+    color: rgba(255, 255, 255, 0.4);
+  }
+
+  .footer-title--social {
+    margin-bottom: 16px;
+  }
+
+  /* Avada title_margin_mobile: bis 800px 20px unter allen Überschriften. */
+  @media (max-width: 800px) {
+    .footer-title,
+    .footer-title--social {
+      margin-bottom: 20px;
+    }
+  }
+
+  .contact p {
+    margin: 0;
+  }
+
+  .contact__label {
+    color: var(--gt-color-text);
+  }
+
+  .recent {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Wie das WordPress-Widget "Neueste Beiträge": Innenabstand 0 10 10 12px. */
+  .recent li {
+    position: relative;
+    padding: 0 10px 10px 12px;
+    border-bottom: 1px solid var(--gt-color-surface);
+  }
+
+  .recent li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 12px;
+    width: 5px;
+    height: 5px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(-45deg);
+    color: var(--gt-color-heading);
+  }
+
+  /* Gemessen: Icons 16px, 7px Versatz oben, 14px Abstand unten, 30,9px Raster. */
+  .social {
+    display: flex;
+    gap: 14.9px;
+    padding-top: 7px;
+    margin-bottom: 14px;
+  }
+
+  .social a {
+    display: inline-flex;
+    justify-content: center;
+    height: 16px;
+    color: #bebdbd;
+    line-height: 16px;
+  }
+
+  .social a:first-child {
+    width: 16px;
+  }
+
+  .social a:hover,
+  .social a:focus-visible {
+    color: var(--gt-color-brand);
+  }
+
+  .legal {
+    display: flex;
+    flex-direction: column;
+    gap: 51px;
+    padding-top: 1px;
+  }
+</style>

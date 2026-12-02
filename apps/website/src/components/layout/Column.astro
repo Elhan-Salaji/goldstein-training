@@ -1,0 +1,58 @@
+---
+/**
+ * Spalte wie im Avada Builder. Breiten in Prozent der Zeile je Breakpoint,
+ * als Klassen aus grid-columns.css (erzeugt von scripts/gen-grid.ts).
+ */
+import type { HTMLTag } from 'astro/types';
+
+type Width = 12 | 16.67 | 20 | 24 | 25 | 33.33 | 40 | 50 | 60 | 64 | 66.67 | 75 | 80 | 83.33 | 100;
+
+interface Props {
+  as?: HTMLTag;
+  /** Breite ab 1100px. */
+  large: Width;
+  /** Breite 801 bis 1099px, Standard 100. */
+  medium?: Width;
+  /** Breite bis 800px, Standard 100. */
+  small?: Width;
+  /** Ohne Abstand nach unten (Avada-Standard sind 20px). */
+  flush?: boolean;
+  /** Inhalt vertikal zentrieren. */
+  center?: boolean;
+  hideOn?: ('large' | 'medium' | 'small')[];
+  /** Reihenfolge 801 bis 1099px (Avada order_medium). */
+  orderMedium?: 1 | 2;
+  class?: string;
+}
+
+const {
+  as: Tag = 'div',
+  large,
+  medium = 100,
+  small = 100,
+  flush = false,
+  center = false,
+  hideOn = [],
+  orderMedium,
+  class: className,
+} = Astro.props;
+
+const token = (width: number) => String(width).replace('.', '-');
+---
+
+<Tag
+  class:list={[
+    'awb-col',
+    `col-l-${token(large)}`,
+    `col-m-${token(medium)}`,
+    `col-s-${token(small)}`,
+    { 'awb-col--mb-0': flush, 'awb-col--center': center },
+    hideOn.map((bp) => `awb-hide-${bp}`),
+    orderMedium ? `awb-order-m-${orderMedium}` : undefined,
+    className,
+  ]}
+>
+  <div class="awb-col-inner">
+    <slot />
+  </div>
+</Tag>
