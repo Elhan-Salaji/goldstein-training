@@ -1,14 +1,78 @@
 # Goldstein Training
 
-Fitness-App für iOS, Android und Web sowie Neubau der Website [goldsteinpt.de](https://goldsteinpt.de) für Goldstein Personal Training in Stuttgart.
+Fitness-App für iOS, Android und Web sowie Neubau der Website [goldsteinpt.de](https://goldsteinpt.de) für Goldstein Personal Training in Stuttgart. Ein Konto gilt für App und Website.
 
-Der Aufbau läuft in Phasen.
+Der Aufbau läuft in Phasen. Aktuell steht Phase 0.5: Repository, CI und Sicherheits-Pipeline. Feature-Code gibt es noch keinen.
+
+## Voraussetzungen
+
+| Werkzeug | Version                          | Installation (macOS)                                                                        |
+| -------- | -------------------------------- | ------------------------------------------------------------------------------------------- |
+| Node.js  | 26 (LTS, siehe `.nvmrc`)         | `brew install node@26`                                                                      |
+| pnpm     | 12.25.1 (siehe `packageManager`) | `brew install pnpm`                                                                         |
+| gitleaks | 8.30+                            | `brew install gitleaks` (für den Pre-Commit-Hook)                                           |
+| Docker   | mit Compose                      | Colima: `brew install colima docker docker-compose`, dann `colima start --cpu 4 --memory 8` |
+| gh       | 2.x                              | `brew install gh`, `gh auth login` (für den SBOM-Import)                                    |
+
+Optional für lokale Scans: `brew install semgrep trivy osv-scanner`.
+
+## Einrichten
+
+```sh
+git clone https://github.com/Elhan-Salaji/goldstein-training.git
+cd goldstein-training
+pnpm install          # installiert auch die Git-Hooks
+pnpm lint && pnpm typecheck && pnpm test && pnpm build
+```
+
+## Befehle
+
+| Befehl                              | Zweck                                      |
+| ----------------------------------- | ------------------------------------------ |
+| `pnpm lint`                         | ESLint für das ganze Repo und alle Pakete  |
+| `pnpm typecheck`                    | TypeScript-Prüfung aller Pakete            |
+| `pnpm test`                         | Tests aller Pakete                         |
+| `pnpm build`                        | Build aller Pakete                         |
+| `pnpm format` / `pnpm format:check` | Prettier anwenden bzw. prüfen              |
+| `tools/dependency-track/setup.sh`   | Dependency-Track lokal starten             |
+| `tools/dependency-track/dt-sync.sh` | SBOMs aus der CI in Dependency-Track laden |
+
+## Struktur
+
+```
+apps/            Website (Astro), App (Expo), API (Fastify), ab Phase 1
+packages/        geteilte Pakete
+  config-eslint/       ESLint-Regeln
+  config-typescript/   TypeScript-Basis
+infra/           Docker Compose und Server-Konfiguration
+  dependency-track/    lokale Schwachstellen-Überwachung
+tools/           Hilfsskripte
+docs/            Analyse, ADRs, Runbooks
+```
+
+## Architektur
+
+Website und Web-App liegen als statische Dateien bei Hostinger. Die API läuft auf einem eigenen Server bei Hetzner mit PostgreSQL und Row Level Security. Die App für iOS, Android und Web entsteht mit Expo aus einer Codebasis. Begründungen und Alternativen stehen in den Architekturentscheidungen.
 
 | Dokument                                | Inhalt                                                                     |
 | --------------------------------------- | -------------------------------------------------------------------------- |
-| [docs/phase-0/](docs/phase-0/README.md) | Analyse der Live-Seite, Kosten, Datenmodell, Bedrohungsmodell, Datenschutz |
 | [docs/adr/](docs/adr/README.md)         | Architekturentscheidungen                                                  |
+| [docs/phase-0/](docs/phase-0/README.md) | Analyse der Live-Seite, Kosten, Datenmodell, Bedrohungsmodell, Datenschutz |
+| [docs/runbooks/](docs/runbooks/)        | Betrieb, z. B. Dependency-Track                                            |
+| [SECURITY.md](SECURITY.md)              | Meldeweg, Prüfungen, ASVS- und MASVS-Stand                                 |
+| [CHANGELOG.md](CHANGELOG.md)            | Änderungen                                                                 |
+
+## Arbeitsweise
+
+1. Issue anlegen (User Story mit Akzeptanzkriterien)
+2. Branch `feature/<kurzbeschreibung>`
+3. Kleine Commits nach [Conventional Commits](https://www.conventionalcommits.org/), jeder mit Verweis auf das Issue, einzeln pushen
+4. Pull Request gegen `main`. Mergen geht nur, wenn CI und Sicherheits-Pipeline grün sind
+
+## Deployment
+
+Noch keins. Website und Staging kommen in Phase 1, die API in Phase 2.
 
 ## Lizenz
 
-Alle Rechte vorbehalten. Der Code ist öffentlich einsehbar, aber nicht zur Weiterverwendung freigegeben.
+Alle Rechte vorbehalten. Der Code ist öffentlich einsehbar, aber nicht zur Weiterverwendung freigegeben. Übungsdaten aus wger stehen unter CC-BY-SA, die Quellen werden in der App genannt.
