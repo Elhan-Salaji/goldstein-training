@@ -1,0 +1,154 @@
+---
+/**
+ * Bildkarussell wie Avada Image Carousel auf /mein-angebot/. Gemessen bei 390
+ * bis 1440px:
+ * - ab 1100px fünf Bilder nebeneinander, (Breite − 4 × 10px) / 5,
+ * - bis 1099px ein Bild über die volle Breite, Höhe folgt dem aktiven Bild
+ *   (Avada "autoheight"), darunter 16px für die Punkte.
+ * Autoplay um je ein Bild. Die Liste läuft doppelt, damit der Übergang ans Ende
+ * nahtlos ist. Bei reduzierter Bewegung steht das Karussell still.
+ */
+interface Image {
+  src: string;
+  width: number;
+  height: number;
+}
+
+interface Props {
+  images: Image[];
+}
+
+const { images } = Astro.props;
+const loop = [...images, ...images];
+---
+
+<div class="carousel" data-carousel aria-label="Bilder aus dem Training" role="region">
+  <div class="carousel__viewport">
+    <ul class="carousel__track">
+      {loop.map((image, index) => (
+        <li class="carousel__item" aria-hidden={index >= images.length ? 'true' : undefined}>
+          <img
+            src={image.src}
+            width={image.width}
+            height={image.height}
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+        </li>
+      ))}
+    </ul>
+  </div>
+  <div class="carousel__dots" aria-hidden="true">
+    {images.map((_, index) => (
+      <span class:list={['carousel__dot', { 'is-active': index === 0 }]} />
+    ))}
+  </div>
+</div>
+
+<script>
+  const DELAY = 3000;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const single = window.matchMedia('(max-width: 1099px)');
+
+  for (const carousel of document.querySelectorAll<HTMLElement>('[data-carousel]')) {
+    const viewport = carousel.querySelector<HTMLElement>('.carousel__viewport');
+    const track = carousel.querySelector<HTMLElement>('.carousel__track');
+    const items = [...carousel.querySelectorAll<HTMLElement>('.carousel__item')];
+    const dots = [...carousel.querySelectorAll<HTMLElement>('.carousel__dot')];
+    if (!viewport || !track || items.length === 0) continue;
+    const half = items.length / 2;
+    let position = 0;
+
+    const step = () => (items[1]?.offsetLeft ?? 0) - (items[0]?.offsetLeft ?? 0);
+
+    // Bis 1099px folgt die Höhe dem aktiven Bild.
+    const fitHeight = () => {
+      viewport.style.height = single.matches ? `${items[position]?.offsetHeight ?? 0}px` : '';
+    };
+
+    const show = (animate: boolean) => {
+      track.style.transition = animate ? 'transform 0.6s ease' : 'none';
+      track.style.transform = `translateX(${-position * step()}px)`;
+      dots.forEach((dot, index) => dot.classList.toggle('is-active', index === position % half));
+      fitHeight();
+    };
+
+    window.addEventListener('resize', () => show(false));
+    for (const img of carousel.querySelectorAll('img')) img.addEventListener('load', fitHeight);
+    fitHeight();
+
+    if (reduced) continue;
+    setInterval(() => {
+      position += 1;
+      show(true);
+      if (position === half) {
+        window.setTimeout(() => {
+          position = 0;
+          show(false);
+        }, 650);
+      }
+    }, DELAY);
+  }
+</script>
+
+<style>
+  .carousel {
+    margin-bottom: 40px;
+  }
+
+  .carousel__viewport {
+    overflow: hidden;
+    transition: height 0.3s ease;
+  }
+
+  .carousel__track {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .carousel__item {
+    flex: 0 0 calc((100% - 40px) / 5);
+  }
+
+  .carousel__item img {
+    width: 100%;
+  }
+
+  .carousel__dots {
+    display: none;
+  }
+
+  @media (max-width: 1099px) {
+    .carousel__track {
+      align-items: flex-start;
+    }
+
+    .carousel__item {
+      flex-basis: 100%;
+    }
+
+    .carousel__dots {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      height: 16px;
+      padding-top: 6px;
+    }
+
+    .carousel__dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.4);
+    }
+
+    .carousel__dot.is-active {
+      background: #ffffff;
+    }
+  }
+</style>

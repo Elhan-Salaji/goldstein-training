@@ -1,0 +1,267 @@
+---
+/**
+ * Angebot. Abschnitte in der Reihenfolge der Live-Seite, Werte gemessen bei
+ * 1440px. Korrigiert (Abweichungsliste Nr. 5): Das Paket-Formular bekommt die
+ * Einwilligungs-Checkbox wie auf der Startseite.
+ * Die Meta-Beschreibung ist wie live der Anfang des Seitentexts.
+ */
+import Accordion from '../components/Accordion.astro';
+import CtaBand from '../components/CtaBand.astro';
+import ImageCarousel from '../components/ImageCarousel.astro';
+import PageSlider from '../components/PageSlider.astro';
+import SectionArrow from '../components/SectionArrow.astro';
+import ContactForm from '../components/forms/ContactForm.astro';
+import Column from '../components/layout/Column.astro';
+import Container from '../components/layout/Container.astro';
+import Row from '../components/layout/Row.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const uploads = '/wp-content/uploads/2025/12';
+
+const tiles = [
+  {
+    image: 'tile--johnny',
+    title: 'Personalisiertes Training & Coaching',
+    text: 'Schnelle und dauerhafte Ergebnisse durch einen Plan, der zu deinen Zielen und deinem Körper passt.',
+  },
+  {
+    image: 'tile--victor-897064',
+    title: 'Individuelle Technik-Analyse & Optimierung',
+    text: 'Reduziere das Verletzungsrisiko auf null, perfektioniere deine Bewegungen. Lass uns sicher und effizient zusammenarbeiten.',
+  },
+  {
+    image: 'tile--victor-703012',
+    title: 'Du Bestimmst Deinen Trainingsort',
+    text: 'Zu Hause, im Büro oder draußen… Das Training <b>kommt zu dir</b>. Maximaler Komfort und Flexibilität.',
+  },
+];
+
+const faq = [
+  {
+    question: 'Für wen ist Personal Training geeignet?',
+    answer:
+      '<p>Personal Training ist ideal für alle, die schnell und sicher ihr Ziel erreichen wollen, Motivation benötigen, eine Verletzungsgeschichte oder eine spezielle gesundheitliche Situation haben (mit ärztlicher Genehmigung) und ihre Zeit im hektischen Alltag optimal nutzen möchten.</p>',
+  },
+  {
+    question: 'Wo finden die Trainingseinheiten statt?',
+    answer:
+      '<p>Die Einheiten finden an einem Ort deiner Wahl statt (dein Zuhause, dein Büro, draußen oder eine von dir bevorzugte Einrichtung). Das Training findet zur für dich passendsten Zeit und am passendsten Ort statt. Die notwendige Ausrüstung bringe ich mit.</p>',
+  },
+  {
+    question: 'Wie lange dauert eine Trainingseinheit und wie oft sollte man trainieren?',
+    answer:
+      '<p>Eine Einheit dauert in der Regel <b>60 Minuten</b>. Abhängig von deinem Ziel werden <b>2 bis 3 Einheiten pro Woche</b> empfohlen. Ein schneller Fortschritt wird durch 3 Einheiten zu Beginn und später 2 Einheiten erreicht.</p>',
+  },
+  {
+    question: 'Was kostet ein Monat Personal Training?',
+    answer:
+      '<p>Die Kosten variieren je nach deinen Zielen, der Häufigkeit der Einheiten und der gewählten Paketstruktur. Du kannst ein Erstgespräch vereinbaren, um das für dich am besten geeignete Paket zu ermitteln.</p>',
+  },
+  {
+    question: 'Ist Ernährung in meinem Trainingsprogramm enthalten?',
+    answer:
+      '<p>Ja, in allen unseren Coaching-Paketen sind grundlegende Ernährungsberatung und Tipps enthalten, um deinen Trainingsplan zu unterstützen. (Bei Bedarf kann ich eine Weiterleitung zu einem Ernährungsberater empfehlen.)</p>',
+  },
+  {
+    question: 'Ich habe noch nie Sport gemacht, kann ich trotzdem anfangen?',
+    answer:
+      '<p>Auch als Anfänger macht es Sinn mit Personal Training anzufangen. Die meisten machen die ersten Jahre nur Fehler bis sie es besser wissen und du überspringst diese Jahre dadurch und kommst schneller an deine Ziele heran.</p>',
+  },
+  {
+    question: 'Wann werde ich Ergebnisse sehen?',
+    answer:
+      '<p>Bei regelmäßiger Teilnahme und Einhaltung der Ernährung spürst du die ersten positiven Effekte wie erhöhte Energie, bessere Schlafqualität und Kraftzuwachs in der Regel innerhalb der ersten <b>6-7 Wochen</b>. Sichtbare körperliche Veränderungen beginnen je nach Ziel nach <b>2-3 Monate.</b></p>',
+  },
+];
+
+const carousel = [
+  { src: `${uploads}/woman-2260736_1280.jpg`, width: 1280, height: 853 },
+  { src: `${uploads}/pexels-823sl-2294361-scaled.jpg`, width: 2560, height: 1709 },
+  { src: `${uploads}/pexels-leonmart-1552242-scaled.jpg`, width: 2560, height: 1700 },
+  { src: `${uploads}/pexels-ketut-subiyanto-5038836-scaled.jpg`, width: 2560, height: 1707 },
+  { src: `${uploads}/pexels-victorfreitas-841131-scaled.jpg`, width: 2560, height: 1707 },
+  { src: `${uploads}/Goldstein-slider.jpg`, width: 1184, height: 864 },
+];
+---
+
+<BaseLayout
+  title="Angebot"
+  description="Personalisiertes Training & Coaching Schnelle und dauerhafte Ergebnisse durch einen Plan, der zu deinen Zielen und deinem Körper passt. Individuelle Technik-Analyse & Optimierung Reduziere das Verletzungsrisiko auf null, perfektioniere deine Bewegungen."
+>
+  <PageSlider
+    title="MEIN ANGEBOT"
+    image="/wp-content/uploads/2015/05/pexels-victorfreitas-949129-scaled.jpg"
+  />
+
+  <Container fullWidth class="tiles">
+    <Row noSpacing>
+      {tiles.map((tile) => (
+        <Column large={33.33} medium={33.33} flush class:list={['tile', tile.image]}>
+          <h2 class="tile__title rt rt-23">{tile.title}</h2>
+          <p class="tile__text" set:html={tile.text} />
+        </Column>
+      ))}
+    </Row>
+  </Container>
+
+  <Container class="faq">
+    <Row>
+      <Column large={100} class="faq__head">
+        <h2 class="awb-title rt rt-36 text-center">HÄUFIG GESTELLTE FRAGEN</h2>
+        <div class="faq__logo">
+          <img src={`${uploads}/icon-gold-stein-150x150.png`} width="150" height="149" alt="" />
+        </div>
+      </Column>
+      <Column large={50} medium={50} class="faq__image">
+        <img
+          src={`${uploads}/Goldstein-slider.jpg`}
+          width="1184"
+          height="864"
+          alt="Personal Training im Studio"
+          loading="lazy"
+          decoding="async"
+        />
+      </Column>
+      <Column large={50} medium={50}>
+        <div class="faq__list">
+          <Accordion name="faq" items={faq} />
+        </div>
+      </Column>
+    </Row>
+  </Container>
+
+  <Container fullWidth class="gallery">
+    <ImageCarousel images={carousel} />
+  </Container>
+
+  <Container class="package-band">
+    <h2 class="awb-title rt rt-36 text-center">
+      Daten ausfüllen und wir schicken dir ein Paket zu
+    </h2>
+  </Container>
+
+  <SectionArrow color="brand" />
+
+  <Container class="package">
+    <Row justifyCenter>
+      <Column large={50}>
+        <ContactForm id="paket" withGoal />
+      </Column>
+    </Row>
+  </Container>
+
+  <CtaBand />
+</BaseLayout>
+
+<style>
+  .tiles {
+    padding: 0;
+    background: var(--gt-color-background);
+  }
+
+  /* Kacheln: Spalte mit Hintergrundbild, 16 % Innenabstand der Spaltenbreite. */
+  .tile :global(.awb-col-inner) {
+    padding: 16%;
+    background-position: 50% 50%;
+    background-size: cover;
+  }
+
+  .tile--johnny :global(.awb-col-inner) {
+    background-image: url('/wp-content/uploads/2025/12/pexels-johnny-garcia-1041229-2011383-1-1-scaled.jpg');
+  }
+
+  .tile--victor-897064 :global(.awb-col-inner) {
+    background-image: url('/wp-content/uploads/2025/12/pexels-victorfreitas-897064-scaled.jpg');
+  }
+
+  .tile--victor-703012 :global(.awb-col-inner) {
+    background-image: url('/wp-content/uploads/2025/12/pexels-victorfreitas-703012-scaled.jpg');
+  }
+
+  .tile__title {
+    margin-bottom: 15px;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  /* Avada title_margin_mobile: bis 800px 20px. */
+  @media (max-width: 800px) {
+    .tile__title {
+      margin-bottom: 20px;
+    }
+  }
+
+  .tile__text {
+    line-height: 1.45;
+    text-align: center;
+  }
+
+  .faq {
+    padding-block: 130px 150px;
+    background: var(--gt-color-surface);
+  }
+
+  @media (max-width: 800px) {
+    .faq {
+      padding-block: 110px 120px;
+    }
+  }
+
+  .faq__head {
+    margin-bottom: 60px;
+  }
+
+  .faq__logo {
+    display: flex;
+    justify-content: center;
+  }
+
+  .faq__logo img {
+    width: 150px;
+  }
+
+  .faq__image {
+    margin-bottom: 50px;
+  }
+
+  /* Live zieht ein Trenner mit -15px die Fragen nach oben. */
+  .faq__list {
+    margin-top: -15px;
+  }
+
+  .gallery {
+    padding: 0;
+    background: var(--gt-color-background);
+  }
+
+  /* Karussell 40px Abstand, ein Trenner mit -48px zieht den nächsten Abschnitt hoch. */
+  .gallery :global(.carousel) {
+    margin-bottom: -8px;
+  }
+
+  /* Bis 1099px startet das Karussell in der Höhe des ersten Bildes (1280 × 853). */
+  @media (max-width: 1099px) {
+    .gallery :global(.carousel__viewport) {
+      aspect-ratio: 1280 / 853;
+    }
+  }
+
+  .package-band {
+    padding-block: 60px 30px;
+    background: var(--gt-color-brand);
+  }
+
+  .package {
+    padding-block: 150px 100px;
+    background-color: var(--gt-color-background);
+    background-image:
+      linear-gradient(rgba(0, 0, 0, 0.9), rgba(30, 34, 36, 0.9)),
+      url('/wp-content/uploads/2025/12/slider-gold-stein-pt.jpg');
+    background-position: 0 0;
+  }
+
+  /* Live steht über dem Formular eine leere Textspalte (60 %, 1px hoch, 20px Abstand). */
+  .package :global(.awb-row) {
+    padding-top: 21px;
+  }
+</style>

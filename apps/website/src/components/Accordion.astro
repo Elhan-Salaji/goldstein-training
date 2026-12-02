@@ -1,0 +1,92 @@
+---
+/**
+ * FAQ wie Avada Accordion: immer nur ein Eintrag offen (name-Attribut von
+ * <details>, ohne JavaScript). Gemessen: Kopf Montserrat 16px/22,08px weiß,
+ * 10px Innenabstand, "+" in einem 22px-Kasten #1e2123, Text 40px eingerückt,
+ * Antwort 10px oben, 15px unten.
+ */
+interface Item {
+  question: string;
+  /** Antwort als HTML aus dem WordPress-Export (nur <p> und <b>). */
+  answer: string;
+}
+
+interface Props {
+  name: string;
+  items: Item[];
+}
+
+const { name, items } = Astro.props;
+---
+
+<div class="accordion">
+  {items.map((item) => (
+    <details name={name} class="accordion__item">
+      <summary class="accordion__head">
+        <span class="accordion__icon" aria-hidden="true" />
+        <span>{item.question}</span>
+      </summary>
+      <div class="accordion__body" set:html={item.answer} />
+    </details>
+  ))}
+</div>
+
+<style>
+  .accordion__head {
+    position: relative;
+    display: block;
+    padding: 10px 0 10px 40px;
+    color: var(--gt-color-heading);
+    font-family: var(--gt-font-heading);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 22.08px;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .accordion__head::-webkit-details-marker {
+    display: none;
+  }
+
+  .accordion__head:hover {
+    color: var(--gt-color-brand);
+  }
+
+  .accordion__icon {
+    position: absolute;
+    left: 0;
+    top: 10px;
+    width: 22px;
+    height: 22px;
+    background: var(--gt-color-background);
+  }
+
+  /* "+" bzw. "−" aus zwei Balken, 13px breit wie das Avada-Icon. */
+  .accordion__icon::before,
+  .accordion__icon::after {
+    content: '';
+    position: absolute;
+    left: 4.5px;
+    top: 10px;
+    width: 13px;
+    height: 2px;
+    background: #ffffff;
+  }
+
+  .accordion__icon::after {
+    transform: rotate(90deg);
+  }
+
+  .accordion__item[open] .accordion__icon::after {
+    display: none;
+  }
+
+  .accordion__body {
+    padding: 10px 0 15px;
+  }
+
+  .accordion__body :global(p:last-child) {
+    margin-bottom: 0;
+  }
+</style>

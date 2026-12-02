@@ -187,18 +187,19 @@ Quelle: alle Yoast-Teil-Sitemaps.
 
 Jeder Punkt braucht eine Freigabe. Der Regressionstest nimmt genau diese Stellen aus.
 
-| Nr. | Stelle                            | Heute                                                                    | Neubau                                         | Status      |
-| --- | --------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------- | ----------- |
-| 1   | Cookie-Banner                     | Platzhalter `{title}`, `{vendor_count}`, „Tercihler“ und türkischer Text | korrektes Deutsch                              | freigegeben |
-| 2   | Meta-Description `/` und `/blog/` | Avada-Demotext                                                           | deutsche Beschreibung von Furkan               | offen       |
-| 3   | `/blog/` unten                    | englischer Demo-Block, Link auf 404                                      | entfernen oder deutscher CTA aufs Erstgespräch | offen       |
-| 4   | Footer-Telefon                    | `+491556589641`                                                          | `+4915565896413`                               | offen       |
-| 5   | Formular auf `/mein-angebot/`     | ohne Einwilligung                                                        | Checkbox wie auf der Startseite                | offen       |
-| 6   | Demo-URLs                         | in der Sitemap                                                           | 301 auf `/`                                    | offen       |
-| 7   | GTranslate                        | Umschalter unten links                                                   | entfällt                                       | freigegeben |
-| 8   | Tippfehler Über mich              | „ENTSHEIDEN“, „Trainingsprogram“                                         | korrigiert                                     | offen       |
-| 9   | Navigation                        | 4 Punkte                                                                 | Punkt APP ergänzt                              | freigegeben |
-| 10  | Doppelte `og:title`               | Yoast und Avada                                                          | ein Satz Open-Graph-Tags                       | offen       |
+| Nr. | Stelle                                           | Heute                                                                    | Neubau                                                       | Status                               |
+| --- | ------------------------------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------ | ------------------------------------ |
+| 1   | Cookie-Banner                                    | Platzhalter `{title}`, `{vendor_count}`, „Tercihler“ und türkischer Text | korrektes Deutsch                                            | freigegeben                          |
+| 2   | Meta-Description `/` und `/blog/`                | Avada-Demotext                                                           | Entwurf, im Code markiert                                    | Entwurf, Freigabe durch Furkan offen |
+| 3   | `/blog/` unten                                   | englischer Demo-Block, Link auf 404                                      | entfernen                                                    | freigegeben                          |
+| 4   | Footer-Telefon                                   | `+491556589641`                                                          | `+4915565896413`                                             | freigegeben                          |
+| 5   | Formular auf `/mein-angebot/`                    | ohne Einwilligung                                                        | Checkbox wie auf der Startseite                              | freigegeben                          |
+| 6   | Demo-URLs                                        | in der Sitemap                                                           | 301 auf `/`                                                  | freigegeben                          |
+| 7   | GTranslate                                       | Umschalter unten links                                                   | entfällt                                                     | freigegeben                          |
+| 8   | Tippfehler Über mich                             | „ENTSHEIDEN“, „Trainingsprogram“                                         | korrigiert                                                   | freigegeben                          |
+| 9   | Navigation                                       | 4 Punkte                                                                 | Punkt APP ergänzt                                            | freigegeben                          |
+| 10  | Doppelte `og:title`                              | Yoast und Avada                                                          | ein Satz Open-Graph-Tags                                     | freigegeben                          |
+| 11  | Seitentitel im Slider (Über mich, Angebot, Blog) | schrumpft auf dem Handy auf 4px                                          | Avadas normale Überschriften-Skalierung (ca. 37px bei 390px) | freigegeben                          |
 
 ## Rechtlich auffällig
 

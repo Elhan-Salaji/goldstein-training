@@ -1,0 +1,81 @@
+---
+/**
+ * Fortschrittsbalken wie Avada: 37px hoch, Spur #1e2123, goldene Füllung mit
+ * 10px Rand in Spurfarbe. Live füllt sich der Balken, sobald er ins Bild kommt.
+ */
+interface Props {
+  /** Prozent 0 bis 100. */
+  value: number;
+  label: string;
+}
+
+const { value, label } = Astro.props;
+const width = `pb-${Math.round(Math.min(100, Math.max(0, value)))}`;
+---
+
+<div
+  class="progress"
+  role="progressbar"
+  aria-label={label}
+  aria-valuenow={value}
+  aria-valuemin="0"
+  aria-valuemax="100"
+>
+  <div class:list={['progress__fill', width]}></div>
+</div>
+
+<script>
+  // Füllung animieren, sobald der Balken sichtbar wird. Ohne JavaScript oder bei
+  // reduzierter Bewegung ist er sofort voll.
+  const bars = document.querySelectorAll<HTMLElement>('.progress');
+  if (
+    'IntersectionObserver' in window &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    for (const bar of bars) bar.classList.add('is-waiting');
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.remove('is-waiting');
+        observer.unobserve(entry.target);
+      }
+    });
+    for (const bar of bars) observer.observe(bar);
+  }
+</script>
+
+<style>
+  .progress {
+    height: 37px;
+    margin-bottom: 10px;
+    background: var(--gt-color-background);
+  }
+
+  .progress__fill {
+    height: 100%;
+    border: 10px solid var(--gt-color-background);
+    background: var(--gt-color-brand);
+    transition: width 1.5s ease;
+  }
+
+  .progress.is-waiting .progress__fill {
+    width: 0;
+  }
+
+  /* Klassen statt Inline-Style für die CSP. Werte der Live-Seite. */
+  .pb-79 {
+    width: 79%;
+  }
+
+  .pb-88 {
+    width: 88%;
+  }
+
+  .pb-93 {
+    width: 93%;
+  }
+
+  .pb-98 {
+    width: 98%;
+  }
+</style>
