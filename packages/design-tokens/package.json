@@ -1,0 +1,22 @@
+{
+  "name": "@gt/design-tokens",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Farben, Schriften, Abstände und Breakpoints von goldsteinpt.de für Website und App",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens.css": "./dist/tokens.css"
+  },
+  "scripts": {
+    "build": "node scripts/build-css.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@gt/config-typescript": "workspace:*",
+    "@types/node": "26.6.10",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
