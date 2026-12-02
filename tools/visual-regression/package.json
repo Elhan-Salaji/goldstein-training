@@ -1,0 +1,17 @@
+{
+  "name": "@gt/visual-regression",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Misst und vergleicht die Live-Seite mit dem Neubau",
+  "type": "module",
+  "scripts": {
+    "measure": "node scripts/measure.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "@gt/config-typescript": "workspace:*",
+    "@playwright/test": "1.65.1",
+    "@types/node": "26.6.10",
+    "typescript": "6.0.3"
+  }
+}
