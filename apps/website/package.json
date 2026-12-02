@@ -14,7 +14,8 @@
     "@fortawesome/free-brands-svg-icons": "7.3.1",
     "@fortawesome/free-solid-svg-icons": "7.3.1",
     "@gt/design-tokens": "workspace:*",
-    "astro": "7.4.13"
+    "astro": "7.4.13",
+    "fa5-solid": "npm:@fortawesome/free-solid-svg-icons@5.15.4"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",

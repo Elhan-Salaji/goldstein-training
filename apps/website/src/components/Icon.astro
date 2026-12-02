@@ -3,7 +3,10 @@
  * SVG-Icon aus Font Awesome Free (Icons: CC BY 4.0, https://fontawesome.com/license/free).
  * Rendert die Pfade direkt ins HTML, kein Icon-Font und kein externer Abruf.
  */
-import type { IconDefinition } from '@fortawesome/free-solid-svg-icons';
+/** Gemeinsame Form der Icon-Definitionen aus Font Awesome 5 und 7. */
+interface IconDefinition {
+  icon: [number, number, unknown, unknown, string | string[]];
+}
 
 interface Props {
   icon: IconDefinition;

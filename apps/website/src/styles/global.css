@@ -89,6 +89,50 @@ p {
   }
 }
 
+/*
+ * Desktop-Größen der responsiven Überschriften (Werte der Live-Seite).
+ * rt-16: Avada-Content-Box-Titel. Dort bleibt die Untergrenze bei 22,5px,
+ * deshalb wachsen sie auf kleineren Bildschirmen (live 18,1px bei 834px,
+ * 21,5px bei 390px).
+ */
+.rt-16 {
+  --fs: 16;
+}
+
+.rt-36 {
+  --fs: 36;
+}
+
+.rt-50 {
+  --fs: 50;
+}
+
+.rt-110 {
+  --fs: 110;
+}
+
+/*
+ * Avada-Titel: 30px Abstand nach unten, bis 800px 20px (title_margin,
+ * title_margin_mobile). Abschnitte überschreiben das wo live anders.
+ */
+.awb-title {
+  margin-bottom: 30px;
+}
+
+@media (max-width: 800px) {
+  .awb-title {
+    margin-bottom: 20px;
+  }
+}
+
+.text-center {
+  text-align: center;
+}
+
+.text-brand {
+  color: var(--gt-color-brand);
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
