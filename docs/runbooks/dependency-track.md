@@ -38,7 +38,9 @@ Ein Import mit 0 Lücken beweist nur, dass nichts gefunden wurde. Ob überhaupt 
 
 ## Täglicher Ablauf
 
-Der launchd-Job startet `tools/dependency-track/dt-sync.sh` täglich um 9:30 Uhr oder beim nächsten Aufwachen:
+Der launchd-Job startet eine Kopie von `tools/dependency-track/dt-sync.sh` unter `~/Library/Application Support/goldstein-training/` täglich um 9:30 Uhr oder beim nächsten Aufwachen. macOS lässt Hintergrundjobs nicht auf `~/Documents` zugreifen, deshalb die Kopie. Nach jeder Änderung an `dt-sync.sh` `install-launchd.sh` erneut ausführen. Sofort testen: `launchctl kickstart gui/$(id -u)/de.goldsteinpt.dt-sync`.
+
+Ablauf:
 
 1. Prüft, ob Dependency-Track läuft. Wenn nicht, endet er ohne Fehler.
 2. Holt das Artefakt `sbom` des letzten erfolgreichen Laufs von `security.yml` auf `main`.
