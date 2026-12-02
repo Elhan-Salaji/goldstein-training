@@ -45,6 +45,15 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Shell-Skripte (ShellCheck)
+        env:
+          SHELLCHECK_IMAGE: koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
+        run: |
+          mapfile -t scripts < <(git ls-files '*.sh')
+          if (( ${#scripts[@]} > 0 )); then
+            docker run --rm -v "$PWD:/mnt:ro" -w /mnt "$SHELLCHECK_IMAGE" -x "${scripts[@]}"
+          fi
+
       - name: Typecheck
         run: pnpm typecheck
 
