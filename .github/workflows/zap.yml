@@ -1,0 +1,58 @@
+name: DAST (OWASP ZAP)
+
+# Passiver ZAP-Baseline-Scan gegen die Staging-Umgebung. Erlaubt sind nur
+# Ziele aus der Allowlist unten, die Live-Seite wird nie gescannt.
+# Ab Phase 1 läuft der Scan zusätzlich nach jedem Staging-Deploy und wöchentlich.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ziel:
+        description: 'Ziel-URL (nur Staging)'
+        required: true
+        default: 'https://staging.goldsteinpt.de/'
+
+permissions:
+  contents: read
+
+env:
+  ZAP_IMAGE: ghcr.io/zaproxy/zaproxy:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+
+jobs:
+  baseline:
+    name: ZAP Baseline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: staging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Ziel prüfen
+        env:
+          ZIEL: ${{ inputs.ziel }}
+        run: |
+          if [[ ! "$ZIEL" =~ ^https://staging\.goldsteinpt\.de(/.*)?$ ]]; then
+            echo "Ziel $ZIEL ist nicht freigegeben." >&2
+            exit 1
+          fi
+
+      # Staging ist per Basic Auth geschützt. Der Header kommt aus dem
+      # Environment-Secret STAGING_BASIC_AUTH ("Basic <base64>").
+      - name: ZAP Baseline
+        env:
+          ZIEL: ${{ inputs.ziel }}
+          ZAP_AUTH_HEADER_VALUE: ${{ secrets.STAGING_BASIC_AUTH }}
+        run: |
+          mkdir -p zap-report && cp .zap/rules.tsv zap-report/ && chmod -R a+w zap-report
+          docker run --rm -v "$PWD/zap-report:/zap/wrk:rw" \
+            -e ZAP_AUTH_HEADER=Authorization -e ZAP_AUTH_HEADER_VALUE -e ZAP_AUTH_HEADER_SITE=staging.goldsteinpt.de \
+            "$ZAP_IMAGE" zap-baseline.py -t "$ZIEL" -c rules.tsv -r report.html -J report.json -I
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: zap-report
+          path: zap-report/report.*
+          retention-days: 30

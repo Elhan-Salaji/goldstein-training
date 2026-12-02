@@ -1,0 +1,28 @@
+packages:
+  - apps/*
+  - packages/*
+  - tools/*
+
+# Lieferkette (siehe SECURITY.md)
+# Neue Versionen erst nach sieben Tagen installieren. Kompromittierte Releases
+# werden meist innerhalb von Stunden entdeckt und entfernt. Dringende
+# Sicherheitspatches über minimumReleaseAgeExclude freigeben (siehe SECURITY.md).
+minimumReleaseAge: 10080
+# Ausnahmen nur für Sicherheitspatches, immer mit genauer Version und Advisory.
+# Eintrag entfernen, sobald die Version älter als sieben Tage ist.
+minimumReleaseAgeExclude:
+  # GHSA-ghv9-86vm-4v8m (kritisch), behoben ab 7.1.0. Eintragen am 02.12.2026.
+  - cross-spawn@7.1.2
+
+overrides:
+  cross-spawn@>=7.0.0 <7.1.0: 7.1.2
+# Keine Installation, wenn ein Paket weniger Vertrauensnachweise hat als vorher
+# (z. B. früher mit Provenance veröffentlicht, jetzt ohne).
+trustPolicy: no-downgrade
+# Transitive Abhängigkeiten nur aus der Registry, nicht aus Git oder Tarball-URLs.
+blockExoticSubdeps: true
+# Install-Skripte von Abhängigkeiten nur nach ausdrücklicher Freigabe.
+strictDepBuilds: true
+allowBuilds:
+  # Hooks installiert das prepare-Skript, das Postinstall von lefthook ist nicht nötig.
+  lefthook: false

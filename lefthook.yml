@@ -1,0 +1,18 @@
+# Git-Hooks, installiert über `pnpm install` (prepare-Skript).
+# Voraussetzung: gitleaks ist installiert (`brew install gitleaks`).
+pre-commit:
+  parallel: true
+  commands:
+    gitleaks:
+      run: gitleaks git --pre-commit --staged --redact --no-banner
+    prettier:
+      glob: '*.{js,mjs,cjs,ts,tsx,json,md,yml,yaml,css,astro}'
+      run: pnpm exec prettier --check {staged_files}
+    eslint:
+      glob: '*.{js,mjs,cjs,ts,tsx}'
+      run: pnpm exec eslint {staged_files}
+
+commit-msg:
+  commands:
+    commitlint:
+      run: pnpm exec commitlint --edit {1}
