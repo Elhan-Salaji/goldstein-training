@@ -1,0 +1,57 @@
+---
+/**
+ * Häkchenliste wie Avada Checklist: Open Sans 15px/25,5px, Icon 13,2px Gold in
+ * einem 25,5px-Feld, Text 36px eingerückt, Einträge 5,25px Abstand oben und unten.
+ * Live ist das Häkchen aus Avadas "Gym-Icon-Set" (an die Avada-Lizenz gebunden),
+ * hier das gleichwertige Font-Awesome-5-Häkchen.
+ */
+import { faCheck } from 'fa5-solid';
+import Icon from './Icon.astro';
+
+interface Props {
+  items: string[];
+}
+
+const { items } = Astro.props;
+---
+
+<ul class="checklist">
+  {items.map((item) => (
+    <li>
+      <span class="checklist__icon">
+        <Icon icon={faCheck} size="13.2px" />
+      </span>
+      <span>{item}</span>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .checklist {
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 15px;
+    line-height: 25.5px;
+  }
+
+  .checklist li {
+    position: relative;
+    padding: 5.25px 0 5.25px 36px;
+  }
+
+  .checklist li:first-child {
+    padding-top: 0;
+  }
+
+  .checklist__icon {
+    position: absolute;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 25.5px;
+    height: 25.5px;
+    color: var(--gt-color-brand);
+  }
+</style>

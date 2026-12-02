@@ -1,0 +1,49 @@
+---
+/**
+ * Goldener Anruf-Button über die volle Breite (Über mich): 100px Innenabstand,
+ * Montserrat 18px, Icon mit 12,6px Abstand. Live ist das Icon "street view" aus
+ * Avadas Gym-Icon-Set, hier das gleiche Motiv aus Font Awesome 5.
+ */
+import { faStreetView } from 'fa5-solid';
+import { site } from '../data/site.ts';
+import Icon from './Icon.astro';
+
+interface Props {
+  label: string;
+}
+
+const { label } = Astro.props;
+---
+
+<a class="call-band" href={site.phoneHref}>
+  <span class="call-band__label">
+    <Icon icon={faStreetView} size="18px" class="call-band__icon" />
+    {label}
+  </span>
+</a>
+
+<style>
+  /* Icon steht im Textfluss wie live, damit der Text auf dem Handy gleich umbricht. */
+  .call-band {
+    display: block;
+    padding: 100px;
+    text-align: center;
+    background: var(--gt-button-background);
+    color: var(--gt-button-text);
+    font-family: var(--gt-font-heading);
+    font-size: 18px;
+    line-height: 21px;
+    letter-spacing: 0.015em;
+    text-transform: uppercase;
+  }
+
+  .call-band__icon {
+    margin-right: 12.6px;
+    vertical-align: -2px;
+  }
+
+  .call-band:hover,
+  .call-band:focus-visible {
+    color: var(--gt-button-text);
+  }
+</style>

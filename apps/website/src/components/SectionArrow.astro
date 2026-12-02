@@ -5,7 +5,7 @@
  * Farbe wie der Abschnitt darüber. Gemessen auf der Startseite.
  */
 interface Props {
-  color: 'surface' | 'background';
+  color: 'surface' | 'background' | 'brand';
 }
 
 const { color } = Astro.props;
@@ -37,5 +37,9 @@ const { color } = Astro.props;
 
   .section-arrow--background {
     --arrow-color: var(--gt-color-background);
+  }
+
+  .section-arrow--brand {
+    --arrow-color: var(--gt-color-brand);
   }
 </style>

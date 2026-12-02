@@ -72,7 +72,7 @@ const consentText =
   )}
 
   <div class="field field--submit">
-    <button type="submit" class="submit">
+    <button type="submit" class:list={['submit', { 'submit--goal': withGoal }]}>
       Jetzt starten!
     </button>
   </div>
@@ -152,6 +152,11 @@ const consentText =
    * Live liegt die Checkbox absolut über dem linken Innenabstand des Labels.
    * Das Label nutzt die volle Breite und bricht wie live um.
    */
+  /* Im Paket-Formular hat der Button live 24px Abstand nach oben statt 16px. */
+  .submit--goal {
+    margin-top: 24px;
+  }
+
   .consent {
     position: relative;
     display: flex;
