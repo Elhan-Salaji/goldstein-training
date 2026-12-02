@@ -1,0 +1,96 @@
+---
+/**
+ * "DER TRAININGSORT LIEGT GANZ BEI DIR" mit vier Orten. Gemessen bei 1440px:
+ * Kopfspalte 60px Abstand nach unten, Karten 25 % mit 3,5 % Abstand nach
+ * unten, Bild 16:9 mit 10px Abstand, H3 22px mit 16,5px Abstand.
+ */
+import XDivider from '../XDivider.astro';
+import Column from '../layout/Column.astro';
+import Container from '../layout/Container.astro';
+import Row from '../layout/Row.astro';
+
+const base = '/wp-content/uploads/2025/12';
+const locations = [
+  {
+    image: `${base}/pexels-ketut-subiyanto-5038836-scaled.jpg`,
+    title: 'In der Natur',
+    text: 'Nutze die Kraft der Natur – wir trainieren mit dir an der frischen Luft für mehr Energie und Lebensfreude!',
+  },
+  {
+    image: `${base}/pexels-kampus-8173425-scaled.jpg`,
+    title: 'Zuhause',
+    text: 'Trainiere bequem in deinem Zuhause – so sparst du Zeit und kannst dich voll und ganz auf dein Ziel konzentrieren.',
+  },
+  {
+    image: `${base}/pexels-victorfreitas-841131-scaled.jpg`,
+    title: 'Beim Training in deinem Studio',
+    text: 'Individuelles Personal Training in deinem eigenen Studio in Stuttgart – für ein effektives Training in einer motivierenden und gewohnten Atmosphäre.',
+  },
+  {
+    image: `${base}/pexels-seven11nash-380769-scaled.jpg`,
+    title: 'Im Büro',
+    text: 'Fit bleiben während der Arbeit – mit Personal Training direkt an deinem Arbeitsplatz, ob 1 zu 1 oder für das ganze Büro im Kursformat, für mehr Energie und weniger Stress im Alltag.',
+  },
+];
+---
+
+<Container class="locations">
+  <Row>
+    <Column large={100} class="locations__head">
+      <h2 class="awb-title rt rt-36 text-center text-brand">DER TRAININGSORT LIEGT GANZ BEI DIR</h2>
+      <div class="text-center">
+        <p>
+          Bei Goldstein Personal Training bist du flexibel in der Wahl von Ort und Zeit für dein
+          individuelles Training.
+        </p>
+      </div>
+      <XDivider />
+    </Column>
+
+    {locations.map((location) => (
+      <Column large={25} class="location">
+        <img
+          class="location__image"
+          src={location.image}
+          alt=""
+          width="2560"
+          height="1440"
+          loading="lazy"
+          decoding="async"
+        />
+        <div>
+          <h3 class="location__title">{location.title}</h3>
+          <p>{location.text}</p>
+        </div>
+      </Column>
+    ))}
+  </Row>
+</Container>
+
+<style>
+  .locations {
+    padding-block: 50px;
+    background: var(--gt-color-surface);
+  }
+
+  .locations__head {
+    margin-bottom: 60px;
+  }
+
+  .location {
+    margin-bottom: 3.5%;
+  }
+
+  .location__image {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    margin-bottom: 10px;
+  }
+
+  .location__title {
+    margin-bottom: 16.5px;
+    font-size: 22px;
+    line-height: 1.2;
+  }
+</style>
