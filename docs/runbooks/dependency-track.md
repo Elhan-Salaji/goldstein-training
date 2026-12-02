@@ -18,18 +18,23 @@ Konfiguration: `infra/dependency-track/compose.yaml`. Alle Images sind auf Versi
 ## Erster Start
 
 1. `tools/dependency-track/setup.sh` ausführen. Das Skript legt beim ersten Mal `infra/dependency-track/.env` mit einem zufälligen Datenbank-Passwort an und startet die Container.
-2. `http://127.0.0.1:8080` öffnen, mit `admin` / `admin` anmelden. Dependency-Track verlangt sofort ein neues Passwort. Ein langes Passwort wählen und im Passwortmanager speichern.
-3. **Administration → Access Management → Teams → Automation:** Berechtigungen `BOM_UPLOAD`, `PROJECT_CREATION_UPLOAD`, `VIEW_PORTFOLIO`, `VIEW_VULNERABILITY` und `POLICY_MANAGEMENT` setzen, dann einen API-Schlüssel erzeugen.
-4. Den Schlüssel in den Schlüsselbund legen (der Befehl fragt nach dem Wert, er landet nicht in der Shell-Historie):
+2. Neues Passwort **zuerst im Passwortmanager** anlegen. Dann `http://127.0.0.1:8080` öffnen und mit `admin` / `admin` anmelden. Der Benutzername ist klein geschrieben, Groß- und Kleinschreibung zählen. Dependency-Track verlangt sofort das neue Passwort. Danach einmal ab- und wieder anmelden, um es zu testen.
+3. **Administration → Access Management → Teams → Automation:** Das Team hat ab Werk `BOM_UPLOAD` und `VIEW_PORTFOLIO`. Dazu kommen `PROJECT_CREATION_UPLOAD` (dauerhaft) und `POLICY_MANAGEMENT` (nur für Schritt 6, danach wieder entfernen). Dann einen API-Schlüssel erzeugen.
+4. Den Schlüssel im **Terminal-Programm von macOS** in den Schlüsselbund legen. Der Befehl fragt den Wert verdeckt ab, er landet nicht in der Shell-Historie. Über das `!`-Präfix in einer Claude-Code-Sitzung klappt das nicht, weil dort keine interaktive Eingabe möglich ist. Dann landet ein leerer Wert im Schlüsselbund.
 
    ```sh
-   security add-generic-password -s goldstein-dependency-track -a api-key -w
+   security add-generic-password -U -s goldstein-dependency-track -a api-key -w
    ```
 
-5. Lizenz-Policy anlegen: `tools/dependency-track/create-license-policy.sh`.
-6. Täglichen Import einrichten: `tools/dependency-track/install-launchd.sh`.
+5. **Administration → Vulnerability Sources → OSV:** aktivieren und das Ökosystem `npm` auswählen. Ab Werk ist nur die NVD aktiv, und die erkennt npm-Pakete schlecht. Kommen Docker-Images dazu (ab Phase 2), auch `Alpine` bzw. `Debian` auswählen.
+6. Lizenz-Policy anlegen: `tools/dependency-track/create-license-policy.sh`. Das Skript legt die Policy „Lizenz-Risiken“ an (Copyleft, Weak Copyleft, Non-Commercial, Stufe Warnung) und lässt sich gefahrlos wiederholen. Danach `POLICY_MANAGEMENT` beim Team Automation wieder entfernen.
+7. Täglichen Import einrichten: `tools/dependency-track/install-launchd.sh`.
 
-Beim ersten Start lädt Dependency-Track die Schwachstellen-Datenbanken. Das dauert je nach Leitung 15 bis 60 Minuten, bis dahin fehlen Ergebnisse.
+Beim ersten Start lädt Dependency-Track die Schwachstellen-Datenbanken. Die NVD dauert etwa 4 Minuten, OSV einige Minuten mehr, bis dahin fehlen Ergebnisse.
+
+### Einrichtung prüfen
+
+Ein Import mit 0 Lücken beweist nur, dass nichts gefunden wurde. Ob überhaupt etwas gefunden werden kann, zeigt ein Testprojekt mit einer bekannt verwundbaren Komponente (z. B. `cross-spawn@7.0.6`, GHSA-ghv9-86vm-4v8m). Taucht die Lücke dort nicht auf, ist eine Quelle aus Schritt 5 nicht aktiv. Das Testprojekt danach löschen.
 
 ## Täglicher Ablauf
 
@@ -58,6 +63,8 @@ Dependency-Track prüft nur, solange es läuft. Zwei Prüfungen laufen unabhäng
 | Update nach Dependabot-PR       | PR mergen, dann `docker compose --project-directory infra/dependency-track up -d`          |
 | Logs                            | `docker compose --project-directory infra/dependency-track logs -f apiserver`              |
 | Alles löschen (inkl. Datenbank) | `docker compose --project-directory infra/dependency-track down -v`, danach `.env` löschen |
+
+**Admin-Passwort vergessen:** Fehlversuche stehen mit Benutzername im Log (`logs apiserver | grep UserResource`). Ist das Passwort weg, alles löschen und den ersten Start wiederholen. Verloren geht nur der Verlauf in Dependency-Track, die SBOMs liegen 30 Tage in der CI und lassen sich mit `dt-sync.sh` neu laden.
 
 Vor einem Major-Update (z. B. 5.x auf 6.x) die Upgrade-Hinweise unter dependencytrack.github.io lesen.
 
