@@ -1,0 +1,210 @@
+---
+/**
+ * Header wie das Avada-Layout "Global Header": liegt absolut über dem ersten
+ * Abschnitt, drei Spalten (Logo, Menü, Telefon). Gemessen bei 1440, 834 und
+ * 390px (docs/phase-1/messung-live.json).
+ */
+import { faBars, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { mainNav, site } from '../data/site.ts';
+import Button from './Button.astro';
+import Icon from './Icon.astro';
+import Column from './layout/Column.astro';
+import Container from './layout/Container.astro';
+import Row from './layout/Row.astro';
+
+const current = Astro.url.pathname;
+const isActive = (href: string) => (href === '/' ? current === '/' : current.startsWith(href));
+---
+
+<header>
+  <Container as="div" fullWidth absolute class="site-header">
+    <Row>
+      <Column large={20} medium={24} small={40} flush center>
+        <a href="/" class="logo" aria-label="Goldstein Personal Training, zur Startseite">
+          <img
+            src={site.logo.src}
+            width={site.logo.width}
+            height={site.logo.height}
+            alt={site.logo.alt}
+            fetchpriority="high"
+          />
+        </a>
+      </Column>
+
+      <Column large={60} medium={12} small={60} flush center orderMedium={2}>
+        <nav class="menu" aria-label="Hauptmenü">
+          <button
+            type="button"
+            class="menu__toggle"
+            aria-expanded="false"
+            aria-controls="hauptmenu"
+            data-menu-toggle
+          >
+            <span class="visually-hidden">Menü</span>
+            <Icon icon={faBars} size="24px" class="menu__icon-open" />
+            <Icon icon={faXmark} size="24px" class="menu__icon-close" />
+          </button>
+          <ul id="hauptmenu" class="menu__list">
+            {mainNav.map((item) => (
+              <li>
+                <a
+                  href={item.href}
+                  class:list={['menu__link', { 'is-active': isActive(item.href) }]}
+                  aria-current={isActive(item.href) ? 'page' : undefined}
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </Column>
+
+      <Column large={20} medium={64} small={100} flush center orderMedium={1} hideOn={['small']}>
+        <div class="phone">
+          <Button href={site.phoneHref}>{site.phoneDisplay}</Button>
+        </div>
+      </Column>
+    </Row>
+  </Container>
+</header>
+
+<script>
+  // Mobilmenü: Button schaltet die Liste, Escape schließt sie.
+  const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+  const list = document.getElementById('hauptmenu');
+  if (toggle && list) {
+    const setOpen = (open: boolean) => {
+      toggle.setAttribute('aria-expanded', String(open));
+      list.classList.toggle('is-open', open);
+    };
+    toggle.addEventListener('click', () => {
+      setOpen(toggle.getAttribute('aria-expanded') !== 'true');
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+  }
+</script>
+
+<style>
+  .site-header {
+    z-index: 2005;
+    padding: 32px 4%;
+    background: transparent;
+  }
+
+  .logo {
+    display: block;
+  }
+
+  .logo img {
+    width: 100%;
+  }
+
+  .phone {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .menu__toggle {
+    display: none;
+  }
+
+  /* Live ist die Menüzeile 64px hoch (Header 128px = 2 × 32px + 64px). */
+  .menu__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-evenly;
+    min-height: 64px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .menu__link {
+    display: flex;
+    align-items: center;
+    font-family: var(--gt-type-nav-font-family);
+    font-size: var(--gt-type-nav-font-size);
+    line-height: var(--gt-type-nav-line-height);
+    color: var(--gt-color-heading);
+  }
+
+  .menu__link:hover,
+  .menu__link:focus-visible,
+  .menu__link.is-active {
+    color: var(--gt-color-brand);
+  }
+
+  /* Ab 1099px: Menü klappt in einen Button, Liste über die volle Breite (Avada full-absolute). */
+  @media (max-width: 1099px) {
+    .site-header {
+      padding-block: 20px;
+    }
+
+    .menu {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    .menu__toggle {
+      display: block;
+      padding: 12px 20px;
+      border: 0;
+      background: transparent;
+      color: var(--gt-color-heading);
+      line-height: 0;
+      cursor: pointer;
+    }
+
+    /* Live ein Icon-Font-Zeichen mit 24px Breite. */
+    .menu__toggle .icon {
+      width: 24px;
+    }
+
+    .menu__icon-close,
+    .menu__toggle[aria-expanded='true'] .menu__icon-open {
+      display: none;
+    }
+
+    .menu__toggle[aria-expanded='true'] .menu__icon-close {
+      display: inline-block;
+    }
+
+    .menu__list {
+      display: none;
+      position: absolute;
+      left: 0;
+      right: 0;
+      min-height: 0;
+      /*
+       * Avada mobile_nav_trigger_bottom_margin: 48px unter dem Menü-Button.
+       * Die Liste startet als absolutes Flex-Kind auf Höhe des Buttons,
+       * deshalb Button-Höhe (48px) plus 48px.
+       */
+      transform: translateY(96px);
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .menu__list.is-open {
+      display: flex;
+    }
+
+    .menu__list li + li {
+      border-top: 1px solid transparent;
+    }
+
+    .menu__link {
+      height: 65px;
+      padding: 0 24px;
+      background: var(--gt-color-background);
+    }
+  }
+</style>

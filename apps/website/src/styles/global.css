@@ -1,0 +1,109 @@
+/*
+ * Grundstile der Website. Werte kommen aus @gt/design-tokens (tokens.css),
+ * gemessene Abweichungen stehen mit Quelle im Kommentar.
+ */
+@import '@gt/design-tokens/tokens.css';
+@import './fonts.css';
+@import './grid.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--gt-color-background);
+  color: var(--gt-color-text);
+  font-family: var(--gt-type-body-font-family);
+  font-size: var(--gt-type-body-font-size);
+  font-weight: var(--gt-type-body-font-weight);
+  line-height: var(--gt-type-body-line-height);
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+a {
+  color: var(--gt-color-link);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+a:hover,
+a:focus-visible {
+  color: var(--gt-color-link-hover);
+}
+
+:focus-visible {
+  outline: 2px solid var(--gt-color-brand);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--gt-color-heading);
+  font-family: var(--gt-font-heading);
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0;
+}
+
+p {
+  margin: 0 0 20px;
+}
+
+/*
+ * Responsive Überschriften wie Avada (siehe responsiveFontSize in
+ * @gt/design-tokens). Elemente setzen ihre Desktop-Größe als --fs (Zahl in px).
+ * Unter 22,5px skaliert nichts, deshalb bekommen nur größere Überschriften die
+ * Klasse .rt.
+ */
+.rt {
+  font-size: calc(var(--fs) * 1px);
+}
+
+@media (max-width: 1099px) {
+  .rt {
+    font-size: calc(var(--fs) * 1px - 0.9 * (var(--fs) - 22.5) * (1099px - 100vw) / 739);
+  }
+}
+
+@media (max-width: 800px) {
+  .rt {
+    font-size: calc(var(--fs) * 1px - 0.9 * (var(--fs) - 22.5) * (800px - 100vw) / 440);
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
