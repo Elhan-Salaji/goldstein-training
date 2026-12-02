@@ -20,7 +20,7 @@ Konfiguration: `infra/dependency-track/compose.yaml`. Alle Images sind auf Versi
 1. `tools/dependency-track/setup.sh` ausführen. Das Skript legt beim ersten Mal `infra/dependency-track/.env` mit einem zufälligen Datenbank-Passwort an und startet die Container.
 2. Neues Passwort **zuerst im Passwortmanager** anlegen. Dann `http://127.0.0.1:8080` öffnen und mit `admin` / `admin` anmelden. Der Benutzername ist klein geschrieben, Groß- und Kleinschreibung zählen. Dependency-Track verlangt sofort das neue Passwort. Danach einmal ab- und wieder anmelden, um es zu testen.
 3. **Administration → Access Management → Teams → Automation:** Das Team hat ab Werk `BOM_UPLOAD` und `VIEW_PORTFOLIO`. Dazu kommen `PROJECT_CREATION_UPLOAD` (dauerhaft) und `POLICY_MANAGEMENT` (nur für Schritt 6, danach wieder entfernen). Dann einen API-Schlüssel erzeugen.
-4. Den Schlüssel im **Terminal-Programm von macOS** in den Schlüsselbund legen. Der Befehl fragt den Wert verdeckt ab, er landet nicht in der Shell-Historie. Über das `!`-Präfix in einer Claude-Code-Sitzung klappt das nicht, weil dort keine interaktive Eingabe möglich ist. Dann landet ein leerer Wert im Schlüsselbund.
+4. Den Schlüssel im **Terminal-Programm von macOS** in den Schlüsselbund legen. Der Befehl fragt den Wert verdeckt ab, er landet nicht in der Shell-Historie. In einer nicht interaktiven Shell (z. B. aus einem Skript oder Editor-Terminal ohne Eingabe) klappt das nicht: Dann landet ein leerer Wert im Schlüsselbund.
 
    ```sh
    security add-generic-password -U -s goldstein-dependency-track -a api-key -w
