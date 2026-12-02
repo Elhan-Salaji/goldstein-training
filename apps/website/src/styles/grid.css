@@ -1,0 +1,114 @@
+/*
+ * Spaltenmodell wie im Avada Builder, eigene Umsetzung.
+ *
+ * Breakpoints: large ab 1100px, medium 801 bis 1099px, small bis 800px.
+ * Eine Zeile ist 104 % breit mit je -2 % Rand. Eine Spalte hat eine Breite in
+ * Prozent der Zeile und einen Innenabstand in Prozent der Spaltenbreite
+ * (1,92 % / Breite). Gemessen an Header und Footer der Live-Seite.
+ * Breiten- und Abstandsklassen: grid-columns.css (erzeugt).
+ *
+ * Abschnitte setzen Abstände und Hintergründe in ihren eigenen Komponenten-
+ * Styles. Keine Inline-Styles, damit die CSP ohne 'unsafe-inline' auskommt.
+ */
+@import './grid-columns.css';
+
+.awb-container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-inline: var(--gt-layout-full-width-padding);
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: cover;
+}
+
+.awb-container--absolute {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+
+/* Boxed: Inhalt auf Seitenbreite begrenzt (site_width 1170px). */
+.awb-inner {
+  width: 100%;
+  max-width: var(--gt-layout-site-width);
+  margin-inline: auto;
+}
+
+.awb-container--full > .awb-inner {
+  max-width: none;
+}
+
+.awb-row {
+  display: flex;
+  flex-wrap: wrap;
+  width: 104%;
+  margin-inline: -2%;
+}
+
+.awb-row--no-spacing {
+  width: 100%;
+  margin-inline: 0;
+}
+
+.awb-row--center {
+  align-items: center;
+}
+
+.awb-col {
+  display: flex;
+  flex-direction: column;
+  /* Breite kommt immer aus den col-l/m/s-Klassen (grid-columns.css). */
+  margin-bottom: 20px;
+}
+
+.awb-col > .awb-col-inner {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+
+.awb-col--mb-0 {
+  margin-bottom: 0;
+}
+
+.awb-col--center > .awb-col-inner {
+  justify-content: center;
+}
+
+@media (min-width: 1100px) {
+  .awb-hide-large {
+    display: none !important;
+  }
+}
+
+@media (min-width: 801px) and (max-width: 1099px) {
+  .awb-hide-medium {
+    display: none !important;
+  }
+}
+
+@media (max-width: 800px) {
+  .awb-hide-small {
+    display: none !important;
+  }
+}
+
+/* Reihenfolge auf mittleren Bildschirmen (Avada order_medium). */
+@media (max-width: 1099px) {
+  .awb-order-m-1 {
+    order: 1;
+  }
+
+  .awb-order-m-2 {
+    order: 2;
+  }
+}
+
+@media (max-width: 800px) {
+  .awb-order-m-1,
+  .awb-order-m-2 {
+    order: 0;
+  }
+}

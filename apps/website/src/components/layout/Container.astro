@@ -1,0 +1,32 @@
+---
+/**
+ * Abschnitt wie ein Avada-Container. Abstände und Hintergrund setzt die
+ * aufrufende Komponente über eine eigene Klasse in ihren Styles.
+ */
+import type { HTMLTag } from 'astro/types';
+
+interface Props {
+  as?: HTMLTag;
+  /** Volle Breite statt 1170px Seitenbreite. */
+  fullWidth?: boolean;
+  /** Über dem nächsten Element (z. B. Header über dem Hero). */
+  absolute?: boolean;
+  class?: string;
+  id?: string;
+}
+
+const { as: Tag = 'div', fullWidth = false, absolute = false, class: className, id } = Astro.props;
+---
+
+<Tag
+  id={id}
+  class:list={[
+    'awb-container',
+    { 'awb-container--full': fullWidth, 'awb-container--absolute': absolute },
+    className,
+  ]}
+>
+  <div class="awb-inner">
+    <slot />
+  </div>
+</Tag>
