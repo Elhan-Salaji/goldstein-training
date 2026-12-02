@@ -1,0 +1,9 @@
+{
+  "name": "@gt/config-typescript",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Gemeinsame TypeScript-Konfiguration",
+  "files": [
+    "*.json"
+  ]
+}

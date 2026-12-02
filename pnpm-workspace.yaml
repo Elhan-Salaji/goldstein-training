@@ -1,0 +1,19 @@
+packages:
+  - apps/*
+  - packages/*
+  - tools/*
+
+# Lieferkette (siehe SECURITY.md)
+# Neue Versionen erst nach drei Tagen installieren. Kompromittierte Releases
+# werden meist innerhalb von Stunden entdeckt und entfernt.
+minimumReleaseAge: 4320
+# Keine Installation, wenn ein Paket weniger Vertrauensnachweise hat als vorher
+# (z. B. früher mit Provenance veröffentlicht, jetzt ohne).
+trustPolicy: no-downgrade
+# Transitive Abhängigkeiten nur aus der Registry, nicht aus Git oder Tarball-URLs.
+blockExoticSubdeps: true
+# Install-Skripte von Abhängigkeiten nur nach ausdrücklicher Freigabe.
+strictDepBuilds: true
+allowBuilds:
+  # Hooks installiert das prepare-Skript, das Postinstall von lefthook ist nicht nötig.
+  lefthook: false
