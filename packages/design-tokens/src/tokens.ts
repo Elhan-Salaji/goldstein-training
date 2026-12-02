@@ -42,8 +42,11 @@ export const color = {
 export const fontFamily = {
   heading: 'Montserrat, Arial, Helvetica, sans-serif',
   body: '"Open Sans", Arial, Helvetica, sans-serif',
-  /** Die Navigation hat in Avada keine eigene Schrift und fällt auf Arial zurück. */
-  nav: 'Arial, Helvetica, sans-serif',
+  /**
+   * Die globale Avada-Option für die Navigation ist leer (Arial). Das Header-Layout
+   * setzt aber Open Sans, gemessen auf allen Seiten (docs/phase-1/messung-live.json).
+   */
+  nav: '"Open Sans", Arial, Helvetica, sans-serif',
 } as const;
 
 /** Selbst gehostete Schnitte. Andere Gewichte lädt die Live-Seite nicht. */
@@ -139,15 +142,54 @@ export const typography = {
     letterSpacing: '0px',
     textTransform: 'none',
   },
+  /** Gemessen im Header aller Seiten, abweichend von der globalen Avada-Option (15px). */
   nav: {
     fontFamily: fontFamily.nav,
-    fontSize: '15px',
+    fontSize: '16px',
     fontWeight: 400,
-    lineHeight: 'normal',
+    lineHeight: '32px',
     letterSpacing: '0px',
     textTransform: 'none',
   },
 } as const satisfies Record<string, TypeStyle>;
+
+/**
+ * Responsive Überschriften wie in Avada (fusion-responsive-typography).
+ * Quelle: kompiliertes Avada-CSS und -JS aus dem Export, auf der Live-Seite
+ * bei 390, 600, 800, 834, 1000, 1099 und 1100px nachgemessen.
+ *
+ * Unterhalb von 1100px schrumpft eine Überschrift der Größe F linear:
+ *   F − sensitivity · (F − min) · (maxViewport − vw) / (maxViewport − minViewport)
+ * min ist factor · baseFontSize (22,5px). Kleinere Überschriften skalieren nicht.
+ * maxViewport ist 800 bis 800px Breite und 1099 darüber. Deshalb springt eine
+ * Überschrift bei 800px zurück auf volle Größe. Das ist Avadas Verhalten und
+ * gehört zum 1:1-Nachbau.
+ */
+export const responsiveType = {
+  sensitivity: 0.9,
+  factor: 1.5,
+  baseFontSize: 15,
+  minViewport: 360,
+  /** Bereiche in aufsteigender Reihenfolge: bis `upTo` px gilt `maxViewport`. */
+  ranges: [
+    { upTo: 800, maxViewport: 800 },
+    { upTo: 1099, maxViewport: 1099 },
+  ],
+} as const;
+
+/** Berechnet die Größe einer Überschrift in px bei einer Bildschirmbreite in px. */
+export function responsiveFontSize(fontSize: number, viewportWidth: number): number {
+  const { sensitivity, factor, baseFontSize, minViewport, ranges } = responsiveType;
+  const minFontSize = factor * baseFontSize;
+  if (fontSize <= minFontSize) return fontSize;
+  const range = ranges.find((r) => viewportWidth <= r.upTo);
+  if (!range) return fontSize;
+  return (
+    fontSize -
+    (sensitivity * (fontSize - minFontSize) * (range.maxViewport - viewportWidth)) /
+      (range.maxViewport - minViewport)
+  );
+}
 
 export const button = {
   background: color.brand,
@@ -206,6 +248,7 @@ export const tokens = {
   fontFamily,
   fontFaces,
   typography,
+  responsiveType,
   button,
   input,
   layout,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { toCss } from './css.ts';
-import { breakpoint, color, layout, palette, typography } from './tokens.ts';
+import { breakpoint, color, layout, palette, responsiveFontSize, typography } from './tokens.ts';
 
 // Erwartete Werte aus docs/phase-0/live-analyse.md und dem Avada-Export.
 // Schlägt ein Test fehl, hat jemand einen Wert geändert, der zur Live-Seite passen muss.
@@ -34,13 +34,39 @@ describe('Design-Tokens entsprechen der Live-Seite', () => {
     expect(typography.label.textTransform).toBe('uppercase');
   });
 
-  it('setzt die Navigation in Arial, wie Avada sie ohne eigene Schrift rendert', () => {
-    expect(typography.nav.fontFamily.startsWith('Arial')).toBe(true);
+  it('setzt die Navigation wie gemessen in Open Sans 16px/32px', () => {
+    expect(typography.nav).toMatchObject({ fontSize: '16px', lineHeight: '32px' });
+    expect(typography.nav.fontFamily.startsWith('"Open Sans"')).toBe(true);
   });
 
   it('übernimmt Inhaltsbreite und Breakpoints', () => {
     expect(layout.siteWidth).toBe('1170px');
     expect(breakpoint).toEqual({ content: 800, grid: 1099, header: 1100 });
+  });
+});
+
+// Werte gemessen am H1 (50px) der Live-Startseite, siehe docs/phase-1/messung-live.json.
+describe('responsiveFontSize entspricht Avada', () => {
+  it.each([
+    [390, 26.9375],
+    [600, 38.75],
+    [800, 50],
+    [834, 41.1248],
+    [1000, 46.6844],
+    [1099, 50],
+    [1100, 50],
+    [1440, 50],
+  ])('H1 50px bei %ipx Breite ergibt %fpx', (viewport, expected) => {
+    expect(responsiveFontSize(50, viewport)).toBeCloseTo(expected, 3);
+  });
+
+  it('skaliert H2 36px bei 834px auf 31,64px wie live', () => {
+    expect(responsiveFontSize(36, 834)).toBeCloseTo(31.6431, 3);
+  });
+
+  it('lässt Überschriften bis 22,5px unverändert', () => {
+    expect(responsiveFontSize(22, 390)).toBe(22);
+    expect(responsiveFontSize(20, 600)).toBe(20);
   });
 });
 
