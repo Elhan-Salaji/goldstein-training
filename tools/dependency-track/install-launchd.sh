@@ -8,8 +8,14 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 label="de.goldsteinpt.dt-sync"
 plist="$HOME/Library/LaunchAgents/$label.plist"
 log_dir="$HOME/Library/Logs/goldstein-training"
+# macOS verbietet Hintergrundjobs den Zugriff auf ~/Documents, ~/Desktop und
+# ~/Downloads. Das Skript braucht das Repo nicht und läuft deshalb als Kopie
+# aus Application Support. Nach Änderungen an dt-sync.sh erneut ausführen.
+install_dir="$HOME/Library/Application Support/goldstein-training"
+script="$install_dir/dt-sync.sh"
 
-mkdir -p "$log_dir" "$HOME/Library/LaunchAgents"
+mkdir -p "$log_dir" "$HOME/Library/LaunchAgents" "$install_dir"
+install -m 0755 "$repo_root/tools/dependency-track/dt-sync.sh" "$script"
 
 cat >"$plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -21,7 +27,7 @@ cat >"$plist" <<PLIST
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>
-    <string>$repo_root/tools/dependency-track/dt-sync.sh</string>
+    <string>$script</string>
   </array>
   <key>EnvironmentVariables</key>
   <dict>

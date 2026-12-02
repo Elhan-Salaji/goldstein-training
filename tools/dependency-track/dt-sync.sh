@@ -39,8 +39,16 @@ if [[ -z "$api_key" ]]; then
   exit 1
 fi
 
-run_id="$(gh run list -R "$REPO" --workflow "$WORKFLOW" --branch "$branch" --status success \
-  --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+if [[ ! "$branch" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+  echo "Ungültiger Branch-Name: $branch" >&2
+  exit 2
+fi
+
+# Bewusst ohne --branch/--status: Der Branch-Filter der GitHub-API hängt bei
+# frischen Läufen am Suchindex und liefert dann nichts. Gefiltert wird lokal.
+run_id="$(gh run list -R "$REPO" --workflow "$WORKFLOW" --limit 50 \
+  --json databaseId,headBranch,conclusion,event \
+  --jq "[.[] | select(.headBranch == \"$branch\" and .conclusion == \"success\" and .event != \"pull_request\")][0].databaseId // empty")"
 if [[ -z "$run_id" ]]; then
   log "Kein erfolgreicher Lauf von $WORKFLOW auf $branch gefunden."
   exit 0

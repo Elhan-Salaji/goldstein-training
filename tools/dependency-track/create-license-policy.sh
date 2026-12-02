@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# Legt in Dependency-Track eine Lizenz-Policy an: Komponenten unter einer
-# Lizenz aus den Copyleft-Gruppen erzeugen eine Warnung. Die App ist nicht
-# quelloffen und wird über die Stores verteilt. GPL- oder AGPL-Code darf
-# deshalb nicht in Website, App oder API landen. Reine Entwicklungswerkzeuge
-# sind davon nicht betroffen, deshalb Warnung statt Fehler.
+# Legt in Dependency-Track die Policy "Lizenz-Risiken" an: Komponenten unter
+# einer Copyleft- oder Non-Commercial-Lizenz erzeugen eine Warnung. Die App ist
+# nicht quelloffen, wird über die Stores verteilt und gehört zu einem Geschäft.
+# GPL-, AGPL- oder NC-Code darf deshalb nicht in Website, App oder API landen.
+# Reine Entwicklungswerkzeuge sind nicht betroffen, deshalb Warnung statt Fehler.
 #
-# Idempotent: existiert die Policy schon, passiert nichts.
+# Idempotent: legt die Policy nur einmal an und ergänzt fehlende Bedingungen.
+# Braucht einmalig das Recht POLICY_MANAGEMENT für den API-Schlüssel.
 set -euo pipefail
 
 readonly DT_URL="http://127.0.0.1:8080"
-readonly POLICY_NAME="Copyleft-Lizenzen"
+readonly POLICY_NAME="Lizenz-Risiken"
+readonly GROUP_PATTERN="copyleft|non-commercial"
 api_key="$(security find-generic-password -s goldstein-dependency-track -a api-key -w)"
 
 api() {
@@ -19,25 +21,26 @@ api() {
     -H 'Content-Type: application/json' "$@"
 }
 
-if api GET "/v1/policy?pageSize=100" | jq -e --arg n "$POLICY_NAME" '.[] | select(.name == $n)' >/dev/null; then
-  echo "Policy \"$POLICY_NAME\" existiert bereits."
-  exit 0
+policy="$(api GET "/v1/policy?pageSize=100" | jq -c --arg n "$POLICY_NAME" '.[] | select(.name == $n)')"
+if [[ -z "$policy" ]]; then
+  policy="$(api PUT /v1/policy \
+    -d "{\"name\":\"$POLICY_NAME\",\"operator\":\"ANY\",\"violationState\":\"WARN\"}")"
+  echo "Policy \"$POLICY_NAME\" angelegt."
 fi
+policy_uuid="$(jq -r '.uuid' <<<"$policy")"
+existing="$(jq -r '[.policyConditions[]? | .value] | join(" ")' <<<"$policy")"
 
 groups="$(api GET "/v1/licenseGroup?pageSize=100")"
-echo "Vorhandene Lizenzgruppen: $(jq -r '[.[].name] | join(", ")' <<<"$groups")"
-group_uuids="$(jq -r '.[] | select(.name | test("copyleft"; "i")) | .uuid' <<<"$groups")"
-if [[ -z "$group_uuids" ]]; then
-  echo "Keine Copyleft-Lizenzgruppe gefunden, bitte in der Oberfläche prüfen." >&2
-  exit 1
-fi
-
-policy_uuid="$(api PUT /v1/policy \
-  -d "{\"name\":\"$POLICY_NAME\",\"operator\":\"ANY\",\"violationState\":\"WARN\"}" | jq -r '.uuid')"
-
-while read -r group_uuid; do
+added=0
+while IFS=$'\t' read -r group_uuid group_name; do
+  [[ -z "$group_uuid" ]] && continue
+  if [[ " $existing " == *" $group_uuid "* ]]; then
+    continue
+  fi
   api PUT "/v1/policy/$policy_uuid/condition" \
     -d "{\"subject\":\"LICENSE_GROUP\",\"operator\":\"IS\",\"value\":\"$group_uuid\"}" >/dev/null
-done <<<"$group_uuids"
+  echo "Bedingung ergänzt: Lizenzgruppe $group_name"
+  added=$((added + 1))
+done < <(jq -r --arg p "$GROUP_PATTERN" '.[] | select(.name | test($p; "i")) | [.uuid, .name] | @tsv' <<<"$groups")
 
-echo "Policy \"$POLICY_NAME\" angelegt ($(wc -l <<<"$group_uuids" | tr -d ' ') Lizenzgruppen)."
+echo "Policy \"$POLICY_NAME\" ist aktuell ($added neue Bedingungen)."

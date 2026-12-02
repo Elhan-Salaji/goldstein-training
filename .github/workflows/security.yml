@@ -144,6 +144,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      # Trivy liest Lizenzen aus node_modules. Ohne Installation fehlen sie in
+      # der SBOM, und die Lizenz-Policy in Dependency-Track greift nicht.
+      - name: Abhängigkeiten installieren (ohne Skripte)
+        run: pnpm install --frozen-lockfile --ignore-scripts
       # Pro Teilprojekt eine SBOM. Solange es nur Werkzeug-Pakete gibt,
       # deckt die Repo-SBOM alles ab. Website, App und API kommen mit ihren Phasen dazu.
       - name: SBOM erzeugen
@@ -152,7 +160,11 @@ jobs:
           docker run --rm -v "$PWD:/src" "$TRIVY_IMAGE" \
             fs --format cyclonedx --include-dev-deps --quiet \
             --output /src/sbom/bom-repo.json /src
-          test "$(jq '.components | length' sbom/bom-repo.json)" -gt 0
+          components="$(jq '.components | length' sbom/bom-repo.json)"
+          licensed="$(jq '[.components[] | select(.licenses)] | length' sbom/bom-repo.json)"
+          echo "Komponenten: $components, davon mit Lizenz: $licensed"
+          test "$components" -gt 0
+          test "$licensed" -gt 0
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sbom
