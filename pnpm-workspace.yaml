@@ -4,9 +4,10 @@ packages:
   - tools/*
 
 # Lieferkette (siehe SECURITY.md)
-# Neue Versionen erst nach drei Tagen installieren. Kompromittierte Releases
-# werden meist innerhalb von Stunden entdeckt und entfernt.
-minimumReleaseAge: 4320
+# Neue Versionen erst nach sieben Tagen installieren. Kompromittierte Releases
+# werden meist innerhalb von Stunden entdeckt und entfernt. Dringende
+# Sicherheitspatches über minimumReleaseAgeExclude freigeben (siehe SECURITY.md).
+minimumReleaseAge: 10080
 # Keine Installation, wenn ein Paket weniger Vertrauensnachweise hat als vorher
 # (z. B. früher mit Provenance veröffentlicht, jetzt ohne).
 trustPolicy: no-downgrade
