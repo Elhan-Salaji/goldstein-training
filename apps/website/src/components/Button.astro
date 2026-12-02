@@ -1,0 +1,64 @@
+---
+/**
+ * Button wie Avada (button_type Flat, Radius 0). Werte aus @gt/design-tokens
+ * und gemessen: groß 17px/40px Montserrat 18px, klein 9px/20px 12px/14px.
+ */
+interface Props {
+  href: string;
+  size?: 'large' | 'small';
+  /** Volle Spaltenbreite (Footer-Buttons). */
+  block?: boolean;
+  class?: string;
+}
+
+const { href, size = 'large', block = false, class: className } = Astro.props;
+---
+
+<a
+  href={href}
+  class:list={['gt-button', `gt-button--${size}`, { 'gt-button--block': block }, className]}
+>
+  <span>
+    <slot />
+  </span>
+</a>
+
+<style>
+  .gt-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--gt-button-background);
+    color: var(--gt-button-text);
+    border: 0;
+    border-radius: 0;
+    font-family: var(--gt-font-heading);
+    font-weight: 400;
+    text-transform: uppercase;
+    text-align: center;
+    letter-spacing: 0.015em;
+    transition: none;
+  }
+
+  .gt-button:hover,
+  .gt-button:focus-visible {
+    color: var(--gt-button-text);
+  }
+
+  .gt-button--large {
+    padding: 17px 40px;
+    font-size: 18px;
+    line-height: 1.2;
+  }
+
+  .gt-button--small {
+    padding: 9px 20px;
+    font-size: 12px;
+    line-height: 14px;
+  }
+
+  .gt-button--block {
+    display: flex;
+    width: 100%;
+  }
+</style>
