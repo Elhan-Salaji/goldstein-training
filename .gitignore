@@ -1,0 +1,31 @@
+# Abhängigkeiten und Build-Ausgaben
+node_modules/
+dist/
+build/
+.turbo/
+.astro/
+.expo/
+coverage/
+*.tsbuildinfo
+
+# Umgebungen und Geheimnisse
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.mobileprovision
+*.keystore
+*.jks
+
+# Sicherheitsberichte und SBOMs aus lokalen Läufen
+reports/
+sbom/
+
+# Betriebssystem und Editoren
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log
