@@ -5,6 +5,16 @@
 import type { FastifyReply } from 'fastify';
 import type * as z from 'zod';
 
+export interface FieldError {
+  field: string;
+  message: string;
+}
+
+/** 400 mit Feldfehlern, die erst die Datenbank erkennt (z. B. Übung nicht sichtbar). */
+export function fieldErrors(reply: FastifyReply, fields: FieldError[]): FastifyReply {
+  return reply.code(400).send({ error: 'Ungültige Eingabe', fields });
+}
+
 export function parseOr400<S extends z.ZodType>(
   schema: S,
   data: unknown,

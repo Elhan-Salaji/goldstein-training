@@ -7,3 +7,4 @@ export {
   type ContactRequest,
 } from './contact.ts';
 export * from './exercises.ts';
+export * from './routines.ts';

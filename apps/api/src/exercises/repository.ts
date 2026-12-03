@@ -415,3 +415,32 @@ export async function loadMasterData(tx: Transaction): Promise<MasterData> {
   ];
   return { muscles, equipment: gear, categories };
 }
+
+export interface ExerciseLabel {
+  name: string;
+  exerciseType: ExerciseSummary['exerciseType'];
+  thumbnail: string | null;
+}
+
+/**
+ * Name, Typ und Vorschaubild für Übungen in Routinen und Workouts. Auch
+ * gelöschte eigene Übungen, damit alte Workouts lesbar bleiben.
+ */
+export async function exerciseLabels(
+  tx: Transaction,
+  ids: readonly string[],
+): Promise<Map<string, ExerciseLabel>> {
+  const unique = [...new Set(ids)];
+  const labels = new Map<string, ExerciseLabel>();
+  if (unique.length === 0) return labels;
+  const rows = await baseSelect(tx).where(inArray(exercise.id, unique));
+  const relations = await loadRelations(tx, unique);
+  for (const row of rows) {
+    labels.set(row.id, {
+      name: row.name,
+      exerciseType: row.exerciseType as ExerciseSummary['exerciseType'],
+      thumbnail: relations.thumbnails.get(row.id) ?? null,
+    });
+  }
+  return labels;
+}

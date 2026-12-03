@@ -234,6 +234,9 @@ importers:
       '@gt/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@gt/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       '@node-rs/argon2':
         specifier: 2.2.2
         version: 2.2.2

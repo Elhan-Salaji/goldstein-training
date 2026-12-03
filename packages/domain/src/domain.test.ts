@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { checkMetrics, type MetricRule } from './metrics.ts';
 import { evaluate, parseRule, type UserStats } from './milestones.ts';
 import {
   bestOfWorkout,
@@ -221,5 +222,34 @@ describe('Einheiten', () => {
   it('rechnet hin und zurück ohne Verlust', () => {
     expect(kgToLb(100)).toBeCloseTo(220.462, 3);
     expect(lbToKg(kgToLb(82.5))).toBeCloseTo(82.5, 10);
+  });
+});
+
+describe('Satzwerte', () => {
+  const rules: MetricRule[] = [
+    { key: 'weight_kg', required: true, valueType: 'decimal', min: 0, max: 1000 },
+    { key: 'reps', required: true, valueType: 'integer', min: 0, max: 1000 },
+    { key: 'rpe', required: false, valueType: 'decimal', min: 1, max: 10 },
+  ];
+
+  it('erlaubt passende Werte, Zielwerte dürfen unvollständig sein', () => {
+    expect(checkMetrics({ weight_kg: 82.5, reps: 5, rpe: 8.5 }, rules, { complete: true })).toEqual(
+      [],
+    );
+    expect(checkMetrics({ reps: 8 }, rules, { complete: false })).toEqual([]);
+  });
+
+  it('meldet fehlende, fremde, kaputte und zu große Werte', () => {
+    expect(
+      checkMetrics({ reps: 5.5, distance_m: 100, rpe: 11, weight_kg: '80' }, rules, {
+        complete: true,
+      }).map((issue) => issue.key),
+    ).toEqual(['reps', 'distance_m', 'rpe', 'weight_kg']);
+    expect(checkMetrics({ reps: 5 }, rules, { complete: true })).toEqual([
+      { key: 'weight_kg', message: 'Dieser Wert fehlt.' },
+    ]);
+    expect(checkMetrics({ weight_kg: Number.NaN, reps: 5 }, rules, { complete: true })).toEqual([
+      { key: 'weight_kg', message: 'Bitte gib eine Zahl ein.' },
+    ]);
   });
 });
