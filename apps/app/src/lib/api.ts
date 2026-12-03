@@ -15,12 +15,14 @@ export class ApiError extends Error {
     readonly status: number,
     message: string,
     readonly fields: FieldError[] = [],
+    /** Fehlercode von Better Auth, z. B. EMAIL_NOT_VERIFIED. */
+    readonly code?: string,
   ) {
     super(message);
   }
 }
 
-type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 /** Fehlercodes von Better Auth, die Texte dort sind englisch. */
 const AUTH_MESSAGES: Record<string, string> = {
@@ -31,6 +33,13 @@ const AUTH_MESSAGES: Record<string, string> = {
   INVALID_TWO_FACTOR_COOKIE: 'Die Anmeldung ist abgelaufen. Bitte melde dich neu an.',
   TOO_MANY_ATTEMPTS: 'Zu viele Versuche. Bitte warte kurz.',
   SESSION_EXPIRED: 'Bitte melde dich neu an.',
+  PASSWORD_TOO_SHORT: 'Das Passwort braucht mindestens 12 Zeichen.',
+  PASSWORD_TOO_LONG: 'Das Passwort darf höchstens 128 Zeichen haben.',
+  PASSWORD_COMPROMISED:
+    'Dieses Passwort ist in bekannten Datenlecks aufgetaucht. Bitte wähle ein anderes.',
+  INVALID_TOKEN: 'Der Link ist ungültig oder abgelaufen. Bitte fordere einen neuen an.',
+  CREDENTIAL_ACCOUNT_NOT_FOUND: 'Für dieses Konto gibt es kein Passwort.',
+  FAILED_TO_DELETE_USER: 'Das Konto konnte nicht gelöscht werden. Bitte versuch es erneut.',
 };
 
 const FALLBACK: Record<number, string> = {
@@ -66,7 +75,7 @@ export async function api<T>(method: Method, path: string, body?: unknown): Prom
       FALLBACK[response.status] ??
       data?.message ??
       'Unbekannter Fehler.';
-    throw new ApiError(response.status, message, data?.fields ?? []);
+    throw new ApiError(response.status, message, data?.fields ?? [], data?.code);
   }
   return data as T;
 }

@@ -356,6 +356,24 @@ export function buildOpenApiDocument(): JsonSchema {
           },
         },
       },
+      '/account/export': {
+        get: {
+          summary: 'Alle eigenen Daten als JSON (Art. 15 und 20 DSGVO)',
+          responses: {
+            200: { description: 'Export als Datei', content: { 'application/json': {} } },
+            ...errors(401),
+          },
+        },
+      },
+      '/account/export/workouts.csv': {
+        get: {
+          summary: 'Alle Sätze abgeschlossener Workouts als CSV',
+          responses: {
+            200: { description: 'CSV-Datei', content: { 'text/csv': {} } },
+            ...errors(401),
+          },
+        },
+      },
       '/master-data': {
         get: {
           summary: 'Muskeln, Geräte und Kategorien',

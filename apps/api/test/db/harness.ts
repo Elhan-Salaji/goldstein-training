@@ -78,6 +78,17 @@ export async function createTestDatabase(): Promise<TestDatabase> {
       await admin.end();
       const cleanup = new pg.Client({ connectionString: adminUrl });
       await cleanup.connect();
+      // pool.end() kehrt zurück, bevor alle Verbindungen zu sind. FORCE würde
+      // eine gerade schließende Verbindung abbrechen, deren Fehler dann ohne
+      // Empfänger bliebe (57P01, Testlauf rot). Darum kurz warten.
+      for (let attempt = 0; attempt < 50; attempt++) {
+        const open = await cleanup.query<{ n: string }>(
+          'SELECT count(*) AS n FROM pg_stat_activity WHERE datname = $1',
+          [name],
+        );
+        if (Number(open.rows[0]?.n ?? 0) === 0) break;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
       await cleanup.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
       await cleanup.end();
     },
