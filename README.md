@@ -25,6 +25,19 @@ pnpm install          # installiert auch die Git-Hooks
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
 ```
 
+### API lokal
+
+Die API braucht PostgreSQL und Mailpit aus `infra/compose`. Beides lauscht nur auf `127.0.0.1`.
+
+```sh
+cp infra/compose/.env.example infra/compose/.env   # Passwort eintragen: openssl rand -hex 24
+docker compose -f infra/compose/compose.yaml up -d
+cp apps/api/.env.example apps/api/.env
+pnpm --filter @gt/api dev                          # http://127.0.0.1:3000/health
+```
+
+Mails, die die API verschickt, landen in Mailpit unter http://127.0.0.1:8025 und gehen nie hinaus.
+
 ## Befehle
 
 | Befehl                                        | Zweck                                                                                                    |
@@ -41,11 +54,14 @@ pnpm lint && pnpm typecheck && pnpm test && pnpm build
 ## Struktur
 
 ```
-apps/            Website (Astro), App (Expo), API (Fastify), ab Phase 1
+apps/            Website (Astro), App (Expo), API (Fastify)
+  website/             Neubau von goldsteinpt.de
+  api/                 API mit Fastify, ab Phase 2
 packages/        geteilte Pakete
   config-eslint/       ESLint-Regeln
   config-typescript/   TypeScript-Basis
 infra/           Docker Compose und Server-Konfiguration
+  compose/             lokaler Stack für die API (PostgreSQL, Mailpit)
   dependency-track/    lokale Schwachstellen-Überwachung
 tools/           Hilfsskripte
 docs/            Analyse, ADRs, Runbooks

@@ -1,0 +1,40 @@
+# Lokaler Entwicklungs-Stack für die API: PostgreSQL und Mailpit.
+# Alle Ports nur auf 127.0.0.1, nichts ist aus dem Netz erreichbar.
+# Start: docker compose -f infra/compose/compose.yaml up -d
+name: goldstein-dev
+
+services:
+  postgres:
+    image: postgres:19.0-alpine3.23@sha256:40ad7e457013448b5522c6c5d30dccb8248959c41adc0e56c1785be4293bbd67
+    environment:
+      POSTGRES_DB: goldstein
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD in infra/compose/.env setzen}
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d goldstein']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  # Fängt alle Mails ab, nichts wird verschickt. Oberfläche: http://127.0.0.1:8025
+  mailpit:
+    image: axllent/mailpit:v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+    ports:
+      - '127.0.0.1:1025:1025'
+      - '127.0.0.1:8025:8025'
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  postgres-data:
