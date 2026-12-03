@@ -26,7 +26,10 @@ const COUNTING = sql`w.user_id = app.current_user_id() and w.ended_at is not nul
   and we.deleted_at is null and s.deleted_at is null
   and s.completed_at is not null and s.set_type <> 'warmup'`;
 
-async function loadStats(tx: Transaction, exerciseIds: readonly string[]): Promise<UserStats> {
+export async function loadStats(
+  tx: Transaction,
+  exerciseIds: readonly string[],
+): Promise<UserStats> {
   const days = await tx.execute<{ day: string }>(sql`
     select distinct to_char(started_at at time zone ${TIME_ZONE}, 'YYYY-MM-DD') as day
     from workout
