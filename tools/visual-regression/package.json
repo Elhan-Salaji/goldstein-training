@@ -6,12 +6,16 @@
   "type": "module",
   "scripts": {
     "measure": "node scripts/measure.ts",
+    "compare": "node scripts/compare.ts",
     "typecheck": "tsc --noEmit -p ."
   },
   "devDependencies": {
     "@gt/config-typescript": "workspace:*",
     "@playwright/test": "1.65.1",
     "@types/node": "26.6.10",
+    "@types/pngjs": "6.0.5",
+    "pixelmatch": "7.2.0",
+    "pngjs": "7.0.0",
     "typescript": "6.0.3"
   }
 }
