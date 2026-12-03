@@ -1,21 +1,23 @@
-/**
- * Übergangslösung bis zum Blog (Issue #14): Die Beiträge kommen dann als
- * Inhaltssammlung und später aus der API (ADR 0010).
- */
-export interface PostSummary {
-  title: string;
-  href: string;
-  publishedAt: string;
+import { getCollection, type CollectionEntry } from 'astro:content';
+
+export type Post = CollectionEntry<'blog'>;
+
+/** Alle Beiträge, neueste zuerst. */
+export async function getPosts(): Promise<Post[]> {
+  const posts = await getCollection('blog');
+  return posts.sort((a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime());
 }
 
-const posts: PostSummary[] = [
-  {
-    title: 'Neujahr, Goldener Start: „Reden ist Silber, Taten sind Gold!“ Aktion!',
-    href: '/neujahr-goldener-start-reden-ist-silber-taten-sind-gold-aktion/',
-    publishedAt: '2015-05-12',
-  },
-];
+export async function latestPosts(count: number): Promise<Post[]> {
+  return (await getPosts()).slice(0, count);
+}
 
-export function latestPosts(count: number): PostSummary[] {
-  return [...posts].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, count);
+export function postHref(post: Post): string {
+  return `/${post.id}/`;
+}
+
+/** Auszug wie Avada: die ersten Wörter, dann " [...]". */
+export function excerpt(post: Post, words = 20): string {
+  const all = post.data.excerpt.split(/\s+/);
+  return all.length > words ? `${all.slice(0, words).join(' ')} [...]` : all.join(' ');
 }

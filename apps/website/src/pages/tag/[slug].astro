@@ -1,0 +1,24 @@
+---
+import Archive from '../../components/blog/Archive.astro';
+import { tags } from '../../data/blog-taxonomy.ts';
+import { getPosts, type Post } from '../../data/posts.ts';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return Object.entries(tags)
+    .map(([slug, name]) => ({
+      params: { slug },
+      props: { name, posts: posts.filter((post) => post.data.tags.includes(slug)) },
+    }))
+    .filter((path) => path.props.posts.length > 0);
+}
+
+interface Props {
+  name: string;
+  posts: Post[];
+}
+
+const { name, posts } = Astro.props;
+---
+
+<Archive name={name} posts={posts} />
