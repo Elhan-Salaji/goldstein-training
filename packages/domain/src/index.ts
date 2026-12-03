@@ -1,3 +1,4 @@
+export * from './metrics.ts';
 export * from './milestones.ts';
 export * from './records.ts';
 export * from './sets.ts';
