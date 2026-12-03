@@ -18,6 +18,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Übungsbilder aus wger: neu kodiert als WebP ohne Metadaten, Lizenz und Autor pro Bild
 - Admin-Ansicht für Übungen (Expo-Web) mit Zwei-Faktor-Anmeldung, Skript für Rollen
 - Übungs-API: Liste und Suche, eigene Übungen, Admin-Bearbeitung mit Audit-Log, OpenAPI unter `/openapi.json`
+- Paket `@gt/domain`: 1RM, Volumen, Rekorde, Wochenserien, Meilenstein-Regeln
+- Routinen-API mit Ordnern, Kopieren und Prüfung der Zielwerte je Übungstyp
+- Workouts-API: starten (leer oder aus Routine), Sätze loggen mit Werten vom letzten Mal, Abschließen mit neuen Rekorden und Meilensteinen, Verlauf und Kalender; Rekorde werden beim Bearbeiten und Löschen neu berechnet
 
 ### Sicherheit
 
