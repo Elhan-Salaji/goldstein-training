@@ -69,6 +69,32 @@ const ownerOnly = (name: string, extraCheck?: SQL) => {
 /** Übungen nur, wenn der Nutzer sie sehen darf (global oder eigene). */
 const visibleExercise = sql`exists (select 1 from exercise e where e.id = exercise_id)`;
 
+/** Trainer mit aktiver Verknüpfung und Einwilligung des Kunden lesen mit. */
+const trainerReads = (name: string) =>
+  pgPolicy(`${name}_trainer_lesen`, {
+    for: 'select',
+    to: 'api',
+    using: sql`app.is_active_trainer_of(user_id)`,
+  });
+
+/** Trainer bearbeiten Routinen, die sie dem Kunden zugewiesen haben. */
+const trainerEdits = (name: string, assigned: SQL) => {
+  const allowed = sql`app.is_active_trainer_of(user_id) and ${assigned}`;
+  return pgPolicy(`${name}_trainer_bearbeiten`, {
+    for: 'all',
+    to: 'api',
+    using: allowed,
+    withCheck: allowed,
+  });
+};
+
+const assignedByMe = sql`assigned_by_trainer_id = ${currentUserId}`;
+const routineAssignedByMe = sql`exists (select 1 from routine r where r.id = routine_id
+  and r.assigned_by_trainer_id = ${currentUserId})`;
+const routineExerciseAssignedByMe = sql`exists (select 1 from routine_exercise re
+  join routine r on r.id = re.routine_id
+  where re.id = routine_exercise_id and r.assigned_by_trainer_id = ${currentUserId})`;
+
 export const setType = pgEnum('set_type', ['warmup', 'normal', 'drop', 'failure']);
 export const visibility = pgEnum('visibility', ['public', 'followers', 'private']);
 
@@ -147,6 +173,8 @@ export const routine = pgTable(
       'set null',
     ),
     ownerOnly('routine'),
+    trainerReads('routine'),
+    trainerEdits('routine', assignedByMe),
   ],
 ).enableRLS();
 
@@ -174,6 +202,8 @@ export const routineExercise = pgTable(
     }).onDelete('cascade'),
     check('pause_sinnvoll', sql`rest_seconds is null or rest_seconds between 0 and 3600`),
     ownerOnly('routine_uebung', visibleExercise),
+    trainerReads('routine_uebung'),
+    trainerEdits('routine_uebung', routineAssignedByMe),
   ],
 ).enableRLS();
 
@@ -196,6 +226,8 @@ export const routineSet = pgTable(
     }).onDelete('cascade'),
     check('zielwerte_objekt', sql`jsonb_typeof(target_metrics) = 'object'`),
     ownerOnly('routine_satz'),
+    trainerReads('routine_satz'),
+    trainerEdits('routine_satz', routineExerciseAssignedByMe),
   ],
 ).enableRLS();
 
@@ -225,6 +257,7 @@ export const workout = pgTable(
     }),
     check('workout_zeitraum', sql`ended_at is null or ended_at >= started_at`),
     ownerOnly('workout'),
+    trainerReads('workout'),
   ],
 ).enableRLS();
 
@@ -253,6 +286,7 @@ export const workoutExercise = pgTable(
     }).onDelete('cascade'),
     check('workout_pause_sinnvoll', sql`rest_seconds is null or rest_seconds between 0 and 3600`),
     ownerOnly('workout_uebung', visibleExercise),
+    trainerReads('workout_uebung'),
   ],
 ).enableRLS();
 
@@ -289,5 +323,6 @@ export const workoutSet = pgTable(
     check('dauer_sinnvoll', sql`duration_s is null or duration_s between 0 and 86400`),
     check('strecke_sinnvoll', sql`distance_m is null or distance_m between 0 and 1000000`),
     ownerOnly('workout_satz'),
+    trainerReads('workout_satz'),
   ],
 ).enableRLS();

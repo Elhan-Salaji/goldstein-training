@@ -71,6 +71,27 @@
       "when": 1796301309433,
       "tag": "0009_training_trigger_und_messgroessen",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796301414245,
+      "tag": "0010_trainer_funktionen",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796301428218,
+      "tag": "0011_trainer",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796301428489,
+      "tag": "0012_trainer_regeln",
+      "breakpoints": true
     }
   ]
 }
