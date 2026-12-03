@@ -15,6 +15,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Dependency-Track v5 lokal mit täglichem SBOM-Import
 - Dependabot für npm, GitHub Actions und Docker Compose
 - SECURITY.md mit Meldeweg und ASVS-/MASVS-Stand
+- Admin-Ansicht für Übungen (Expo-Web) mit Zwei-Faktor-Anmeldung, Skript für Rollen
 - Übungs-API: Liste und Suche, eigene Übungen, Admin-Bearbeitung mit Audit-Log, OpenAPI unter `/openapi.json`
 
 ### Sicherheit
