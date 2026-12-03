@@ -105,7 +105,7 @@ describe.skipIf(!hasDatabase)('Übungsbilder', () => {
         'fremde Adresse',
         'Erlaubt sind JPEG, PNG, WebP, GIF und AVIF.',
       ]);
-      expect(downloads.some((url) => url.startsWith('https://example.org'))).toBe(false);
+      expect(downloads.map((url) => new URL(url).hostname)).not.toContain('example.org');
       expect(storage.files.size).toBe(4);
       const { rows } = await t.admin.query(
         `SELECT m.license, m.license_author, m.visibility, em.position, em.is_main
