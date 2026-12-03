@@ -1,9 +1,9 @@
 import type { ExerciseList, ExerciseSummary } from '@gt/contracts';
 import { Link, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { TYPE_LABELS } from '../../../admin/exercise-form.ts';
-import { api, errorText } from '../../../lib/api.ts';
+import { api, API_URL, errorText } from '../../../lib/api.ts';
 import { useSession } from '../../../lib/session.tsx';
 import {
   Body,
@@ -124,6 +124,11 @@ function Row({ item }: { item: ExerciseSummary }) {
   return (
     <Link href={`/admin/uebungen/${item.id}`} asChild>
       <Pressable style={styles.row}>
+        {item.thumbnail === null ? (
+          <View style={[styles.thumb, styles.thumbEmpty]} />
+        ) : (
+          <Image source={{ uri: `${API_URL}${item.thumbnail}` }} style={styles.thumb} alt="" />
+        )}
         <View style={styles.rowMain}>
           <Text style={styles.name}>{item.name === '' ? '(ohne Namen)' : item.name}</Text>
           <Text style={styles.meta}>
@@ -165,6 +170,9 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   rowMain: { flex: 1, gap: 2 },
+  // Weiß: Viele wger-Bilder sind Strichzeichnungen mit transparentem Hintergrund.
+  thumb: { width: 48, height: 48, backgroundColor: '#ffffff' },
+  thumbEmpty: { backgroundColor: colors.surface },
   name: { color: colors.text, fontSize: 16, fontWeight: '700' },
   meta: { color: colors.muted, fontSize: 13 },
   badge: {
