@@ -15,8 +15,10 @@ import { authRoutes } from './auth/routes.ts';
 import type { Config } from './config.ts';
 import type { Database } from './db/client.ts';
 import type { Mailer } from './mail.ts';
+import { exerciseRoutes } from './routes/exercises.ts';
 import { contactRoutes } from './routes/kontakt.ts';
 import { healthRoutes } from './routes/health.ts';
+import { openApiRoutes } from './routes/openapi.ts';
 
 export interface AppServices {
   mailer: Mailer;
@@ -86,6 +88,7 @@ export async function buildApp({ config, logger, services }: AppOptions): Promis
   });
 
   await app.register(healthRoutes);
+  openApiRoutes(app);
 
   if (services !== undefined) {
     // Direkt aufrufen statt registrieren: requireUser soll für alle Routen gelten.
@@ -95,6 +98,7 @@ export async function buildApp({ config, logger, services }: AppOptions): Promis
         auth: services.auth,
         publicApiUrl: config.PUBLIC_API_URL,
       });
+      exerciseRoutes(app, { db: services.db });
     }
     contactRoutes(app, {
       mailer: services.mailer,

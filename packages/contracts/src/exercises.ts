@@ -1,0 +1,173 @@
+/**
+ * Übungs-API (#42): Anfragen und Antworten. App, Admin-Ansicht und API nutzen
+ * dieselben Schemas, die OpenAPI-Beschreibung entsteht daraus.
+ */
+import * as z from 'zod';
+
+/** Welche Werte ein Satz hat. Die Messgrößen pro Typ stehen in exercise_type_metric. */
+export const EXERCISE_TYPES = [
+  'weight_reps',
+  'bodyweight_reps',
+  'assisted_bodyweight',
+  'weighted_bodyweight',
+  'duration',
+  'distance_duration',
+  'weight_distance',
+] as const;
+
+export const EXERCISE_STATUS = ['active', 'hidden'] as const;
+export const EXERCISE_SOURCES = ['wger', 'admin', 'user'] as const;
+
+/** Obergrenze eigener Übungen pro Nutzer (Schutz vor Missbrauch). */
+export const MAX_OWN_EXERCISES = 500;
+
+const id = z.uuid();
+const smallId = z.number().int().min(1).max(32_767);
+/** Query-Parameter kommen als Text. */
+const queryId = z.coerce.number().int().min(1).max(32_767);
+
+export const exerciseListQuerySchema = z.strictObject({
+  /** Teil des Namens, deutsch oder englisch. */
+  q: z.string().trim().max(100).optional(),
+  muscle: queryId.optional(),
+  equipment: queryId.optional(),
+  category: queryId.optional(),
+  /** own: nur eigene, global: nur gemeinsame, sonst beide. */
+  scope: z.enum(['all', 'own', 'global']).default('all'),
+  /** hidden und all wirken nur für Admins, alle anderen sehen nur aktive. */
+  status: z.enum(['active', 'hidden', 'all']).default('active'),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  offset: z.coerce.number().int().min(0).max(10_000).default(0),
+});
+export type ExerciseListQuery = z.infer<typeof exerciseListQuerySchema>;
+
+export const exerciseIdParamsSchema = z.strictObject({ id });
+
+const translationSchema = z.strictObject({
+  name: z.string().trim().min(1, 'Bitte gib einen Namen ein.').max(120),
+  instructions: z.string().trim().max(5000).default(''),
+});
+
+const idList = z
+  .array(smallId)
+  .max(15)
+  .refine((ids) => new Set(ids).size === ids.length, 'Einträge doppelt');
+
+const exerciseFields = {
+  translations: z.strictObject({ de: translationSchema, en: translationSchema.optional() }),
+  exerciseType: z.enum(EXERCISE_TYPES),
+  categoryId: smallId.nullable(),
+  primaryMuscles: idList,
+  secondaryMuscles: idList,
+  equipment: idList,
+};
+
+type MuscleLists = {
+  primaryMuscles?: number[] | undefined;
+  secondaryMuscles?: number[] | undefined;
+};
+
+const noMuscleTwice = (value: MuscleLists) =>
+  !(value.primaryMuscles ?? []).some((muscle) => (value.secondaryMuscles ?? []).includes(muscle));
+const muscleTwiceMessage = {
+  message: 'Ein Muskel ist entweder primär oder sekundär.',
+  path: ['secondaryMuscles'],
+};
+
+const atLeastOne = (value: object) => Object.keys(value).length > 0;
+
+/** Muskeln werden als Ganzes ersetzt, sonst könnte ein Muskel in beiden Listen landen. */
+const musclesTogether = (value: MuscleLists) =>
+  (value.primaryMuscles === undefined) === (value.secondaryMuscles === undefined);
+const musclesTogetherMessage = {
+  message: 'Primäre und sekundäre Muskeln bitte zusammen angeben.',
+  path: ['primaryMuscles'],
+};
+
+export const exerciseCreateSchema = z
+  .strictObject({
+    ...exerciseFields,
+    categoryId: exerciseFields.categoryId.default(null),
+    primaryMuscles: idList.default([]),
+    secondaryMuscles: idList.default([]),
+    equipment: idList.default([]),
+  })
+  .refine(noMuscleTwice, muscleTwiceMessage);
+export type ExerciseCreate = z.infer<typeof exerciseCreateSchema>;
+
+/** Nur die angegebenen Felder ändern sich. Listen werden ersetzt, nicht ergänzt. */
+export const exerciseUpdateSchema = z
+  .strictObject(exerciseFields)
+  .partial()
+  .refine(atLeastOne, 'Keine Änderung angegeben.')
+  .refine(musclesTogether, musclesTogetherMessage)
+  .refine(noMuscleTwice, muscleTwiceMessage);
+export type ExerciseUpdate = z.infer<typeof exerciseUpdateSchema>;
+
+/** Admins können gemeinsame Übungen zusätzlich aus- und einblenden. */
+export const adminExerciseUpdateSchema = z
+  .strictObject({ ...exerciseFields, status: z.enum(EXERCISE_STATUS) })
+  .partial()
+  .refine(atLeastOne, 'Keine Änderung angegeben.')
+  .refine(musclesTogether, musclesTogetherMessage)
+  .refine(noMuscleTwice, muscleTwiceMessage);
+export type AdminExerciseUpdate = z.infer<typeof adminExerciseUpdateSchema>;
+
+// --- Antworten ----------------------------------------------------------------
+
+const namedSchema = z.object({ id: z.number().int(), name: z.string() });
+
+export const exerciseSummarySchema = z.object({
+  id,
+  name: z.string(),
+  exerciseType: z.enum(EXERCISE_TYPES),
+  source: z.enum(EXERCISE_SOURCES),
+  status: z.enum(EXERCISE_STATUS),
+  own: z.boolean(),
+  category: namedSchema.nullable(),
+  primaryMuscles: z.array(namedSchema),
+  equipment: z.array(namedSchema),
+});
+export type ExerciseSummary = z.infer<typeof exerciseSummarySchema>;
+
+export const exerciseListSchema = z.object({
+  items: z.array(exerciseSummarySchema),
+  total: z.number().int(),
+});
+export type ExerciseList = z.infer<typeof exerciseListSchema>;
+
+const licenseSchema = z.object({
+  name: z.string().nullable(),
+  author: z.string().nullable(),
+  url: z.string().nullable(),
+});
+
+export const exerciseDetailSchema = exerciseSummarySchema.extend({
+  instructions: z.string(),
+  secondaryMuscles: z.array(namedSchema),
+  translations: z.array(
+    z.object({
+      locale: z.enum(['de', 'en']),
+      name: z.string(),
+      instructions: z.string(),
+      license: licenseSchema.omit({ url: true }),
+    }),
+  ),
+  /** Angaben für die Namensnennung (CC-BY-SA). null bei eigenen Übungen. */
+  license: licenseSchema.nullable(),
+  /** Von einem Admin geändert: Bei wger-Übungen ist das in der Namensnennung anzugeben. */
+  modified: z.boolean(),
+});
+export type ExerciseDetail = z.infer<typeof exerciseDetailSchema>;
+
+export const masterDataSchema = z.object({
+  muscles: z.array(namedSchema.extend({ nameLatin: z.string(), isFront: z.boolean() })),
+  equipment: z.array(namedSchema),
+  categories: z.array(namedSchema),
+});
+export type MasterData = z.infer<typeof masterDataSchema>;
+
+export const errorSchema = z.object({
+  error: z.string(),
+  fields: z.array(z.object({ field: z.string(), message: z.string() })).optional(),
+});

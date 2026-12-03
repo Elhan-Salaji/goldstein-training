@@ -6,3 +6,4 @@ export {
   contactRequestSchema,
   type ContactRequest,
 } from './contact.ts';
+export * from './exercises.ts';

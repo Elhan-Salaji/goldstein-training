@@ -134,6 +134,13 @@
       "when": 1796301746089,
       "tag": "0018_einwilligung_zeitpunkte",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796315627251,
+      "tag": "0019_uebung_admin_bearbeitet",
+      "breakpoints": true
     }
   ]
 }
