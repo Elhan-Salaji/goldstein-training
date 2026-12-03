@@ -1,0 +1,7 @@
+export {
+  CONTACT_FORMS,
+  CONTACT_MESSAGES,
+  TRAINING_GOALS,
+  contactRequestSchema,
+  type ContactRequest,
+} from './contact.ts';

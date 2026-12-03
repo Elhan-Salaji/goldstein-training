@@ -1,0 +1,8 @@
+{
+  "extends": "@gt/config-typescript/library.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src"]
+}
