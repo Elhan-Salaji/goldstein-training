@@ -36,9 +36,24 @@ export interface AuthDependencies {
   mailer: Mailer;
   /** Rate Limit von Better Auth. In Tests aus, damit viele Anmeldungen möglich sind. */
   rateLimit?: boolean;
+  /** Aufräumen außerhalb der Datenbank beim Löschen eines Kontos (z. B. Bilddateien). */
+  accountCleanup?: AccountCleanup;
 }
 
-export function createAuth({ config, db, mailer, rateLimit: limit = true }: AuthDependencies) {
+export interface AccountCleanup {
+  /** Vor dem Löschen: merkt sich, was danach entfernt werden muss. */
+  before(userId: string): Promise<void>;
+  /** Nach dem Löschen der Datenbankzeilen. */
+  after(userId: string): Promise<void>;
+}
+
+export function createAuth({
+  config,
+  db,
+  mailer,
+  rateLimit: limit = true,
+  accountCleanup,
+}: AuthDependencies) {
   const ipHash = (ip: string | null | undefined): string | null =>
     ip
       ? createHmac('sha256', `${config.BETTER_AUTH_SECRET}:audit-ip`)
@@ -116,6 +131,26 @@ export function createAuth({ config, db, mailer, rateLimit: limit = true }: Auth
           subject: 'Bitte bestätige deine E-Mail-Adresse',
           text: `Hallo ${u.name},\n\nbitte bestätige deine E-Mail-Adresse für Goldstein Training:\n${url}\n\nDer Link gilt eine Stunde. Wenn du dich nicht registriert hast, ignoriere diese Mail.\n\nGoldstein Personal Training`,
         }),
+    },
+    user: {
+      // Konto löschen in der App (Store-Pflicht, Art. 17 DSGVO). Mit Passwort oder
+      // innerhalb von freshAge nach der Anmeldung. Die Datenbank löscht alle
+      // Nutzerdaten über ON DELETE CASCADE mit.
+      deleteUser: {
+        enabled: true,
+        beforeDelete: async (u) => {
+          await accountCleanup?.before(u.id);
+        },
+        afterDelete: async (u) => {
+          await accountCleanup?.after(u.id);
+          await audit('konto_geloescht', u.id);
+          await mailer.send({
+            to: u.email,
+            subject: 'Dein Konto wurde gelöscht',
+            text: `Hallo ${u.name},\n\ndein Konto bei Goldstein Training und alle Trainingsdaten wurden gelöscht. Wenn du das nicht warst, melde dich bitte unter info@goldsteinpt.de.\n\nGoldstein Personal Training`,
+          });
+        },
+      },
     },
     session: {
       expiresIn: 7 * DAY,

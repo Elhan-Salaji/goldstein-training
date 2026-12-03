@@ -2,7 +2,7 @@
  * Ablage der Mediendateien außerhalb jedes Webroots (ADR 0013). Der Pfad
  * entsteht nur aus der Medien-ID und der Variante, nie aus Eingaben.
  */
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 export const MEDIA_VARIANTS = ['full', 'thumb'] as const;
@@ -14,6 +14,8 @@ export interface MediaStorage {
   put(id: string, variant: MediaVariant, data: Buffer): Promise<void>;
   /** null, wenn die Datei fehlt. */
   read(id: string, variant: MediaVariant): Promise<Buffer | null>;
+  /** Entfernt alle Varianten. Fehlende Dateien sind kein Fehler. */
+  remove(id: string): Promise<void>;
 }
 
 function fileName(id: string, variant: MediaVariant): string {
@@ -54,6 +56,12 @@ export class FileStorage implements MediaStorage {
       throw error;
     }
   }
+
+  async remove(id: string): Promise<void> {
+    for (const variant of MEDIA_VARIANTS) {
+      await rm(this.path(id, variant).file, { force: true });
+    }
+  }
 }
 
 /** Für Tests. */
@@ -67,5 +75,10 @@ export class MemoryStorage implements MediaStorage {
 
   read(id: string, variant: MediaVariant): Promise<Buffer | null> {
     return Promise.resolve(this.files.get(fileName(id, variant)) ?? null);
+  }
+
+  remove(id: string): Promise<void> {
+    for (const variant of MEDIA_VARIANTS) this.files.delete(fileName(id, variant));
+    return Promise.resolve();
   }
 }
