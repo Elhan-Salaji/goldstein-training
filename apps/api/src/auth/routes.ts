@@ -67,7 +67,15 @@ export function authRoutes(
       });
       const cookies = response.headers.getSetCookie();
       if (cookies.length > 0) void reply.header('set-cookie', cookies);
-      return reply.send(response.body === null ? null : await response.text());
+      if (response.body === null) return reply.send(null);
+      // Better Auth antwortet mit JSON oder Weiterleitungen. Alles andere geht als
+      // Text hinaus, damit der Browser nie HTML aus dieser Antwort rendert.
+      if (!(response.headers.get('content-type') ?? '').startsWith('application/json')) {
+        void reply.type('text/plain; charset=utf-8');
+      }
+      // Antwort von Better Auth, Typ oben auf JSON oder Text begrenzt, dazu CSP default-src 'none'.
+      // nosemgrep: javascript.express.security.audit.xss.direct-response-write.direct-response-write
+      return reply.send(await response.text());
     },
   });
 
