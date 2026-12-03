@@ -2,12 +2,9 @@ import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.ts';
 import { loadConfig } from '../src/config.ts';
+import { testConfig } from './config.ts';
 
-const config = loadConfig({
-  NODE_ENV: 'test',
-  WEB_ORIGINS: 'https://goldsteinpt.de',
-  RATE_LIMIT_PER_MINUTE: '3',
-});
+const config = testConfig({ RATE_LIMIT_PER_MINUTE: '3' });
 
 let app: FastifyInstance;
 
@@ -82,6 +79,10 @@ describe('Konfiguration', () => {
   });
 
   it('lehnt ungültige Origins ab', () => {
-    expect(() => loadConfig({ WEB_ORIGINS: 'javascript:alert(1)' })).toThrow('WEB_ORIGINS');
+    expect(() => testConfig({ WEB_ORIGINS: 'javascript:alert(1)' })).toThrow('WEB_ORIGINS');
+  });
+
+  it('verlangt ein langes Geheimnis für die Anmeldung', () => {
+    expect(() => testConfig({ BETTER_AUTH_SECRET: 'kurz' })).toThrow('BETTER_AUTH_SECRET');
   });
 });
