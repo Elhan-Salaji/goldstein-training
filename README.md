@@ -38,6 +38,8 @@ pnpm --filter @gt/api dev                          # http://127.0.0.1:3000/healt
 
 Mails, die die API verschickt, landen in Mailpit unter http://127.0.0.1:8025 und gehen nie hinaus.
 
+Die Endpunkte beschreibt http://127.0.0.1:3000/openapi.json (OpenAPI 3.1). Die Beschreibung entsteht aus den Zod-Schemas in `packages/contracts`, ein Test prüft, dass jede beschriebene Route existiert.
+
 ## Befehle
 
 | Befehl                                        | Zweck                                                                                                    |
