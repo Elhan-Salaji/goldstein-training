@@ -1,3 +1,4 @@
+export { deriveKeySha } from './altcha.ts';
 export {
   CONTACT_FORMS,
   CONTACT_MESSAGES,
