@@ -50,6 +50,27 @@
       "when": 1796301119819,
       "tag": "0006_uebungstyp_manuell",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796301297235,
+      "tag": "0007_sync_grundlagen",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796301297522,
+      "tag": "0008_training",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796301309433,
+      "tag": "0009_training_trigger_und_messgroessen",
+      "breakpoints": true
     }
   ]
 }
