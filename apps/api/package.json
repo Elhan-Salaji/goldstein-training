@@ -12,7 +12,8 @@
     "db:generate": "drizzle-kit generate",
     "db:setup": "node --env-file-if-exists=.env scripts/db-setup.ts",
     "wger:import": "node --env-file-if-exists=.env scripts/wger-import.ts",
-    "role": "node --env-file-if-exists=.env scripts/role.ts"
+    "role": "node --env-file-if-exists=.env scripts/role.ts",
+    "wger:images": "node --env-file-if-exists=.env scripts/wger-images.ts"
   },
   "dependencies": {
     "@fastify/cors": "11.4.3",
@@ -26,6 +27,7 @@
     "fastify": "5.12.8",
     "nodemailer": "10.6.1",
     "pg": "8.23.1",
+    "sharp": "0.35.5",
     "zod": "4.6.7"
   },
   "devDependencies": {
