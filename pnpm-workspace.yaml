@@ -19,6 +19,9 @@ overrides:
   # drizzle-kit zieht über @esbuild-kit esbuild 0.18 (GHSA-67mh-4wv8-2f99, betrifft
   # nur den Dev-Server von esbuild). 0.25 ist API-kompatibel für transform.
   esbuild@<0.25.0: 0.25.12
+  # @expo/fingerprint (expo 58) zieht minimatch 10 (GHSA ReDoS über globparts und
+  # escape()). 11 hat dieselbe API mit CommonJS-Export, läuft nur beim Bauen.
+  minimatch@>=7.0.0 <11.0.8: 11.0.9
 # Keine Installation, wenn ein Paket weniger Vertrauensnachweise hat als vorher
 # (z. B. früher mit Provenance veröffentlicht, jetzt ohne).
 trustPolicy: no-downgrade
