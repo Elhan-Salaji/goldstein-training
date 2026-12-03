@@ -20,6 +20,7 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { EXERCISE_TYPES } from '@gt/contracts';
 import { currentUserId, isSignedIn } from '../rls.ts';
 import { user } from './auth.ts';
 import { timestamps } from './betrieb.ts';
@@ -68,16 +69,7 @@ export const exerciseSource = pgEnum('exercise_source', ['wger', 'admin', 'user'
 export const exerciseStatus = pgEnum('exercise_status', ['active', 'hidden']);
 export const muscleRole = pgEnum('muscle_role', ['primary', 'secondary']);
 
-/** Welche Werte ein Satz hat. Die Messgrößen pro Typ stehen in exercise_type_metric (#40). */
-export const EXERCISE_TYPES = [
-  'weight_reps',
-  'bodyweight_reps',
-  'assisted_bodyweight',
-  'weighted_bodyweight',
-  'duration',
-  'distance_duration',
-  'weight_distance',
-] as const;
+export { EXERCISE_TYPES };
 
 const typeList = EXERCISE_TYPES.map((type) => `'${type}'`).join(', ');
 
@@ -98,6 +90,9 @@ export const exercise = pgTable(
     exerciseType: text().notNull().default('weight_reps'),
     // Von Hand gesetzt: Der wger-Import überschreibt den Typ dann nicht mehr.
     exerciseTypeManual: boolean().notNull().default(false),
+    // Von einem Admin bearbeitet: Der Import ändert dann nur noch die Lizenzangaben,
+    // und die Namensnennung weist auf die Änderung hin (CC-BY-SA 4.0, Abschnitt 3a).
+    adminEditedAt: timestamp({ withTimezone: true }),
     categoryId: smallint().references(() => exerciseCategory.id),
     ...timestamps,
     deletedAt: timestamp({ withTimezone: true }),

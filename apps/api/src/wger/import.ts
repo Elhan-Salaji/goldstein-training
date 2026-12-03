@@ -62,16 +62,16 @@ export async function importExercises(
   for (const item of items) {
     await db.transaction(async (tx) => {
       const existing = await tx
-        .select({ id: exercise.id })
+        .select({ id: exercise.id, adminEditedAt: exercise.adminEditedAt })
         .from(exercise)
         .where(and(eq(exercise.source, 'wger'), eq(exercise.sourceRef, item.sourceRef)));
 
-      const values = {
+      const licenseValues = {
         license: item.license,
         licenseAuthor: item.licenseAuthor,
         licenseUrl: item.licenseUrl,
-        categoryId: item.categoryId,
       };
+      const values = { ...licenseValues, categoryId: item.categoryId };
       let id: string;
       if (existing[0] === undefined) {
         const [row] = await tx
@@ -88,6 +88,15 @@ export async function importExercises(
         result.created++;
       } else {
         id = existing[0].id;
+        result.updated++;
+        if (existing[0].adminEditedAt !== null) {
+          // Von einem Admin bearbeitet: Inhalte bleiben, nur die Lizenzangaben folgen wger.
+          await tx
+            .update(exercise)
+            .set({ ...licenseValues, updatedAt: sql`now()` })
+            .where(eq(exercise.id, id));
+          return;
+        }
         await tx
           .update(exercise)
           .set({
@@ -97,7 +106,6 @@ export async function importExercises(
             updatedAt: sql`now()`,
           })
           .where(eq(exercise.id, id));
-        result.updated++;
       }
 
       await tx.delete(exerciseTranslation).where(eq(exerciseTranslation.exerciseId, id));
