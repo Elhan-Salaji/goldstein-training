@@ -1,35 +1,37 @@
 ---
 /**
  * Anfrageformular wie Avada Forms auf der Live-Seite (Erstgespräch auf der
- * Startseite, Paket auf /mein-angebot/). Nur die Darstellung: Validierung und
- * Versand an die API folgen mit Issue #15 (ADR 0014). Bis dahin ist das
- * Absenden abgeschaltet.
+ * Startseite, Paket auf /mein-angebot/). Pflichtfelder prüft der Browser wie
+ * live, danach das gemeinsame Schema aus @gt/contracts. Der Versand an die API
+ * folgt in Phase 2 (ADR 0014): Ohne PUBLIC_CONTACT_ENDPOINT wird nichts gesendet
+ * und ein deutlicher Hinweis erscheint.
+ * Meldungen wie live zwischen Button und Einwilligung: Rahmen 1px, 25px
+ * Innenabstand, Text in Großbuchstaben zentriert mit Symbol, Schließen-Kreuz.
  *
  * Abstände gemessen bei 1440 und 390px: Felder 15px oben und unten (Flex,
  * kein Zusammenfallen), Label-Bereich 34,8px, Eingabe 45px, Button 16px/30px.
  */
+import { faCircleCheck, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
+import { CONTACT_MESSAGES, TRAINING_GOALS } from '@gt/contracts';
+import { site } from '../../data/site.ts';
+import Icon from '../Icon.astro';
+
 interface Props {
-  id: string;
+  /** Formular-Kennung, gleich dem Feld "form" im Schema. */
+  id: 'erstgespraech' | 'paket';
   /** Pflicht-Auswahl "Trainingsziel" wie im Paket-Formular. */
   withGoal?: boolean;
 }
 
 const { id, withGoal = false } = Astro.props;
 
-const goals = [
-  'Abnehmen',
-  'Allgemeine Fitness',
-  'Athletik',
-  'Body Toning',
-  'Muskelaufbau',
-  'Schmerzreduktion',
-  'Bewegungs-Schulung',
-];
+const goals = TRAINING_GOALS;
+const disabledText = `Der Versand ist auf dieser Vorschau noch abgeschaltet. Bitte rufen Sie uns an: ${site.phoneDisplay}.`;
 const consentText =
   'Ich stimme der Verarbeitung meiner personenbezogenen Daten zum Zweck der Reservierung zu. Weitere Informationen finden Sie in unserer Datenschutzerklärung.';
 ---
 
-<form class="contact-form" id={id} method="post" action="#" novalidate data-contact-form>
+<form class="contact-form" id={id} method="post" action="#" data-contact-form={id}>
   <div class="field">
     <div class="field__label">
       <label for={`${id}-name`}>
@@ -77,6 +79,35 @@ const consentText =
     </button>
   </div>
 
+  <div class="notices" aria-live="polite">
+    <div class="alert" role="status" hidden data-alert="success">
+      <span class="alert__icon">
+        <Icon icon={faCircleCheck} size="20px" />
+      </span>
+      <span class="alert__text">{CONTACT_MESSAGES.success}</span>
+      <button class="alert__close" type="button" aria-label="Meldung schließen" data-alert-close>
+        ×
+      </button>
+    </div>
+    <div class="alert" role="alert" hidden data-alert="error">
+      <span class="alert__icon">
+        <Icon icon={faTriangleExclamation} size="20px" />
+      </span>
+      <span class="alert__text">{CONTACT_MESSAGES.error}</span>
+      <button class="alert__close" type="button" aria-label="Meldung schließen" data-alert-close>
+        ×
+      </button>
+    </div>
+    <div class="alert" role="alert" hidden data-alert="disabled">
+      <span class="alert__icon">
+        <Icon icon={faTriangleExclamation} size="20px" />
+      </span>
+      <span class="alert__text">{disabledText}</span>
+      <button class="alert__close" type="button" aria-label="Meldung schließen" data-alert-close>
+        ×
+      </button>
+    </div>
+  </div>
   <div class="field field--consent">
     <div class="consent">
       <input id={`${id}-einwilligung`} name="einwilligung" type="checkbox" required />
@@ -85,7 +116,126 @@ const consentText =
   </div>
 </form>
 
+<script>
+  import { contactRequestSchema } from '@gt/contracts';
+
+  const endpoint: unknown = import.meta.env['PUBLIC_CONTACT_ENDPOINT'];
+
+  for (const form of document.querySelectorAll<HTMLFormElement>('[data-contact-form]')) {
+    const alerts = [...form.querySelectorAll<HTMLElement>('[data-alert]')];
+    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    const show = (kind: string): void => {
+      for (const alert of alerts) alert.hidden = alert.dataset['alert'] !== kind;
+    };
+
+    for (const close of form.querySelectorAll<HTMLElement>('[data-alert-close]')) {
+      close.addEventListener('click', () => {
+        const alert = close.closest<HTMLElement>('[data-alert]');
+        if (alert) alert.hidden = true;
+      });
+    }
+
+    // Eigene Fehlermeldung zurücksetzen, sobald sich das Feld ändert.
+    form.addEventListener('input', (event) => {
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) {
+        event.target.setCustomValidity('');
+      }
+    });
+
+    // "submit" kommt erst, wenn der Browser die Pflichtfelder geprüft hat.
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      show('');
+      const data = new FormData(form);
+      const goal = data.get('trainingsziel');
+      const result = contactRequestSchema.safeParse({
+        form: form.dataset['contactForm'],
+        name: data.get('name') ?? '',
+        telefon: data.get('telefon') ?? '',
+        email: data.get('email') ?? '',
+        trainingsziel: typeof goal === 'string' && goal !== '' ? goal : undefined,
+        einwilligung: data.get('einwilligung') === 'on',
+      });
+
+      if (!result.success) {
+        const issue = result.error.issues[0];
+        const field = form.elements.namedItem(String(issue?.path[0] ?? ''));
+        if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) {
+          field.setCustomValidity(issue?.message ?? '');
+          field.reportValidity();
+        }
+        return;
+      }
+
+      if (typeof endpoint !== 'string' || endpoint === '') {
+        show('disabled');
+        return;
+      }
+
+      if (submit) submit.disabled = true;
+      fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(result.data),
+      })
+        .then((response) => {
+          show(response.ok ? 'success' : 'error');
+          if (response.ok) form.reset();
+        })
+        .catch(() => show('error'))
+        .finally(() => {
+          if (submit) submit.disabled = false;
+        });
+    });
+  }
+</script>
+
 <style>
+  /* Meldungen wie Avada-Alerts, gemessen bei 1440px: 45px unter dem Button. */
+  .alert {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    padding: 25px;
+    border: 1px solid var(--gt-color-text);
+    color: var(--gt-color-text);
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  .alert[hidden] {
+    display: none;
+  }
+
+  .alert__icon {
+    display: flex;
+    flex: none;
+  }
+
+  .alert__close {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--gt-color-text);
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 25px;
+    cursor: pointer;
+  }
+
+  .alert__close:hover,
+  .alert__close:focus-visible {
+    color: var(--gt-color-heading);
+  }
   .contact-form {
     display: flex;
     flex-direction: column;
