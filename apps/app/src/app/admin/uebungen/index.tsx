@@ -71,6 +71,11 @@ export default function ExerciseListScreen() {
         <Heading>Übungen</Heading>
         <View style={styles.actions}>
           <Button label="Neue Übung" onPress={() => router.push('/admin/uebungen/neu')} />
+          <Button
+            label="Meilensteine"
+            variant="secondary"
+            onPress={() => router.push('/admin/meilensteine')}
+          />
           <Button label="Abmelden" variant="secondary" onPress={() => void signOut()} />
         </View>
       </View>
