@@ -25,6 +25,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Statistiken pro Übung und gesamt (Zeiträume 1 Monat bis alles, Muskelverteilung) und Meilenstein-Fortschritt
 - Konto: Registrierung, E-Mail-Bestätigung, Passwort zurücksetzen, Konto löschen (mit Bilddateien) und Datenexport als JSON und CSV
 - Körpermaße nur mit ausdrücklicher Einwilligung; Widerruf löscht alle Werte
+- Meilensteine im Admin-Bereich anlegen, ändern und deaktivieren
 
 ### Sicherheit
 
