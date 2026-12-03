@@ -5,7 +5,7 @@
  * "Phone:" und "Email:" stehen live englisch und bleiben so.
  */
 import { faWhatsapp, faInstagram } from '@fortawesome/free-brands-svg-icons';
-import { latestPosts } from '../data/posts.ts';
+import { latestPosts, postHref } from '../data/posts.ts';
 import { site } from '../data/site.ts';
 import Button from './Button.astro';
 import Icon from './Icon.astro';
@@ -13,7 +13,7 @@ import Column from './layout/Column.astro';
 import Container from './layout/Container.astro';
 import Row from './layout/Row.astro';
 
-const posts = latestPosts(2);
+const posts = await latestPosts(2);
 ---
 
 <footer>
@@ -38,7 +38,7 @@ const posts = latestPosts(2);
         <ul class="recent">
           {posts.map((post) => (
             <li>
-              <a href={post.href}>{post.title}</a>
+              <a href={postHref(post)}>{post.data.title}</a>
             </li>
           ))}
         </ul>
