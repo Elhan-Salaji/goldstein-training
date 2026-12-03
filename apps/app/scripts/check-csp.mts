@@ -32,7 +32,7 @@ for (const match of html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>/g)) {
 }
 
 if (problems.length > 0) {
-  console.error(`CSP passt nicht zum Export:\n- ${problems.join('\n- ')}`);
+  process.stderr.write(`CSP passt nicht zum Export:\n- ${problems.join('\n- ')}\n`);
   process.exit(1);
 }
-console.log('CSP passt zum Export.');
+process.stdout.write('CSP passt zum Export.\n');
