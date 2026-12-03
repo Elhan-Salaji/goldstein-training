@@ -1,8 +1,9 @@
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { api, errorText } from '../lib/api.ts';
+import { appUrl } from '../account/forms.ts';
+import { api, ApiError, errorText } from '../lib/api.ts';
 import { useSession } from '../lib/session.tsx';
-import { Body, Button, ErrorText, Field, Heading, Screen } from '../ui/components.tsx';
+import { Body, Button, ErrorText, Field, Heading, Screen, TextLink } from '../ui/components.tsx';
 
 interface SignInResponse {
   twoFactorRedirect?: boolean;
@@ -10,6 +11,7 @@ interface SignInResponse {
 
 export default function SignIn() {
   const { refresh } = useSession();
+  const [unverified, setUnverified] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
@@ -20,18 +22,21 @@ export default function SignIn() {
   const run = (action: () => Promise<void>) => {
     setBusy(true);
     setError('');
+    setUnverified(false);
     action()
       .catch((caught: unknown) => {
         setError(errorText(caught));
+        setUnverified(caught instanceof ApiError && caught.code === 'EMAIL_NOT_VERIFIED');
       })
       .finally(() => {
         setBusy(false);
       });
   };
 
+  // Startseite für Nutzer kommt mit den gewählten Screens, bis dahin das Konto.
   const done = async () => {
-    await refresh();
-    router.replace('/admin/uebungen');
+    const me = await refresh();
+    router.replace(me?.roles.includes('admin') === true ? '/admin/uebungen' : '/konto');
   };
 
   const signIn = () => {
@@ -39,6 +44,8 @@ export default function SignIn() {
       const result = await api<SignInResponse>('POST', '/api/auth/sign-in/email', {
         email: email.trim(),
         password,
+        // Ziel des neuen Bestätigungslinks, falls die Adresse noch nicht bestätigt ist.
+        callbackURL: appUrl('/e-mail-bestaetigt', globalThis.location),
       });
       if (result.twoFactorRedirect === true) setNeedsCode(true);
       else await done();
@@ -91,7 +98,12 @@ export default function SignIn() {
             onSubmitEditing={signIn}
           />
           <ErrorText>{error}</ErrorText>
+          {unverified && (
+            <Body muted>Wir haben dir gerade einen neuen Bestätigungslink geschickt.</Body>
+          )}
           <Button label="Anmelden" onPress={signIn} busy={busy} />
+          <TextLink href="/passwort-vergessen">Passwort vergessen?</TextLink>
+          <TextLink href="/registrieren">Neu hier? Konto anlegen</TextLink>
         </>
       )}
     </Screen>
