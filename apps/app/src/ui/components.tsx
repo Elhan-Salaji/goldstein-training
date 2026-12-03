@@ -3,6 +3,7 @@
  * eckige Buttons in Großbuchstaben.
  */
 import { palette } from '@gt/design-tokens';
+import { type Href, Link } from 'expo-router';
 import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -63,7 +64,7 @@ export function Button({
   label: string;
   onPress: () => void;
   busy?: boolean;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'danger';
 }) {
   return (
     <Pressable
@@ -74,17 +75,33 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         variant === 'secondary' && styles.buttonSecondary,
+        variant === 'danger' && styles.buttonDanger,
         (pressed || busy) && styles.buttonPressed,
       ]}
     >
       {busy ? (
         <ActivityIndicator color={colors.text} />
       ) : (
-        <Text style={[styles.buttonText, variant === 'secondary' && styles.buttonTextSecondary]}>
+        <Text
+          style={[
+            styles.buttonText,
+            variant === 'secondary' && styles.buttonTextSecondary,
+            variant === 'danger' && styles.buttonTextDanger,
+          ]}
+        >
           {label}
         </Text>
       )}
     </Pressable>
+  );
+}
+
+/** Textlink innerhalb der App, z. B. „Passwort vergessen?“. */
+export function TextLink({ href, children }: { href: Href; children: ReactNode }) {
+  return (
+    <Link href={href} style={styles.link}>
+      {children}
+    </Link>
   );
 }
 
@@ -169,6 +186,9 @@ const styles = StyleSheet.create({
   buttonPressed: { opacity: 0.7 },
   buttonText: { color: colors.text, fontSize: 16, textTransform: 'uppercase', letterSpacing: 0.3 },
   buttonTextSecondary: { color: colors.accent },
+  buttonDanger: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.danger },
+  buttonTextDanger: { color: colors.danger },
+  link: { color: colors.accent, fontSize: 15, paddingVertical: 6 },
   field: { gap: 6 },
   label: { color: colors.muted, fontSize: 13, textTransform: 'uppercase', letterSpacing: 1 },
   input: {

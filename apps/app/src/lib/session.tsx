@@ -14,7 +14,8 @@ export interface Me {
 
 interface Session {
   me: Me | null | undefined;
-  refresh: () => Promise<void>;
+  /** Lädt den Nutzer neu und gibt ihn zurück (null = abgemeldet). */
+  refresh: () => Promise<Me | null>;
   signOut: () => Promise<void>;
 }
 
@@ -23,12 +24,17 @@ const SessionContext = createContext<Session | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (): Promise<Me | null> => {
     try {
-      setMe(await api<Me>('GET', '/me'));
+      const loaded = await api<Me>('GET', '/me');
+      setMe(loaded);
+      return loaded;
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) setMe(null);
-      else throw error;
+      if (error instanceof ApiError && error.status === 401) {
+        setMe(null);
+        return null;
+      }
+      throw error;
     }
   }, []);
 
