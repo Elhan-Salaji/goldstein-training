@@ -6,6 +6,13 @@
  */
 import {
   adminExerciseUpdateSchema,
+  folderInputSchema,
+  folderSchema,
+  folderUpdateSchema,
+  routineDetailSchema,
+  routineInputSchema,
+  routineMoveSchema,
+  routineSummarySchema,
   errorSchema,
   exerciseCreateSchema,
   exerciseDetailSchema,
@@ -62,6 +69,7 @@ const ERROR_TEXT: Record<number, string> = {
 
 const idParam = parameters(exerciseIdParamsSchema, 'path');
 const detail = { description: 'Übung', ...json(exerciseDetailSchema, 'output') };
+const routine = { description: 'Routine', ...json(routineDetailSchema, 'output') };
 
 export function buildOpenApiDocument(): JsonSchema {
   return {
@@ -147,6 +155,86 @@ export function buildOpenApiDocument(): JsonSchema {
             },
             ...errors(400, 404),
           },
+        },
+      },
+      '/routine-folders': {
+        get: {
+          summary: 'Eigene Ordner',
+          responses: {
+            200: { description: 'Ordner', ...json(z.array(folderSchema), 'output') },
+            ...errors(401),
+          },
+        },
+        post: {
+          summary: 'Ordner anlegen',
+          requestBody: { required: true, ...json(folderInputSchema, 'input') },
+          responses: {
+            201: { description: 'Ordner', ...json(folderSchema, 'output') },
+            ...errors(400, 401),
+          },
+        },
+      },
+      '/routine-folders/{id}': {
+        patch: {
+          summary: 'Ordner umbenennen oder umsortieren',
+          parameters: idParam,
+          requestBody: { required: true, ...json(folderUpdateSchema, 'input') },
+          responses: {
+            200: { description: 'Ordner', ...json(folderSchema, 'output') },
+            ...errors(400, 401, 404),
+          },
+        },
+        delete: {
+          summary: 'Ordner löschen, Routinen bleiben ohne Ordner erhalten',
+          parameters: idParam,
+          responses: { 204: { description: 'Gelöscht' }, ...errors(400, 401, 404) },
+        },
+      },
+      '/routines': {
+        get: {
+          summary: 'Eigene Routinen',
+          responses: {
+            200: { description: 'Routinen', ...json(z.array(routineSummarySchema), 'output') },
+            ...errors(401),
+          },
+        },
+        post: {
+          summary: 'Routine anlegen',
+          requestBody: { required: true, ...json(routineInputSchema, 'input') },
+          responses: { 201: routine, ...errors(400, 401, 409) },
+        },
+      },
+      '/routines/{id}': {
+        get: {
+          summary: 'Routine',
+          parameters: idParam,
+          responses: { 200: routine, ...errors(400, 401, 404) },
+        },
+        put: {
+          summary: 'Routine als Ganzes ersetzen',
+          parameters: idParam,
+          requestBody: { required: true, ...json(routineInputSchema, 'input') },
+          responses: { 200: routine, ...errors(400, 401, 404) },
+        },
+        delete: {
+          summary: 'Routine löschen',
+          parameters: idParam,
+          responses: { 204: { description: 'Gelöscht' }, ...errors(400, 401, 404) },
+        },
+      },
+      '/routines/{id}/folder': {
+        patch: {
+          summary: 'Routine in einen Ordner verschieben (null = ohne Ordner)',
+          parameters: idParam,
+          requestBody: { required: true, ...json(routineMoveSchema, 'input') },
+          responses: { 204: { description: 'Verschoben' }, ...errors(400, 401, 404) },
+        },
+      },
+      '/routines/{id}/copy': {
+        post: {
+          summary: 'Routine kopieren',
+          parameters: idParam,
+          responses: { 201: routine, ...errors(400, 401, 404) },
         },
       },
       '/master-data': {
