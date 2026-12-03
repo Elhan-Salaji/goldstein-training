@@ -15,9 +15,11 @@ import { authRoutes } from './auth/routes.ts';
 import type { Config } from './config.ts';
 import type { Database } from './db/client.ts';
 import type { Mailer } from './mail.ts';
+import type { MediaStorage } from './media/storage.ts';
 import { exerciseRoutes } from './routes/exercises.ts';
 import { contactRoutes } from './routes/kontakt.ts';
 import { healthRoutes } from './routes/health.ts';
+import { mediaRoutes } from './routes/media.ts';
 import { openApiRoutes } from './routes/openapi.ts';
 
 export interface AppServices {
@@ -25,6 +27,8 @@ export interface AppServices {
   /** Verbindung als Rolle api. Ohne db und auth gibt es keine Anmeldung. */
   db?: Database;
   auth?: Auth;
+  /** Ablage der Mediendateien. Ohne sie gibt es keine Bilder. */
+  storage?: MediaStorage;
 }
 
 export interface AppOptions {
@@ -99,6 +103,9 @@ export async function buildApp({ config, logger, services }: AppOptions): Promis
         publicApiUrl: config.PUBLIC_API_URL,
       });
       exerciseRoutes(app, { db: services.db });
+    }
+    if (services.db !== undefined && services.storage !== undefined) {
+      mediaRoutes(app, { db: services.db, storage: services.storage });
     }
     contactRoutes(app, {
       mailer: services.mailer,

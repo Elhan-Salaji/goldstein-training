@@ -13,7 +13,7 @@ import type {
   ExerciseSummary,
   MasterData,
 } from '@gt/contracts';
-import { and, asc, count, eq, ilike, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Transaction } from '../db/client.ts';
 import {
@@ -21,10 +21,14 @@ import {
   exercise,
   exerciseCategory,
   exerciseEquipment,
+  exerciseMedia,
   exerciseMuscle,
   exerciseTranslation,
+  media,
   muscle,
 } from '../db/schema/index.ts';
+
+export const mediaPath = (id: string, variant: 'full' | 'thumb') => `/media/${id}/${variant}`;
 
 type Named = { id: number; name: string };
 
@@ -65,6 +69,7 @@ async function loadRelations(tx: Transaction, ids: string[]) {
     return {
       muscles: new Map<string, { primary: Named[]; secondary: Named[] }>(),
       gear: new Map<string, Named[]>(),
+      thumbnails: new Map<string, string>(),
     };
   }
   const muscleRows = await tx
@@ -91,11 +96,25 @@ async function loadRelations(tx: Transaction, ids: string[]) {
     entry[row.role].push({ id: row.id, name: row.name });
     muscles.set(row.exerciseId, entry);
   }
+  // Vorschaubild: Hauptbild, sonst das erste. Nur sichtbare Medien (RLS).
+  const imageRows = await tx
+    .select({ exerciseId: exerciseMedia.exerciseId, mediaId: exerciseMedia.mediaId })
+    .from(exerciseMedia)
+    .innerJoin(media, eq(media.id, exerciseMedia.mediaId))
+    .where(inArray(exerciseMedia.exerciseId, ids))
+    .orderBy(desc(exerciseMedia.isMain), asc(exerciseMedia.position));
+  const thumbnails = new Map<string, string>();
+  for (const row of imageRows) {
+    if (!thumbnails.has(row.exerciseId)) {
+      thumbnails.set(row.exerciseId, mediaPath(row.mediaId, 'thumb'));
+    }
+  }
+
   const gear = new Map<string, Named[]>();
   for (const row of gearRows) {
     gear.set(row.exerciseId, [...(gear.get(row.exerciseId) ?? []), { id: row.id, name: row.name }]);
   }
-  return { muscles, gear };
+  return { muscles, gear, thumbnails };
 }
 
 function toSummary(
@@ -113,6 +132,7 @@ function toSummary(
     category: row.categoryId === null ? null : { id: row.categoryId, name: row.categoryName ?? '' },
     primaryMuscles: relations.muscles.get(row.id)?.primary ?? [],
     equipment: relations.gear.get(row.id) ?? [],
+    thumbnail: relations.thumbnails.get(row.id) ?? null,
   };
 }
 
@@ -196,6 +216,21 @@ export async function getExercise(
     .where(eq(exerciseTranslation.exerciseId, id))
     .orderBy(asc(exerciseTranslation.locale));
   const relations = await loadRelations(tx, [id]);
+  const images = await tx
+    .select({
+      id: media.id,
+      main: exerciseMedia.isMain,
+      width: media.width,
+      height: media.height,
+      license: media.license,
+      licenseAuthor: media.licenseAuthor,
+      licenseUrl: media.licenseUrl,
+      aiGenerated: media.aiGenerated,
+    })
+    .from(exerciseMedia)
+    .innerJoin(media, eq(media.id, exerciseMedia.mediaId))
+    .where(eq(exerciseMedia.exerciseId, id))
+    .orderBy(desc(exerciseMedia.isMain), asc(exerciseMedia.position));
   const shown =
     translations.find((entry) => entry.locale === 'de') ??
     translations.find((entry) => entry.locale === 'en');
@@ -219,6 +254,16 @@ export async function getExercise(
           }
         : null,
     modified: meta?.adminEditedAt !== null && meta?.adminEditedAt !== undefined,
+    images: images.map((image) => ({
+      id: image.id,
+      main: image.main,
+      thumbnail: mediaPath(image.id, 'thumb'),
+      full: mediaPath(image.id, 'full'),
+      width: image.width,
+      height: image.height,
+      license: { name: image.license, author: image.licenseAuthor, url: image.licenseUrl },
+      aiGenerated: image.aiGenerated,
+    })),
   };
 }
 

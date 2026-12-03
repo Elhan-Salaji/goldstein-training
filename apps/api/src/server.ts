@@ -3,6 +3,7 @@ import { createAuth } from './auth/auth.ts';
 import { loadConfig } from './config.ts';
 import { createDatabase } from './db/client.ts';
 import { createSmtpMailer } from './mail.ts';
+import { FileStorage } from './media/storage.ts';
 
 const config = loadConfig();
 const api = createDatabase(config.DATABASE_URL);
@@ -10,7 +11,9 @@ const authDb = createDatabase(config.DATABASE_AUTH_URL, { max: 5 });
 const mailer = createSmtpMailer(config.SMTP_URL, config.MAIL_FROM);
 const auth = createAuth({ config, db: authDb.db, mailer });
 
-const app = await buildApp({ config, services: { db: api.db, auth, mailer } });
+const storage = new FileStorage(config.MEDIA_DIR);
+
+const app = await buildApp({ config, services: { db: api.db, auth, mailer, storage } });
 
 const shutdown = async (signal: string): Promise<void> => {
   app.log.info({ signal }, 'Fahre herunter');
