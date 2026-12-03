@@ -1,0 +1,1 @@
+ALTER TABLE "exercise" ADD COLUMN "exercise_type_manual" boolean DEFAULT false NOT NULL;

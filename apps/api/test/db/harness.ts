@@ -25,6 +25,8 @@ export interface TestDatabase {
   api: DatabaseHandle;
   /** Verbindung als Rolle auth (Better Auth). */
   auth: DatabaseHandle;
+  /** Verbindung als Rolle migrator (Eigentümer, für Importe). */
+  migrator: DatabaseHandle;
   /** Verbindung als Superuser für Testdaten und Prüfungen am Katalog. */
   admin: pg.Pool;
   drop: () => Promise<void>;
@@ -55,14 +57,17 @@ export async function createTestDatabase(): Promise<TestDatabase> {
 
   const api = createDatabase(connectionString, { options: '-c role=api', max: 2 });
   const auth = createDatabase(connectionString, { options: '-c role=auth', max: 2 });
+  const migrator = createDatabase(connectionString, { options: '-c role=migrator', max: 2 });
 
   return {
     api,
     auth,
+    migrator,
     admin,
     drop: async () => {
       await api.pool.end();
       await auth.pool.end();
+      await migrator.pool.end();
       await admin.end();
       const cleanup = new pg.Client({ connectionString: adminUrl });
       await cleanup.connect();
