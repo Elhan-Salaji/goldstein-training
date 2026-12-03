@@ -10,6 +10,7 @@
  * app.is_active_trainer_of(client) ist die einzige Stelle, die Trainerzugriff
  * entscheidet: aktive Verknüpfung UND nicht widerrufene Einwilligung.
  */
+import { BODY_METRICS } from '@gt/contracts';
 import { sql } from 'drizzle-orm';
 import {
   bigint,
@@ -157,15 +158,8 @@ export const trainerFeedback = pgTable(
   ],
 ).enableRLS();
 
-export const BODY_METRICS = [
-  'body_weight_kg',
-  'body_fat_pct',
-  'waist_cm',
-  'chest_cm',
-  'hip_cm',
-  'arm_cm',
-  'thigh_cm',
-] as const;
+// Liste aus @gt/contracts, damit API und App dieselben Schlüssel kennen.
+export { BODY_METRICS };
 
 export const bodyMeasurement = pgTable(
   'body_measurement',

@@ -13,6 +13,12 @@ import {
   routineInputSchema,
   routineMoveSchema,
   routineSummarySchema,
+  bodyMeasurementInputSchema,
+  bodyMeasurementQuerySchema,
+  bodyMeasurementSchema,
+  consentInputSchema,
+  consentPurposeParamsSchema,
+  consentSchema,
   calendarQuerySchema,
   exerciseStatsSchema,
   milestoneProgressSchema,
@@ -372,6 +378,61 @@ export function buildOpenApiDocument(): JsonSchema {
             200: { description: 'CSV-Datei', content: { 'text/csv': {} } },
             ...errors(401),
           },
+        },
+      },
+      '/consents': {
+        get: {
+          summary: 'Aktive Einwilligungen',
+          responses: {
+            200: { description: 'Einwilligungen', ...json(z.array(consentSchema), 'output') },
+            ...errors(401),
+          },
+        },
+        post: {
+          summary: 'Einwilligung erteilen (derzeit health_data in der aktuellen Textversion)',
+          requestBody: { required: true, ...json(consentInputSchema, 'input') },
+          responses: {
+            201: { description: 'Einwilligung', ...json(consentSchema, 'output') },
+            ...errors(400, 401),
+          },
+        },
+      },
+      '/consents/{purpose}': {
+        delete: {
+          summary: 'Einwilligung widerrufen, bei health_data werden alle Körpermaße gelöscht',
+          parameters: parameters(consentPurposeParamsSchema, 'path'),
+          responses: {
+            200: {
+              description: 'Widerrufen',
+              ...json(z.object({ deletedMeasurements: z.number().int() }), 'output'),
+            },
+            ...errors(400, 401, 404),
+          },
+        },
+      },
+      '/body-measurements': {
+        get: {
+          summary: 'Eigene Körpermaße, neueste zuerst',
+          parameters: parameters(bodyMeasurementQuerySchema, 'query'),
+          responses: {
+            200: { description: 'Werte', ...json(z.array(bodyMeasurementSchema), 'output') },
+            ...errors(400, 401),
+          },
+        },
+        post: {
+          summary: 'Körpermaß speichern (nur mit Einwilligung health_data)',
+          requestBody: { required: true, ...json(bodyMeasurementInputSchema, 'input') },
+          responses: {
+            201: { description: 'Gespeichert', ...json(bodyMeasurementSchema, 'output') },
+            ...errors(400, 401, 403),
+          },
+        },
+      },
+      '/body-measurements/{id}': {
+        delete: {
+          summary: 'Körpermaß endgültig löschen',
+          parameters: idParam,
+          responses: { 204: { description: 'Gelöscht' }, ...errors(400, 401, 404) },
         },
       },
       '/master-data': {
