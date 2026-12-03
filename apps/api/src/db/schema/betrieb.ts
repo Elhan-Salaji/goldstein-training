@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { boolean, jsonb, pgPolicy, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { isSignedIn } from '../rls.ts';
 
@@ -8,7 +9,7 @@ export const timestamps = {
 
 /**
  * Funktionen ein- und ausschalten ohne Deploy (ADR 0012). Lesen dürfen alle
- * angemeldeten Nutzer, schreiben nur Admins (Policy kommt mit den Rollen).
+ * angemeldeten Nutzer, schreiben nur Admins.
  */
 export const featureFlag = pgTable(
   'feature_flag',
@@ -20,5 +21,13 @@ export const featureFlag = pgTable(
     updatedBy: uuid(),
     ...timestamps,
   },
-  () => [pgPolicy('feature_flag_lesen', { for: 'select', using: isSignedIn })],
+  () => [
+    pgPolicy('feature_flag_lesen', { for: 'select', using: isSignedIn }),
+    pgPolicy('feature_flag_admin', {
+      for: 'all',
+      to: 'api',
+      using: sql`app.has_role('admin')`,
+      withCheck: sql`app.has_role('admin')`,
+    }),
+  ],
 ).enableRLS();

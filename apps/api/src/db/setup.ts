@@ -4,13 +4,15 @@
  * - migrator: besitzt Schema und Tabellen, führt Migrationen aus. Nur beim Deploy.
  * - api: liest und schreibt Daten, besitzt nichts, hat kein BYPASSRLS.
  *   Für sie gelten alle RLS-Policies.
+ * - auth: nur für Better Auth. Sieht Sessions, Passwort-Hashes und
+ *   2FA-Geheimnisse, sonst nichts.
  */
 import { fileURLToPath } from 'node:url';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
 
-export const ROLES = ['migrator', 'api'] as const;
+export const ROLES = ['migrator', 'api', 'auth'] as const;
 export type RoleName = (typeof ROLES)[number];
 
 export interface RoleSetupOptions {
@@ -44,11 +46,11 @@ export async function setupRoles(
   const database = admin.escapeIdentifier(rows[0]?.db ?? '');
   await admin.query(`
     REVOKE ALL ON DATABASE ${database} FROM PUBLIC;
-    GRANT CONNECT ON DATABASE ${database} TO migrator, api;
+    GRANT CONNECT ON DATABASE ${database} TO migrator, api, auth;
     GRANT CREATE ON DATABASE ${database} TO migrator;
     REVOKE CREATE ON SCHEMA public FROM PUBLIC;
     GRANT USAGE, CREATE ON SCHEMA public TO migrator;
-    GRANT USAGE ON SCHEMA public TO api;
+    GRANT USAGE ON SCHEMA public TO api, auth;
     ALTER DEFAULT PRIVILEGES FOR ROLE migrator IN SCHEMA public
       GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO api;
     ALTER DEFAULT PRIVILEGES FOR ROLE migrator IN SCHEMA public

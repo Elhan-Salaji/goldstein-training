@@ -3,7 +3,8 @@
  *
  *   pnpm --filter @gt/api db:setup
  *
- * Braucht DATABASE_ADMIN_URL (Superuser), MIGRATOR_PASSWORD und API_DB_PASSWORD.
+ * Braucht DATABASE_ADMIN_URL (Superuser), MIGRATOR_PASSWORD, API_DB_PASSWORD
+ * und AUTH_DB_PASSWORD.
  * Migriert wird als migrator, damit ihm Schema und Tabellen gehören.
  */
 import pg from 'pg';
@@ -20,11 +21,14 @@ const required = (name: string): string => {
 const adminUrl = required('DATABASE_ADMIN_URL');
 const migratorPassword = required('MIGRATOR_PASSWORD');
 const apiPassword = required('API_DB_PASSWORD');
+const authPassword = required('AUTH_DB_PASSWORD');
 
 const admin = new pg.Client({ connectionString: adminUrl });
 await admin.connect();
 try {
-  await setupRoles(admin, { passwords: { migrator: migratorPassword, api: apiPassword } });
+  await setupRoles(admin, {
+    passwords: { migrator: migratorPassword, api: apiPassword, auth: authPassword },
+  });
 } finally {
   await admin.end();
 }
