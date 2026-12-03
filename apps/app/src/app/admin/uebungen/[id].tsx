@@ -1,11 +1,19 @@
 import { adminExerciseUpdateSchema, type ExerciseDetail, type MasterData } from '@gt/contracts';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { ExerciseEditor } from '../../../admin/ExerciseEditor.tsx';
 import { type ExerciseForm, fromDetail, toUpdatePayload } from '../../../admin/exercise-form.ts';
-import { api, ApiError, errorText, type FieldError } from '../../../lib/api.ts';
-import { Body, Button, ErrorText, Heading, Loading, Screen } from '../../../ui/components.tsx';
+import { api, API_URL, ApiError, errorText, type FieldError } from '../../../lib/api.ts';
+import {
+  Body,
+  Button,
+  colors,
+  ErrorText,
+  Heading,
+  Loading,
+  Screen,
+} from '../../../ui/components.tsx';
 
 export default function EditExercise() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -91,6 +99,30 @@ export default function EditExercise() {
         </Body>
       )}
       {hidden && <Body>Diese Übung ist ausgeblendet. Nutzer sehen sie nicht.</Body>}
+      {detail.images.length > 0 && (
+        <View style={styles.images}>
+          {detail.images.map((image) => (
+            <View key={image.id} style={styles.image}>
+              <Image
+                source={{ uri: `${API_URL}${image.thumbnail}` }}
+                style={styles.picture}
+                resizeMode="contain"
+                alt=""
+              />
+              <Text style={styles.credit}>
+                {[
+                  image.main ? 'Hauptbild' : null,
+                  `Bild: ${image.license.author ?? 'wger.de'}`,
+                  image.license.name,
+                  image.aiGenerated ? 'KI-generiert' : null,
+                ]
+                  .filter((part) => part !== null && part !== '')
+                  .join(' · ')}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
       <ExerciseEditor form={form} onChange={setForm} masterData={masterData} errors={fields} />
       <ErrorText>{error}</ErrorText>
       {notice !== '' && <Body>{notice}</Body>}
@@ -119,4 +151,9 @@ export default function EditExercise() {
 
 const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  images: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
+  image: { width: 200, gap: 6 },
+  // Weiß: Viele wger-Bilder sind Strichzeichnungen mit transparentem Hintergrund.
+  picture: { width: 200, height: 200, backgroundColor: '#ffffff' },
+  credit: { color: colors.muted, fontSize: 12 },
 });

@@ -127,6 +127,8 @@ export const exerciseSummarySchema = z.object({
   category: namedSchema.nullable(),
   primaryMuscles: z.array(namedSchema),
   equipment: z.array(namedSchema),
+  /** Pfad des Vorschaubilds relativ zur API, z. B. /media/<id>/thumb. */
+  thumbnail: z.string().nullable(),
 });
 export type ExerciseSummary = z.infer<typeof exerciseSummarySchema>;
 
@@ -141,6 +143,19 @@ const licenseSchema = z.object({
   author: z.string().nullable(),
   url: z.string().nullable(),
 });
+
+export const exerciseImageSchema = z.object({
+  id,
+  main: z.boolean(),
+  /** Pfade relativ zur API. */
+  thumbnail: z.string(),
+  full: z.string(),
+  width: z.number().int(),
+  height: z.number().int(),
+  license: licenseSchema,
+  aiGenerated: z.boolean(),
+});
+export type ExerciseImage = z.infer<typeof exerciseImageSchema>;
 
 export const exerciseDetailSchema = exerciseSummarySchema.extend({
   instructions: z.string(),
@@ -157,6 +172,7 @@ export const exerciseDetailSchema = exerciseSummarySchema.extend({
   license: licenseSchema.nullable(),
   /** Von einem Admin geändert: Bei wger-Übungen ist das in der Namensnennung anzugeben. */
   modified: z.boolean(),
+  images: z.array(exerciseImageSchema),
 });
 export type ExerciseDetail = z.infer<typeof exerciseDetailSchema>;
 

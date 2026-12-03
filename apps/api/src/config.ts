@@ -37,6 +37,8 @@ const configSchema = z.object({
   CONTACT_TO: z.email(),
   // Signiert die ALTCHA-Rätsel. Mindestens 32 Zeichen: openssl rand -hex 32
   ALTCHA_HMAC_SECRET: z.string().min(32),
+  // Ordner für Mediendateien, außerhalb jedes Webroots (ADR 0013).
+  MEDIA_DIR: z.string().min(1).default('.data/media'),
   // Prüfung gegen Have I Been Pwned (nur die ersten 5 Zeichen des SHA-1-Hashes gehen hinaus).
   PASSWORD_BREACH_CHECK: z
     .enum(['true', 'false'])

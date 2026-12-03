@@ -24,6 +24,7 @@ import { EXERCISE_TYPES } from '@gt/contracts';
 import { currentUserId, isSignedIn } from '../rls.ts';
 import { user } from './auth.ts';
 import { timestamps } from './betrieb.ts';
+import { media } from './medien.ts';
 
 const isAdmin = sql`app.has_role('admin')`;
 
@@ -192,5 +193,25 @@ export const exerciseEquipment = pgTable(
   (table) => [
     primaryKey({ columns: [table.exerciseId, table.equipmentId] }),
     ...childPolicies('uebung_geraet'),
+  ],
+).enableRLS();
+
+/** Bilder einer Übung, Reihenfolge über position, ein Hauptbild für Listen. */
+export const exerciseMedia = pgTable(
+  'exercise_media',
+  {
+    exerciseId: uuid()
+      .notNull()
+      .references(() => exercise.id, { onDelete: 'cascade' }),
+    mediaId: uuid()
+      .notNull()
+      .references(() => media.id, { onDelete: 'cascade' }),
+    position: smallint().notNull().default(0),
+    isMain: boolean().notNull().default(false),
+  },
+  (table) => [
+    primaryKey({ columns: [table.exerciseId, table.mediaId] }),
+    index().on(table.mediaId),
+    ...childPolicies('uebung_medien'),
   ],
 ).enableRLS();

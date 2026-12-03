@@ -127,6 +127,28 @@ export function buildOpenApiDocument(): JsonSchema {
           responses: { 200: detail, ...errors(400, 401, 403, 404) },
         },
       },
+      '/media/{id}/{variant}': {
+        get: {
+          summary: 'Bild als WebP (full bis 1200 px, thumb bis 320 px), nur öffentliche Medien',
+          security: [],
+          parameters: [
+            { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+            {
+              name: 'variant',
+              in: 'path',
+              required: true,
+              schema: { type: 'string', enum: ['full', 'thumb'] },
+            },
+          ],
+          responses: {
+            200: {
+              description: 'Bild',
+              content: { 'image/webp': { schema: { type: 'string', format: 'binary' } } },
+            },
+            ...errors(400, 404),
+          },
+        },
+      },
       '/master-data': {
         get: {
           summary: 'Muskeln, Geräte und Kategorien',

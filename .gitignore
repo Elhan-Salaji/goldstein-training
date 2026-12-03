@@ -8,6 +8,9 @@ build/
 coverage/
 *.tsbuildinfo
 
+# Lokale Daten der API (Mediendateien)
+.data/
+
 # Umgebungen und Geheimnisse
 .env
 .env.*

@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.ts';
 import { createAuth } from '../../src/auth/auth.ts';
 import { MemoryMailer } from '../../src/mail.ts';
+import { MemoryStorage } from '../../src/media/storage.ts';
 import { importExercises, importMasterData } from '../../src/wger/import.ts';
 import { transformExercise } from '../../src/wger/transform.ts';
 import { testConfig } from '../config.ts';
@@ -77,7 +78,11 @@ describe.skipIf(!hasDatabase)('Übungs-API', () => {
     wgerId = rows[0]?.id ?? '';
 
     const auth = createAuth({ config, db: t.auth.db, mailer, rateLimit: false });
-    app = await buildApp({ config, logger: false, services: { db: t.api.db, auth, mailer } });
+    app = await buildApp({
+      config,
+      logger: false,
+      services: { db: t.api.db, auth, mailer, storage: new MemoryStorage() },
+    });
     await app.ready();
 
     cookies.anna = (await signUpAndIn('anna@example.org')).cookie;

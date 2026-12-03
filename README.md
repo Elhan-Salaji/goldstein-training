@@ -45,6 +45,8 @@ Die Endpunkte beschreibt http://127.0.0.1:3000/openapi.json (OpenAPI 3.1). Die B
 Die App (`apps/app`, Expo) enthält bis Phase 3 nur den Admin-Bereich für Übungen. Admins brauchen eine bestätigte E-Mail-Adresse, die Rolle `admin` und Zwei-Faktor-Anmeldung. Die 2FA richtet die App beim ersten Anmelden selbst ein.
 
 ```sh
+pnpm --filter @gt/api wger:import                         # Übungen aus wger
+pnpm --filter @gt/api wger:images                         # Bilder dazu, neu kodiert nach apps/api/.data/media
 pnpm --filter @gt/api role grant name@example.org admin   # Rolle vergeben (steht im Audit-Log)
 pnpm --filter @gt/api dev                                # API auf Port 3000
 pnpm --filter @gt/app dev                                # http://localhost:8081
