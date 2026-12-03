@@ -23,6 +23,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Workouts-API: starten (leer oder aus Routine), Sätze loggen mit Werten vom letzten Mal, Abschließen mit neuen Rekorden und Meilensteinen, Verlauf und Kalender; Rekorde werden beim Bearbeiten und Löschen neu berechnet
 - Statistiken pro Übung und gesamt (Zeiträume 1 Monat bis alles, Muskelverteilung) und Meilenstein-Fortschritt
 - Konto: Registrierung, E-Mail-Bestätigung, Passwort zurücksetzen, Konto löschen (mit Bilddateien) und Datenexport als JSON und CSV
+- Körpermaße nur mit ausdrücklicher Einwilligung; Widerruf löscht alle Werte
 
 ### Sicherheit
 
