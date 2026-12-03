@@ -53,6 +53,7 @@ export default function Account() {
         {me.name} · {me.email}
       </Body>
       {me.roles.includes('admin') && <TextLink href="/admin/uebungen">Zum Admin-Bereich</TextLink>}
+      <TextLink href="/koerpermasse">Körpermaße</TextLink>
 
       <Heading>Deine Daten</Heading>
       <Body muted>
