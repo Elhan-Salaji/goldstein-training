@@ -27,15 +27,16 @@ pnpm lint && pnpm typecheck && pnpm test && pnpm build
 
 ## Befehle
 
-| Befehl                              | Zweck                                      |
-| ----------------------------------- | ------------------------------------------ |
-| `pnpm lint`                         | ESLint für das ganze Repo und alle Pakete  |
-| `pnpm typecheck`                    | TypeScript-Prüfung aller Pakete            |
-| `pnpm test`                         | Tests aller Pakete                         |
-| `pnpm build`                        | Build aller Pakete                         |
-| `pnpm format` / `pnpm format:check` | Prettier anwenden bzw. prüfen              |
-| `tools/dependency-track/setup.sh`   | Dependency-Track lokal starten             |
-| `tools/dependency-track/dt-sync.sh` | SBOMs aus der CI in Dependency-Track laden |
+| Befehl                                        | Zweck                                                                                                    |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `pnpm lint`                                   | ESLint für das ganze Repo und alle Pakete                                                                |
+| `pnpm typecheck`                              | TypeScript-Prüfung aller Pakete                                                                          |
+| `pnpm test`                                   | Tests aller Pakete                                                                                       |
+| `pnpm build`                                  | Build aller Pakete                                                                                       |
+| `pnpm format` / `pnpm format:check`           | Prettier anwenden bzw. prüfen                                                                            |
+| `tools/dependency-track/setup.sh`             | Dependency-Track lokal starten                                                                           |
+| `tools/dependency-track/dt-sync.sh`           | SBOMs aus der CI in Dependency-Track laden                                                               |
+| `pnpm --filter @gt/visual-regression compare` | Bildvergleich Live gegen Neubau (Vorschau auf Port 4321 muss laufen), Bericht unter `reports/vergleich/` |
 
 ## Struktur
 
