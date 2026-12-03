@@ -141,6 +141,13 @@
       "when": 1796315627251,
       "tag": "0019_uebung_admin_bearbeitet",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796316627533,
+      "tag": "0020_uebungsbilder",
+      "breakpoints": true
     }
   ]
 }
