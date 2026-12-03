@@ -1,0 +1,281 @@
+---
+/**
+ * Cookie-Hinweis (ADR 0015) in der Optik des Complianz-Banners von live,
+ * gemessen bei 1440, 834, 600 und 390px: weiße Karte unten links (424px breit,
+ * 10px Abstand), bis 768px volle Breite am unteren Rand mit untereinander
+ * stehenden Buttons, bis 425px ohne Titel. Text 12px/18px, Buttons 45px hoch.
+ *
+ * Die Seite setzt keine optionalen Cookies. Gespeichert wird nur die Auswahl
+ * (localStorage "gt-consent" mit Version), siehe Cookie-Richtlinie.
+ * Freigegebene Abweichung Nr. 1: deutsche Texte statt Platzhaltern und Türkisch.
+ * Ohne JavaScript bleibt der Hinweis verborgen, es wird dann auch nichts gespeichert.
+ */
+---
+
+<div
+  class="cookie-banner"
+  role="dialog"
+  aria-labelledby="consent-title"
+  aria-describedby="consent-message"
+  data-consent-banner
+  hidden
+>
+  <div class="cookie-banner__header">
+    <p class="cookie-banner__title" id="consent-title">
+      Genehmigung verwalten
+    </p>
+    <button
+      class="cookie-banner__close"
+      type="button"
+      aria-label="Schließen"
+      data-consent-choice="deny"
+    >
+      <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">
+        <path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="2"></path>
+      </svg>
+    </button>
+  </div>
+
+  <p class="cookie-banner__message" id="consent-message">
+    Diese Website setzt keine Cookies für Werbung oder Statistik. Gespeichert wird nur deine Auswahl
+    in diesem Hinweis, damit er nicht bei jedem Besuch erscheint. Mehr dazu in der{' '}
+    <a href="/cookie-richtlinie/">Cookie-Richtlinie</a>.
+  </p>
+
+  <div class="cookie-banner__details" data-consent-details hidden>
+    <p class="cookie-banner__category">
+      <strong>Funktional</strong>
+      <span>Immer aktiv</span>
+    </p>
+    <p class="cookie-banner__message">
+      Speichert deine Auswahl in diesem Hinweis. Ohne diese Speicherung erscheint der Hinweis bei
+      jedem Seitenaufruf erneut.
+    </p>
+    <p class="cookie-banner__links">
+      <a href="/cookie-richtlinie/">Cookie-Richtlinie</a>
+      <a href="/datenschutzerklarung/">Datenschutzerklärung</a>
+      <a href="/impressum/">Impressum</a>
+    </p>
+  </div>
+
+  <div class="cookie-banner__buttons">
+    <button
+      class="cookie-banner__btn cookie-banner__btn--accept"
+      type="button"
+      data-consent-choice="accept"
+    >
+      Akzeptieren
+    </button>
+    <button class="cookie-banner__btn" type="button" data-consent-choice="deny">
+      Ablehnen
+    </button>
+    <button class="cookie-banner__btn" type="button" data-consent-toggle>
+      Einstellungen anzeigen
+    </button>
+    <button
+      class="cookie-banner__btn"
+      type="button"
+      data-consent-choice="deny"
+      data-consent-save
+      hidden
+    >
+      Einstellungen speichern
+    </button>
+  </div>
+</div>
+
+<script>
+  const KEY = 'gt-consent';
+  const VERSION = 1;
+
+  type Choice = 'accept' | 'deny';
+
+  const banner = document.querySelector<HTMLElement>('[data-consent-banner]');
+  const details = banner?.querySelector<HTMLElement>('[data-consent-details]');
+  const toggle = banner?.querySelector<HTMLElement>('[data-consent-toggle]');
+  const saveButton = banner?.querySelector<HTMLElement>('[data-consent-save]');
+
+  const stored = (): boolean => {
+    try {
+      const value: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+      return typeof value === 'object' && value !== null && 'version' in value
+        ? value.version === VERSION
+        : false;
+    } catch {
+      return false;
+    }
+  };
+
+  const store = (choice: Choice): void => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ version: VERSION, choice }));
+    } catch {
+      // Speicher gesperrt (z. B. privater Modus): Hinweis erscheint beim nächsten Mal wieder.
+    }
+  };
+
+  const showDetails = (open: boolean): void => {
+    if (!details || !toggle || !saveButton) return;
+    details.hidden = !open;
+    toggle.hidden = open;
+    saveButton.hidden = !open;
+  };
+
+  const show = (): void => {
+    if (!banner) return;
+    showDetails(false);
+    banner.hidden = false;
+  };
+
+  if (banner) {
+    for (const button of banner.querySelectorAll<HTMLElement>('[data-consent-choice]')) {
+      button.addEventListener('click', () => {
+        store(button.dataset.consentChoice === 'accept' ? 'accept' : 'deny');
+        banner.hidden = true;
+      });
+    }
+    toggle?.addEventListener('click', () => showDetails(true));
+    for (const link of document.querySelectorAll<HTMLElement>('[data-consent-open]')) {
+      link.hidden = false;
+      link.addEventListener('click', show);
+    }
+    if (!stored()) show();
+  }
+</script>
+
+<style>
+  .cookie-banner {
+    position: fixed;
+    z-index: 99999;
+    bottom: 10px;
+    left: 10px;
+    display: flex;
+    flex-direction: column;
+    width: 424px;
+    max-height: calc(100vh - 20px);
+    overflow-y: auto;
+    padding: 15px 20px 25px;
+    border-radius: 12px;
+    background: #ffffff;
+    color: #222222;
+  }
+
+  .cookie-banner[hidden] {
+    display: none;
+  }
+
+  .cookie-banner__header {
+    position: relative;
+    min-height: 20px;
+    margin-bottom: 20px;
+  }
+
+  .cookie-banner__title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 30px;
+    text-align: center;
+  }
+
+  .cookie-banner__close {
+    position: absolute;
+    top: 5px;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #222222;
+    cursor: pointer;
+  }
+
+  .cookie-banner__message,
+  .cookie-banner__category,
+  .cookie-banner__links {
+    margin: 12px 0;
+    font-size: 12px;
+    line-height: 18px;
+  }
+
+  .cookie-banner a {
+    color: var(--gt-color-brand);
+    text-decoration: underline;
+  }
+
+  .cookie-banner__category {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .cookie-banner__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+  }
+
+  .cookie-banner__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .cookie-banner__btn {
+    min-height: 45px;
+    padding: 10px;
+    border: 1px solid #f2f2f2;
+    border-radius: 6px;
+    background: #f9f9f9;
+    color: #222222;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 20px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .cookie-banner__btn--accept {
+    border-color: var(--gt-color-brand);
+    background: var(--gt-color-brand);
+    color: #ffffff;
+  }
+
+  .cookie-banner__btn[hidden] {
+    display: none;
+  }
+
+  .cookie-banner button:focus-visible {
+    outline: 2px solid #222222;
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 768px) {
+    .cookie-banner {
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      max-height: 100vh;
+    }
+
+    .cookie-banner__buttons {
+      flex-direction: column;
+    }
+  }
+
+  @media (max-width: 425px) {
+    .cookie-banner__title {
+      display: none;
+    }
+
+    .cookie-banner__close {
+      position: static;
+      margin-left: auto;
+    }
+  }
+</style>

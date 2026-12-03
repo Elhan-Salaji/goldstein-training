@@ -75,6 +75,10 @@ const posts = await latestPosts(2);
             Datenschutz
           </Button>
         </div>
+        <!-- Abweichung Nr. 15: Auswahl im Cookie-Hinweis jederzeit ändern. Sichtbar erst mit JavaScript. -->
+        <button class="consent-open" type="button" data-consent-open hidden>
+          Cookie-Einstellungen
+        </button>
       </Column>
     </Row>
   </Container>
@@ -171,6 +175,28 @@ const posts = await latestPosts(2);
 
   .social a:hover,
   .social a:focus-visible {
+    color: var(--gt-color-brand);
+  }
+
+  .consent-open {
+    margin-top: 10px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--gt-color-text);
+    font: inherit;
+    font-size: 13px;
+    line-height: 18px;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .consent-open[hidden] {
+    display: none;
+  }
+
+  .consent-open:hover,
+  .consent-open:focus-visible {
     color: var(--gt-color-brand);
   }
 
