@@ -1,0 +1,36 @@
+# Web-App unter /app/ (Expo-Export, eine einzige HTML-Seite). Expo kopiert diese
+# Datei beim Export nach dist/, beim Deploy landet sie in public_html/app/.
+
+Options -Indexes
+DirectoryIndex index.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /app/
+
+  # Regeln aus dem Elternordner gelten hier nicht, daher HTTPS noch einmal.
+  RewriteCond %{HTTPS} !=on
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L,NE]
+
+  # Echte Dateien direkt ausliefern, alles andere ist eine Route der App.
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  # Ersetzt die CSP der Website. Die App spricht mit der API (connect-src) und
+  # zeigt Übungsbilder von dort (img-src).
+  # style-src: Der erste Hash gehört zum Reset-Style von Expo in index.html, der
+  # zweite zum leeren <style>, in das React Native Web seine Regeln per CSSOM
+  # schreibt. So geht es ohne 'unsafe-inline'. scripts/check-csp.mts prüft beim
+  # Build, dass die Hashes noch zum Export passen.
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'sha256-+R/ZCHnQviXyQb4aRG+FfnYnvSs95Sh3781AvYd08wc=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='; img-src 'self' data: https://api.goldsteinpt.de; font-src 'self'; connect-src 'self' https://api.goldsteinpt.de; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests"
+
+  # index.html immer neu prüfen, Bundles haben einen Hash im Namen.
+  <FilesMatch "^index\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "-[0-9a-f]{32}\.js$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>
