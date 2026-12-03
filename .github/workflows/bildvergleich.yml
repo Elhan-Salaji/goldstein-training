@@ -41,7 +41,7 @@ jobs:
         run: pnpm --filter @gt/visual-regression exec playwright install --with-deps chromium
 
       - name: Website bauen
-        run: pnpm --filter @gt/website build
+        run: pnpm exec turbo run build --filter=@gt/website...
 
       - name: Vorschau starten
         run: |
