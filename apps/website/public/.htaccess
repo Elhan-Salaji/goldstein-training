@@ -42,9 +42,9 @@ AddCharset utf-8 .xml .txt
 
 <IfModule mod_headers.c>
   # Sicherheits-Header. Die Seite lädt nichts von fremden Servern und hat keine
-  # Inline-Skripte oder -Styles, daher reicht 'self'. Mit der Kontakt-API (Phase 2)
-  # kommt deren Adresse in connect-src dazu.
-  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests"
+  # Inline-Skripte oder -Styles, daher reicht 'self'. Das Kontaktformular schickt
+  # an die API (connect-src). Unter /app/ gilt die CSP aus apps/app/public/.htaccess.
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.goldsteinpt.de; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests"
   # Ohne includeSubDomains, solange nicht jede Subdomain sicher HTTPS hat.
   Header always set Strict-Transport-Security "max-age=31536000"
   Header always set X-Content-Type-Options "nosniff"
