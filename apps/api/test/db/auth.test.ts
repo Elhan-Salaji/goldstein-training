@@ -67,7 +67,7 @@ describe.skipIf(!hasDatabase)('Anmeldung', () => {
   beforeAll(async () => {
     t = await createTestDatabase();
     const auth = createAuth({ config, db: t.auth.db, mailer, rateLimit: false });
-    app = await buildApp({ config, logger: false, services: { db: t.api.db, auth } });
+    app = await buildApp({ config, logger: false, services: { db: t.api.db, auth, mailer } });
     app.get('/test/admin', { preHandler: app.requireUser({ role: 'admin' }) }, () => ({
       ok: true,
     }));

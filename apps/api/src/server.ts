@@ -10,7 +10,7 @@ const authDb = createDatabase(config.DATABASE_AUTH_URL, { max: 5 });
 const mailer = createSmtpMailer(config.SMTP_URL, config.MAIL_FROM);
 const auth = createAuth({ config, db: authDb.db, mailer });
 
-const app = await buildApp({ config, services: { db: api.db, auth } });
+const app = await buildApp({ config, services: { db: api.db, auth, mailer } });
 
 const shutdown = async (signal: string): Promise<void> => {
   app.log.info({ signal }, 'Fahre herunter');
