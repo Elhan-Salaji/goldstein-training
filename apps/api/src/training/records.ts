@@ -27,7 +27,7 @@ const key = (exerciseId: string, type: string, workoutId: string) =>
   `${exerciseId}|${type}|${workoutId}`;
 
 /** Zählende Sätze abgeschlossener, nicht gelöschter Workouts. */
-async function loadSets(tx: Transaction, userId: string, exerciseIds: readonly string[]) {
+export async function loadSets(tx: Transaction, userId: string, exerciseIds: readonly string[]) {
   return tx
     .select({
       exerciseId: workoutExercise.exerciseId,
@@ -40,6 +40,7 @@ async function loadSets(tx: Transaction, userId: string, exerciseIds: readonly s
       reps: workoutSet.reps,
       durationS: workoutSet.durationS,
       distanceM: workoutSet.distanceM,
+      metrics: workoutSet.metrics,
     })
     .from(workoutSet)
     .innerJoin(workoutExercise, eq(workoutExercise.id, workoutSet.workoutExerciseId))

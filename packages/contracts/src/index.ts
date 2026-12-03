@@ -9,3 +9,4 @@ export {
 export * from './exercises.ts';
 export * from './routines.ts';
 export * from './workouts.ts';
+export * from './stats.ts';
