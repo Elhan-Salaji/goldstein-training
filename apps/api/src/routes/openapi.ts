@@ -14,6 +14,10 @@ import {
   routineMoveSchema,
   routineSummarySchema,
   calendarQuerySchema,
+  exerciseStatsSchema,
+  milestoneProgressSchema,
+  overviewStatsSchema,
+  statRangeQuerySchema,
   calendarSchema,
   workoutDetailSchema,
   workoutFinishResultSchema,
@@ -317,6 +321,38 @@ export function buildOpenApiDocument(): JsonSchema {
           responses: {
             200: { description: 'Ergebnis', ...json(workoutFinishResultSchema, 'output') },
             ...errors(400, 401, 404, 409),
+          },
+        },
+      },
+      '/stats/overview': {
+        get: {
+          summary: 'Summen, Wochen und Muskelverteilung im Zeitraum',
+          parameters: parameters(statRangeQuerySchema, 'query'),
+          responses: {
+            200: { description: 'Übersicht', ...json(overviewStatsSchema, 'output') },
+            ...errors(400, 401),
+          },
+        },
+      },
+      '/stats/exercises/{id}': {
+        get: {
+          summary: 'Rekorde, Verlauf pro Workout und letzte Einheiten einer Übung',
+          parameters: [...idParam, ...parameters(statRangeQuerySchema, 'query')],
+          responses: {
+            200: { description: 'Statistik der Übung', ...json(exerciseStatsSchema, 'output') },
+            ...errors(400, 401, 404),
+          },
+        },
+      },
+      '/milestones': {
+        get: {
+          summary: 'Aktive Meilensteine mit Fortschritt',
+          responses: {
+            200: {
+              description: 'Meilensteine',
+              ...json(z.array(milestoneProgressSchema), 'output'),
+            },
+            ...errors(401),
           },
         },
       },

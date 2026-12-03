@@ -22,6 +22,7 @@ import { healthRoutes } from './routes/health.ts';
 import { mediaRoutes } from './routes/media.ts';
 import { routineRoutes } from './routes/routines.ts';
 import { workoutRoutes } from './routes/workouts.ts';
+import { statsRoutes } from './routes/stats.ts';
 import { openApiRoutes } from './routes/openapi.ts';
 
 export interface AppServices {
@@ -107,6 +108,7 @@ export async function buildApp({ config, logger, services }: AppOptions): Promis
       exerciseRoutes(app, { db: services.db });
       routineRoutes(app, { db: services.db });
       workoutRoutes(app, { db: services.db });
+      statsRoutes(app, { db: services.db });
     }
     if (services.db !== undefined && services.storage !== undefined) {
       mediaRoutes(app, { db: services.db, storage: services.storage });
