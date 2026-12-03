@@ -1,0 +1,65 @@
+# goldsteinpt.de: statische Astro-Seite auf Hostinger (LiteSpeed, liest .htaccess wie Apache).
+# Weiterleitungen laut URL-Inventar in docs/phase-0/live-analyse.md.
+
+Options -Indexes
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+AddDefaultCharset utf-8
+AddCharset utf-8 .xml .txt
+
+<Files "feed.xml">
+  ForceType "application/rss+xml; charset=utf-8"
+</Files>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # --- HTTPS und ohne www (Host bleibt erhalten, damit Staging nicht auf live springt) ---
+  RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+  RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L,NE]
+  RewriteCond %{HTTPS} !=on
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L,NE]
+  # --- Ende HTTPS ---
+
+  # Alte WordPress-Adressen
+  RewriteRule ^home/?$ / [R=301,L]
+  RewriteRule ^author/furkan/?$ /uber-mich/ [R=301,L]
+  RewriteRule ^(comments|home)/feed/?$ /feed/ [R=301,L]
+
+  # Avada-Demo-Inhalte
+  RewriteRule ^(slide-page|fusion_tb_category|element_category)(/.*)?$ / [R=301,L]
+
+  # Yoast-Teil-Sitemaps auf die eine Sitemap
+  RewriteRule ^(post|page|category|post_tag|fusion_tb_category|element_category|slide-page|author)-sitemap\.xml$ /sitemap.xml [R=301,L]
+
+  # Feed unter der alten Adresse ausliefern
+  RewriteRule ^feed/?$ /feed.xml [L]
+
+  # WordPress-Endpunkte gibt es nicht mehr
+  RewriteRule ^(wp-admin|wp-includes|wp-json)(/.*)?$ - [G,L]
+  RewriteRule ^(wp-login|xmlrpc|wp-cron|wp-signup|wp-trackback)\.php$ - [G,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  # Sicherheits-Header. Die Seite lädt nichts von fremden Servern und hat keine
+  # Inline-Skripte oder -Styles, daher reicht 'self'.
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests"
+  # Ohne includeSubDomains, solange nicht jede Subdomain sicher HTTPS hat.
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+
+  # Caching: HTML, Feed und Sitemaps immer neu prüfen, Dateien mit Hash im Namen ein Jahr.
+  <FilesMatch "\.(html|xml|txt)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "\.[A-Za-z0-9_-]{8}\.(js|css)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.(woff2|jpe?g|png|webp|svg|ico)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+</IfModule>

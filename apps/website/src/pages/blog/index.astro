@@ -11,12 +11,13 @@ import { getPosts } from '../../data/posts.ts';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
 const posts = await getPosts();
+
+// ENTWURF: Meta-Beschreibung (Abweichung Nr. 2), Freigabe durch Furkan offen.
+const description =
+  'Neuigkeiten, Aktionen und Trainingstipps von Goldstein Personal Training aus Stuttgart.';
 ---
 
-<BaseLayout
-  title="Blog"
-  description="Neuigkeiten, Aktionen und Trainingstipps von Goldstein Personal Training aus Stuttgart."
->
+<BaseLayout title="Blog" description={description}>
   <PageSlider
     title="COMING SOON"
     image="/wp-content/uploads/2025/12/pexels-leonmart-1552242-scaled.jpg"

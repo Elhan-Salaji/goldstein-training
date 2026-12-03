@@ -13,12 +13,13 @@ import Locations from '../components/home/Locations.astro';
 import Quote from '../components/home/Quote.astro';
 import Services from '../components/home/Services.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
+
+// ENTWURF: Meta-Beschreibung (Abweichung Nr. 2), Freigabe durch Furkan offen.
+const description =
+  'Personal Training in Stuttgart: individuell, effektiv, schmerzfrei. Training zu Hause, im Büro, im Studio oder draußen. Jetzt kostenloses Erstgespräch vereinbaren.';
 ---
 
-<BaseLayout
-  title="START"
-  description="Personal Training in Stuttgart: individuell, effektiv, schmerzfrei. Training zu Hause, im Büro, im Studio oder draußen. Jetzt kostenloses Erstgespräch vereinbaren."
->
+<BaseLayout title="START" description={description}>
   <Hero />
   <Intro />
   <SectionArrow color="surface" />
