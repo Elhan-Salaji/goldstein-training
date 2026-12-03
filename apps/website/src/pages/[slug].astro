@@ -8,7 +8,7 @@
  * Live ist der Titel ein h2 ohne h1 auf der Seite; hier ist er h1 bei gleicher Optik.
  */
 import { render } from 'astro:content';
-import { getPosts, plainText, type Post } from '../data/posts.ts';
+import { getPosts, type Post } from '../data/posts.ts';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 export async function getStaticPaths() {
@@ -22,15 +22,11 @@ interface Props {
 
 const { post } = Astro.props;
 const { Content } = await render(post);
-const description = plainText(post.body ?? '')
-  .split(' ')
-  .slice(0, 30)
-  .join(' ');
 ---
 
 <BaseLayout
   title={post.data.seoTitle ?? post.data.title}
-  description={description}
+  description={post.data.excerpt}
   image={post.data.image.src}
 >
   <article class="post">

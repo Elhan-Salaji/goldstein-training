@@ -16,22 +16,8 @@ export function postHref(post: Post): string {
   return `/${post.id}/`;
 }
 
-/**
- * Text ohne HTML-Tags. Inline-Tags fallen ohne Leerzeichen weg ("<b>Wort</b>!").
- * Nur für eigene Beitragstexte; übrige spitze Klammern werden entfernt, das
- * Ergebnis landet ohnehin maskiert in Meta-Tags, Karten und im Feed.
- */
-export function plainText(html: string): string {
-  return html
-    .replace(/<\/?(?:a|b|em|i|span|strong)\b[^>]*>/g, '')
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/[<>]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
 /** Auszug wie Avada: die ersten Wörter, dann " [...]". */
 export function excerpt(post: Post, words = 20): string {
-  const all = plainText(post.body ?? '').split(' ');
+  const all = post.data.excerpt.split(/\s+/);
   return all.length > words ? `${all.slice(0, words).join(' ')} [...]` : all.join(' ');
 }

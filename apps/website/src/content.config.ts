@@ -11,6 +11,8 @@ const blog = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/blog' }),
   schema: z.object({
     title: z.string(),
+    /** Auszug als reiner Text wie in WordPress. Karten zeigen davon 20 Wörter. */
+    excerpt: z.string(),
     /** Seitentitel, falls er vom angezeigten Titel abweicht (Yoast ersetzt „“ durch ""). */
     seoTitle: z.string().optional(),
     publishedAt: z.coerce.date(),

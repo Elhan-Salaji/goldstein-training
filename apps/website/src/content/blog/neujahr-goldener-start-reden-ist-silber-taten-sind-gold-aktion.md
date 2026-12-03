@@ -1,5 +1,6 @@
 ---
 title: 'Neujahr, Goldener Start: „Reden ist Silber, Taten sind Gold!“ Aktion!'
+excerpt: 'Ein neues Jahr steht vor der Tür – 2026 ist Ihre Chance für echte Veränderung! Hören Sie auf zu reden, fangen Sie an zu handeln! Unsere Kampagne „Reden ist Silber, Taten sind Gold!“ motiviert Sie, Ihre Neujahrsziele jetzt zu verwirklichen.'
 seoTitle: 'Neujahr, Goldener Start: "Reden ist Silber, Taten sind Gold!" Aktion!'
 publishedAt: 2015-05-12T17:35:58Z
 updatedAt: 2025-12-16T12:28:43Z
