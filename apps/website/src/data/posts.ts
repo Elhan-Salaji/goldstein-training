@@ -16,11 +16,16 @@ export function postHref(post: Post): string {
   return `/${post.id}/`;
 }
 
-/** Text ohne HTML-Tags. Inline-Tags fallen ohne Leerzeichen weg ("<b>Wort</b>!"). */
+/**
+ * Text ohne HTML-Tags. Inline-Tags fallen ohne Leerzeichen weg ("<b>Wort</b>!").
+ * Nur für eigene Beitragstexte; übrige spitze Klammern werden entfernt, das
+ * Ergebnis landet ohnehin maskiert in Meta-Tags, Karten und im Feed.
+ */
 export function plainText(html: string): string {
   return html
     .replace(/<\/?(?:a|b|em|i|span|strong)\b[^>]*>/g, '')
-    .replace(/<[^>]+>/g, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/[<>]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
