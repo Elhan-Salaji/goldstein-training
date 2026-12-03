@@ -7,32 +7,15 @@
  * Wiederholbar: bestehende Übungen werden aktualisiert, IDs bleiben gleich.
  */
 import { createDatabase } from '../src/db/client.ts';
+import { fetchAll } from '../src/wger/fetch.ts';
 import { importExercises, importMasterData, type WgerMuscle } from '../src/wger/import.ts';
 import { transformExercise, type WgerExercise, type WgerLicense } from '../src/wger/transform.ts';
-
-const API = 'https://wger.de/api/v2';
 
 const required = (name: string): string => {
   const value = process.env[name];
   if (value === undefined || value === '') throw new Error(`${name} fehlt`);
   return value;
 };
-
-async function fetchAll<T>(path: string): Promise<T[]> {
-  const items: T[] = [];
-  let next: string | null = `${API}/${path}?limit=100`;
-  while (next !== null) {
-    const response: Response = await fetch(next, {
-      headers: { accept: 'application/json', 'user-agent': 'goldstein-training-import' },
-    });
-    if (!response.ok) throw new Error(`wger antwortet mit ${String(response.status)}: ${next}`);
-    const page = (await response.json()) as { next: string | null; results: T[] };
-    items.push(...page.results);
-    // Nur Folgeseiten von wger selbst abrufen.
-    next = page.next !== null && page.next.startsWith(`${API}/`) ? page.next : null;
-  }
-  return items;
-}
 
 const migratorUrl = new URL(required('DATABASE_ADMIN_URL'));
 migratorUrl.username = 'migrator';
