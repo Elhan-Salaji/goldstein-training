@@ -227,6 +227,9 @@ importers:
       '@fortawesome/free-solid-svg-icons':
         specifier: 7.3.1
         version: 7.3.1
+      '@gt/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@gt/design-tokens':
         specifier: workspace:*
         version: link:../../packages/design-tokens
@@ -264,6 +267,22 @@ importers:
         version: 10.15.0(jiti@2.7.0)
 
   packages/config-typescript: {}
+
+  packages/contracts:
+    dependencies:
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@gt/config-typescript':
+        specifier: workspace:*
+        version: link:../config-typescript
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.10)(vite@8.3.8(@types/node@26.6.10)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/design-tokens:
     devDependencies:
