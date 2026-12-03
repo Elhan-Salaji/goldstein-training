@@ -32,6 +32,11 @@ const consentText =
 ---
 
 <form class="contact-form" id={id} method="post" action="#" data-contact-form={id}>
+  <!-- Spamschutz: Menschen sehen dieses Feld nicht und lassen es leer. -->
+  <div class="honeypot" aria-hidden="true">
+    <label for={`${id}-website`}>Website</label>
+    <input id={`${id}-website`} name="website" type="text" tabindex="-1" autocomplete="off" />
+  </div>
   <div class="field">
     <div class="field__label">
       <label for={`${id}-name`}>
@@ -117,7 +122,18 @@ const consentText =
 </form>
 
 <script>
-  import { contactRequestSchema } from '@gt/contracts';
+  import { contactRequestSchema, deriveKeySha } from '@gt/contracts';
+  import { type Challenge, solveChallenge } from 'altcha-lib';
+
+  /** Spamschutz ohne Drittanbieter (ADR 0014): Rätsel holen und im Browser lösen. */
+  async function proofOfWork(base: string) {
+    const response = await fetch(`${base}/challenge`);
+    if (!response.ok) throw new Error('Rätsel nicht verfügbar');
+    const challenge = (await response.json()) as Challenge;
+    const solution = await solveChallenge({ challenge, deriveKey: deriveKeySha });
+    if (solution === null) throw new Error('Rätsel nicht gelöst');
+    return { challenge, solution };
+  }
 
   const endpoint: unknown = import.meta.env['PUBLIC_CONTACT_ENDPOINT'];
 
@@ -173,11 +189,19 @@ const consentText =
       }
 
       if (submit) submit.disabled = true;
-      fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(result.data),
-      })
+      const honeypot = data.get('website');
+      proofOfWork(endpoint)
+        .then((altcha) =>
+          fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              ...result.data,
+              website: typeof honeypot === 'string' ? honeypot : '',
+              altcha,
+            }),
+          }),
+        )
         .then((response) => {
           show(response.ok ? 'success' : 'error');
           if (response.ok) form.reset();
@@ -191,6 +215,15 @@ const consentText =
 </script>
 
 <style>
+  /* Außerhalb des sichtbaren Bereichs, nimmt keinen Platz im Layout ein. */
+  .honeypot {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
   /* Meldungen wie Avada-Alerts, gemessen bei 1440px: 45px unter dem Button. */
   .alert {
     position: relative;
