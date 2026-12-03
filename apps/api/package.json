@@ -11,7 +11,8 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:setup": "node --env-file-if-exists=.env scripts/db-setup.ts",
-    "wger:import": "node --env-file-if-exists=.env scripts/wger-import.ts"
+    "wger:import": "node --env-file-if-exists=.env scripts/wger-import.ts",
+    "role": "node --env-file-if-exists=.env scripts/role.ts"
   },
   "dependencies": {
     "@fastify/cors": "11.4.3",
