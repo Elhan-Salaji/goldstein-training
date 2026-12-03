@@ -36,6 +36,20 @@
       "when": 1796300453969,
       "tag": "0004_rechte",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796301024156,
+      "tag": "0005_uebungen",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796301119819,
+      "tag": "0006_uebungstyp_manuell",
+      "breakpoints": true
     }
   ]
 }
