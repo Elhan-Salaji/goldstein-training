@@ -26,9 +26,9 @@ interface Props {
 const { id, withGoal = false } = Astro.props;
 
 const goals = TRAINING_GOALS;
-const disabledText = `Der Versand ist auf dieser Vorschau noch abgeschaltet. Bitte rufen Sie uns an: ${site.phoneDisplay}.`;
+const disabledText = `Der Versand ist auf dieser Vorschau noch abgeschaltet. Bitte ruf uns an: ${site.phoneDisplay}.`;
 const consentText =
-  'Ich stimme der Verarbeitung meiner personenbezogenen Daten zum Zweck der Reservierung zu. Weitere Informationen finden Sie in unserer Datenschutzerklärung.';
+  'Ich stimme der Verarbeitung meiner personenbezogenen Daten zum Zweck der Reservierung zu. Weitere Informationen findest du in unserer Datenschutzerklärung.';
 ---
 
 <form class="contact-form" id={id} method="post" action="#" data-contact-form={id}>

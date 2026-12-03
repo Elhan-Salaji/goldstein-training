@@ -17,16 +17,16 @@ export const TRAINING_GOALS = [
 
 export const CONTACT_FORMS = ['erstgespraech', 'paket'] as const;
 
-/** Texte wie live in Avada Forms. */
+/** Texte wie live in Avada Forms, Anrede „du“ (Abweichung 16). */
 export const CONTACT_MESSAGES = {
-  success: 'Vielen Dank für Ihre Nachricht. Sie wurde gesendet.',
+  success: 'Vielen Dank für deine Nachricht. Sie wurde gesendet.',
   error:
-    'Beim Senden Ihrer Nachricht ist ein Fehler aufgetreten. Bitte versuchen Sie es später erneut.',
-  required: 'Bitte füllen Sie dieses Feld aus.',
-  phone: 'Bitte geben Sie eine gültige Telefonnummer ein.',
-  email: 'Bitte geben Sie eine gültige E-Mail-Adresse ein.',
-  goal: 'Bitte wählen Sie ein Trainingsziel aus.',
-  consent: 'Bitte stimmen Sie der Verarbeitung Ihrer Daten zu.',
+    'Beim Senden deiner Nachricht ist ein Fehler aufgetreten. Bitte versuche es später erneut.',
+  required: 'Bitte fülle dieses Feld aus.',
+  phone: 'Bitte gib eine gültige Telefonnummer ein.',
+  email: 'Bitte gib eine gültige E-Mail-Adresse ein.',
+  goal: 'Bitte wähle ein Trainingsziel aus.',
+  consent: 'Bitte stimme der Verarbeitung deiner Daten zu.',
 } as const;
 
 const required = (max: number) =>
