@@ -123,6 +123,8 @@ export function createAuth({
     },
     emailVerification: {
       sendOnSignUp: true,
+      // Anmeldeversuch mit unbestätigter Adresse schickt einen neuen Link.
+      sendOnSignIn: true,
       autoSignInAfterVerification: false,
       expiresIn: 60 * MINUTE,
       sendVerificationEmail: ({ user: u, url }) =>

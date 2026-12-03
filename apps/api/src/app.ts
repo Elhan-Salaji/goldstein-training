@@ -72,6 +72,8 @@ export async function buildApp({ config, logger, services }: AppOptions): Promis
     origin: config.WEB_ORIGINS,
     credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'],
+    // Dateiname beim Datenexport.
+    exposedHeaders: ['content-disposition'],
     maxAge: 600,
   });
 
