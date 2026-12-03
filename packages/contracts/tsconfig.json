@@ -2,7 +2,8 @@
   "extends": "@gt/config-typescript/library.json",
   "compilerOptions": {
     "noEmit": true,
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "lib": ["ES2024", "DOM"]
   },
   "include": ["src"]
 }

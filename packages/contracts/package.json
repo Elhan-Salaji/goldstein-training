@@ -16,6 +16,7 @@
   },
   "devDependencies": {
     "@gt/config-typescript": "workspace:*",
+    "altcha-lib": "2.10.0",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   }

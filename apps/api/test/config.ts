@@ -14,6 +14,8 @@ export function testConfig(overrides: Record<string, string> = {}): Config {
     SMTP_URL: 'smtp://127.0.0.1:1025',
     MAIL_FROM: 'Goldstein Training <noreply@goldsteinpt.de>',
     PASSWORD_BREACH_CHECK: 'false',
+    CONTACT_TO: 'info@goldsteinpt.de',
+    ALTCHA_HMAC_SECRET: randomBytes(32).toString('hex'),
     ...overrides,
   });
 }

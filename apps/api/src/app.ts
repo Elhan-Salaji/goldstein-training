@@ -14,12 +14,15 @@ import type { Auth } from './auth/auth.ts';
 import { authRoutes } from './auth/routes.ts';
 import type { Config } from './config.ts';
 import type { Database } from './db/client.ts';
+import type { Mailer } from './mail.ts';
+import { contactRoutes } from './routes/kontakt.ts';
 import { healthRoutes } from './routes/health.ts';
 
 export interface AppServices {
-  /** Verbindung als Rolle api. */
-  db: Database;
-  auth: Auth;
+  mailer: Mailer;
+  /** Verbindung als Rolle api. Ohne db und auth gibt es keine Anmeldung. */
+  db?: Database;
+  auth?: Auth;
 }
 
 export interface AppOptions {
@@ -86,7 +89,18 @@ export async function buildApp({ config, logger, services }: AppOptions): Promis
 
   if (services !== undefined) {
     // Direkt aufrufen statt registrieren: requireUser soll für alle Routen gelten.
-    authRoutes(app, { ...services, publicApiUrl: config.PUBLIC_API_URL });
+    if (services.db !== undefined && services.auth !== undefined) {
+      authRoutes(app, {
+        db: services.db,
+        auth: services.auth,
+        publicApiUrl: config.PUBLIC_API_URL,
+      });
+    }
+    contactRoutes(app, {
+      mailer: services.mailer,
+      to: config.CONTACT_TO,
+      secret: config.ALTCHA_HMAC_SECRET,
+    });
   }
 
   return app;

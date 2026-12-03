@@ -33,6 +33,10 @@ const configSchema = z.object({
   BETTER_AUTH_SECRET: z.string().min(32),
   SMTP_URL: z.url({ protocol: /^smtps?$/ }),
   MAIL_FROM: z.string().min(3),
+  // Empfänger der Kontaktformulare der Website.
+  CONTACT_TO: z.email(),
+  // Signiert die ALTCHA-Rätsel. Mindestens 32 Zeichen: openssl rand -hex 32
+  ALTCHA_HMAC_SECRET: z.string().min(32),
   // Prüfung gegen Have I Been Pwned (nur die ersten 5 Zeichen des SHA-1-Hashes gehen hinaus).
   PASSWORD_BREACH_CHECK: z
     .enum(['true', 'false'])

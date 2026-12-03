@@ -14,6 +14,14 @@ Das Erstgespräch- und das Paket-Formular sollen genauso funktionieren wie heute
 - Keine Speicherung der Anfrage. Im Log steht nur Zeitpunkt und Ergebnis.
 - Erfolgs- und Fehlermeldungen mit den heutigen Texten.
 
+## Umsetzung (Phase 2, 03.12.2026)
+
+- Endpunkte heißen `GET /kontakt/challenge` und `POST /kontakt` (deutsche Pfade wie die Website).
+- ALTCHA v2 mit SHA-256 und `cost` 300: am Desktop etwa 0,2 s, auf älteren Handys bis 2 s. Jede Lösung gilt einmal und läuft nach 10 Minuten ab.
+- altcha-lib rechnet die Schlüsselableitung mit `node:crypto`, das es im Browser nicht gibt. Die Browser-Fassung mit Web Crypto liegt in `@gt/contracts` (`deriveKeySha`), ein Test prüft sie gegen altcha-lib.
+- Die Mindestzeit zwischen Laden und Absenden entfällt. Das Rätsel kostet selbst Zeit, und ein Bot kann einfach warten.
+- Rate Limit: 5 Anfragen pro Stunde und IP, 30 Rätsel pro Minute.
+
 ## Konsequenzen
 
 - Die Formulare brauchen die API. Der Livegang der Website setzt also den Hetzner-Server voraus.
