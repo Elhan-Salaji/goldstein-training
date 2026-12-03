@@ -29,3 +29,6 @@ allowBuilds:
   # Font Awesome 5: postinstall gibt nur einen Lizenzhinweis aus.
   '@fortawesome/fontawesome-common-types': false
   '@fortawesome/free-solid-svg-icons': false
+  # drizzle-kit: Die Plattform-Binärdatei kommt als optionale Abhängigkeit,
+  # das postinstall von esbuild prüft sie nur.
+  esbuild: false
