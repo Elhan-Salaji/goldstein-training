@@ -1,0 +1,119 @@
+/**
+ * Bindet Better Auth unter /api/auth/* ein und stellt requireUser() bereit.
+ */
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { asUser, type Database } from '../db/client.ts';
+import { userRole } from '../db/schema/index.ts';
+import { type Auth, CLIENT_IP_HEADER } from './auth.ts';
+
+export type Role = 'admin' | 'trainer';
+
+export interface CurrentUser {
+  id: string;
+  email: string;
+  name: string;
+  twoFactorEnabled: boolean;
+  roles: Role[];
+}
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    currentUser: CurrentUser | null;
+  }
+}
+
+// Header, die nur Proxys oder wir selbst setzen dürfen.
+const DROPPED_HEADERS = new Set(['host', 'x-forwarded-for', 'x-real-ip', CLIENT_IP_HEADER]);
+
+function toFetchHeaders(request: FastifyRequest): Headers {
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(request.headers)) {
+    if (value === undefined || DROPPED_HEADERS.has(name)) continue;
+    headers.set(name, Array.isArray(value) ? value.join(', ') : value);
+  }
+  // request.ip berücksichtigt TRUST_PROXY_HOPS, der Client kann ihn nicht fälschen.
+  headers.set(CLIENT_IP_HEADER, request.ip);
+  return headers;
+}
+
+export interface AuthRouteOptions {
+  auth: Auth;
+  /** Verbindung als Rolle api. */
+  db: Database;
+  publicApiUrl: string;
+}
+
+export function authRoutes(
+  app: FastifyInstance,
+  { auth, db, publicApiUrl }: AuthRouteOptions,
+): void {
+  app.decorateRequest('currentUser', null);
+
+  app.route({
+    method: ['GET', 'POST'],
+    url: '/api/auth/*',
+    async handler(request, reply) {
+      // Die Adresse kommt aus der Konfiguration, nicht aus dem Host-Header.
+      const url = new URL(request.url, publicApiUrl);
+      const init: RequestInit = { method: request.method, headers: toFetchHeaders(request) };
+      if (request.method === 'POST' && request.body !== undefined) {
+        init.body = JSON.stringify(request.body);
+      }
+      const response = await auth.handler(new Request(url, init));
+
+      void reply.status(response.status);
+      response.headers.forEach((value, name) => {
+        if (name !== 'set-cookie') void reply.header(name, value);
+      });
+      const cookies = response.headers.getSetCookie();
+      if (cookies.length > 0) void reply.header('set-cookie', cookies);
+      return reply.send(response.body === null ? null : await response.text());
+    },
+  });
+
+  const loadUser = async (request: FastifyRequest): Promise<CurrentUser | null> => {
+    const result = await auth.api.getSession({ headers: toFetchHeaders(request) });
+    if (result === null) return null;
+    const roles = await asUser(db, result.user.id, (tx) =>
+      tx.select({ role: userRole.role }).from(userRole),
+    );
+    return {
+      id: result.user.id,
+      email: result.user.email,
+      name: result.user.name,
+      twoFactorEnabled: result.user.twoFactorEnabled === true,
+      roles: roles.map((row) => row.role),
+    };
+  };
+
+  app.decorate(
+    'requireUser',
+    (options: { role?: Role } = {}) =>
+      async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
+        const current = await loadUser(request);
+        if (current === null) {
+          return reply.code(401).send({ error: 'Nicht angemeldet' });
+        }
+        if (options.role !== undefined) {
+          if (!current.roles.includes(options.role)) {
+            return reply.code(403).send({ error: 'Keine Berechtigung' });
+          }
+          // Admins und Trainer arbeiten nur mit Zwei-Faktor-Anmeldung (ADR 0005).
+          if (!current.twoFactorEnabled) {
+            return reply.code(403).send({ error: 'Zwei-Faktor-Anmeldung erforderlich' });
+          }
+        }
+        request.currentUser = current;
+      },
+  );
+
+  app.get('/me', { preHandler: app.requireUser() }, (request) => request.currentUser);
+}
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    requireUser: (options?: {
+      role?: Role;
+    }) => (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
+  }
+}

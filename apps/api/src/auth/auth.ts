@@ -1,0 +1,147 @@
+/**
+ * Anmeldung mit Better Auth (ADR 0005, 0006).
+ *
+ * Better Auth bekommt eine eigene Datenbankverbindung als Rolle "auth".
+ * Nur diese Rolle sieht Sessions, Passwort-Hashes und 2FA-Geheimnisse.
+ */
+import { createHmac } from 'node:crypto';
+import { betterAuth } from 'better-auth';
+import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { haveIBeenPwned } from 'better-auth/plugins';
+import { twoFactor as twoFactorPlugin } from 'better-auth/plugins/two-factor';
+import type { Config } from '../config.ts';
+import type { Database } from '../db/client.ts';
+import {
+  account,
+  auditLog,
+  rateLimit,
+  session,
+  twoFactor,
+  user,
+  verification,
+} from '../db/schema/index.ts';
+import type { Mailer } from '../mail.ts';
+import { hashPassword, verifyPassword } from './password.ts';
+
+/** Diesen Header setzt nur unser Fastify-Handler, Werte vom Client werden ersetzt. */
+export const CLIENT_IP_HEADER = 'x-gt-client-ip';
+
+const MINUTE = 60;
+const DAY = 24 * 60 * MINUTE;
+
+export interface AuthDependencies {
+  config: Config;
+  /** Verbindung als Rolle auth. */
+  db: Database;
+  mailer: Mailer;
+  /** Rate Limit von Better Auth. In Tests aus, damit viele Anmeldungen möglich sind. */
+  rateLimit?: boolean;
+}
+
+export function createAuth({ config, db, mailer, rateLimit: limit = true }: AuthDependencies) {
+  const ipHash = (ip: string | null | undefined): string | null =>
+    ip
+      ? createHmac('sha256', `${config.BETTER_AUTH_SECRET}:audit-ip`)
+          .update(ip)
+          .digest('hex')
+          .slice(0, 32)
+      : null;
+
+  const audit = async (
+    action: string,
+    actorId: string | null,
+    ip?: string | null,
+  ): Promise<void> => {
+    await db.insert(auditLog).values({
+      action,
+      actorId,
+      targetType: 'user',
+      targetId: actorId,
+      ipHash: ipHash(ip),
+    });
+  };
+
+  return betterAuth({
+    appName: 'Goldstein Training',
+    baseURL: config.PUBLIC_API_URL,
+    basePath: '/api/auth',
+    secret: config.BETTER_AUTH_SECRET,
+    trustedOrigins: config.WEB_ORIGINS,
+    telemetry: { enabled: false },
+    database: drizzleAdapter(db, {
+      provider: 'pg',
+      schema: { user, session, account, verification, twoFactor, rateLimit },
+      // Reset, Widerruf und neues Passwort gelingen oder scheitern gemeinsam.
+      transaction: true,
+    }),
+    advanced: {
+      // IDs vergibt die Datenbank (uuidv7()).
+      database: { generateId: false },
+      cookiePrefix: 'gt',
+      useSecureCookies: config.PUBLIC_API_URL.startsWith('https://'),
+      ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
+    },
+    emailAndPassword: {
+      enabled: true,
+      requireEmailVerification: true,
+      // NIST SP 800-63B: Länge statt Zeichenregeln, Abgleich mit geleakten Passwörtern.
+      minPasswordLength: 12,
+      maxPasswordLength: 128,
+      password: { hash: hashPassword, verify: verifyPassword },
+      revokeSessionsOnPasswordReset: true,
+      resetPasswordTokenExpiresIn: 60 * MINUTE,
+      sendResetPassword: ({ user: u, url }) =>
+        mailer.send({
+          to: u.email,
+          subject: 'Passwort zurücksetzen',
+          text: `Hallo ${u.name},\n\nüber diesen Link setzt du ein neues Passwort für Goldstein Training:\n${url}\n\nDer Link gilt eine Stunde. Wenn du das nicht angefordert hast, ignoriere diese Mail. Dein Passwort bleibt dann unverändert.\n\nGoldstein Personal Training`,
+        }),
+      onPasswordReset: ({ user: u }) => audit('passwort_zurueckgesetzt', u.id),
+      // Registrierung mit bekannter Adresse: gleiche Antwort wie bei neuer Adresse,
+      // der Inhaber bekommt einen Hinweis statt einer zweiten Bestätigung.
+      onExistingUserSignUp: ({ user: u }) =>
+        mailer.send({
+          to: u.email,
+          subject: 'Du hast schon ein Konto',
+          text: `Hallo ${u.name},\n\njemand wollte mit deiner E-Mail-Adresse ein neues Konto bei Goldstein Training anlegen. Du hast schon eins. Wenn du dein Passwort vergessen hast, setze es in der App zurück.\n\nGoldstein Personal Training`,
+        }),
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      autoSignInAfterVerification: false,
+      expiresIn: 60 * MINUTE,
+      sendVerificationEmail: ({ user: u, url }) =>
+        mailer.send({
+          to: u.email,
+          subject: 'Bitte bestätige deine E-Mail-Adresse',
+          text: `Hallo ${u.name},\n\nbitte bestätige deine E-Mail-Adresse für Goldstein Training:\n${url}\n\nDer Link gilt eine Stunde. Wenn du dich nicht registriert hast, ignoriere diese Mail.\n\nGoldstein Personal Training`,
+        }),
+    },
+    session: {
+      expiresIn: 7 * DAY,
+      updateAge: DAY,
+      // Passwort, 2FA und Konto löschen nur mit einer Anmeldung der letzten 5 Minuten.
+      freshAge: 5 * MINUTE,
+    },
+    rateLimit: {
+      enabled: limit,
+      storage: 'database',
+      window: MINUTE,
+      max: 30,
+    },
+    databaseHooks: {
+      user: {
+        create: { after: (u) => audit('registrierung', u.id) },
+      },
+      session: {
+        create: { after: (s) => audit('anmeldung', s.userId, s.ipAddress) },
+      },
+    },
+    plugins: [
+      twoFactorPlugin({ issuer: 'Goldstein Training' }),
+      ...(config.PASSWORD_BREACH_CHECK ? [haveIBeenPwned()] : []),
+    ],
+  });
+}
+
+export type Auth = ReturnType<typeof createAuth>;
