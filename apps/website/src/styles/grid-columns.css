@@ -15,12 +15,18 @@
 .col-l-25 { width: 25%; }
 .col-l-25 > .awb-col-inner { margin-inline: 7.68%; }
 .awb-row--no-spacing > .col-l-25 > .awb-col-inner { margin-inline: 0; }
+.col-l-28 { width: 28%; }
+.col-l-28 > .awb-col-inner { margin-inline: 6.86%; }
+.awb-row--no-spacing > .col-l-28 > .awb-col-inner { margin-inline: 0; }
 .col-l-33-33 { width: 33.33%; }
 .col-l-33-33 > .awb-col-inner { margin-inline: 5.76%; }
 .awb-row--no-spacing > .col-l-33-33 > .awb-col-inner { margin-inline: 0; }
 .col-l-40 { width: 40%; }
 .col-l-40 > .awb-col-inner { margin-inline: 4.8%; }
 .awb-row--no-spacing > .col-l-40 > .awb-col-inner { margin-inline: 0; }
+.col-l-44 { width: 44%; }
+.col-l-44 > .awb-col-inner { margin-inline: 4.36%; }
+.awb-row--no-spacing > .col-l-44 > .awb-col-inner { margin-inline: 0; }
 .col-l-50 { width: 50%; }
 .col-l-50 > .awb-col-inner { margin-inline: 3.84%; }
 .awb-row--no-spacing > .col-l-50 > .awb-col-inner { margin-inline: 0; }
@@ -62,12 +68,18 @@
 .col-m-25 { width: 25%; }
 .col-m-25 > .awb-col-inner { margin-inline: 7.68%; }
 .awb-row--no-spacing > .col-m-25 > .awb-col-inner { margin-inline: 0; }
+.col-m-28 { width: 28%; }
+.col-m-28 > .awb-col-inner { margin-inline: 6.86%; }
+.awb-row--no-spacing > .col-m-28 > .awb-col-inner { margin-inline: 0; }
 .col-m-33-33 { width: 33.33%; }
 .col-m-33-33 > .awb-col-inner { margin-inline: 5.76%; }
 .awb-row--no-spacing > .col-m-33-33 > .awb-col-inner { margin-inline: 0; }
 .col-m-40 { width: 40%; }
 .col-m-40 > .awb-col-inner { margin-inline: 4.8%; }
 .awb-row--no-spacing > .col-m-40 > .awb-col-inner { margin-inline: 0; }
+.col-m-44 { width: 44%; }
+.col-m-44 > .awb-col-inner { margin-inline: 4.36%; }
+.awb-row--no-spacing > .col-m-44 > .awb-col-inner { margin-inline: 0; }
 .col-m-50 { width: 50%; }
 .col-m-50 > .awb-col-inner { margin-inline: 3.84%; }
 .awb-row--no-spacing > .col-m-50 > .awb-col-inner { margin-inline: 0; }
@@ -110,12 +122,18 @@
 .col-s-25 { width: 25%; }
 .col-s-25 > .awb-col-inner { margin-inline: 7.68%; }
 .awb-row--no-spacing > .col-s-25 > .awb-col-inner { margin-inline: 0; }
+.col-s-28 { width: 28%; }
+.col-s-28 > .awb-col-inner { margin-inline: 6.86%; }
+.awb-row--no-spacing > .col-s-28 > .awb-col-inner { margin-inline: 0; }
 .col-s-33-33 { width: 33.33%; }
 .col-s-33-33 > .awb-col-inner { margin-inline: 5.76%; }
 .awb-row--no-spacing > .col-s-33-33 > .awb-col-inner { margin-inline: 0; }
 .col-s-40 { width: 40%; }
 .col-s-40 > .awb-col-inner { margin-inline: 4.8%; }
 .awb-row--no-spacing > .col-s-40 > .awb-col-inner { margin-inline: 0; }
+.col-s-44 { width: 44%; }
+.col-s-44 > .awb-col-inner { margin-inline: 4.36%; }
+.awb-row--no-spacing > .col-s-44 > .awb-col-inner { margin-inline: 0; }
 .col-s-50 { width: 50%; }
 .col-s-50 > .awb-col-inner { margin-inline: 3.84%; }
 .awb-row--no-spacing > .col-s-50 > .awb-col-inner { margin-inline: 0; }

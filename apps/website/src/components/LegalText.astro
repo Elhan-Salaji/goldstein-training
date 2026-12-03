@@ -1,0 +1,120 @@
+---
+/**
+ * Textseiten (Impressum, Datenschutz, Cookie-Richtlinie) wie die Standard-Seiten
+ * von Avada: 100px Abstand oben (Header liegt darüber), Seitenbreite 1170px.
+ * Gemessen bei 1440 und 390px: H2 36px responsiv mit 0,95em Abstand,
+ * H3 22px mit 0,75em, Fließtext 15px/30px, Links weiß.
+ *
+ * Der Inhalt ist HTML aus src/content/legal/ und enthält nur einfache Tags
+ * (beim Übernehmen bereinigt, siehe README im Ordner).
+ */
+interface Props {
+  html: string;
+  /** Impressum: Text steckt live in einem Container mit weiteren 100px Abstand. */
+  extraTop?: boolean;
+  /** Cookie-Richtlinie: live im Stil von Complianz (800px breit, Text 14px). */
+  cookie?: boolean;
+}
+
+const { html, extraTop = false, cookie = false } = Astro.props;
+---
+
+<div class:list={['legal', { 'legal--extra-top': extraTop, 'legal--cookie': cookie }]}>
+  <div class="legal__inner" set:html={html} />
+</div>
+
+<style>
+  .legal {
+    padding: 100px 30px;
+  }
+
+  /* Impressum: live zusätzlich 20px Spaltenabstand unten. */
+  .legal--extra-top {
+    padding-top: 200px;
+    padding-bottom: 120px;
+  }
+
+  /* Avada setzt bis 800px unter den Seiteninhalt weitere 50px. */
+  @media (max-width: 800px) {
+    .legal {
+      padding-bottom: 150px;
+    }
+
+    .legal--extra-top {
+      padding-bottom: 170px;
+    }
+  }
+
+  .legal__inner {
+    max-width: var(--gt-layout-site-width);
+    margin-inline: auto;
+  }
+
+  .legal__inner :global(h2) {
+    --fs: 36;
+    margin-bottom: 0.95em;
+    font-size: calc(var(--fs) * 1px);
+  }
+
+  @media (max-width: 1099px) {
+    .legal__inner :global(h2) {
+      font-size: calc(var(--fs) * 1px - 0.9 * (var(--fs) - 22.5) * (1099px - 100vw) / 739);
+    }
+  }
+
+  @media (max-width: 800px) {
+    .legal__inner :global(h2) {
+      font-size: calc(var(--fs) * 1px - 0.9 * (var(--fs) - 22.5) * (800px - 100vw) / 440);
+    }
+  }
+
+  .legal__inner :global(h3) {
+    margin-bottom: 0.75em;
+    font-size: 22px;
+  }
+
+  .legal__inner :global(ul),
+  .legal__inner :global(ol) {
+    margin: 0 0 20px;
+  }
+
+  /* Trennlinie in Browser-Standarddarstellung wie live: 2px, grau, 7,5px Abstand. */
+  .legal__inner :global(hr) {
+    margin: 7.5px 0;
+    border: 1px inset #808080;
+  }
+
+  .legal__inner :global(table) {
+    border-collapse: collapse;
+  }
+
+  .legal__inner :global(td),
+  .legal__inner :global(th) {
+    padding: 1px;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  /* Complianz-Dokument: 20px tiefer (leerer Absatz davor), 800px breit,
+     Überschriften fest 22px mit 15/10px Abstand und 10px Innenabstand unten. */
+  .legal--cookie {
+    padding-top: 120px;
+  }
+
+  .legal--cookie .legal__inner > :global(*) {
+    max-width: 800px;
+  }
+
+  .legal--cookie .legal__inner :global(p) {
+    font-size: 14px;
+    line-height: 28px;
+  }
+
+  .legal--cookie .legal__inner :global(h2),
+  .legal--cookie .legal__inner :global(h3) {
+    margin: 15px 0 10px;
+    padding-bottom: 10px;
+    font-size: 22px;
+    line-height: 1.2;
+  }
+</style>
