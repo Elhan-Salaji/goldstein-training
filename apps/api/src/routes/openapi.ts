@@ -13,6 +13,9 @@ import {
   routineInputSchema,
   routineMoveSchema,
   routineSummarySchema,
+  adminMilestoneSchema,
+  milestoneCreateSchema,
+  milestoneUpdateSchema,
   bodyMeasurementInputSchema,
   bodyMeasurementQuerySchema,
   bodyMeasurementSchema,
@@ -433,6 +436,42 @@ export function buildOpenApiDocument(): JsonSchema {
           summary: 'Körpermaß endgültig löschen',
           parameters: idParam,
           responses: { 204: { description: 'Gelöscht' }, ...errors(400, 401, 404) },
+        },
+      },
+      '/admin/milestones': {
+        get: {
+          summary: 'Alle Meilensteine (Admin, 2FA)',
+          responses: {
+            200: { description: 'Meilensteine', ...json(z.array(adminMilestoneSchema), 'output') },
+            ...errors(401, 403),
+          },
+        },
+        post: {
+          summary: 'Meilenstein anlegen (Admin, 2FA)',
+          requestBody: { required: true, ...json(milestoneCreateSchema, 'input') },
+          responses: {
+            201: { description: 'Meilenstein', ...json(adminMilestoneSchema, 'output') },
+            ...errors(400, 401, 403),
+          },
+        },
+      },
+      '/admin/milestones/{id}': {
+        get: {
+          summary: 'Meilenstein (Admin, 2FA)',
+          parameters: idParam,
+          responses: {
+            200: { description: 'Meilenstein', ...json(adminMilestoneSchema, 'output') },
+            ...errors(400, 401, 403, 404),
+          },
+        },
+        patch: {
+          summary: 'Meilenstein ändern, aktivieren oder deaktivieren (Admin, 2FA)',
+          parameters: idParam,
+          requestBody: { required: true, ...json(milestoneUpdateSchema, 'input') },
+          responses: {
+            200: { description: 'Meilenstein', ...json(adminMilestoneSchema, 'output') },
+            ...errors(400, 401, 403, 404),
+          },
         },
       },
       '/master-data': {
