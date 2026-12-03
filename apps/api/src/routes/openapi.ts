@@ -13,6 +13,15 @@ import {
   routineInputSchema,
   routineMoveSchema,
   routineSummarySchema,
+  calendarQuerySchema,
+  calendarSchema,
+  workoutDetailSchema,
+  workoutFinishResultSchema,
+  workoutFinishSchema,
+  workoutInputSchema,
+  workoutListQuerySchema,
+  workoutStartSchema,
+  workoutSummarySchema,
   errorSchema,
   exerciseCreateSchema,
   exerciseDetailSchema,
@@ -64,12 +73,13 @@ const ERROR_TEXT: Record<number, string> = {
   401: 'Nicht angemeldet',
   403: 'Keine Berechtigung oder Zwei-Faktor-Anmeldung fehlt',
   404: 'Nicht gefunden oder nicht sichtbar',
-  409: 'Obergrenze erreicht',
+  409: 'Konflikt (Obergrenze, laufendes Workout, vergebene ID)',
 };
 
 const idParam = parameters(exerciseIdParamsSchema, 'path');
 const detail = { description: 'Übung', ...json(exerciseDetailSchema, 'output') };
 const routine = { description: 'Routine', ...json(routineDetailSchema, 'output') };
+const workout = { description: 'Workout', ...json(workoutDetailSchema, 'output') };
 
 export function buildOpenApiDocument(): JsonSchema {
   return {
@@ -235,6 +245,79 @@ export function buildOpenApiDocument(): JsonSchema {
           summary: 'Routine kopieren',
           parameters: idParam,
           responses: { 201: routine, ...errors(400, 401, 404) },
+        },
+      },
+      '/workouts': {
+        get: {
+          summary: 'Abgeschlossene Workouts, neueste zuerst',
+          parameters: parameters(workoutListQuerySchema, 'query'),
+          responses: {
+            200: { description: 'Workouts', ...json(z.array(workoutSummarySchema), 'output') },
+            ...errors(400, 401),
+          },
+        },
+        post: {
+          summary: 'Workout starten (leer oder aus Routine), mit eigener ID idempotent',
+          requestBody: { required: false, ...json(workoutStartSchema, 'input') },
+          responses: {
+            200: {
+              description: 'Workout mit dieser ID gab es schon',
+              ...json(workoutDetailSchema, 'output'),
+            },
+            201: workout,
+            ...errors(400, 401, 409),
+          },
+        },
+      },
+      '/workouts/active': {
+        get: {
+          summary: 'Laufendes Workout',
+          responses: {
+            200: {
+              description: 'Laufendes Workout oder null',
+              ...json(z.object({ workout: workoutDetailSchema.nullable() }), 'output'),
+            },
+            ...errors(401),
+          },
+        },
+      },
+      '/workouts/calendar': {
+        get: {
+          summary: 'Trainingstage eines Monats (Berliner Zeit)',
+          parameters: parameters(calendarQuerySchema, 'query'),
+          responses: {
+            200: { description: 'Kalender', ...json(calendarSchema, 'output') },
+            ...errors(400, 401),
+          },
+        },
+      },
+      '/workouts/{id}': {
+        get: {
+          summary: 'Workout mit Werten vom letzten Mal',
+          parameters: idParam,
+          responses: { 200: workout, ...errors(400, 401, 404) },
+        },
+        put: {
+          summary: 'Workout als Ganzes ersetzen, Rekorde werden neu berechnet',
+          parameters: idParam,
+          requestBody: { required: true, ...json(workoutInputSchema, 'input') },
+          responses: { 200: workout, ...errors(400, 401, 404) },
+        },
+        delete: {
+          summary: 'Workout löschen, Rekorde werden neu berechnet',
+          parameters: idParam,
+          responses: { 204: { description: 'Gelöscht' }, ...errors(400, 401, 404) },
+        },
+      },
+      '/workouts/{id}/finish': {
+        post: {
+          summary: 'Workout abschließen: neue Rekorde und Meilensteine',
+          parameters: idParam,
+          requestBody: { required: false, ...json(workoutFinishSchema, 'input') },
+          responses: {
+            200: { description: 'Ergebnis', ...json(workoutFinishResultSchema, 'output') },
+            ...errors(400, 401, 404, 409),
+          },
         },
       },
       '/master-data': {
