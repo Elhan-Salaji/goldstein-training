@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** Avada-Brüche (1/6 bis 1/1) und die zusätzlich im Header verwendeten Breiten. */
-const WIDTHS = [12, 16.67, 20, 24, 25, 33.33, 40, 50, 60, 64, 66.67, 75, 80, 83.33, 100];
+const WIDTHS = [12, 16.67, 20, 24, 25, 28, 33.33, 40, 44, 50, 60, 64, 66.67, 75, 80, 83.33, 100];
 
 const BREAKPOINTS = [
   { key: 'l', media: null },
