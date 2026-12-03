@@ -1,0 +1,19 @@
+{
+  "name": "@gt/domain",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Geschäftslogik ohne Ein- und Ausgabe: 1RM, Volumen, Rekorde, Serien, Meilensteine (ADR 0009)",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@gt/config-typescript": "workspace:*",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
