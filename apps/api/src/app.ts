@@ -1,0 +1,77 @@
+/**
+ * Baut die Fastify-Instanz ohne zu lauschen. server.ts startet sie,
+ * Tests rufen sie mit app.inject() auf.
+ */
+import cors from '@fastify/cors';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
+import Fastify, {
+  type FastifyError,
+  type FastifyInstance,
+  type FastifyServerOptions,
+} from 'fastify';
+import type { Config } from './config.ts';
+import { healthRoutes } from './routes/health.ts';
+
+export interface AppOptions {
+  config: Config;
+  logger?: FastifyServerOptions['logger'];
+}
+
+export async function buildApp({ config, logger }: AppOptions): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: logger ?? {
+      level: config.LOG_LEVEL,
+      // Keine Zugangsdaten und Sitzungen im Log.
+      redact: {
+        paths: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
+        censor: '[entfernt]',
+      },
+    },
+    // Nur so viele Proxys wie angegeben dürfen X-Forwarded-For setzen.
+    trustProxy: (_address, hop) => hop < config.TRUST_PROXY_HOPS,
+    bodyLimit: 64 * 1024,
+    // Request-IDs nicht vom Client übernehmen.
+    genReqId: () => crypto.randomUUID(),
+  });
+
+  await app.register(helmet, {
+    // Reine JSON-API: nichts laden, nicht einbetten.
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+    },
+    crossOriginResourcePolicy: { policy: 'same-site' },
+  });
+
+  await app.register(cors, {
+    origin: config.WEB_ORIGINS,
+    credentials: true,
+    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'],
+    maxAge: 600,
+  });
+
+  await app.register(rateLimit, {
+    max: config.RATE_LIMIT_PER_MINUTE,
+    timeWindow: '1 minute',
+  });
+
+  app.setNotFoundHandler((_request, reply) => {
+    void reply.code(404).send({ error: 'Nicht gefunden' });
+  });
+
+  app.setErrorHandler<FastifyError>((error, request, reply) => {
+    const status = error.statusCode ?? 500;
+    if (status >= 500) {
+      request.log.error({ err: error }, 'Unerwarteter Fehler');
+      void reply.code(500).send({ error: 'Interner Fehler' });
+      return;
+    }
+    // 4xx: Meldung des Frameworks (z. B. Validierung, Rate Limit) weitergeben.
+    void reply.code(status).send({ error: error.message });
+  });
+
+  await app.register(healthRoutes);
+
+  return app;
+}
