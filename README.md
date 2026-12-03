@@ -42,7 +42,7 @@ Die Endpunkte beschreibt http://127.0.0.1:3000/openapi.json (OpenAPI 3.1). Die B
 
 ### Admin-Ansicht lokal
 
-Die App (`apps/app`, Expo) enthält bis Phase 3 nur den Admin-Bereich für Übungen. Admins brauchen eine bestätigte E-Mail-Adresse, die Rolle `admin` und Zwei-Faktor-Anmeldung. Die 2FA richtet die App beim ersten Anmelden selbst ein.
+Die App (`apps/app`, Expo) enthält bisher den Admin-Bereich (Übungen, Meilensteine) und das eigene Konto (Registrierung, Passwort zurücksetzen, Export, Löschen, Körpermaße). Admins brauchen eine bestätigte E-Mail-Adresse, die Rolle `admin` und Zwei-Faktor-Anmeldung. Die 2FA richtet die App beim ersten Anmelden selbst ein.
 
 ```sh
 pnpm --filter @gt/api wger:import                         # Übungen aus wger
@@ -52,7 +52,7 @@ pnpm --filter @gt/api dev                                # API auf Port 3000
 pnpm --filter @gt/app dev                                # http://localhost:8081
 ```
 
-Im Browser `localhost` verwenden, nicht `127.0.0.1`. Nur dann liegen App und API auf derselben Site und das Sitzungs-Cookie geht mit. Der Dev-Server liefert die Seiten ohne `/app` aus. Der Export (`pnpm --filter @gt/app build`, Ordner `apps/app/dist`) erwartet `/app` als Pfad, der Webserver muss unbekannte Pfade unter `/app/` auf `/app/index.html` umleiten.
+Im Browser `localhost` verwenden, nicht `127.0.0.1`. Nur dann liegen App und API auf derselben Site und das Sitzungs-Cookie geht mit. Der Dev-Server liefert die Seiten ohne `/app` aus. Der Export (`pnpm --filter @gt/app build`, Ordner `apps/app/dist`) erwartet `/app` als Pfad. Er enthält eine `.htaccess`, die unbekannte Pfade unter `/app/` auf `/app/index.html` umleitet und die CSP der App setzt (API in `connect-src` und `img-src`, Hashes statt `'unsafe-inline'` für die Styles). Der Build prüft, dass die Hashes zum Export passen, und bricht sonst ab.
 
 ## Befehle
 

@@ -6,6 +6,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- Web-App unter /app/: Weiterleitung für die Einzelseite und eigene CSP ohne 'unsafe-inline', geprüft beim Build
 - Analyse der Live-Seite, Kostenschätzung, Datenmodell-Entwurf, Bedrohungsmodell und Datenschutz-Hinweise (Phase 0)
 - Architekturentscheidungen 0001 bis 0015
 - Monorepo mit pnpm 12, Turborepo, TypeScript 6 und ESLint 10
