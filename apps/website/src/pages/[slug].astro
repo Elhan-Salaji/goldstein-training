@@ -1,0 +1,113 @@
+---
+/**
+ * Blogbeitrag unter seiner WordPress-URL (ohne Präfix). Layout wie live:
+ * Beitragsbild in Originalgröße, Titel 22px mit 40px Abstand (bis 800px 20px),
+ * darunter der Text.
+ * Inhalt auf Seitenbreite (1170px), bei 801 bis 1099px nur 60 % breit
+ * (Avada-Spalte mit 40px Abstand: 60 % der Breite − 32px), bis 800px volle Breite.
+ * Live ist der Titel ein h2 ohne h1 auf der Seite; hier ist er h1 bei gleicher Optik.
+ */
+import { render } from 'astro:content';
+import { getPosts, plainText, type Post } from '../data/posts.ts';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+interface Props {
+  post: Post;
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+const description = plainText(post.body ?? '')
+  .split(' ')
+  .slice(0, 30)
+  .join(' ');
+---
+
+<BaseLayout
+  title={post.data.seoTitle ?? post.data.title}
+  description={description}
+  image={post.data.image.src}
+>
+  <article class="post">
+    <div class="post__inner">
+      <img
+        class="post__image"
+        src={post.data.image.src}
+        width={post.data.image.width}
+        height={post.data.image.height}
+        alt=""
+        fetchpriority="high"
+      />
+      <h1 class="post__title">{post.data.title}</h1>
+      <div class="post__content">
+        <Content />
+      </div>
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .post {
+    padding: 228px var(--gt-layout-full-width-padding) 100px;
+  }
+
+  .post__inner {
+    max-width: var(--gt-layout-site-width);
+    margin-inline: auto;
+  }
+
+  .post__image {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-bottom: 30px;
+  }
+
+  .post__title {
+    margin: 0 0 40px;
+    padding-bottom: 11px;
+    font-size: 22px;
+    line-height: 1.18;
+  }
+
+  .post__content :global(h3) {
+    margin-bottom: 0.75em;
+    font-size: 22px;
+  }
+
+  .post__content :global(ul) {
+    margin: 15px 0;
+    padding-left: 40px;
+  }
+
+  @media (max-width: 1099px) {
+    .post {
+      padding-top: 196px;
+    }
+
+    .post__inner {
+      width: calc(60% - 32px);
+      margin-inline: 0;
+    }
+  }
+
+  @media (max-width: 800px) {
+    .post {
+      padding-top: 188px;
+      padding-bottom: 150px;
+    }
+
+    .post__inner {
+      width: auto;
+    }
+
+    .post__title {
+      margin-bottom: 20px;
+    }
+  }
+</style>
