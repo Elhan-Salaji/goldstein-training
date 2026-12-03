@@ -1,0 +1,119 @@
+---
+/**
+ * Fehlerseite. Layout wie die Avada-404-Seite (gemessen bei 1440px): 228px
+ * Abstand oben (Header-Höhe + 100px), 80px seitlich, Inhalt auf 1170px begrenzt,
+ * unten 100px (bis 800px 150px) wie der Seiteninhalt live, drei Spalten 44 / 28 / 28 %,
+ * "404" in 120px (responsiv). Avada-Titel sind live 11px höher als die
+ * Überschrift darin, das steckt in den Abständen.
+ * Freigegebene Abweichung Nr. 12: Texte auf Deutsch statt der englischen
+ * Avada-Demo, statt des WordPress-Suchfelds Links zu den Hauptseiten
+ * (eine Suche gibt es auf der statischen Seite nicht).
+ */
+import Column from '../components/layout/Column.astro';
+import Container from '../components/layout/Container.astro';
+import Row from '../components/layout/Row.astro';
+import { mainNav } from '../data/site.ts';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const pages = mainNav.filter((item) => item.href !== '/app/');
+---
+
+<BaseLayout
+  title="Seite nicht gefunden"
+  description="Diese Seite gibt es bei Goldstein Personal Training nicht."
+  noindex
+>
+  <Container class="not-found">
+    <Row>
+      <Column large={44} medium={33.33} flush>
+        <h3 class="not-found__title not-found__title--big">
+          Diese Seite wurde leider nicht gefunden!
+        </h3>
+        <h1 class="not-found__code rt rt-120">404</h1>
+      </Column>
+      <Column large={28} medium={33.33} flush>
+        <h3 class="not-found__title not-found__title--small">Hilfreiche Links</h3>
+        <ul class="not-found__links">
+          <li>
+            <a href="/datenschutzerklarung/">Datenschutzerklärung</a>
+          </li>
+          <li>
+            <a href="/cookie-richtlinie/">Cookie-Richtlinie</a>
+          </li>
+        </ul>
+      </Column>
+      <Column large={28} medium={33.33} flush>
+        <h3 class="not-found__title not-found__title--small">Weiter zu</h3>
+        <ul class="not-found__links">
+          {pages.map((item) => (
+            <li>
+              <a href={item.href}>{item.label}</a>
+            </li>
+          ))}
+        </ul>
+      </Column>
+    </Row>
+  </Container>
+</BaseLayout>
+
+<style>
+  .not-found {
+    margin-bottom: 70px;
+    padding: 228px 80px 100px;
+  }
+
+  .not-found__title {
+    margin-bottom: 31px;
+    font-size: 22px;
+  }
+
+  .not-found__title--big {
+    margin-bottom: 41px;
+  }
+
+  .not-found__code {
+    margin-bottom: 41px;
+    line-height: 1;
+  }
+
+  .not-found__links {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .not-found__links li {
+    font-size: 16px;
+    line-height: 32px;
+  }
+
+  .not-found__links li + li {
+    margin-top: 15px;
+  }
+
+  @media (max-width: 1099px) {
+    .not-found {
+      padding-top: 195.6px;
+    }
+  }
+
+  @media (max-width: 800px) {
+    .not-found {
+      padding-top: 188px;
+      padding-bottom: 150px;
+    }
+
+    .not-found :global(.awb-col) {
+      margin-bottom: 41.6px;
+    }
+
+    .not-found :global(.awb-col:last-child) {
+      margin-bottom: 0;
+    }
+
+    .not-found__title--big,
+    .not-found__code {
+      margin-bottom: 31px;
+    }
+  }
+</style>
