@@ -258,6 +258,12 @@ export const workout = pgTable(
     check('workout_zeitraum', sql`ended_at is null or ended_at >= started_at`),
     ownerOnly('workout'),
     trainerReads('workout'),
+    // Community: je nach Sichtbarkeit, nie bei Blockierung (app.can_see_workout).
+    pgPolicy('workout_community_lesen', {
+      for: 'select',
+      to: 'api',
+      using: sql`user_id <> ${currentUserId} and app.can_see_workout(user_id, visibility::text)`,
+    }),
   ],
 ).enableRLS();
 
@@ -287,6 +293,11 @@ export const workoutExercise = pgTable(
     check('workout_pause_sinnvoll', sql`rest_seconds is null or rest_seconds between 0 and 3600`),
     ownerOnly('workout_uebung', visibleExercise),
     trainerReads('workout_uebung'),
+    pgPolicy('workout_uebung_community_lesen', {
+      for: 'select',
+      to: 'api',
+      using: sql`exists (select 1 from workout w where w.id = workout_id)`,
+    }),
   ],
 ).enableRLS();
 
@@ -324,5 +335,10 @@ export const workoutSet = pgTable(
     check('strecke_sinnvoll', sql`distance_m is null or distance_m between 0 and 1000000`),
     ownerOnly('workout_satz'),
     trainerReads('workout_satz'),
+    pgPolicy('workout_satz_community_lesen', {
+      for: 'select',
+      to: 'api',
+      using: sql`exists (select 1 from workout_exercise we where we.id = workout_exercise_id)`,
+    }),
   ],
 ).enableRLS();

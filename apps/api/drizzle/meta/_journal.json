@@ -92,6 +92,48 @@
       "when": 1796301428489,
       "tag": "0012_trainer_regeln",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796301569926,
+      "tag": "0013_community_funktionen",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796301570208,
+      "tag": "0014_community",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796301570475,
+      "tag": "0015_community_regeln",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796301593470,
+      "tag": "0016_rekord_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796301678338,
+      "tag": "0017_kommentare_eigentuemer",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796301746089,
+      "tag": "0018_einwilligung_zeitpunkte",
+      "breakpoints": true
     }
   ]
 }
