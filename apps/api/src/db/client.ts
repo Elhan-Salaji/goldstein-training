@@ -1,0 +1,42 @@
+import { sql } from 'drizzle-orm';
+import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
+import pg from 'pg';
+import * as schema from './schema/index.ts';
+
+export type Database = NodePgDatabase<typeof schema>;
+export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+
+export interface DatabaseHandle {
+  db: Database;
+  pool: pg.Pool;
+}
+
+export function createDatabase(
+  connectionString: string,
+  options: pg.PoolConfig = {},
+): DatabaseHandle {
+  const pool = new pg.Pool({ connectionString, max: 10, ...options });
+  return { db: drizzle({ client: pool, schema, casing: 'snake_case' }), pool };
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Führt fn in einer Transaktion als dieser Nutzer aus. Die RLS-Policies sehen
+ * den Wert über app.current_user_id(). Er gilt nur bis zum Ende der
+ * Transaktion (set_config mit is_local = true), Pool-Verbindungen behalten
+ * ihn also nicht.
+ */
+export async function asUser<T>(
+  db: Database,
+  userId: string,
+  fn: (tx: Transaction) => Promise<T>,
+): Promise<T> {
+  if (!UUID.test(userId)) {
+    throw new Error('Ungültige Nutzer-ID');
+  }
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select set_config('app.user_id', ${userId}, true)`);
+    return fn(tx);
+  });
+}
