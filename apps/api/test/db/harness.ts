@@ -40,20 +40,27 @@ export async function createTestDatabase(): Promise<TestDatabase> {
   const server = new pg.Client({ connectionString: adminUrl });
   await server.connect();
   await server.query(`CREATE DATABASE ${name}`);
-  await server.end();
+  // Rollen gelten für den ganzen Server. Parallele Testdateien richten sie
+  // nacheinander ein, sonst meldet Postgres "tuple concurrently updated".
+  await server.query('SELECT pg_advisory_lock(4711)');
 
   const url = new URL(adminUrl);
   url.pathname = `/${name}`;
   const connectionString = url.toString();
 
   const admin = new pg.Pool({ connectionString, max: 2 });
-  const setupClient = await admin.connect();
   try {
-    await setupRoles(setupClient);
+    const setupClient = await admin.connect();
+    try {
+      await setupRoles(setupClient);
+    } finally {
+      setupClient.release();
+    }
+    await runMigrations({ connectionString, options: '-c role=migrator' });
   } finally {
-    setupClient.release();
+    await server.query('SELECT pg_advisory_unlock(4711)');
+    await server.end();
   }
-  await runMigrations({ connectionString, options: '-c role=migrator' });
 
   const api = createDatabase(connectionString, { options: '-c role=api', max: 2 });
   const auth = createDatabase(connectionString, { options: '-c role=auth', max: 2 });

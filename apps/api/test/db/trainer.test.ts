@@ -136,6 +136,21 @@ describe.skipIf(!hasDatabase)('Einwilligungen, Körperdaten und Trainerzugriff',
       expect(undo).toEqual([]);
     });
 
+    it('Zeitpunkte setzt die Datenbank, nicht der Client', async () => {
+      const [row] = await kunde((tx) =>
+        tx
+          .insert(consent)
+          .values({
+            userId: KUNDE,
+            purpose: 'privacy',
+            version: '1',
+            grantedAt: new Date('2000-01-01T00:00:00Z'),
+          })
+          .returning(),
+      );
+      expect(row?.grantedAt.getUTCFullYear()).toBeGreaterThan(2000);
+    });
+
     it('niemand erteilt Einwilligungen für andere', async () => {
       expect(
         await dbError(
