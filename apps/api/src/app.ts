@@ -10,15 +10,26 @@ import Fastify, {
   type FastifyInstance,
   type FastifyServerOptions,
 } from 'fastify';
+import type { Auth } from './auth/auth.ts';
+import { authRoutes } from './auth/routes.ts';
 import type { Config } from './config.ts';
+import type { Database } from './db/client.ts';
 import { healthRoutes } from './routes/health.ts';
+
+export interface AppServices {
+  /** Verbindung als Rolle api. */
+  db: Database;
+  auth: Auth;
+}
 
 export interface AppOptions {
   config: Config;
   logger?: FastifyServerOptions['logger'];
+  /** Ohne Dienste startet nur das Grundgerüst (Tests ohne Datenbank). */
+  services?: AppServices;
 }
 
-export async function buildApp({ config, logger }: AppOptions): Promise<FastifyInstance> {
+export async function buildApp({ config, logger, services }: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({
     logger: logger ?? {
       level: config.LOG_LEVEL,
@@ -72,6 +83,11 @@ export async function buildApp({ config, logger }: AppOptions): Promise<FastifyI
   });
 
   await app.register(healthRoutes);
+
+  if (services !== undefined) {
+    // Direkt aufrufen statt registrieren: requireUser soll für alle Routen gelten.
+    authRoutes(app, { ...services, publicApiUrl: config.PUBLIC_API_URL });
+  }
 
   return app;
 }

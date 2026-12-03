@@ -1,12 +1,21 @@
 import { buildApp } from './app.ts';
+import { createAuth } from './auth/auth.ts';
 import { loadConfig } from './config.ts';
+import { createDatabase } from './db/client.ts';
+import { createSmtpMailer } from './mail.ts';
 
 const config = loadConfig();
-const app = await buildApp({ config });
+const api = createDatabase(config.DATABASE_URL);
+const authDb = createDatabase(config.DATABASE_AUTH_URL, { max: 5 });
+const mailer = createSmtpMailer(config.SMTP_URL, config.MAIL_FROM);
+const auth = createAuth({ config, db: authDb.db, mailer });
+
+const app = await buildApp({ config, services: { db: api.db, auth } });
 
 const shutdown = async (signal: string): Promise<void> => {
   app.log.info({ signal }, 'Fahre herunter');
   await app.close();
+  await Promise.all([api.pool.end(), authDb.pool.end()]);
   process.exit(0);
 };
 process.once('SIGTERM', (signal) => void shutdown(signal));
