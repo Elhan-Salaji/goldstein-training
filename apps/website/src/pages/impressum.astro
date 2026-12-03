@@ -1,0 +1,10 @@
+---
+/** Impressum. Text in src/content/legal/impressum.html, Herkunft und offene Punkte im README dort. */
+import LegalText from '../components/LegalText.astro';
+import html from '../content/legal/impressum.html?raw';
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Impressum" description="Impressum von Goldstein Personal Training, Stuttgart.">
+  <LegalText html={html} extraTop />
+</BaseLayout>

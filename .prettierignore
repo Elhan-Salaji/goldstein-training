@@ -6,3 +6,5 @@ coverage/
 # Erzeugte Dateien
 apps/website/src/styles/grid-columns.css
 packages/design-tokens/dist/
+# Rechtstexte: von live übernommen und bereinigt, Zeilen bleiben wie übernommen
+apps/website/src/content/legal/*.html
