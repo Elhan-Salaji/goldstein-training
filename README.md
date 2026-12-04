@@ -101,7 +101,7 @@ Im Emulator ist `localhost` das Gerät selbst. Die Entwicklungs-App spricht desh
 
 ### E2E-Tests
 
-`tools/e2e` prüft Anmeldung und Workout-Logging im Browser (Playwright, Chromium, Handygröße). Getestet wird der Export mit der CSP aus `apps/app/public/.htaccess`: Ein CSP-Verstoß landet als Konsolenfehler im Test und lässt ihn scheitern.
+`tools/e2e` prüft Anmeldung, Workout-Logging und den Trainer-Bereich (mit Zwei-Faktor-Einrichtung) im Browser (Playwright, Chromium, Handygröße). Getestet wird der Export mit der CSP aus `apps/app/public/.htaccess`: Ein CSP-Verstoß landet als Konsolenfehler im Test und lässt ihn scheitern.
 
 `tools/e2e/scripts/ci.sh` braucht eine **leere** Datenbank, denn es legt die Rollen `migrator`, `api` und `auth` mit neuen Zufallspasswörtern an. Gegen die Entwicklungsdatenbank aus `infra/compose` würde das deren Passwörter ändern. Lokal deshalb mit einem Wegwerf-Container (Mailpit aus `infra/compose` muss laufen, Ports 3000 und 8081 frei):
 

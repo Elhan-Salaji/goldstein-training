@@ -1,5 +1,6 @@
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
+import { Platform } from 'react-native';
 import { appUrl, currentLocation } from '../account/forms.ts';
 import { api, ApiError, errorText } from '../lib/api.ts';
 import { useSession } from '../lib/session.tsx';
@@ -36,7 +37,10 @@ export default function SignIn() {
 
   const done = async () => {
     const me = await refresh();
-    router.replace(me?.roles.includes('admin') === true ? '/admin/uebungen' : '/');
+    const roles = me?.roles ?? [];
+    // Im Browser direkt in den Arbeitsbereich. In der App trainiert auch der Trainer selbst.
+    if (Platform.OS === 'web' && roles.includes('trainer')) router.replace('/trainer');
+    else router.replace(roles.includes('admin') ? '/admin/uebungen' : '/');
   };
 
   const signIn = () => {

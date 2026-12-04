@@ -527,7 +527,12 @@ export async function finishWorkout(
   if (row === undefined) return { missing: true };
   // Schon abgeschlossen: nichts ändern (die App darf erneut senden).
   if (row.endedAt !== null) return { done: true, newRecords: [], newMilestones: [] };
-  const end = endedAt === undefined ? new Date() : new Date(endedAt);
+  // Ohne Angabe gilt jetzt. Den Start setzt mitunter die Datenbank mit ihrer Uhr,
+  // „jetzt abschließen“ darf trotz kleiner Uhrabweichung nicht davor liegen.
+  const end =
+    endedAt === undefined
+      ? new Date(Math.max(Date.now(), row.startedAt.getTime()))
+      : new Date(endedAt);
   if (end.getTime() < row.startedAt.getTime()) return { tooEarly: true };
 
   const [completed] = (

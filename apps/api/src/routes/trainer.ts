@@ -9,7 +9,8 @@
  *
  * Trainer (Rolle trainer, Zwei-Faktor):
  * - POST /trainer-links/:id/accept|decline
- * - GET  /trainer/clients/:clientId/workouts[/:workoutId], /stats, /routines, /body-measurements
+ * - GET  /trainer/clients/:clientId/workouts[/:workoutId], /stats, /routines[/:routineId],
+ *        /body-measurements
  * - POST /trainer/clients/:clientId/routines             Routine zuweisen
  * - PUT  /trainer/clients/:clientId/routines/:routineId  zugewiesene Routine ändern
  * - POST /trainer/clients/:clientId/workouts/:workoutId/feedback
@@ -186,6 +187,15 @@ export function trainerRoutes(app: FastifyInstance, { db }: TrainerRouteOptions)
       listRoutines(tx, params.clientId),
     );
     return list ?? reply.code(404).send(NOT_FOUND);
+  });
+
+  app.get('/trainer/clients/:clientId/routines/:routineId', trainer, async (request, reply) => {
+    const params = parseOr400(clientRoutineParamsSchema, request.params, reply);
+    if (params === undefined) return reply;
+    const found = await forClient(request, params.clientId, (tx) =>
+      getRoutine(tx, params.clientId, params.routineId),
+    );
+    return found ?? reply.code(404).send(NOT_FOUND);
   });
 
   app.get('/trainer/clients/:clientId/body-measurements', trainer, async (request, reply) => {

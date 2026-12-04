@@ -1,11 +1,18 @@
 /** Eine Zeile im Verlauf: Name, Tag, Dauer, Volumen und Rekorde. Öffnet die Zusammenfassung. */
 import type { WorkoutSummary } from '@gt/contracts';
-import { router } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { berlinDay, countLabel, formatKg, formatMinutes, formatShortDay } from '../lib/format.ts';
 import { colors } from '../ui/components.tsx';
 
-export function WorkoutRow({ workout }: { workout: WorkoutSummary }) {
+export function WorkoutRow({
+  workout,
+  href = `/workout/${workout.id}/zusammenfassung`,
+}: {
+  workout: WorkoutSummary;
+  /** Ziel beim Antippen, im Trainer-Bereich die Kundensicht. */
+  href?: Href;
+}) {
   const meta = [
     formatShortDay(berlinDay(new Date(workout.startedAt))),
     formatMinutes(workout.startedAt, workout.endedAt),
@@ -15,7 +22,7 @@ export function WorkoutRow({ workout }: { workout: WorkoutSummary }) {
     <Pressable
       role="link"
       onPress={() => {
-        router.push(`/workout/${workout.id}/zusammenfassung`);
+        router.push(href);
       }}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
     >

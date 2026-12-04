@@ -35,11 +35,17 @@ export function RoutineEditor({
   byType,
   errors,
   onChange,
+  exerciseScope = 'all',
 }: {
   form: RoutineForm;
   byType: MetricsByType;
   errors: FieldError[];
   onChange: (form: RoutineForm) => void;
+  /**
+   * Trainer planen nur mit gemeinsamen Übungen. Eigene Übungen des Trainers
+   * sieht der Kunde nicht, die API würde sie ablehnen.
+   */
+  exerciseScope?: 'all' | 'global';
 }) {
   const [picking, setPicking] = useState(false);
   const errorFor = (field: string) => errors.find((error) => error.field === field)?.message;
@@ -113,6 +119,7 @@ export function RoutineEditor({
       </Pressable>
       <ExercisePicker
         visible={picking}
+        scope={exerciseScope}
         onClose={() => {
           setPicking(false);
         }}

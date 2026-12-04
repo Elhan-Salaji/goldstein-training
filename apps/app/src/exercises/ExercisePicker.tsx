@@ -10,10 +10,12 @@ export function ExercisePicker({
   visible,
   onClose,
   onSelect,
+  scope = 'all',
 }: {
   visible: boolean;
   onClose: () => void;
   onSelect: (exercise: ExerciseSummary) => void;
+  scope?: 'all' | 'global';
 }) {
   const insets = useSafeAreaInsets();
   return (
@@ -33,7 +35,9 @@ export function ExercisePicker({
           </Text>
         </View>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.main}>
-          <View style={styles.column}>{visible && <ExerciseSearch onSelect={onSelect} />}</View>
+          <View style={styles.column}>
+            {visible && <ExerciseSearch onSelect={onSelect} scope={scope} />}
+          </View>
         </ScrollView>
       </View>
     </Modal>

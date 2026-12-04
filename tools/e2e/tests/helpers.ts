@@ -2,7 +2,8 @@
  * Testkonten und API-Aufrufe für die E2E-Tests. Konten bekommen eine
  * zufällige example.org-Adresse, die Bestätigungsmail kommt aus Mailpit.
  */
-import { randomBytes } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { createHmac, randomBytes } from 'node:crypto';
 import { expect, type Locator, type Page } from '@playwright/test';
 
 export const API = process.env['E2E_API_URL'] ?? 'http://localhost:3000';
@@ -24,11 +25,19 @@ export async function confirmedAccount(name: string): Promise<Account> {
     email: `e2e-${randomBytes(5).toString('hex')}@example.org`,
     password: `e2e-${randomBytes(12).toString('hex')}`,
   };
-  const response = await fetch(`${API}/api/auth/sign-up/email`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', origin: APP_ORIGIN },
-    body: JSON.stringify({ ...account, callbackURL: `${APP_ORIGIN}/app/` }),
-  });
+  const register = () =>
+    fetch(`${API}/api/auth/sign-up/email`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: APP_ORIGIN },
+      body: JSON.stringify({ ...account, callbackURL: `${APP_ORIGIN}/app/` }),
+    });
+  let response = await register();
+  // Better Auth lässt wenige Registrierungen pro 10 s zu. Parallele Tests warten kurz.
+  for (let attempt = 0; response.status === 429 && attempt < 5; attempt += 1) {
+    const seconds = Number(response.headers.get('x-retry-after') ?? '5');
+    await sleep((Number.isFinite(seconds) ? seconds : 5) * 1000 + 250);
+    response = await register();
+  }
   expect(response.ok, `Registrierung: ${String(response.status)}`).toBe(true);
   const link = await confirmationLink(account.email);
   const confirmed = await fetch(link, { redirect: 'manual' });
@@ -64,7 +73,24 @@ export async function signIn(page: Page, account: Account): Promise<void> {
   await page.goto('anmelden');
   await visible(page.getByLabel('E-Mail', { exact: true })).fill(account.email);
   await visible(page.getByLabel('Passwort', { exact: true })).fill(account.password);
-  await visible(page.getByRole('button', { name: 'Anmelden', exact: true })).click();
+  const button = visible(page.getByRole('button', { name: 'Anmelden', exact: true }));
+  const alert = visible(page.getByRole('alert'));
+  // Better Auth lässt wenige Anmeldungen pro 10 s zu. Mehrere Tests hintereinander warten kurz.
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    await button.click();
+    if (attempt > 0) await alert.waitFor({ state: 'hidden' });
+    const outcome = await Promise.race([
+      page.waitForURL((url) => !url.pathname.endsWith('/anmelden')).then(() => 'in' as const),
+      alert
+        .waitFor()
+        .then(async () =>
+          (await alert.innerText()).startsWith('Zu viele Anfragen') ? 'limited' : 'error',
+        ),
+    ]);
+    // Andere Fehler (z. B. falsches Passwort) prüft der Test selbst.
+    if (outcome !== 'limited') return;
+    await sleep(10_000);
+  }
 }
 
 /** API-Aufruf aus dem Browser mit dem Sitzungs-Cookie (HttpOnly, für Tests unsichtbar). */
@@ -89,7 +115,7 @@ export async function call<T>(
     },
     { api: API, method, path, body },
   );
-  expect(result.status, `${method} ${path}`).toBeLessThan(400);
+  expect(result.status, `${method} ${path}: ${JSON.stringify(result.json)}`).toBeLessThan(400);
   return result.json as T;
 }
 
@@ -101,4 +127,36 @@ export function collectErrors(page: Page): string[] {
     if (message.type() === 'error' && !message.text().includes('401')) errors.push(message.text());
   });
   return errors;
+}
+
+/**
+ * Rolle vergeben wie im Betrieb über das Skript der API. Braucht
+ * DATABASE_ADMIN_URL und MIGRATOR_PASSWORD aus scripts/ci.sh.
+ */
+export function grantRole(email: string, role: 'admin' | 'trainer'): void {
+  execFileSync('pnpm', ['--silent', '--filter', '@gt/api', 'role', 'grant', email, role], {
+    stdio: 'pipe',
+  });
+}
+
+/** Einmalcode nach RFC 6238 (SHA-1, 6 Stellen, 30 s) wie eine Authenticator-App. */
+export function totp(secret: string, at = Date.now()): string {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+  for (const char of secret.replace(/=+$/, '').toUpperCase()) {
+    const value = alphabet.indexOf(char);
+    if (value < 0) throw new Error(`Kein Base32: ${char}`);
+    bits += value.toString(2).padStart(5, '0');
+  }
+  const key = Buffer.from(
+    Array.from({ length: Math.floor(bits.length / 8) }, (_, index) =>
+      Number.parseInt(bits.slice(index * 8, index * 8 + 8), 2),
+    ),
+  );
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(at / 30_000)));
+  const hash = createHmac('sha1', key).update(counter).digest();
+  const offset = (hash.at(-1) ?? 0) & 0x0f;
+  const code = (hash.readUInt32BE(offset) & 0x7fffffff) % 1_000_000;
+  return String(code).padStart(6, '0');
 }

@@ -192,6 +192,14 @@ describe.skipIf(!hasDatabase)('Trainer-API', () => {
     routineId = (created.json() as Json).id ?? '';
     const mine = (await call('kunde', 'GET', `/routines/${routineId}`)).json() as Json;
     expect(mine.assignedByTrainer).toBe(true);
+    // Der Trainer liest sie zum Bearbeiten im Ganzen.
+    const detail = await call(
+      'trainer',
+      'GET',
+      `/trainer/clients/${ids.kunde}/routines/${routineId}`,
+    );
+    expect(detail.statusCode).toBe(200);
+    expect((detail.json() as Json).id).toBe(routineId);
     const updated = await call(
       'trainer',
       'PUT',

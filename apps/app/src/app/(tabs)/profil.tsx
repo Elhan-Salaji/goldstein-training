@@ -40,6 +40,13 @@ export default function ProfileTab() {
         />
         <Entry label="Körpermaße" hint="Gewicht und Umfänge, nur für dich" href="/koerpermasse" />
         <Entry label="Konto" hint="Datenexport, Abmelden, Konto löschen" href="/konto" />
+        {me.roles.includes('trainer') && (
+          <Entry
+            label="Trainer-Bereich"
+            hint="Anfragen, Kunden, Routinen und Feedback"
+            href="/trainer"
+          />
+        )}
         {me.roles.includes('admin') && (
           <Entry
             label="Admin-Bereich"
