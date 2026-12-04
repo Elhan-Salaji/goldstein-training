@@ -186,6 +186,14 @@ function TodayBlock({
               onStart(null);
             }}
           />
+          <Pressable
+            role="link"
+            onPress={() => {
+              router.push('/routinen/neu');
+            }}
+          >
+            <Text style={styles.link}>Oder eine Routine anlegen</Text>
+          </Pressable>
         </>
       ) : (
         <>
