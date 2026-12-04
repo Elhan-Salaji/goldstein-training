@@ -1,4 +1,5 @@
 import type {
+  Folder,
   ExerciseList,
   OverviewStats,
   RoutineDetail,
@@ -24,6 +25,7 @@ const bankSummary = {
   primaryMuscles: [{ id: 4, name: 'Brust' }],
   equipment: [],
   thumbnail: null,
+  favorite: false,
 };
 
 function setup(online = true) {
@@ -161,6 +163,50 @@ describe('Lokale API', () => {
       workouts: 0,
       streakWeeks: 0,
     });
+  });
+
+  it('Ordner ohne Netz: anlegen, umbenennen, Routine verschieben, kopieren, löschen', async () => {
+    const { store, call } = setup(false);
+    await expect(call('POST', '/routine-folders', { name: '  ' })).rejects.toMatchObject({
+      status: 400,
+    });
+    const legs = await call<Folder>('POST', '/routine-folders', { name: 'Beine', position: 2 });
+    const upper = await call<Folder>('POST', '/routine-folders', { name: 'Oberkörper' });
+    expect((await call<Folder[]>('GET', '/routine-folders')).map((entry) => entry.name)).toEqual([
+      'Oberkörper',
+      'Beine',
+    ]);
+    expect(
+      await call('PATCH', `/routine-folders/${legs.id}`, { name: 'Unterkörper' }),
+    ).toMatchObject({ name: 'Unterkörper', position: 2 });
+    const routine = await call<RoutineDetail>('POST', '/routines', {
+      name: 'Kniebeuge-Tag',
+      notes: '',
+      folderId: null,
+      exercises: [],
+    });
+    await expect(
+      call('PATCH', `/routines/${routine.id}/folder`, {
+        folderId: '0190a000-0000-7000-8000-000000009999',
+      }),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(
+      await call<RoutineDetail>('PATCH', `/routines/${routine.id}/folder`, { folderId: legs.id }),
+    ).toMatchObject({ folderId: legs.id });
+    const copy = await call<RoutineDetail>('POST', `/routines/${routine.id}/copy`);
+    expect(copy).toMatchObject({ name: 'Kniebeuge-Tag (Kopie)', folderId: legs.id });
+    expect(copy.id).not.toBe(routine.id);
+
+    // Löschen nimmt beide Routinen aus dem Ordner, wie der Server.
+    await call('DELETE', `/routine-folders/${legs.id}`);
+    expect(await store.get('folder', legs.id)).toBeNull();
+    expect((await store.list('routine')).map((doc) => doc.folderId)).toEqual([null, null]);
+    expect(await store.get('folder', upper.id)).not.toBeNull();
+    const changes = (await store.outbox(0, 50)).map(
+      (entry) => `${entry.change.type}:${entry.change.op}`,
+    );
+    expect(changes).toContain('folder:delete');
+    expect(changes.filter((entry) => entry === 'routine:put')).toHaveLength(2);
   });
 
   it('andere Routen gehen ans Netz', async () => {

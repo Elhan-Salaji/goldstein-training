@@ -13,6 +13,7 @@ import type {
   ExerciseList,
   ExerciseStats,
   ExerciseSummary,
+  Folder,
   MasterData,
   RoutineInput,
   StatRange,
@@ -23,7 +24,7 @@ import type {
 import { recordHistory, type LoggedSet } from '@gt/domain';
 import { berlinDay } from '../lib/format.ts';
 import { ApiError } from '../lib/errors.ts';
-import type { OfflineStore, RoutineDoc, WorkoutDoc } from './store.ts';
+import type { FolderDoc, OfflineStore, RoutineDoc, WorkoutDoc } from './store.ts';
 import {
   activeWorkout,
   calendarOf,
@@ -74,6 +75,27 @@ const routineChange = (doc: RoutineDoc): SyncChange => ({
   data: { name: doc.name, notes: doc.notes, folderId: doc.folderId, exercises: doc.exercises },
 });
 
+const folderChange = (doc: FolderDoc): SyncChange => ({
+  type: 'folder',
+  op: 'put',
+  id: doc.id,
+  data: { name: doc.name, position: doc.position },
+});
+
+/** Wie die API: Name 1 bis 60 Zeichen nach dem Trimmen. */
+function folderName(value: unknown): string {
+  const name = typeof value === 'string' ? value.trim() : '';
+  if (name === '' || name.length > 60) {
+    throw new ApiError(400, 'Ungültige Eingabe', [
+      { field: 'name', message: 'Bitte gib einen Namen ein (höchstens 60 Zeichen).' },
+    ]);
+  }
+  return name;
+}
+
+const sortFolders = (docs: FolderDoc[]): Folder[] =>
+  [...docs].sort((a, b) => a.position - b.position || a.name.localeCompare(b.name, 'de'));
+
 export function createLocalApi({
   store,
   network,
@@ -101,6 +123,7 @@ export function createLocalApi({
         primaryMuscles: item.primaryMuscles,
         equipment: item.equipment,
         thumbnail: item.thumbnail,
+        favorite: item.favorite,
       };
       await store.setCached(`exercise:${item.id}`, summary);
     }
@@ -119,6 +142,51 @@ export function createLocalApi({
   };
 
   const workouts = () => store.list('workout');
+
+  const saveFolderDoc = async (doc: FolderDoc) => {
+    await store.put('folder', doc);
+    await store.enqueue(folderChange(doc));
+    onChange();
+  };
+
+  /** Ordner wie /routine-folders. Löschen nimmt die Routinen aus dem Ordner, wie der Server. */
+  async function folders(method: string, id: string | undefined, body: unknown) {
+    const input = (body ?? {}) as { name?: unknown; position?: unknown };
+    const position = (fallback: number) =>
+      typeof input.position === 'number' && Number.isInteger(input.position)
+        ? Math.min(10_000, Math.max(0, input.position))
+        : fallback;
+    if (id === undefined) {
+      if (method === 'GET') return sortFolders(await store.list('folder'));
+      if (method === 'POST') {
+        const doc = { id: newId(), name: folderName(input.name), position: position(0) };
+        await saveFolderDoc(doc);
+        return doc;
+      }
+      return NOT_LOCAL;
+    }
+    const doc = await store.get('folder', id);
+    if (doc === null) throw NOT_FOUND;
+    if (method === 'PATCH') {
+      const changed = {
+        ...doc,
+        name: input.name === undefined ? doc.name : folderName(input.name),
+        position: position(doc.position),
+      };
+      await saveFolderDoc(changed);
+      return changed;
+    }
+    if (method === 'DELETE') {
+      await store.remove('folder', id);
+      await store.enqueue({ type: 'folder', op: 'delete', id });
+      for (const routine of await store.list('routine')) {
+        if (routine.folderId === id) await saveRoutineDoc({ ...routine, folderId: null });
+      }
+      onChange();
+      return undefined;
+    }
+    return NOT_LOCAL;
+  }
 
   async function startWorkout(input: WorkoutStart) {
     const all = await workouts();
@@ -282,6 +350,39 @@ export function createLocalApi({
     const query = url.searchParams;
     const [first, second, third] = parts;
 
+    if (first === 'routine-folders' && parts.length <= 2) {
+      const result = await folders(method, second, body);
+      if (result !== NOT_LOCAL) return result;
+    }
+
+    if (first === 'routines' && second !== undefined && parts.length === 3) {
+      const doc = await store.get('routine', second);
+      if (third === 'folder' && method === 'PATCH') {
+        if (doc === null) throw NOT_FOUND;
+        const folderId = (body as { folderId?: string | null } | undefined)?.folderId ?? null;
+        if (folderId !== null && (await store.get('folder', folderId)) === null) {
+          throw new ApiError(400, 'Ungültige Eingabe', [
+            { field: 'folderId', message: 'Diesen Ordner gibt es nicht.' },
+          ]);
+        }
+        const moved = { ...doc, folderId };
+        await saveRoutineDoc(moved);
+        return routineDetail(moved, await lookup());
+      }
+      if (third === 'copy' && method === 'POST') {
+        if (doc === null) throw NOT_FOUND;
+        // Wie der Server: Die Kopie gehört ganz dem Nutzer, auch wenn das Original vom Trainer kam.
+        const copy: RoutineDoc = {
+          ...doc,
+          id: newId(),
+          name: `${doc.name} (Kopie)`.slice(0, 100),
+          assignedByTrainer: false,
+        };
+        await saveRoutineDoc(copy);
+        return routineDetail(copy, await lookup());
+      }
+    }
+
     if (first === 'routines' && parts.length <= 2) {
       if (second === undefined) {
         if (method === 'GET') {
@@ -367,7 +468,13 @@ export function createLocalApi({
           const q = (query.get('q') ?? '').toLocaleLowerCase('de');
           const items = (await store.listCached<ExerciseSummary>('exercise:'))
             .filter((entry) => entry.name.toLocaleLowerCase('de').includes(q))
-            .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+            .filter((entry) => query.get('favorites') !== 'true' || entry.favorite === true)
+            // Wie online: Favoriten zuerst. Ältere Einträge kennen das Feld noch nicht.
+            .sort(
+              (a, b) =>
+                Number(b.favorite === true) - Number(a.favorite === true) ||
+                a.name.localeCompare(b.name, 'de'),
+            );
           return { items, total: items.length };
         },
         (value) => remember(value.items),
