@@ -30,6 +30,7 @@ import {
   getExercise,
   listExercises,
   loadMasterData,
+  setFavorite,
   updateExercise,
 } from '../exercises/repository.ts';
 import { parseOr400, PG_FOREIGN_KEY_VIOLATION, pgErrorCode } from './validation.ts';
@@ -136,6 +137,24 @@ export function exerciseRoutes(app: FastifyInstance, { db }: ExerciseRouteOption
     const deleted = await asUser(db, user.id, (tx) => deleteOwnExercise(tx, user.id, params.id));
     return deleted ? reply.code(204).send() : reply.code(404).send(NOT_FOUND);
   });
+
+  for (const [method, on] of [
+    ['PUT', true],
+    ['DELETE', false],
+  ] as const) {
+    app.route({
+      method,
+      url: '/exercises/:id/favorite',
+      ...signedIn,
+      handler: async (request, reply) => {
+        const params = parseOr400(exerciseIdParamsSchema, request.params, reply);
+        if (params === undefined) return reply;
+        const user = userOf(request);
+        const done = await asUser(db, user.id, (tx) => setFavorite(tx, user.id, params.id, on));
+        return done ? reply.code(204).send() : reply.code(404).send(NOT_FOUND);
+      },
+    });
+  }
 
   app.post('/admin/exercises', admin, async (request, reply) => {
     const input = parseOr400(exerciseCreateSchema, request.body, reply);

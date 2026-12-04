@@ -31,6 +31,7 @@ const OWNED_TABLES: readonly (readonly [string, string])[] = [
   ['workout_comment', 'author_id'],
   ['report', 'reporter_id'],
   ['exercise', 'owner_id'],
+  ['exercise_favorite', 'user_id'],
   ['media', 'owner_id'],
 ];
 

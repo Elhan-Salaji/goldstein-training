@@ -215,3 +215,30 @@ export const exerciseMedia = pgTable(
     ...childPolicies('uebung_medien'),
   ],
 ).enableRLS();
+
+/**
+ * Favoriten (#80): pro Nutzer, nur für Übungen, die er sehen kann. Andere
+ * sehen fremde Favoriten nie.
+ */
+export const exerciseFavorite = pgTable(
+  'exercise_favorite',
+  {
+    userId: uuid()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    exerciseId: uuid()
+      .notNull()
+      .references(() => exercise.id, { onDelete: 'cascade' }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.exerciseId] }),
+    index().on(table.exerciseId),
+    pgPolicy('favorit_eigene', {
+      for: 'all',
+      to: 'api',
+      using: sql`user_id = ${currentUserId}`,
+      withCheck: sql`user_id = ${currentUserId} and exists (select 1 from exercise e where e.id = exercise_id)`,
+    }),
+  ],
+).enableRLS();

@@ -36,6 +36,8 @@ export const exerciseListQuerySchema = z.strictObject({
   scope: z.enum(['all', 'own', 'global']).default('all'),
   /** hidden und all wirken nur für Admins, alle anderen sehen nur aktive. */
   status: z.enum(['active', 'hidden', 'all']).default('active'),
+  /** true: nur Favoriten. */
+  favorites: z.stringbool().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   offset: z.coerce.number().int().min(0).max(10_000).default(0),
   /** Bestimmte Übungen, kommagetrennt (höchstens 100). Für den Offline-Speicher der App. */
@@ -135,6 +137,8 @@ export const exerciseSummarySchema = z.object({
   equipment: z.array(namedSchema),
   /** Pfad des Vorschaubilds relativ zur API, z. B. /media/<id>/thumb. */
   thumbnail: z.string().nullable(),
+  /** Als Favorit markiert. Favoriten stehen in Listen oben. */
+  favorite: z.boolean(),
 });
 export type ExerciseSummary = z.infer<typeof exerciseSummarySchema>;
 
