@@ -36,7 +36,7 @@ export default function SignIn() {
   // Startseite für Nutzer kommt mit den gewählten Screens, bis dahin das Konto.
   const done = async () => {
     const me = await refresh();
-    router.replace(me?.roles.includes('admin') === true ? '/admin/uebungen' : '/konto');
+    router.replace(me?.roles.includes('admin') === true ? '/admin/uebungen' : '/');
   };
 
   const signIn = () => {

@@ -1,0 +1,63 @@
+/** Alle abgeschlossenen Workouts, neueste zuerst, seitenweise. */
+import type { WorkoutSummary } from '@gt/contracts';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { View } from 'react-native';
+import { api, errorText } from '../../lib/api.ts';
+import { Body, Button, ErrorText, Heading, Loading, Screen } from '../../ui/components.tsx';
+import { WorkoutRow } from '../../workout/WorkoutRow.tsx';
+
+const PAGE = 20;
+
+export default function HistoryTab() {
+  const [list, setList] = useState<WorkoutSummary[] | null>(null);
+  const [more, setMore] = useState(false);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async (before: string | null) => {
+    const params = new URLSearchParams({ limit: String(PAGE) });
+    if (before !== null) params.set('before', before);
+    const page = await api<WorkoutSummary[]>('GET', `/workouts?${params.toString()}`);
+    setList((previous) => (before === null || previous === null ? page : [...previous, ...page]));
+    setMore(page.length === PAGE);
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      load(null).catch((caught: unknown) => {
+        setError(errorText(caught));
+      });
+    }, [load]),
+  );
+
+  return (
+    <Screen>
+      <Heading>Verlauf</Heading>
+      <ErrorText>{error}</ErrorText>
+      {list === null ? (
+        error === '' && <Loading />
+      ) : list.length === 0 ? (
+        <Body muted>Noch keine abgeschlossenen Workouts.</Body>
+      ) : (
+        <View>
+          {list.map((workout) => (
+            <WorkoutRow key={workout.id} workout={workout} />
+          ))}
+        </View>
+      )}
+      {more && list !== null && (
+        <Button
+          label="Ältere laden"
+          variant="secondary"
+          onPress={() => {
+            const last = list.at(-1);
+            if (last === undefined) return;
+            load(last.startedAt).catch((caught: unknown) => {
+              setError(errorText(caught));
+            });
+          }}
+        />
+      )}
+    </Screen>
+  );
+}
