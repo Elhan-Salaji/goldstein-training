@@ -4,17 +4,17 @@ export const site = {
   name: 'Goldstein Personal Training',
   url: 'https://goldsteinpt.de',
   email: 'info@goldsteinpt.de',
+  // Telefon und WhatsApp: aktuelle Nummer auf Wunsch von Furkan (05.12.2026),
+  // wie schon im Impressum. Live steht noch die alte 015565896413, siehe
+  // Abweichungsliste Nr. 17.
   /** Wählbar für tel:-Links. */
-  phoneHref: 'tel:+4915565896413',
-  /** Anzeige im Header-Button wie live. */
-  phoneDisplay: '015565896413',
-  /**
-   * Anzeige im Footer. Live fehlt dort eine Ziffer (+491556589641).
-   * Freigegebene Korrektur, siehe Abweichungsliste Nr. 4.
-   */
-  phoneFooter: '+4915565896413',
+  phoneHref: 'tel:+491767466069',
+  /** Anzeige im Header-Button. */
+  phoneDisplay: '01767466069',
+  /** Anzeige im Footer, international geschrieben wie live. */
+  phoneFooter: '+491767466069',
   whatsappHref:
-    'https://wa.me/+4915565896413?text=Hallo%2C%20ich%20m%C3%B6chte%20Ihren%20Personal%20Training-Service%20in%20Anspruch%20nehmen.',
+    'https://wa.me/+491767466069?text=Hallo%2C%20ich%20m%C3%B6chte%20Ihren%20Personal%20Training-Service%20in%20Anspruch%20nehmen.',
   instagramHref: 'https://www.instagram.com/goldstein.pt/',
   logo: {
     src: '/wp-content/uploads/2025/12/gold-stein-pt-logo.png',

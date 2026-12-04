@@ -37,6 +37,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Community in der App (Reiter „Community“, Entwurf Feed A): Profil anlegen, Personen suchen, folgen, Anfragen, Feed mit Rekord, Likes, Kommentare, Melden, Blockieren, Follower verwalten; Sichtbarkeit pro Workout in der Zusammenfassung
 - Moderation im Admin-Bereich: Meldungen abweisen, Kommentare ausblenden, Konten sperren (mit Rückfrage) und Sperren aufheben
 
+### Geändert
+
+- Website: aktuelle Telefonnummer 01767466069 in Header, Buttons, Footer und WhatsApp (vorher 015565896413)
+
 ### Behoben
 
 - Ausgeblendete Kommentare sah die Eigentümerin des Workouts noch; jetzt nur noch ihr Autor
