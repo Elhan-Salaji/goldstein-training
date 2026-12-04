@@ -67,13 +67,18 @@ export function shareData(workout: WorkoutDetail, byType: MetricsByType): ShareD
   };
 }
 
+/** Die fünf in XML reservierten Zeichen. Das SVG wird nur als Bild gezeichnet, nie als DOM. */
+const XML_ENTITIES: Readonly<Record<string, string>> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&apos;',
+};
+
+/** In einem Durchgang, damit kein Ersetzen ein früheres erneut trifft. */
 const escape = (text: string): string =>
-  text
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&apos;');
+  text.replace(/[&<>"']/g, (character) => XML_ENTITIES[character] ?? '');
 
 /** Kürzt lange Namen, damit nichts aus dem Bild läuft. */
 const fit = (text: string, max: number): string =>
