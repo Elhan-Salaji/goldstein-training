@@ -30,5 +30,9 @@ describe('Konto-Formulare', () => {
     expect(
       appUrl('/passwort-neu', { origin: 'http://localhost:8081', pathname: '/anmelden' }),
     ).toBe('http://localhost:8081/passwort-neu');
+    // iOS und Android: keine Seitenadresse, Links führen in die Web-App.
+    expect(appUrl('/passwort-neu', undefined, 'https://goldsteinpt.de/app/')).toBe(
+      'https://goldsteinpt.de/app/passwort-neu',
+    );
   });
 });

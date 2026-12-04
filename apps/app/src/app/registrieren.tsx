@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { appUrl, emailProblem, passwordProblem } from '../account/forms.ts';
+import { appUrl, currentLocation, emailProblem, passwordProblem } from '../account/forms.ts';
 import { api, errorText } from '../lib/api.ts';
 import { Body, Button, ErrorText, Field, Heading, Screen, TextLink } from '../ui/components.tsx';
 
@@ -31,7 +31,7 @@ export default function SignUp() {
       name: name.trim(),
       email: email.trim(),
       password,
-      callbackURL: appUrl('/e-mail-bestaetigt', globalThis.location),
+      callbackURL: appUrl('/e-mail-bestaetigt', currentLocation()),
     })
       .then(() => {
         setSent(true);

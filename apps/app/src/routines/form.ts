@@ -262,3 +262,22 @@ const NEXT_TYPE: Record<SetType, SetType> = {
 
 /** Tippen auf die Satznummer wechselt die Satzart (wie in Hevy). */
 export const cycleSetType = (setType: SetType): SetType => NEXT_TYPE[setType];
+
+/** Gespeicherte Routine als Eingabe für PUT, z. B. um eine Übung anzuhängen. */
+export function toRoutineInput(detail: RoutineDetail): RoutineInput {
+  return {
+    name: detail.name,
+    notes: detail.notes,
+    folderId: detail.folderId,
+    exercises: detail.exercises.map((exercise) => ({
+      exerciseId: exercise.exerciseId,
+      supersetGroup: exercise.supersetGroup,
+      restSeconds: exercise.restSeconds,
+      notes: exercise.notes,
+      sets: exercise.sets.map((set) => ({
+        setType: set.setType,
+        targetMetrics: set.targetMetrics,
+      })),
+    })),
+  };
+}

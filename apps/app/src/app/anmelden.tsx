@@ -1,8 +1,9 @@
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { appUrl } from '../account/forms.ts';
+import { appUrl, currentLocation } from '../account/forms.ts';
 import { api, ApiError, errorText } from '../lib/api.ts';
 import { useSession } from '../lib/session.tsx';
+import { usesToken } from '../lib/token.ts';
 import { Body, Button, ErrorText, Field, Heading, Screen, TextLink } from '../ui/components.tsx';
 
 interface SignInResponse {
@@ -33,7 +34,6 @@ export default function SignIn() {
       });
   };
 
-  // Startseite für Nutzer kommt mit den gewählten Screens, bis dahin das Konto.
   const done = async () => {
     const me = await refresh();
     router.replace(me?.roles.includes('admin') === true ? '/admin/uebungen' : '/');
@@ -45,10 +45,18 @@ export default function SignIn() {
         email: email.trim(),
         password,
         // Ziel des neuen Bestätigungslinks, falls die Adresse noch nicht bestätigt ist.
-        callbackURL: appUrl('/e-mail-bestaetigt', globalThis.location),
+        callbackURL: appUrl('/e-mail-bestaetigt', currentLocation()),
       });
-      if (result.twoFactorRedirect === true) setNeedsCode(true);
-      else await done();
+      if (result.twoFactorRedirect === true) {
+        // Der Zwischenschritt hängt an einem Cookie, das iOS und Android hier nicht mitschicken.
+        if (usesToken) {
+          throw new ApiError(
+            0,
+            'Konten mit Zwei-Faktor-Anmeldung melden sich vorerst im Browser an: goldsteinpt.de/app',
+          );
+        }
+        setNeedsCode(true);
+      } else await done();
     });
   };
 
