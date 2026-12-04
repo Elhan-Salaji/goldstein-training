@@ -1,8 +1,9 @@
-/** Alle abgeschlossenen Workouts, neueste zuerst, seitenweise. */
+/** Monatskalender und alle abgeschlossenen Workouts, neueste zuerst, seitenweise. */
 import type { WorkoutSummary } from '@gt/contracts';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
+import { MonthCalendar } from '../../history/MonthCalendar.tsx';
 import { api, errorText } from '../../lib/api.ts';
 import { Body, Button, ErrorText, Heading, Loading, Screen } from '../../ui/components.tsx';
 import { WorkoutRow } from '../../workout/WorkoutRow.tsx';
@@ -13,6 +14,7 @@ export default function HistoryTab() {
   const [list, setList] = useState<WorkoutSummary[] | null>(null);
   const [more, setMore] = useState(false);
   const [error, setError] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const load = useCallback(async (before: string | null) => {
     const params = new URLSearchParams({ limit: String(PAGE) });
@@ -24,6 +26,7 @@ export default function HistoryTab() {
 
   useFocusEffect(
     useCallback(() => {
+      setRefreshKey((key) => key + 1);
       load(null).catch((caught: unknown) => {
         setError(errorText(caught));
       });
@@ -33,6 +36,7 @@ export default function HistoryTab() {
   return (
     <Screen>
       <Heading>Verlauf</Heading>
+      <MonthCalendar refreshKey={refreshKey} />
       <ErrorText>{error}</ErrorText>
       {list === null ? (
         error === '' && <Loading />
