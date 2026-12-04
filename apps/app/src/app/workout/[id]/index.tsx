@@ -12,9 +12,9 @@ import type {
 import type { Bests } from '@gt/domain';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ExerciseSearch } from '../../../exercises/ExerciseSearch.tsx';
+import { ExercisePicker } from '../../../exercises/ExercisePicker.tsx';
 import { api, errorText } from '../../../lib/api.ts';
 import { formatClock, formatKg, formatNumber } from '../../../lib/format.ts';
 import { metricsByType } from '../../../lib/master-data.ts';
@@ -389,36 +389,13 @@ export default function WorkoutScreen() {
         </View>
       )}
 
-      <Modal
+      <ExercisePicker
         visible={picking}
-        animationType="slide"
-        onRequestClose={() => {
+        onClose={() => {
           setPicking(false);
         }}
-      >
-        <View style={[styles.screen, { paddingTop: insets.top }]}>
-          <View style={styles.header}>
-            <Pressable
-              role="button"
-              aria-label="Schließen"
-              onPress={() => {
-                setPicking(false);
-              }}
-              style={styles.iconButton}
-            >
-              <Icon name="close" color={colors.text} />
-            </Pressable>
-            <Text role="heading" aria-level={1} style={[styles.title, { flex: 1 }]}>
-              Übung hinzufügen
-            </Text>
-          </View>
-          <ScrollView contentContainerStyle={styles.main}>
-            <View style={styles.column}>
-              <ExerciseSearch onSelect={addExercise} />
-            </View>
-          </ScrollView>
-        </View>
-      </Modal>
+        onSelect={addExercise}
+      />
     </View>
   );
 }
