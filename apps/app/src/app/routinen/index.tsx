@@ -1,8 +1,8 @@
-/** Routinen wählen und starten. Bearbeiten folgt im Routinen-Editor. */
+/** Routinen: starten, bearbeiten oder neu anlegen. */
 import type { RoutineSummary } from '@gt/contracts';
-import { Stack, useFocusEffect } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api, errorText } from '../../lib/api.ts';
 import { Body, Button, colors, ErrorText, Loading, Screen } from '../../ui/components.tsx';
 import { startWorkout } from '../../workout/start.ts';
@@ -37,6 +37,12 @@ export default function RoutineListScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: 'Routinen' }} />
+      <Button
+        label="Neue Routine"
+        onPress={() => {
+          router.push('/routinen/neu');
+        }}
+      />
       <ErrorText>{error}</ErrorText>
       {list === null ? (
         error === '' && <Loading />
@@ -45,13 +51,22 @@ export default function RoutineListScreen() {
       ) : (
         list.map((routine) => (
           <View key={routine.id} style={styles.row}>
-            <View style={{ flex: 1, gap: 2 }}>
+            <Pressable
+              role="link"
+              aria-label={`${routine.name} bearbeiten`}
+              onPress={() => {
+                router.push(`/routinen/${routine.id}`);
+              }}
+              style={{ flex: 1, gap: 2 }}
+            >
               <Text style={styles.name}>{routine.name}</Text>
               <Text style={styles.meta} numberOfLines={1}>
                 {routine.assignedByTrainer ? 'Vom Trainer · ' : ''}
-                {routine.exerciseNames.join(', ')}
+                {routine.exerciseNames.length === 0
+                  ? 'Noch keine Übungen'
+                  : routine.exerciseNames.join(', ')}
               </Text>
-            </View>
+            </Pressable>
             <Button
               label="Starten"
               variant="secondary"

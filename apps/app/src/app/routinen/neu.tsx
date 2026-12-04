@@ -1,0 +1,59 @@
+/** Neue Routine anlegen. */
+import type { RoutineDetail } from '@gt/contracts';
+import { router, Stack } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { api, ApiError, errorText, type FieldError } from '../../lib/api.ts';
+import { metricsByType } from '../../lib/master-data.ts';
+import { emptyForm, formProblems, type RoutineForm, toInput } from '../../routines/form.ts';
+import { RoutineEditor } from '../../routines/RoutineEditor.tsx';
+import { Button, ErrorText, Loading, Screen } from '../../ui/components.tsx';
+import type { MetricsByType } from '../../workout/draft.ts';
+
+export default function NewRoutineScreen() {
+  const [byType, setByType] = useState<MetricsByType | null>(null);
+  const [form, setForm] = useState<RoutineForm>(emptyForm);
+  const [fields, setFields] = useState<FieldError[]>([]);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    metricsByType()
+      .then(setByType)
+      .catch((caught: unknown) => {
+        setError(errorText(caught));
+      });
+  }, []);
+
+  if (byType === null) {
+    return <Screen>{error === '' ? <Loading /> : <ErrorText>{error}</ErrorText>}</Screen>;
+  }
+
+  const save = () => {
+    const problems = formProblems(form, byType);
+    setFields(problems);
+    if (problems.length > 0) {
+      setError('Bitte prüfe die markierten Felder.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    api<RoutineDetail>('POST', '/routines', toInput(form, byType))
+      .then((created) => {
+        router.replace(`/routinen/${created.id}`);
+      })
+      .catch((caught: unknown) => {
+        setError(errorText(caught));
+        if (caught instanceof ApiError) setFields(caught.fields);
+        setBusy(false);
+      });
+  };
+
+  return (
+    <Screen>
+      <Stack.Screen options={{ title: 'Neue Routine' }} />
+      <RoutineEditor form={form} byType={byType} errors={fields} onChange={setForm} />
+      <ErrorText>{error}</ErrorText>
+      <Button label="Routine speichern" stretch busy={busy} onPress={save} />
+    </Screen>
+  );
+}
