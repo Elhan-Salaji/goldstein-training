@@ -218,12 +218,15 @@ describe.skipIf(!hasDatabase)('Workouts-API', () => {
   it('Verlauf und Kalender', async () => {
     const list = (await call('anna', 'GET', '/workouts')).json() as {
       id: string;
+      routineId: string | null;
       volumeKg: number;
       completedSets: number;
       recordCount: number;
     }[];
     expect(list.map((entry) => entry.id)).toEqual([second, first]);
     expect(list[1]).toMatchObject({ volumeKg: 800, completedSets: 2, recordCount: 5 });
+    expect(list[1]?.routineId).toEqual(expect.any(String));
+    expect(list[0]?.routineId).toBeNull();
     const paged = (await call('anna', 'GET', `/workouts?before=${secondStart}`)).json() as Json[];
     expect(paged.map((entry) => entry.id)).toEqual([first]);
 

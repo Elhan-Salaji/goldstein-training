@@ -15,7 +15,9 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: colors.background },
           title: 'Goldstein Training',
         }}
-      />
+      >
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      </Stack>
     </SessionProvider>
   );
 }

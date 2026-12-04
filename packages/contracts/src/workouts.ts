@@ -120,6 +120,8 @@ export type WorkoutDetail = z.infer<typeof workoutDetailSchema>;
 export const workoutSummarySchema = z.object({
   id,
   name: z.string(),
+  /** Aus welcher Routine gestartet, für „Heute dran“ auf der Startseite. */
+  routineId: id.nullable(),
   startedAt: timestamp,
   endedAt: timestamp.nullable(),
   exerciseNames: z.array(z.string()),

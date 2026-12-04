@@ -60,33 +60,42 @@ export function Button({
   onPress,
   busy = false,
   variant = 'primary',
+  stretch = false,
+  accessibilityLabel,
 }: {
   label: string;
   onPress: () => void;
   busy?: boolean;
-  variant?: 'primary' | 'secondary' | 'danger';
+  variant?: 'primary' | 'secondary' | 'danger' | 'quiet';
+  /** Volle Breite bzw. restlicher Platz in einer Zeile. */
+  stretch?: boolean;
+  accessibilityLabel?: string;
 }) {
   return (
     <Pressable
       role="button"
+      aria-label={accessibilityLabel}
       accessibilityState={{ disabled: busy, busy }}
       disabled={busy}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
+        stretch && styles.buttonStretch,
         variant === 'secondary' && styles.buttonSecondary,
         variant === 'danger' && styles.buttonDanger,
+        variant === 'quiet' && styles.buttonQuiet,
         (pressed || busy) && styles.buttonPressed,
       ]}
     >
       {busy ? (
-        <ActivityIndicator color={colors.text} />
+        <ActivityIndicator color={variant === 'primary' ? colors.background : colors.text} />
       ) : (
         <Text
           style={[
             styles.buttonText,
             variant === 'secondary' && styles.buttonTextSecondary,
             variant === 'danger' && styles.buttonTextDanger,
+            variant === 'quiet' && styles.buttonTextQuiet,
           ]}
         >
           {label}
@@ -152,6 +161,20 @@ export function Chip({
   );
 }
 
+/** Kleine Überschrift in Großbuchstaben, z. B. „Diese Woche“. */
+export function Label({ children, accent = false }: { children: ReactNode; accent?: boolean }) {
+  return <Text style={[styles.label, accent && styles.labelAccent]}>{children}</Text>;
+}
+
+/** Abschnittsüberschrift innerhalb eines Screens. */
+export function SectionTitle({ children }: { children: ReactNode }) {
+  return (
+    <Text role="heading" aria-level={2} style={styles.sectionTitle}>
+      {children}
+    </Text>
+  );
+}
+
 export function Loading() {
   return (
     <View style={styles.loading}>
@@ -182,15 +205,33 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
   },
+  buttonStretch: { alignSelf: 'stretch', flexGrow: 1, justifyContent: 'center' },
   buttonSecondary: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.accent },
+  buttonQuiet: { backgroundColor: colors.surface },
   buttonPressed: { opacity: 0.7 },
-  buttonText: { color: colors.text, fontSize: 16, textTransform: 'uppercase', letterSpacing: 0.3 },
-  buttonTextSecondary: { color: colors.accent },
+  // Dunkle Schrift auf Gold (Entwürfe, Kontrast 8,6:1 statt 2,1:1 mit Weiß).
+  buttonText: {
+    color: colors.background,
+    fontSize: 16,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
+  },
+  buttonTextQuiet: { color: colors.text, fontWeight: '400' },
+  buttonTextSecondary: { color: colors.accent, fontWeight: '400' },
   buttonDanger: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.danger },
-  buttonTextDanger: { color: colors.danger },
+  buttonTextDanger: { color: colors.danger, fontWeight: '400' },
   link: { color: colors.accent, fontSize: 15, paddingVertical: 6 },
   field: { gap: 6 },
-  label: { color: colors.muted, fontSize: 13, textTransform: 'uppercase', letterSpacing: 1 },
+  label: { color: colors.muted, fontSize: 12, textTransform: 'uppercase', letterSpacing: 1.4 },
+  labelAccent: { color: colors.accent },
+  sectionTitle: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
+  },
   input: {
     color: colors.text,
     backgroundColor: 'rgba(37, 41, 43, 0.5)',
@@ -210,6 +251,6 @@ const styles = StyleSheet.create({
   chipSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipSecondary: { borderColor: colors.accent },
   chipText: { color: colors.muted, fontSize: 13 },
-  chipTextSelected: { color: colors.text },
+  chipTextSelected: { color: colors.background, fontWeight: '700' },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40 },
 });

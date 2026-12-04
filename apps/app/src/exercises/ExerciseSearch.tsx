@@ -1,0 +1,165 @@
+/**
+ * Übungssuche mit Vorschaubild. Wird im Reiter „Übungen“ und beim Hinzufügen
+ * von Übungen zu Workout und Routine verwendet.
+ */
+import type { ExerciseList, ExerciseSummary } from '@gt/contracts';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { api, API_URL, errorText } from '../lib/api.ts';
+import { Body, Button, colors, ErrorText, Field, Loading } from '../ui/components.tsx';
+
+const PAGE = 30;
+
+export function ExerciseSearch({
+  onSelect,
+  trailing,
+}: {
+  onSelect?: (exercise: ExerciseSummary) => void;
+  /** Zusatz rechts in jeder Zeile, z. B. ein Haken bei Mehrfachauswahl. */
+  trailing?: (exercise: ExerciseSummary) => ReactNode;
+}) {
+  const [query, setQuery] = useState('');
+  const [list, setList] = useState<ExerciseList | null>(null);
+  const [error, setError] = useState('');
+
+  const load = useCallback(
+    async (offset: number) => {
+      const params = new URLSearchParams({ limit: String(PAGE), offset: String(offset) });
+      if (query.trim() !== '') params.set('q', query.trim());
+      const page = await api<ExerciseList>('GET', `/exercises?${params.toString()}`);
+      setList((previous) =>
+        offset === 0 || previous === null
+          ? page
+          : { total: page.total, items: [...previous.items, ...page.items] },
+      );
+    },
+    [query],
+  );
+
+  useEffect(() => {
+    // Erst laden, wenn das Tippen kurz pausiert.
+    const timer = setTimeout(() => {
+      setError('');
+      load(0).catch((caught: unknown) => {
+        setError(errorText(caught));
+      });
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [load]);
+
+  return (
+    <View style={{ gap: 12 }}>
+      <Field
+        label="Übung suchen"
+        value={query}
+        onChangeText={setQuery}
+        placeholder="z. B. Bankdrücken"
+        autoCapitalize="none"
+        autoCorrect={false}
+      />
+      <ErrorText>{error}</ErrorText>
+      {list === null ? (
+        error === '' && <Loading />
+      ) : list.items.length === 0 ? (
+        <Body muted>Keine Übung gefunden.</Body>
+      ) : (
+        <View>
+          {list.items.map((exercise) => (
+            <ExerciseRow
+              key={exercise.id}
+              exercise={exercise}
+              trailing={trailing?.(exercise)}
+              {...(onSelect === undefined
+                ? {}
+                : {
+                    onPress: () => {
+                      onSelect(exercise);
+                    },
+                  })}
+            />
+          ))}
+          {list.items.length < list.total && (
+            <View style={{ paddingTop: 12 }}>
+              <Button
+                label="Mehr laden"
+                variant="secondary"
+                onPress={() => {
+                  load(list.items.length).catch((caught: unknown) => {
+                    setError(errorText(caught));
+                  });
+                }}
+              />
+            </View>
+          )}
+        </View>
+      )}
+    </View>
+  );
+}
+
+export function ExerciseThumb({ path, size = 44 }: { path: string | null; size?: number }) {
+  if (path === null) {
+    return <View style={[styles.thumb, { width: size, height: size }]} />;
+  }
+  return (
+    <Image
+      source={{ uri: `${API_URL}${path}` }}
+      style={[styles.thumb, { width: size, height: size }]}
+      alt=""
+    />
+  );
+}
+
+function ExerciseRow({
+  exercise,
+  onPress,
+  trailing,
+}: {
+  exercise: ExerciseSummary;
+  onPress?: () => void;
+  trailing?: ReactNode;
+}) {
+  const muscles = exercise.primaryMuscles.map((muscle) => muscle.name);
+  const equipment = exercise.equipment.map((item) => item.name);
+  const content = (
+    <>
+      <ExerciseThumb path={exercise.thumbnail} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={styles.name}>
+          {exercise.name}
+          {exercise.own ? ' · eigene' : ''}
+        </Text>
+        <Text style={styles.meta} numberOfLines={1}>
+          {[...muscles, ...equipment].join(' · ')}
+        </Text>
+      </View>
+      {trailing}
+    </>
+  );
+  if (onPress === undefined) return <View style={styles.row}>{content}</View>;
+  return (
+    <Pressable
+      role="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
+    >
+      {content}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.surface,
+  },
+  thumb: { backgroundColor: colors.text },
+  name: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  meta: { color: colors.muted, fontSize: 13 },
+});

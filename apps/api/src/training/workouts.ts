@@ -232,6 +232,7 @@ export async function listWorkouts(
     return {
       id: row.id,
       name: row.name,
+      routineId: row.routineId,
       startedAt: row.startedAt.toISOString(),
       endedAt: row.endedAt?.toISOString() ?? null,
       exerciseNames: own.slice(0, 4).map((entry) => labels.get(entry.exerciseId)?.name ?? ''),
