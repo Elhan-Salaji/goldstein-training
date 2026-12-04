@@ -6,10 +6,44 @@
     "version": "0.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
-    "ios": { "bundleIdentifier": "de.goldsteinpt.training" },
-    "android": { "package": "de.goldsteinpt.training" },
-    "web": { "bundler": "metro", "output": "single" },
-    "plugins": ["expo-router"],
-    "experiments": { "baseUrl": "/app" }
+    "ios": {
+      "bundleIdentifier": "de.goldsteinpt.training",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "de.goldsteinpt.training",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#1e2123"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 240,
+          "resizeMode": "contain",
+          "backgroundColor": "#1e2123"
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#f9a22b"
+        }
+      ]
+    ],
+    "experiments": {
+      "baseUrl": "/app"
+    },
+    "icon": "./assets/icon.png"
   }
 }
