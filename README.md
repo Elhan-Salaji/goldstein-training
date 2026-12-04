@@ -40,9 +40,9 @@ Mails, die die API verschickt, landen in Mailpit unter http://127.0.0.1:8025 und
 
 Die Endpunkte beschreibt http://127.0.0.1:3000/openapi.json (OpenAPI 3.1). Die Beschreibung entsteht aus den Zod-Schemas in `packages/contracts`, ein Test prüft, dass jede beschriebene Route existiert.
 
-### Admin-Ansicht lokal
+### App lokal
 
-Die App (`apps/app`, Expo) enthält bisher den Admin-Bereich (Übungen, Meilensteine) und das eigene Konto (Registrierung, Passwort zurücksetzen, Export, Löschen, Körpermaße). Admins brauchen eine bestätigte E-Mail-Adresse, die Rolle `admin` und Zwei-Faktor-Anmeldung. Die 2FA richtet die App beim ersten Anmelden selbst ein.
+Die App (`apps/app`, Expo) hat vier Reiter: Start (Heute dran, Woche, Rekord, letzte Workouts), Verlauf mit Kalender, Übungen und Profil. Dazu Workout-Logging mit Pausentimer und Rekord-Vorschau, Zusammenfassung mit teilbarem Bild, Routinen-Editor, Übungsdetail mit Diagramm, Statistiken, Meilensteine, das eigene Konto (Registrierung, Passwort zurücksetzen, Export, Löschen, Körpermaße) und den Admin-Bereich (Übungen, Meilensteine). Admins brauchen eine bestätigte E-Mail-Adresse, die Rolle `admin` und Zwei-Faktor-Anmeldung. Die 2FA richtet die App beim ersten Anmelden selbst ein.
 
 ```sh
 pnpm --filter @gt/api wger:import                         # Übungen aus wger
@@ -51,6 +51,8 @@ pnpm --filter @gt/api role grant name@example.org admin   # Rolle vergeben (steh
 pnpm --filter @gt/api dev                                # API auf Port 3000
 pnpm --filter @gt/app dev                                # http://localhost:8081
 ```
+
+Fürs Training reicht ein normales Konto. Die Zeile mit `role grant` braucht es nur für den Admin-Bereich.
 
 Im Browser `localhost` verwenden, nicht `127.0.0.1`. Nur dann liegen App und API auf derselben Site und das Sitzungs-Cookie geht mit. Der Dev-Server liefert die Seiten ohne `/app` aus. Der Export (`pnpm --filter @gt/app build`, Ordner `apps/app/dist`) erwartet `/app` als Pfad. Er enthält eine `.htaccess`, die unbekannte Pfade unter `/app/` auf `/app/index.html` umleitet und die CSP der App setzt (API in `connect-src` und `img-src`, Hashes statt `'unsafe-inline'` für die Styles). Der Build prüft, dass die Hashes zum Export passen, und bricht sonst ab.
 
@@ -66,13 +68,29 @@ Im Browser `localhost` verwenden, nicht `127.0.0.1`. Nur dann liegen App und API
 | `tools/dependency-track/setup.sh`             | Dependency-Track lokal starten                                                                           |
 | `tools/dependency-track/dt-sync.sh`           | SBOMs aus der CI in Dependency-Track laden                                                               |
 | `pnpm --filter @gt/visual-regression compare` | Bildvergleich Live gegen Neubau (Vorschau auf Port 4321 muss laufen), Bericht unter `reports/vergleich/` |
+| `tools/e2e/scripts/ci.sh`                     | E2E-Tests wie in der CI, siehe unten                                                                     |
+
+### E2E-Tests
+
+`tools/e2e` prüft Anmeldung und Workout-Logging im Browser (Playwright, Chromium, Handygröße). Getestet wird der Export mit der CSP aus `apps/app/public/.htaccess`: Ein CSP-Verstoß landet als Konsolenfehler im Test und lässt ihn scheitern.
+
+`tools/e2e/scripts/ci.sh` braucht eine **leere** Datenbank, denn es legt die Rollen `migrator`, `api` und `auth` mit neuen Zufallspasswörtern an. Gegen die Entwicklungsdatenbank aus `infra/compose` würde das deren Passwörter ändern. Lokal deshalb mit einem Wegwerf-Container (Mailpit aus `infra/compose` muss laufen, Ports 3000 und 8081 frei):
+
+```sh
+docker run -d --rm --name gt-e2e-pg -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1:5433:5432 postgres:19-alpine
+DATABASE_ADMIN_URL=postgres://postgres@127.0.0.1:5433/postgres tools/e2e/scripts/ci.sh
+docker stop gt-e2e-pg
+```
+
+Mit laufender API und laufendem Export (`node tools/e2e/scripts/serve.ts`) reicht `pnpm --filter @gt/e2e test:e2e`. Bericht unter `reports/e2e/`.
 
 ## Struktur
 
 ```
 apps/            Website (Astro), App (Expo), API (Fastify)
   website/             Neubau von goldsteinpt.de
-  api/                 API mit Fastify, ab Phase 2
+  app/                 App für iOS, Android und Web (Expo), Web unter /app
+  api/                 API mit Fastify
 packages/        geteilte Pakete
   config-eslint/       ESLint-Regeln
   config-typescript/   TypeScript-Basis
@@ -80,6 +98,7 @@ infra/           Docker Compose und Server-Konfiguration
   compose/             lokaler Stack für die API (PostgreSQL, Mailpit)
   dependency-track/    lokale Schwachstellen-Überwachung
 tools/           Hilfsskripte
+  e2e/                 Ende-zu-Ende-Tests der App (Playwright)
 docs/            Analyse, ADRs, Runbooks
 ```
 
