@@ -7,7 +7,7 @@
 import { createHmac } from 'node:crypto';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { haveIBeenPwned } from 'better-auth/plugins';
+import { bearer, haveIBeenPwned } from 'better-auth/plugins';
 import { twoFactor as twoFactorPlugin } from 'better-auth/plugins/two-factor';
 import type { Config } from '../config.ts';
 import type { Database } from '../db/client.ts';
@@ -176,6 +176,9 @@ export function createAuth({
     },
     plugins: [
       twoFactorPlugin({ issuer: 'Goldstein Training' }),
+      // iOS und Android: Sitzungs-Token im Keychain/Keystore statt Cookie (ADR 0006).
+      // Nur signierte Tokens, so wie sie die Anmeldung in set-auth-token liefert.
+      bearer({ requireSignature: true }),
       ...(config.PASSWORD_BREACH_CHECK ? [haveIBeenPwned()] : []),
     ],
   });
