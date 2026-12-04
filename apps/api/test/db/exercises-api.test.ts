@@ -279,6 +279,13 @@ describe.skipIf(!hasDatabase)('Übungs-API', () => {
     });
   });
 
+  it('liefert bestimmte Übungen über ids', async () => {
+    const other = '00000000-0000-7000-8000-000000000000';
+    const body = (await call('anna', 'GET', `/exercises?ids=${wgerId},${other}`)).json() as Json;
+    expect(body).toMatchObject({ total: 1, items: [{ id: wgerId }] });
+    expect((await call('anna', 'GET', '/exercises?ids=kaputt')).statusCode).toBe(400);
+  });
+
   it('liefert Stammdaten', async () => {
     const body = (await call('anna', 'GET', '/master-data')).json() as Json;
     expect(body.muscles).toEqual(

@@ -38,6 +38,12 @@ export const exerciseListQuerySchema = z.strictObject({
   status: z.enum(['active', 'hidden', 'all']).default('active'),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   offset: z.coerce.number().int().min(0).max(10_000).default(0),
+  /** Bestimmte Übungen, kommagetrennt (höchstens 100). Für den Offline-Speicher der App. */
+  ids: z
+    .string()
+    .transform((value) => value.split(',').filter((part) => part !== ''))
+    .pipe(z.array(z.uuid()).min(1).max(100))
+    .optional(),
 });
 export type ExerciseListQuery = z.infer<typeof exerciseListQuerySchema>;
 
