@@ -24,3 +24,11 @@ Die App muss im Studio ohne Netz funktionieren und danach synchronisieren. Worko
 
 - **PowerSync:** ausgereift und für Postgres gebaut, aber Cloud kostet ab ca. 49 $/Monat oder braucht eigenen Betrieb.
 - **ElectricSQL, WatermelonDB:** zusätzliche Abhängigkeit für einen überschaubaren Anwendungsfall.
+
+## Umsetzung der API (04.12.2026, #82)
+
+- **Einheiten statt Zeilen:** Push und Pull arbeiten mit ganzen Ordnern, Routinen und Workouts (mit Übungen und Sätzen), in derselben Form wie die REST-Routen. So gelten dieselben Prüfungen (Messgrößen je Übungstyp, Eigentum, ein laufendes Workout), und die App muss keine Teilzeilen zusammensetzen.
+- **Idempotent:** Ein `put` mit der ID der App legt an oder ersetzt. Derselbe Push zweimal ergibt denselben Stand.
+- **Löschen gewinnt:** Eine gelöschte Einheit bleibt gelöscht, ein späterer `put` bekommt `deleted` zurück und die App verwirft ihre Fassung. Das schützt vor wieder auftauchenden Workouts, wenn ein zweites Gerät lange offline war.
+- **Kein Überspringen beim Pull:** `server_seq` entsteht beim Schreiben, sichtbar wird die Zeile erst beim Commit. Der Sync-Trigger nimmt deshalb eine Transaktionssperre pro Besitzer (`pg_advisory_xact_lock`), und der Pull wartet auf dieselbe Sperre, bevor er liest (Migration 0021). Gleichzeitige Schreibvorgänge desselben Nutzers laufen dadurch nacheinander. Bei einer Person mit wenigen Geräten fällt das nicht ins Gewicht.
+- **Abschließen über den Sync:** Kommt ein Workout mit `endedAt` an, entstehen Rekorde und Meilensteine wie bei `POST /workouts/:id/finish`.
