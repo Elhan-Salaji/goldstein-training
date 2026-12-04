@@ -8,22 +8,8 @@ import { clearSessionToken, saveSessionToken, sessionToken, usesToken } from './
 
 export const API_URL = process.env['EXPO_PUBLIC_API_URL'] ?? 'http://localhost:3000';
 
-export interface FieldError {
-  field: string;
-  message: string;
-}
-
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-    readonly fields: FieldError[] = [],
-    /** Fehlercode von Better Auth, z. B. EMAIL_NOT_VERIFIED. */
-    readonly code?: string,
-  ) {
-    super(message);
-  }
-}
+export { ApiError, type FieldError } from './errors.ts';
+import { ApiError, type FieldError } from './errors.ts';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
