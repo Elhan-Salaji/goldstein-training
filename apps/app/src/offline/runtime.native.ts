@@ -4,7 +4,7 @@
  * synchronisiert beim Start, im Vordergrund, jede Minute und kurz nach
  * jeder Änderung. Im Web passiert hier nichts.
  */
-import type { ExerciseList, SyncChange, SyncPull, SyncPushResult } from '@gt/contracts';
+import type { ExerciseList, MasterData, SyncChange, SyncPull, SyncPushResult } from '@gt/contracts';
 import { uuidv7 } from '@gt/domain';
 import * as Crypto from 'expo-crypto';
 import { openDatabaseAsync } from 'expo-sqlite';
@@ -64,6 +64,11 @@ export function syncNow(): Promise<SyncReport | null> {
     try {
       const report = await syncOnce(current.store, transport);
       await fetchMissingExercises(current.store);
+      // Messgrößen je Übungstyp braucht das Workout-Logging auch ohne Netz.
+      await current.store.setCached(
+        'master-data',
+        await network<MasterData>('GET', '/master-data'),
+      );
       for (const listener of listeners) listener(report, null);
       return report;
     } catch (error) {

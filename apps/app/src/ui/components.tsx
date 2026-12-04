@@ -28,7 +28,11 @@ export const colors = {
 
 export function Screen({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.screenContent}>
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      style={styles.screen}
+      contentContainerStyle={styles.screenContent}
+    >
       <View style={[styles.column, wide && styles.columnWide]}>{children}</View>
     </ScrollView>
   );
@@ -75,6 +79,8 @@ export function Button({
     <Pressable
       role="button"
       aria-label={accessibilityLabel}
+      // Feste Kennung für UI-Tests (Maestro), auch wenn eine Überschrift gleich lautet.
+      testID={`button:${accessibilityLabel ?? label}`}
       accessibilityState={{ disabled: busy, busy }}
       disabled={busy}
       onPress={onPress}
@@ -124,6 +130,7 @@ export function Field({
       <Text style={styles.label}>{label}</Text>
       <TextInput
         aria-label={label}
+        testID={`field:${label}`}
         placeholderTextColor={colors.muted}
         style={[styles.input, input.multiline === true && styles.inputMultiline]}
         {...input}

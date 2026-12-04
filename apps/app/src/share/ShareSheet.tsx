@@ -36,7 +36,7 @@ export function ShareSheet({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
-        <ScrollView contentContainerStyle={styles.scroll}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
           <View style={styles.sheet}>
             <SectionTitle>Workout teilen</SectionTitle>
             <Body muted>Ohne Notizen und ohne Körperdaten.</Body>

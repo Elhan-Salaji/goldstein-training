@@ -129,7 +129,12 @@ export default function ExerciseScreen() {
           </Pressable>
         ))}
       </View>
-      <ScrollView role="tabpanel" style={{ flex: 1 }} contentContainerStyle={styles.main}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        role="tabpanel"
+        style={{ flex: 1 }}
+        contentContainerStyle={styles.main}
+      >
         <View style={styles.column}>
           <ErrorText>{error}</ErrorText>
           {tab === 'progress' && (

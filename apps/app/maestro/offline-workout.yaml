@@ -1,0 +1,43 @@
+# Ohne Netz (API gestoppt): leeres Workout, Übung aus dem Zwischenspeicher,
+# zwei Sätze, abschließen. Alles muss lokal funktionieren.
+appId: de.goldsteinpt.training
+---
+# Läuft schon ein Workout (abgebrochener Lauf), geht es dort weiter.
+- runFlow:
+    when:
+      visible:
+        id: 'button:Fortsetzen'
+    commands:
+      - tapOn:
+          id: 'button:Fortsetzen'
+- runFlow:
+    when:
+      visible:
+        id: 'button:Leeres Workout starten'
+    commands:
+      - tapOn:
+          id: 'button:Leeres Workout starten'
+- extendedWaitUntil:
+    visible:
+      id: 'button:\+ Übung hinzufügen'
+    timeout: 15000
+- tapOn:
+    id: 'button:\+ Übung hinzufügen'
+- tapOn:
+    id: 'field:Übung suchen'
+- inputText: 'Bankdrücken'
+- tapOn: 'Bankdrücken LH.*'
+- tapOn: 'kg Satz 1 Bankdrücken LH'
+- inputText: '80'
+- tapOn: 'Wdh Satz 1 Bankdrücken LH'
+- inputText: '5'
+- tapOn: 'Satz 1 Bankdrücken LH erledigt'
+- extendedWaitUntil:
+    visible: 'PAUSE'
+    timeout: 5000
+- takeScreenshot: m2-offline-workout
+- tapOn: 'FERTIG'
+- extendedWaitUntil:
+    visible: 'WORKOUT GESCHAFFT'
+    timeout: 15000
+- takeScreenshot: m3-offline-zusammenfassung
