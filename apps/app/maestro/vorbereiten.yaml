@@ -1,7 +1,7 @@
 # Online: eine Übung suchen, damit sie im Zwischenspeicher liegt (Name, Typ, Bild).
 appId: de.goldsteinpt.training
 ---
-- tapOn: 'Übungen, tab.*'
+- tapOn: 'Übungen(, tab.*)?'
 - tapOn:
     id: 'field:Übung suchen'
 - inputText: 'Bankdrücken LH'
@@ -9,4 +9,4 @@ appId: de.goldsteinpt.training
     visible: 'Bankdrücken LH'
     timeout: 15000
 - hideKeyboard
-- tapOn: 'Start, tab.*'
+- tapOn: 'Start(, tab.*)?'

@@ -4,11 +4,11 @@ appId: de.goldsteinpt.training
 ---
 - stopApp
 - launchApp
-- openLink: de.goldsteinpt.training://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081
+- openLink: ${DEV_LINK || 'de.goldsteinpt.training://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081'}
 - extendedWaitUntil:
     visible: 'HALLO .*'
     timeout: 60000
-- tapOn: 'Profil, tab.*'
+- tapOn: 'Profil(, tab.*)?'
 - tapOn: 'Konto.*Datenexport.*'
 - tapOn:
     id: 'button:Alle Daten \(JSON\)'
