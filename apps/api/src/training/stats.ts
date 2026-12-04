@@ -6,6 +6,7 @@
 import type { ExerciseStats, MilestoneProgressItem, OverviewStats, StatRange } from '@gt/contracts';
 import {
   bestOfWorkout,
+  weeklyStreak,
   evaluate,
   type ExerciseType,
   type LoggedSet,
@@ -119,11 +120,28 @@ export async function exerciseStats(
   };
 }
 
-export async function overviewStats(tx: Transaction, range: StatRange): Promise<OverviewStats> {
+/** Wochen in Folge mit Training, für einen bestimmten Nutzer (auch Kunde eines Trainers). */
+async function streakOf(tx: Transaction, userId: string): Promise<number> {
+  const days = await tx.execute<{ day: string }>(sql`
+    select distinct to_char(started_at at time zone ${TIME_ZONE}, 'YYYY-MM-DD') as day
+    from workout
+    where user_id = ${userId}::uuid and ended_at is not null and deleted_at is null`);
+  return weeklyStreak(
+    days.rows.map((row) => row.day),
+    todayInBerlin(),
+  );
+}
+
+/** userId: der Nutzer selbst oder ein Kunde des angemeldeten Trainers (RLS prüft). */
+export async function overviewStats(
+  tx: Transaction,
+  range: StatRange,
+  userId: string,
+): Promise<OverviewStats> {
   const start = rangeStart(range);
   const inRange =
     start === null ? sql`true` : sql`w.started_at >= ${start.toISOString()}::timestamptz`;
-  const finished = sql`w.user_id = app.current_user_id() and w.ended_at is not null
+  const finished = sql`w.user_id = ${userId}::uuid and w.ended_at is not null
     and w.deleted_at is null and ${inRange}`;
   const counting = sql`we.deleted_at is null and s.deleted_at is null
     and s.completed_at is not null and s.set_type <> 'warmup'`;
@@ -172,7 +190,7 @@ export async function overviewStats(tx: Transaction, range: StatRange): Promise<
     completedSets: Number(setTotals?.sets ?? 0),
     volumeKg: kg(setTotals?.kg),
     durationSeconds: Number(workoutTotals?.seconds ?? 0),
-    streakWeeks: (await loadStats(tx, [])).streakWeeks,
+    streakWeeks: await streakOf(tx, userId),
     weeks: weeks.rows.map((row) => ({
       weekStart: row.week,
       workouts: Number(row.workouts),

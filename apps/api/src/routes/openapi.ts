@@ -5,6 +5,10 @@
  * GET /openapi.json
  */
 import {
+  feedbackInputSchema,
+  feedbackSchema,
+  trainerLinkSchema,
+  trainerRequestSchema,
   syncPullQuerySchema,
   syncPullSchema,
   syncPushResultSchema,
@@ -255,6 +259,87 @@ export function buildOpenApiDocument(): JsonSchema {
           parameters: idParam,
           requestBody: { required: true, ...json(routineMoveSchema, 'input') },
           responses: { 204: { description: 'Verschoben' }, ...errors(400, 401, 404) },
+        },
+      },
+      '/trainer-links': {
+        get: {
+          summary: 'Eigene Trainer-Verbindungen (als Kunde und als Trainer)',
+          responses: {
+            200: { description: 'Verbindungen', ...json(z.array(trainerLinkSchema), 'output') },
+            ...errors(401),
+          },
+        },
+        post: {
+          summary: 'Trainer per E-Mail anfragen und Daten freigeben',
+          requestBody: { required: true, ...json(trainerRequestSchema, 'input') },
+          responses: {
+            201: { description: 'Anfrage', ...json(trainerLinkSchema, 'output') },
+            ...errors(400, 401, 409, 429),
+          },
+        },
+      },
+      '/trainer-links/{id}/end': {
+        post: {
+          summary: 'Verbindung beenden (Kunde widerruft damit die Freigabe)',
+          parameters: idParam,
+          responses: {
+            200: { description: 'Beendet', ...json(trainerLinkSchema, 'output') },
+            ...errors(401, 404, 409),
+          },
+        },
+      },
+      '/trainer-links/{id}/accept': {
+        post: {
+          summary: 'Anfrage annehmen (Trainer, Zwei-Faktor)',
+          parameters: idParam,
+          responses: {
+            200: { description: 'Aktiv', ...json(trainerLinkSchema, 'output') },
+            ...errors(401, 403, 404, 409),
+          },
+        },
+      },
+      '/trainer-links/{id}/decline': {
+        post: {
+          summary: 'Anfrage ablehnen (Trainer, Zwei-Faktor)',
+          parameters: idParam,
+          responses: {
+            200: { description: 'Abgelehnt', ...json(trainerLinkSchema, 'output') },
+            ...errors(401, 403, 404, 409),
+          },
+        },
+      },
+      '/workouts/{id}/feedback': {
+        get: {
+          summary: 'Feedback des Trainers zu einem Workout',
+          parameters: idParam,
+          responses: {
+            200: { description: 'Feedback', ...json(z.array(feedbackSchema), 'output') },
+            ...errors(401),
+          },
+        },
+      },
+      '/trainer/clients/{clientId}/workouts/{workoutId}/feedback': {
+        post: {
+          summary: 'Feedback zu einem Workout des Kunden (Trainer)',
+          parameters: [
+            {
+              name: 'clientId',
+              in: 'path',
+              required: true,
+              schema: { type: 'string', format: 'uuid' },
+            },
+            {
+              name: 'workoutId',
+              in: 'path',
+              required: true,
+              schema: { type: 'string', format: 'uuid' },
+            },
+          ],
+          requestBody: { required: true, ...json(feedbackInputSchema, 'input') },
+          responses: {
+            201: { description: 'Feedback', ...json(z.array(feedbackSchema), 'output') },
+            ...errors(400, 401, 403, 404),
+          },
         },
       },
       '/sync/push': {

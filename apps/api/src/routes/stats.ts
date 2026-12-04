@@ -27,7 +27,7 @@ export function statsRoutes(app: FastifyInstance, { db }: StatsRouteOptions): vo
     const query = parseOr400(statRangeQuerySchema, request.query, reply);
     if (query === undefined) return reply;
     const me = userId(request);
-    return asUser(db, me, (tx) => overviewStats(tx, query.range));
+    return asUser(db, me, (tx) => overviewStats(tx, query.range, me));
   });
 
   app.get('/stats/exercises/:id', signedIn, async (request, reply) => {

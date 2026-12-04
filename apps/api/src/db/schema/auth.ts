@@ -55,6 +55,16 @@ export const user = pgTable(
   () => [
     authOnly(),
     pgPolicy('api_eigene_zeile', { for: 'select', to: 'api', using: sql`id = ${currentUserId}` }),
+    // Trainer und Kunde sehen Name und E-Mail des Gegenübers, solange eine
+    // Anfrage offen oder die Verbindung aktiv ist (#93).
+    pgPolicy('api_verbundene_lesen', {
+      for: 'select',
+      to: 'api',
+      using: sql`exists (select 1 from trainer_client_link l
+        where l.status in ('requested', 'active')
+          and ((l.trainer_id = ${currentUserId} and l.client_id = "user".id)
+            or (l.client_id = ${currentUserId} and l.trainer_id = "user".id)))`,
+    }),
   ],
 ).enableRLS();
 

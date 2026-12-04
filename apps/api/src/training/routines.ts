@@ -311,6 +311,31 @@ export async function createRoutine(
   return row.id;
 }
 
+/**
+ * Trainer weist dem Kunden eine Routine zu. Sie gehört dem Kunden, der Trainer
+ * darf sie danach weiter bearbeiten (RLS: assigned_by_trainer_id).
+ */
+export async function assignRoutine(
+  tx: Transaction,
+  trainerId: string,
+  clientId: string,
+  input: RoutineInput,
+): Promise<string> {
+  const [row] = await tx
+    .insert(routine)
+    .values({
+      userId: clientId,
+      name: input.name,
+      notes: input.notes,
+      folderId: null,
+      assignedByTrainerId: trainerId,
+    })
+    .returning({ id: routine.id });
+  if (row === undefined) throw new Error('Routine nicht zugewiesen');
+  await writeContent(tx, clientId, row.id, input);
+  return row.id;
+}
+
 export async function replaceRoutine(
   tx: Transaction,
   userId: string,
