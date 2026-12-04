@@ -35,10 +35,12 @@ export async function createFolder(
   tx: Transaction,
   userId: string,
   input: { name: string; position: number },
+  /** Vergibt die App beim Offline-Sync. */
+  id?: string,
 ): Promise<Folder> {
   const [row] = await tx
     .insert(routineFolder)
-    .values({ userId, ...input })
+    .values({ ...(id === undefined ? {} : { id }), userId, ...input })
     .returning({
       id: routineFolder.id,
       name: routineFolder.name,
@@ -291,10 +293,18 @@ export async function createRoutine(
   tx: Transaction,
   userId: string,
   input: RoutineInput,
+  /** Vergibt die App beim Offline-Sync. */
+  id?: string,
 ): Promise<string> {
   const [row] = await tx
     .insert(routine)
-    .values({ userId, name: input.name, notes: input.notes, folderId: input.folderId })
+    .values({
+      ...(id === undefined ? {} : { id }),
+      userId,
+      name: input.name,
+      notes: input.notes,
+      folderId: input.folderId,
+    })
     .returning({ id: routine.id });
   if (row === undefined) throw new Error('Routine nicht angelegt');
   await writeContent(tx, userId, row.id, input);

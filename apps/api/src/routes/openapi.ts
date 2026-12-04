@@ -5,6 +5,10 @@
  * GET /openapi.json
  */
 import {
+  syncPullQuerySchema,
+  syncPullSchema,
+  syncPushResultSchema,
+  syncPushSchema,
   adminExerciseUpdateSchema,
   folderInputSchema,
   folderSchema,
@@ -251,6 +255,26 @@ export function buildOpenApiDocument(): JsonSchema {
           parameters: idParam,
           requestBody: { required: true, ...json(routineMoveSchema, 'input') },
           responses: { 204: { description: 'Verschoben' }, ...errors(400, 401, 404) },
+        },
+      },
+      '/sync/push': {
+        post: {
+          summary: 'Offline-Sync: Änderungen der App übernehmen (idempotent, Löschen gewinnt)',
+          requestBody: { required: true, ...json(syncPushSchema, 'input') },
+          responses: {
+            200: { description: 'Ergebnis je Änderung', ...json(syncPushResultSchema, 'output') },
+            ...errors(400, 401, 429),
+          },
+        },
+      },
+      '/sync/pull': {
+        get: {
+          summary: 'Offline-Sync: alles seit einem Stand, inklusive Löschungen',
+          parameters: parameters(syncPullQuerySchema, 'query'),
+          responses: {
+            200: { description: 'Änderungen', ...json(syncPullSchema, 'output') },
+            ...errors(400, 401),
+          },
         },
       },
       '/routines/{id}/copy': {

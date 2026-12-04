@@ -26,6 +26,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Konto: Registrierung, E-Mail-Bestätigung, Passwort zurücksetzen, Konto löschen (mit Bilddateien) und Datenexport als JSON und CSV
 - Körpermaße nur mit ausdrücklicher Einwilligung; Widerruf löscht alle Werte
 - Meilensteine im Admin-Bereich anlegen, ändern und deaktivieren
+- App-Oberfläche nach den freigegebenen Entwürfen: Reiter Start, Verlauf, Übungen, Profil; Workout-Logging mit Pausentimer und Rekord-Vorschau; Zusammenfassung; Routinen-Editor mit Supersätzen; Übungsdetail mit Diagramm; Kalender, Statistiken, Meilensteine
+- Workout als Bild teilen (1080 × 1350, ohne Notizen und Körperdaten)
+- Sync-API für die Handy-App: `POST /sync/push` und `GET /sync/pull` für Ordner, Routinen und Workouts, Löschen gewinnt
 
 ### Sicherheit
 

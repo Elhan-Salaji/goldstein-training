@@ -483,6 +483,37 @@ export async function replaceWorkout(
   );
 }
 
+/**
+ * Legt ein Workout mit der ID der App an (Offline-Sync). Ist es schon
+ * abgeschlossen, entstehen Rekorde und Meilensteine wie beim Abschließen.
+ */
+export async function createWorkout(
+  tx: Transaction,
+  userId: string,
+  id: string,
+  routineId: string | null,
+  input: WorkoutInput,
+): Promise<ChangeResult> {
+  await tx.insert(workout).values({
+    id,
+    userId,
+    routineId,
+    name: input.name,
+    notes: input.notes,
+    startedAt: new Date(input.startedAt),
+    endedAt: input.endedAt === null ? null : new Date(input.endedAt),
+  });
+  await writeContent(tx, userId, id, input.exercises);
+  if (input.endedAt === null) return { newRecords: [], newMilestones: [] };
+  return afterChange(
+    tx,
+    userId,
+    id,
+    input.exercises.map((entry) => entry.exerciseId),
+    true,
+  );
+}
+
 export type FinishResult =
   { missing: true } | { noSets: true } | { tooEarly: true } | ({ done: true } & ChangeResult);
 

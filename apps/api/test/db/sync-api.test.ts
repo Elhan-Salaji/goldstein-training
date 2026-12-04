@@ -1,0 +1,238 @@
+import { randomUUID } from 'node:crypto';
+import type { FastifyInstance } from 'fastify';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildApp } from '../../src/app.ts';
+import { createAuth } from '../../src/auth/auth.ts';
+import { MemoryMailer } from '../../src/mail.ts';
+import { importExercises, importMasterData } from '../../src/wger/import.ts';
+import { transformExercise } from '../../src/wger/transform.ts';
+import { testConfig } from '../config.ts';
+import { bankdruecken, licenses } from '../fixtures/wger.ts';
+import { createTestDatabase, hasDatabase, type TestDatabase } from './harness.ts';
+import { ORIGIN, signUpAndIn } from './session.ts';
+
+interface Result {
+  type: string;
+  id: string;
+  status: string;
+  error?: string;
+  fields?: { field: string }[];
+}
+interface Pull {
+  folders: { id: string; name: string }[];
+  routines: { id: string; folderId: string | null; exercises: { sets: unknown[] }[] }[];
+  workouts: {
+    id: string;
+    endedAt: string | null;
+    exercises: { sets: { completed: boolean }[] }[];
+  }[];
+  deleted: { type: string; id: string }[];
+  next: number;
+  more: boolean;
+}
+
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+
+describe.skipIf(!hasDatabase)('Sync-API', () => {
+  let t: TestDatabase;
+  let app: FastifyInstance;
+  let bench: string;
+  const mailer = new MemoryMailer();
+  const cookies = { anna: '', ben: '' };
+
+  const call = (
+    who: keyof typeof cookies | null,
+    method: 'GET' | 'POST',
+    url: string,
+    payload?: object,
+  ) =>
+    app.inject({
+      method,
+      url,
+      ...(payload === undefined ? {} : { payload }),
+      headers: { ...ORIGIN, ...(who === null ? {} : { cookie: cookies[who] }) },
+    });
+  const push = async (who: keyof typeof cookies, changes: object[]) => {
+    const response = await call(who, 'POST', '/sync/push', { changes });
+    expect(response.statusCode).toBe(200);
+    return (response.json() as { results: Result[] }).results;
+  };
+  const pull = async (who: keyof typeof cookies, since = 0, limit = 100) =>
+    (
+      await call(who, 'GET', `/sync/pull?since=${String(since)}&limit=${String(limit)}`)
+    ).json() as Pull;
+
+  const ids = { folder: randomUUID(), routine: randomUUID(), workout: randomUUID() };
+  const workoutData = (endedAt: string | null) => ({
+    name: 'Push',
+    startedAt: hoursAgo(2),
+    endedAt,
+    exercises: [
+      {
+        exerciseId: bench,
+        sets: [
+          { setType: 'warmup', metrics: { weight_kg: 40, reps: 10 }, completed: true },
+          { metrics: { weight_kg: 80, reps: 5 }, completed: true },
+        ],
+      },
+    ],
+  });
+  const firstPush = () => [
+    { type: 'folder', op: 'put', id: ids.folder, data: { name: 'Plan A' } },
+    {
+      type: 'routine',
+      op: 'put',
+      id: ids.routine,
+      data: {
+        name: 'Push',
+        folderId: ids.folder,
+        exercises: [{ exerciseId: bench, sets: [{ targetMetrics: { weight_kg: 80, reps: 5 } }] }],
+      },
+    },
+    {
+      type: 'workout',
+      op: 'put',
+      id: ids.workout,
+      routineId: ids.routine,
+      data: workoutData(hoursAgo(1)),
+    },
+  ];
+
+  beforeAll(async () => {
+    t = await createTestDatabase();
+    const item = transformExercise(bankdruecken, licenses);
+    if (item === null) throw new Error('Fixture ungültig');
+    await importMasterData(t.migrator.db, [
+      { id: 4, name: 'Pectoralis major', is_front: true },
+      { id: 5, name: 'Triceps brachii', is_front: false },
+    ]);
+    await importExercises(t.migrator.db, [item]);
+    const { rows } = await t.admin.query<{ id: string }>(`SELECT id FROM exercise`);
+    bench = rows[0]?.id ?? '';
+    const config = testConfig();
+    const auth = createAuth({ config, db: t.auth.db, mailer, rateLimit: false });
+    app = await buildApp({ config, logger: false, services: { db: t.api.db, auth, mailer } });
+    await app.ready();
+    cookies.anna = (await signUpAndIn(app, mailer, 'anna@example.org')).cookie;
+    cookies.ben = (await signUpAndIn(app, mailer, 'ben@example.org')).cookie;
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await t.drop();
+  });
+
+  it('nur angemeldet', async () => {
+    expect((await call(null, 'GET', '/sync/pull')).statusCode).toBe(401);
+    expect((await call(null, 'POST', '/sync/push', { changes: [] })).statusCode).toBe(401);
+  });
+
+  let afterFirst = 0;
+
+  it('legt Ordner, Routine und abgeschlossenes Workout mit den IDs der App an', async () => {
+    const results = await push('anna', firstPush());
+    expect(results.map((result) => result.status)).toEqual(['ok', 'ok', 'ok']);
+    const detail = (await call('anna', 'GET', `/workouts/${ids.workout}`)).json() as {
+      routineId: string;
+      records: unknown[];
+    };
+    expect(detail.routineId).toBe(ids.routine);
+    // Abgeschlossen angekommen: Rekorde wie bei POST /workouts/:id/finish.
+    expect(detail.records.length).toBeGreaterThan(0);
+
+    const all = await pull('anna');
+    expect(all.folders.map((folder) => folder.id)).toEqual([ids.folder]);
+    expect(all.routines[0]).toMatchObject({ id: ids.routine, folderId: ids.folder });
+    expect(all.workouts[0]?.exercises[0]?.sets).toHaveLength(2);
+    expect(all.more).toBe(false);
+    afterFirst = all.next;
+    expect((await pull('anna', afterFirst)).workouts).toEqual([]);
+  });
+
+  it('doppelter Push legt nichts doppelt an', async () => {
+    const results = await push('anna', firstPush());
+    expect(results.map((result) => result.status)).toEqual(['ok', 'ok', 'ok']);
+    expect(((await call('anna', 'GET', '/routines')).json() as unknown[]).length).toBe(1);
+    expect(((await call('anna', 'GET', '/workouts')).json() as unknown[]).length).toBe(1);
+    const again = await pull('anna', afterFirst);
+    expect(again.routines).toHaveLength(1);
+    expect(again.workouts[0]?.exercises[0]?.sets).toHaveLength(2);
+  });
+
+  it('fremde IDs: Ben überschreibt und löscht nichts von Anna', async () => {
+    const results = await push('ben', [
+      { type: 'workout', op: 'put', id: ids.workout, data: workoutData(hoursAgo(1)) },
+      { type: 'routine', op: 'delete', id: ids.routine },
+    ]);
+    expect(results[0]).toMatchObject({ status: 'conflict' });
+    expect(results[1]).toMatchObject({ status: 'deleted' });
+    expect((await call('anna', 'GET', `/routines/${ids.routine}`)).statusCode).toBe(200);
+    const bens = await pull('ben');
+    expect([...bens.routines, ...bens.workouts, ...bens.folders, ...bens.deleted]).toEqual([]);
+  });
+
+  it('ungültige Inhalte werden mit Feldern abgelehnt', async () => {
+    const [result] = await push('anna', [
+      {
+        type: 'workout',
+        op: 'put',
+        id: randomUUID(),
+        data: { ...workoutData(hoursAgo(1)), exercises: [{ exerciseId: randomUUID(), sets: [] }] },
+      },
+    ]);
+    expect(result?.status).toBe('invalid');
+    expect(result?.fields?.[0]?.field).toBe('exercises.0.exerciseId');
+    const malformed = await call('anna', 'POST', '/sync/push', {
+      changes: [{ type: 'workout', op: 'put', id: 'keine-uuid', data: {} }],
+    });
+    expect(malformed.statusCode).toBe(400);
+  });
+
+  it('nur ein laufendes Workout, auch über den Sync', async () => {
+    const running = await call('anna', 'POST', '/workouts', {});
+    expect(running.statusCode).toBe(201);
+    const [result] = await push('anna', [
+      { type: 'workout', op: 'put', id: randomUUID(), data: workoutData(null) },
+    ]);
+    expect(result).toMatchObject({ status: 'conflict', error: 'Es läuft schon ein Workout.' });
+    const runningId = (running.json() as { id: string }).id;
+    const [removed] = await push('anna', [{ type: 'workout', op: 'delete', id: runningId }]);
+    expect(removed?.status).toBe('deleted');
+  });
+
+  it('Löschen gewinnt: Gerät A löscht, Gerät B ändert danach', async () => {
+    const before = (await pull('anna')).next;
+    const [deleted] = await push('anna', [{ type: 'routine', op: 'delete', id: ids.routine }]);
+    expect(deleted?.status).toBe('deleted');
+    const [late] = await push('anna', [
+      {
+        type: 'routine',
+        op: 'put',
+        id: ids.routine,
+        data: { name: 'Push geändert', folderId: ids.folder, exercises: [] },
+      },
+    ]);
+    expect(late?.status).toBe('deleted');
+    expect((await call('anna', 'GET', `/routines/${ids.routine}`)).statusCode).toBe(404);
+    const changes = await pull('anna', before);
+    expect(changes.deleted).toContainEqual({ type: 'routine', id: ids.routine });
+    expect(changes.routines).toEqual([]);
+  });
+
+  it('blättert mit limit und next', async () => {
+    const first = await pull('anna', 0, 1);
+    expect(first.more).toBe(true);
+    const rest = await pull('anna', first.next, 100);
+    expect(rest.more).toBe(false);
+    const seen = [first, rest].flatMap((page) => [
+      ...page.folders.map((entry) => entry.id),
+      ...page.routines.map((entry) => entry.id),
+      ...page.workouts.map((entry) => entry.id),
+      ...page.deleted.map((entry) => entry.id),
+    ]);
+    // Jede Einheit genau einmal, die Seiten überschneiden sich nicht.
+    expect(new Set(seen).size).toBe(seen.length);
+    expect(seen).toContain(ids.folder);
+    expect(seen).toContain(ids.workout);
+  });
+});
