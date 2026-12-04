@@ -18,7 +18,11 @@ export type IconName =
   | 'more'
   | 'star'
   | 'plus'
-  | 'close';
+  | 'close'
+  | 'community'
+  | 'heart'
+  | 'comment'
+  | 'search';
 
 const SHAPES: Record<IconName, React.ReactNode> = {
   start: <Path d="M3 11l9-7 9 7v9H3z" />,
@@ -55,6 +59,21 @@ const SHAPES: Record<IconName, React.ReactNode> = {
   star: <Path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.2L12 17.4l-5.6 2.9 1.1-6.2L3 9.7l6.2-.9z" />,
   plus: <Path d="M12 5v14M5 12h14" />,
   close: <Path d="M6 6l12 12M18 6L6 18" />,
+  community: (
+    <>
+      <Circle cx="9" cy="8" r="3.5" />
+      <Circle cx="17" cy="9" r="2.5" />
+      <Path d="M2 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5M15 14.6c3 .1 5.2 1.8 6 5.4" />
+    </>
+  ),
+  heart: <Path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />,
+  comment: <Path d="M4 5h16v11H9l-5 4z" />,
+  search: (
+    <>
+      <Circle cx="11" cy="11" r="7" />
+      <Path d="M20 20l-4-4" />
+    </>
+  ),
 };
 
 export function Icon({

@@ -97,3 +97,20 @@ export function formatClock(totalSeconds: number): string {
   const pad = (value: number) => String(value).padStart(2, '0');
   return h > 0 ? `${String(h)}:${pad(m)}:${pad(s)}` : `${String(m)}:${pad(s)}`;
 }
+
+/** Uhrzeit in Berlin, „7:40“. */
+const clockTime = (at: Date): string =>
+  new Intl.DateTimeFormat('de-DE', {
+    timeZone: TIME_ZONE,
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(at);
+
+/** Für Feed und Kommentare: „heute, 7:40“, „gestern, 18:10“, sonst „Di., 1. Dez.“. */
+export function formatWhen(iso: string, now: Date): string {
+  const at = new Date(iso);
+  const days = daysBetween(berlinDay(at), berlinDay(now));
+  if (days <= 0) return `heute, ${clockTime(at)}`;
+  if (days === 1) return `gestern, ${clockTime(at)}`;
+  return formatShortDay(berlinDay(at));
+}
