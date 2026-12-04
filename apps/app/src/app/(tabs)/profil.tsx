@@ -28,6 +28,16 @@ export default function ProfileTab() {
       <Body muted>{me.email}</Body>
       <View>
         <Entry label="Routinen" hint="Deine Trainingspläne" href="/routinen" />
+        <Entry
+          label="Statistiken"
+          hint="Workouts, Volumen und Muskeln im Zeitraum"
+          href="/statistik"
+        />
+        <Entry
+          label="Meilensteine"
+          hint="Erreichte Ziele und was als Nächstes kommt"
+          href="/meilensteine"
+        />
         <Entry label="Körpermaße" hint="Gewicht und Umfänge, nur für dich" href="/koerpermasse" />
         <Entry label="Konto" hint="Datenexport, Abmelden, Konto löschen" href="/konto" />
         {me.roles.includes('admin') && (

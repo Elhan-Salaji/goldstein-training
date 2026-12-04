@@ -6,7 +6,7 @@
 import type { WorkoutDetail } from '@gt/contracts';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api, errorText } from '../../../lib/api.ts';
 import {
   berlinDay,
@@ -43,6 +43,7 @@ export default function SummaryScreen() {
   const [byType, setByType] = useState<MetricsByType | null>(null);
   const [milestones, setMilestones] = useState<Milestone[]>([]);
   const [error, setError] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     const cached = finishedResult(id);
@@ -73,7 +74,7 @@ export default function SummaryScreen() {
     <Screen>
       <Stack.Screen options={{ title: 'Zusammenfassung' }} />
       <View style={{ gap: 4 }}>
-        <Label accent>Workout geschafft</Label>
+        <Label accent>{finishedResult(id) === undefined ? 'Workout' : 'Workout geschafft'}</Label>
         <Text role="heading" aria-level={1} style={styles.title}>
           {workout.name}
         </Text>
@@ -152,6 +153,45 @@ export default function SummaryScreen() {
           router.replace('/');
         }}
       />
+      {confirmDelete ? (
+        <View style={styles.confirm}>
+          <Text style={styles.meta}>
+            Das Workout wird gelöscht, Rekorde und Statistiken werden neu berechnet.
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button
+              label="Löschen"
+              variant="danger"
+              onPress={() => {
+                api('DELETE', `/workouts/${id}`)
+                  .then(() => {
+                    router.replace('/verlauf');
+                  })
+                  .catch((caught: unknown) => {
+                    setError(errorText(caught));
+                  });
+              }}
+            />
+            <Button
+              label="Behalten"
+              variant="secondary"
+              onPress={() => {
+                setConfirmDelete(false);
+              }}
+            />
+          </View>
+        </View>
+      ) : (
+        <Pressable
+          role="button"
+          onPress={() => {
+            setConfirmDelete(true);
+          }}
+        >
+          <Text style={styles.delete}>Workout löschen</Text>
+        </Pressable>
+      )}
+      <ErrorText>{error}</ErrorText>
     </Screen>
   );
 }
@@ -194,6 +234,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
+  confirm: { gap: 10, backgroundColor: colors.surface, padding: 14 },
+  delete: { color: colors.danger, fontSize: 14, textAlign: 'center', paddingVertical: 8 },
   exerciseRow: {
     paddingVertical: 8,
     borderBottomWidth: 1,

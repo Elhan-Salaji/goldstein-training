@@ -1,6 +1,7 @@
-/** Eine Zeile im Verlauf: Name, Tag, Dauer, Volumen und Rekorde. */
+/** Eine Zeile im Verlauf: Name, Tag, Dauer, Volumen und Rekorde. Öffnet die Zusammenfassung. */
 import type { WorkoutSummary } from '@gt/contracts';
-import { StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { berlinDay, countLabel, formatKg, formatMinutes, formatShortDay } from '../lib/format.ts';
 import { colors } from '../ui/components.tsx';
 
@@ -11,7 +12,13 @@ export function WorkoutRow({ workout }: { workout: WorkoutSummary }) {
     workout.volumeKg > 0 ? formatKg(workout.volumeKg) : '',
   ].filter((part) => part !== '');
   return (
-    <View style={styles.row}>
+    <Pressable
+      role="link"
+      onPress={() => {
+        router.push(`/workout/${workout.id}/zusammenfassung`);
+      }}
+      style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
+    >
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={styles.name}>{workout.name}</Text>
         <Text style={styles.meta}>{meta.join(' · ')}</Text>
@@ -19,7 +26,7 @@ export function WorkoutRow({ workout }: { workout: WorkoutSummary }) {
       {workout.recordCount > 0 && (
         <Text style={styles.badge}>{countLabel(workout.recordCount, 'Rekord', 'Rekorde')}</Text>
       )}
-    </View>
+    </Pressable>
   );
 }
 
