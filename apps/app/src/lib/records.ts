@@ -12,6 +12,15 @@ export const RECORD_LABELS: Record<RecordType, string> = {
   best_workout_volume: 'Bestes Workout-Volumen',
 };
 
+/** Kurz für die Vorschau beim Loggen. */
+export const RECORD_SHORT: Record<RecordType, string> = {
+  heaviest_weight: 'Gewicht',
+  best_e1rm: '1RM',
+  most_reps: 'Wdh.',
+  best_set_volume: 'Satzvolumen',
+  best_workout_volume: 'Workout-Volumen',
+};
+
 export const formatRecordValue = (type: RecordType, value: number): string =>
   type === 'most_reps' ? `${formatNumber(value, 0)} Wdh.` : formatKg(value);
 

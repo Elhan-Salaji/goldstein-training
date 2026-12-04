@@ -176,10 +176,26 @@ export const exerciseDetailSchema = exerciseSummarySchema.extend({
 });
 export type ExerciseDetail = z.infer<typeof exerciseDetailSchema>;
 
+/** Messgröße eines Übungstyps, z. B. weight_kg (Pflicht) bei weight_reps. */
+export const typeMetricSchema = z.object({
+  key: z.string(),
+  required: z.boolean(),
+  valueType: z.enum(['integer', 'decimal']),
+  /** mass, count, time, length oder scale. */
+  unitDimension: z.string(),
+  min: z.number(),
+  max: z.number(),
+});
+export type TypeMetric = z.infer<typeof typeMetricSchema>;
+
 export const masterDataSchema = z.object({
   muscles: z.array(namedSchema.extend({ nameLatin: z.string(), isFront: z.boolean() })),
   equipment: z.array(namedSchema),
   categories: z.array(namedSchema),
+  /** Welche Werte ein Satz je Übungstyp hat, in Anzeigereihenfolge (ADR 0012). */
+  exerciseTypes: z.array(
+    z.object({ type: z.enum(EXERCISE_TYPES), metrics: z.array(typeMetricSchema) }),
+  ),
 });
 export type MasterData = z.infer<typeof masterDataSchema>;
 

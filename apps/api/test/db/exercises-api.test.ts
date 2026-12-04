@@ -20,6 +20,7 @@ interface Json {
   muscles?: Json[];
   equipment?: Json[];
   categories?: Json[];
+  exerciseTypes?: { type: string; metrics: unknown[] }[];
 }
 
 describe.skipIf(!hasDatabase)('Übungs-API', () => {
@@ -285,6 +286,11 @@ describe.skipIf(!hasDatabase)('Übungs-API', () => {
     );
     expect((body.equipment as Json[]).length).toBeGreaterThan(0);
     expect((body.categories as Json[]).length).toBeGreaterThan(0);
+    expect(body.exerciseTypes?.find((entry) => entry.type === 'weight_reps')?.metrics).toEqual([
+      expect.objectContaining({ key: 'weight_kg', required: true, valueType: 'decimal' }),
+      expect.objectContaining({ key: 'reps', required: true, valueType: 'integer' }),
+      expect.objectContaining({ key: 'rpe', required: false, min: 1, max: 10 }),
+    ]);
   });
 
   it('jede Route aus der OpenAPI-Beschreibung gibt es', async () => {
