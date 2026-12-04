@@ -13,10 +13,13 @@ const PAGE = 30;
 export function ExerciseSearch({
   onSelect,
   trailing,
+  scope = 'all',
 }: {
   onSelect?: (exercise: ExerciseSummary) => void;
   /** Zusatz rechts in jeder Zeile, z. B. ein Haken bei Mehrfachauswahl. */
   trailing?: (exercise: ExerciseSummary) => ReactNode;
+  /** global: nur gemeinsame Übungen, z. B. wenn ein Trainer für Kunden plant. */
+  scope?: 'all' | 'global';
 }) {
   const [query, setQuery] = useState('');
   const [list, setList] = useState<ExerciseList | null>(null);
@@ -25,6 +28,7 @@ export function ExerciseSearch({
   const load = useCallback(
     async (offset: number) => {
       const params = new URLSearchParams({ limit: String(PAGE), offset: String(offset) });
+      if (scope !== 'all') params.set('scope', scope);
       if (query.trim() !== '') params.set('q', query.trim());
       const page = await api<ExerciseList>('GET', `/exercises?${params.toString()}`);
       setList((previous) =>
@@ -33,7 +37,7 @@ export function ExerciseSearch({
           : { total: page.total, items: [...previous.items, ...page.items] },
       );
     },
-    [query],
+    [query, scope],
   );
 
   useEffect(() => {
