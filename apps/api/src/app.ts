@@ -28,6 +28,7 @@ import { bodyRoutes } from './routes/body.ts';
 import { adminMilestoneRoutes } from './routes/admin-milestones.ts';
 import { openApiRoutes } from './routes/openapi.ts';
 import { syncRoutes } from './routes/sync.ts';
+import { trainerRoutes } from './routes/trainer.ts';
 
 export interface AppServices {
   mailer: Mailer;
@@ -119,6 +120,7 @@ export async function buildApp({ config, logger, services }: AppOptions): Promis
       bodyRoutes(app, { db: services.db });
       adminMilestoneRoutes(app, { db: services.db });
       syncRoutes(app, { db: services.db });
+      trainerRoutes(app, { db: services.db });
     }
     if (services.db !== undefined && services.storage !== undefined) {
       mediaRoutes(app, { db: services.db, storage: services.storage });
