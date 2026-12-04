@@ -56,6 +56,19 @@ Fürs Training reicht ein normales Konto. Die Zeile mit `role grant` braucht es 
 
 Im Browser `localhost` verwenden, nicht `127.0.0.1`. Nur dann liegen App und API auf derselben Site und das Sitzungs-Cookie geht mit. Der Dev-Server liefert die Seiten ohne `/app` aus. Der Export (`pnpm --filter @gt/app build`, Ordner `apps/app/dist`) erwartet `/app` als Pfad. Er enthält eine `.htaccess`, die unbekannte Pfade unter `/app/` auf `/app/index.html` umleitet und die CSP der App setzt (API in `connect-src` und `img-src`, Hashes statt `'unsafe-inline'` für die Styles). Der Build prüft, dass die Hashes zum Export passen, und bricht sonst ab.
 
+### App auf dem iOS-Simulator
+
+Braucht Xcode mit iOS-Simulator und CocoaPods (`brew install cocoapods`). Ein Apple-Developer-Konto ist für den Simulator nicht nötig. Die Ordner `apps/app/ios` und `apps/app/android` erzeugt Expo bei jedem Build neu, sie stehen nicht im Repo.
+
+```sh
+pnpm --filter @gt/api dev                                   # API auf Port 3000
+cd apps/app
+EXPO_PUBLIC_API_URL=http://localhost:3000 EXPO_PUBLIC_WEB_URL=http://localhost:8081 \
+  pnpm exec expo run:ios --device "iPhone 18 Pro"          # baut, installiert, startet Metro
+```
+
+Auf iOS und Android meldet sich die App mit einem Bearer-Token an (Better-Auth-Plugin `bearer`). Das Token liegt nur im Keychain bzw. Keystore (`expo-secure-store`, nur dieses Gerät, nur entsperrt), Cookies schickt die App dort nicht mit. Konten mit Zwei-Faktor-Anmeldung melden sich vorerst im Browser an.
+
 ## Befehle
 
 | Befehl                                        | Zweck                                                                                                    |

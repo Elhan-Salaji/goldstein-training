@@ -32,3 +32,7 @@ sbom/
 .vscode/*
 !.vscode/extensions.json
 *.log
+
+# Native Projekte erzeugt Expo bei jedem Build neu (expo prebuild)
+apps/app/ios/
+apps/app/android/
