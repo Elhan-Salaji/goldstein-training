@@ -69,6 +69,22 @@ EXPO_PUBLIC_API_URL=http://localhost:3000 EXPO_PUBLIC_WEB_URL=http://localhost:8
 
 Auf iOS und Android meldet sich die App mit einem Bearer-Token an (Better-Auth-Plugin `bearer`). Das Token liegt nur im Keychain bzw. Keystore (`expo-secure-store`, nur dieses Gerät, nur entsperrt), Cookies schickt die App dort nicht mit. Konten mit Zwei-Faktor-Anmeldung melden sich vorerst im Browser an.
 
+### App auf dem Android-Emulator
+
+Ohne Android Studio, nur mit den Kommandozeilenwerkzeugen (rund 6 GB mit einem System-Abbild, Gradle-Cache und NDK kommen beim ersten Build dazu):
+
+```sh
+brew install --cask android-commandlinetools && brew install openjdk@17
+export JAVA_HOME=/opt/homebrew/opt/openjdk@17 ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
+sdkmanager --licenses                                     # Lizenzbedingungen von Google lesen und annehmen
+sdkmanager "platform-tools" "emulator" "system-images;android-36;google_apis;arm64-v8a"
+avdmanager create avd -n goldstein -k "system-images;android-36;google_apis;arm64-v8a"
+$ANDROID_HOME/emulator/emulator -avd goldstein &
+cd apps/app && EXPO_PUBLIC_API_URL=http://localhost:3000 EXPO_PUBLIC_WEB_URL=http://localhost:8081 pnpm exec expo run:android
+```
+
+Im Emulator ist `localhost` das Gerät selbst. Die Entwicklungs-App spricht deshalb `10.0.2.2` an, und Expo setzt diese Adresse auch in die Links ein. `WEB_ORIGINS` der API enthält dafür `http://10.0.2.2:8081`.
+
 ## Befehle
 
 | Befehl                                        | Zweck                                                                                                    |

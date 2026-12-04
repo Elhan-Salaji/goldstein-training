@@ -1,6 +1,6 @@
 # UI-Abläufe mit Maestro (iOS-Simulator)
 
-Rauchtests für die Handy-App (#86). Braucht Maestro (`brew install mobile-dev-inc/tap/maestro`), laufende API und Mailpit, die Entwicklungs-App auf dem Simulator (`expo run:ios`) und Metro auf Port 8081.
+Rauchtests für die Handy-App (#86) auf dem iOS-Simulator und dem Android-Emulator. Braucht Maestro (`brew install mobile-dev-inc/tap/maestro`), laufende API und Mailpit, die Entwicklungs-App (`expo run:ios` bzw. `expo run:android`) und Metro auf Port 8081.
 
 ```sh
 eval "$(node scripts/testkonto.mts)"      # lokales Testkonto, nie ein echtes
@@ -14,5 +14,7 @@ maestro test maestro/native-funktionen.yaml # Mitteilung erlauben, Workout als B
 maestro test maestro/export.yaml          # Neustart mit Sitzung, Datenexport ins Teilen-Menü
 maestro test maestro/abmelden.yaml        # Abmelden, nach Neustart wieder Anmeldung
 ```
+
+Android: Mit `--device emulator-5554` und `-e DEV_LINK='goldsteintraining://expo-development-client/?url=http%3A%2F%2F10.0.2.2%3A8081'` laufen dieselben Abläufe. Der Emulator erreicht den Rechner unter 10.0.2.2, die App nutzt das in der Entwicklung von selbst. `adb reverse` ist nicht nötig, Maestro startet den ADB-Server ohnehin neu.
 
 Kennungen: Knöpfe haben `button:<Beschriftung>`, Felder `field:<Label>`. Maestro liest `id` als regulären Ausdruck, ein `+` braucht deshalb `\+`.

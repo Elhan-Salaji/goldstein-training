@@ -3,10 +3,20 @@
  * Anmeldung, JavaScript sieht es nie. Auf iOS und Android geht das Token aus
  * dem Keychain im Authorization-Header mit (ADR 0006).
  */
+import { Platform } from 'react-native';
 import { buildRequest, issuedToken } from './request.ts';
 import { clearSessionToken, saveSessionToken, sessionToken, usesToken } from './token.ts';
 
-export const API_URL = process.env['EXPO_PUBLIC_API_URL'] ?? 'http://localhost:3000';
+const CONFIGURED_API_URL = process.env['EXPO_PUBLIC_API_URL'] ?? 'http://localhost:3000';
+
+/**
+ * Im Android-Emulator ist localhost das Gerät selbst, der Rechner heißt
+ * 10.0.2.2. Nur in der Entwicklung, gebaute Apps sprechen mit api.goldsteinpt.de.
+ */
+export const API_URL =
+  __DEV__ && Platform.OS === 'android'
+    ? CONFIGURED_API_URL.replace('//localhost', '//10.0.2.2')
+    : CONFIGURED_API_URL;
 
 export { ApiError, type FieldError } from './errors.ts';
 import { ApiError, type FieldError } from './errors.ts';
