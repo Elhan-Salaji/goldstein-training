@@ -1,0 +1,31 @@
+# Kundensicht (#95): Trainer anfragen, Status sehen, Anfrage zurückziehen.
+# Braucht ein lokales Trainerkonto: testkonto.mts, dann
+#   pnpm --filter @gt/api role grant <E-Mail> trainer
+appId: de.goldsteinpt.training
+---
+- tapOn: 'Profil(, tab.*)?'
+- tapOn: 'Mein Trainer.*'
+- extendedWaitUntil:
+    visible: 'Trainer anfragen'
+    timeout: 15000
+- tapOn:
+    id: 'field:E-Mail des Trainers'
+- inputText: ${TRAINER_EMAIL}
+# Tippen auf Text schließt die Tastatur (hideKeyboard klappt bei E-Mail-Feldern nicht immer).
+- tapOn: 'Gib die E-Mail-Adresse.*'
+- assertVisible: 'Ich gebe dem gewählten Trainer Einblick.*'
+- tapOn:
+    id: 'button:Anfragen und Daten freigeben'
+- extendedWaitUntil:
+    visible: 'ANGEFRAGT|Angefragt'
+    timeout: 15000
+- tapOn:
+    id: 'button:Anfrage zurückziehen …'
+- tapOn:
+    id: 'button:Zurückziehen'
+- extendedWaitUntil:
+    visible: 'Trainer anfragen'
+    timeout: 15000
+# Zurück über die Kopfzeile (back gibt es auf iOS nicht), damit der nächste Ablauf die Reiter findet.
+- tapOn: 'Goldstein Training.*'
+- assertVisible: 'Mein Trainer.*'

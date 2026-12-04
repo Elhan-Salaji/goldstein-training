@@ -119,12 +119,16 @@ export async function call<T>(
   return result.json as T;
 }
 
-/** Sammelt Fehler aus Seite und Konsole, z. B. CSP-Verstöße. 401 auf /me ist beim Start normal. */
+/**
+ * Sammelt Fehler aus Seite und Konsole, z. B. CSP-Verstöße. 401 auf /me ist
+ * beim Start normal, 429 kommt vom Anmelde-Limit, auf das signIn wartet.
+ */
 export function collectErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(String(error)));
   page.on('console', (message) => {
-    if (message.type() === 'error' && !message.text().includes('401')) errors.push(message.text());
+    const text = message.text();
+    if (message.type() === 'error' && !/status of (401|429)\b/.test(text)) errors.push(text);
   });
   return errors;
 }

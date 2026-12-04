@@ -9,10 +9,7 @@ import {
   visible,
 } from './helpers.ts';
 
-// Muss zur Version in packages/contracts/src/trainer.ts passen.
-const CONSENT_VERSION = '2026-12-04';
-
-test('Trainer: Zwei-Faktor, Anfrage annehmen, Workout mit Feedback, Routine zuweisen, beenden', async ({
+test('Trainer und Kunde: Anfrage mit Freigabe, Zwei-Faktor, Feedback, Routine, Beenden', async ({
   browser,
 }) => {
   const client = await confirmedAccount('Kim Kunde');
@@ -41,6 +38,7 @@ test('Trainer: Zwei-Faktor, Anfrage annehmen, Workout mit Feedback, Routine zuwe
 
   // Kunde: ein abgeschlossenes Workout und die Anfrage an die Trainerin.
   const clientPage = await (await browser.newContext()).newPage();
+  const clientErrors = collectErrors(clientPage);
   await signIn(clientPage, client);
   await expect(clientPage).toHaveURL(/\/app\/$/);
   const started = await call<{ id: string; startedAt: string }>(clientPage, 'POST', '/workouts', {
@@ -57,10 +55,14 @@ test('Trainer: Zwei-Faktor, Anfrage annehmen, Workout mit Feedback, Routine zuwe
     ],
   });
   await call(clientPage, 'POST', `/workouts/${started.id}/finish`, {});
-  await call(clientPage, 'POST', '/trainer-links', {
-    trainerEmail: trainer.email,
-    consentVersion: CONSENT_VERSION,
-  });
+  await clientPage.goto('mein-trainer');
+  await visible(clientPage.getByLabel('E-Mail des Trainers', { exact: true })).fill(trainer.email);
+  await expect(
+    visible(clientPage.getByText(/^Ich gebe dem gewählten Trainer Einblick/)),
+  ).toBeVisible();
+  await visible(clientPage.getByRole('button', { name: 'Anfragen und Daten freigeben' })).click();
+  await expect(visible(clientPage.getByText('Angefragt', { exact: true }))).toBeVisible();
+  await expect(visible(clientPage.getByRole('heading', { name: 'Tara Trainerin' }))).toBeVisible();
 
   // Trainerin nimmt an und öffnet den Kunden.
   await trainerPage.reload();
@@ -114,11 +116,31 @@ test('Trainer: Zwei-Faktor, Anfrage annehmen, Workout mit Feedback, Routine zuwe
     expect.objectContaining({ name: 'Plan Woche 1', assignedByTrainer: true }),
   ]);
 
-  // Verbindung beenden: Danach ist der Kunde weg.
-  await visible(trainerPage.getByRole('button', { name: 'Verbindung beenden' })).click();
-  await visible(trainerPage.getByRole('button', { name: 'Beenden' })).click();
-  await expect(trainerPage).toHaveURL(/\/trainer$/);
+  const clientUrl = trainerPage.url();
+
+  // Kunde sieht Feedback in der Zusammenfassung und die Routine als „Vom Trainer“.
+  await clientPage.goto(`workout/${started.id}/zusammenfassung`);
+  await expect(visible(clientPage.getByText('Feedback vom Trainer'))).toBeVisible();
+  await expect(
+    visible(clientPage.getByText('Saubere Tiefe, nächstes Mal 102,5 kg.')),
+  ).toBeVisible();
+  await clientPage.goto('routinen');
+  await expect(visible(clientPage.getByText(/Vom Trainer/))).toBeVisible();
+
+  // Kunde beendet die Verbindung und widerruft damit die Freigabe.
+  await clientPage.goto('mein-trainer');
+  await expect(visible(clientPage.getByText('Verbunden', { exact: true }))).toBeVisible();
+  await visible(clientPage.getByRole('button', { name: 'Verbindung beenden …' })).click();
+  await visible(clientPage.getByRole('button', { name: 'Beenden' })).click();
+  await expect(
+    visible(clientPage.getByRole('heading', { name: 'Trainer anfragen' })),
+  ).toBeVisible();
+  await trainerPage.goto('trainer');
   await expect(visible(trainerPage.getByText(/Noch keine Kunden/))).toBeVisible();
+  // Danach sieht die Trainerin keine Daten mehr.
+  await trainerPage.goto(clientUrl);
+  await expect(visible(trainerPage.getByText('Kein aktiver Kunde'))).toBeVisible();
 
   expect(errors).toEqual([]);
+  expect(clientErrors).toEqual([]);
 });

@@ -12,6 +12,7 @@ maestro test maestro/offline-workout.yaml # Workout ohne Netz loggen und abschli
 # API wieder starten: Die App überträgt beim nächsten Sync (spätestens nach einer Minute).
 maestro test maestro/native-funktionen.yaml # Mitteilung erlauben, Workout als Bild teilen
 maestro test maestro/export.yaml          # Neustart mit Sitzung, Datenexport ins Teilen-Menü
+maestro test -e TRAINER_EMAIL=… maestro/mein-trainer.yaml # Trainer anfragen und zurückziehen (lokales Trainerkonto)
 maestro test maestro/abmelden.yaml        # Abmelden, nach Neustart wieder Anmeldung
 ```
 
