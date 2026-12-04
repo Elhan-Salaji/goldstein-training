@@ -29,6 +29,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - App-Oberfläche nach den freigegebenen Entwürfen: Reiter Start, Verlauf, Übungen, Profil; Workout-Logging mit Pausentimer und Rekord-Vorschau; Zusammenfassung; Routinen-Editor mit Supersätzen; Übungsdetail mit Diagramm; Kalender, Statistiken, Meilensteine
 - Workout als Bild teilen (1080 × 1350, ohne Notizen und Körperdaten)
 - Sync-API für die Handy-App: `POST /sync/push` und `GET /sync/pull` für Ordner, Routinen und Workouts, Löschen gewinnt
+- Trainer-API: Kunden fragen per E-Mail an und geben dabei ihre Daten frei, Trainer nehmen an, sehen Verlauf, Statistik und Routinen, weisen Routinen zu und geben Feedback; Beenden widerruft die Freigabe
+- Trainer-Bereich im Web (Zwei-Faktor-Pflicht): Anfragen annehmen oder ablehnen, Kundenliste, Kunde mit Statistik, Routinen und Verlauf, Routinen zuweisen und ändern, Feedback zu Workouts
+
+### Behoben
+
+- „Workout abschließen“ direkt nach dem Start schlug fehl, wenn die Uhr der Datenbank leicht vorging
 
 ### Sicherheit
 
