@@ -33,3 +33,22 @@ export async function clearSessionToken(): Promise<void> {
   cached = null;
   await SecureStore.deleteItemAsync(KEY, OPTIONS);
 }
+
+const ME_KEY = 'gt.last-user';
+
+/** Zuletzt angemeldeter Nutzer, damit die App ohne Netz starten kann. Nur nativ. */
+export async function lastUser<T>(): Promise<T | null> {
+  if (!usesToken) return null;
+  const value = await SecureStore.getItemAsync(ME_KEY, OPTIONS);
+  return value === null ? null : (JSON.parse(value) as T);
+}
+
+export async function saveLastUser(user: unknown): Promise<void> {
+  if (!usesToken) return;
+  await SecureStore.setItemAsync(ME_KEY, JSON.stringify(user), OPTIONS);
+}
+
+export async function clearLastUser(): Promise<void> {
+  if (!usesToken) return;
+  await SecureStore.deleteItemAsync(ME_KEY, OPTIONS);
+}

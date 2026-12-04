@@ -4,6 +4,7 @@
  */
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSession } from '../../lib/session.tsx';
 import { colors, Loading } from '../../ui/components.tsx';
 import { Icon, type IconName } from '../../ui/icons.tsx';
@@ -17,6 +18,8 @@ const TABS: { name: string; title: string; icon: IconName }[] = [
 
 export default function TabLayout() {
   const { me } = useSession();
+  // Ohne Kopfzeile läge der Inhalt sonst unter Uhr und Notch.
+  const insets = useSafeAreaInsets();
   if (me === undefined) return <Loading />;
   if (me === null) return <Redirect href="/anmelden" />;
 
@@ -24,7 +27,8 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        sceneStyle: { backgroundColor: colors.background },
+        sceneStyle: { backgroundColor: colors.background, paddingTop: insets.top },
+        tabBarHideOnKeyboard: true,
         tabBarStyle: {
           backgroundColor: colors.background,
           borderTopColor: colors.surface,

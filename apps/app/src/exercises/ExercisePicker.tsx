@@ -32,7 +32,7 @@ export function ExercisePicker({
             Übung hinzufügen
           </Text>
         </View>
-        <ScrollView contentContainerStyle={styles.main}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.main}>
           <View style={styles.column}>{visible && <ExerciseSearch onSelect={onSelect} />}</View>
         </ScrollView>
       </View>

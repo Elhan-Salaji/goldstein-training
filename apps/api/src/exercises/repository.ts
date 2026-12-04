@@ -168,6 +168,7 @@ export async function listExercises(
       where g.exercise_id = ${exercise.id} and g.equipment_id = ${query.equipment})`);
   }
   if (query.category !== undefined) conditions.push(eq(exercise.categoryId, query.category));
+  if (query.ids !== undefined) conditions.push(inArray(exercise.id, query.ids));
   if (query.scope === 'own') conditions.push(eq(exercise.ownerId, userId));
   if (query.scope === 'global') conditions.push(isNull(exercise.ownerId));
   if (query.status !== 'all') conditions.push(eq(exercise.status, query.status));

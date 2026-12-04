@@ -1,0 +1,27 @@
+# Anmelden in der Entwicklungs-App auf dem Simulator. EMAIL und PASSWORD
+# stammen aus scripts/testkonto.mts (lokales Testkonto, nie ein echtes).
+appId: de.goldsteinpt.training
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- openLink: de.goldsteinpt.training://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081
+- extendedWaitUntil:
+    visible: 'Neu hier? Konto anlegen'
+    timeout: 60000
+- tapOn:
+    id: 'field:E-Mail'
+- inputText: ${EMAIL}
+- tapOn:
+    id: 'field:Passwort'
+- inputText: ${PASSWORD}
+- tapOn:
+    id: 'button:Anmelden'
+# iOS fragt, ob es das Passwort sichern soll.
+- tapOn:
+    text: 'Später'
+    optional: true
+- extendedWaitUntil:
+    visible: 'HALLO MIA'
+    timeout: 20000
+- takeScreenshot: m1-start

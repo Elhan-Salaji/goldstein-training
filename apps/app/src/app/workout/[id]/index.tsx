@@ -280,7 +280,11 @@ export default function WorkoutScreen() {
       </View>
       {rest !== null && <RestTimer rest={rest} now={now} onChange={setRest} />}
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.main}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        style={{ flex: 1 }}
+        contentContainerStyle={styles.main}
+      >
         <View style={styles.column}>
           <SaveStatus state={saveState} />
           <ErrorText>{error}</ErrorText>
