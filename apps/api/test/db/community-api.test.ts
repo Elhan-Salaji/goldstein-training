@@ -438,6 +438,11 @@ describe.skipIf(!hasDatabase)('Community-API', () => {
         await call('dora', 'GET', `/workouts/${workouts.annaPublic}/comments`)
       ).json() as { id: string; hidden: boolean }[];
       expect(forDora.find((entry) => entry.id === doraComment)?.hidden).toBe(true);
+      // Auch die Eigentümerin des Workouts sieht ihn nicht mehr.
+      const forAnna = (
+        await call('anna', 'GET', `/workouts/${workouts.annaPublic}/comments`)
+      ).json() as { id: string }[];
+      expect(forAnna.map((entry) => entry.id)).not.toContain(doraComment);
       // Ein zweites Mal geht nicht.
       expect(
         (

@@ -265,11 +265,15 @@ export async function comments(
 ): Promise<Comment[] | null> {
   const row = await visibleWorkout(tx, workoutId);
   if (row === null) return null;
-  const list = await tx
-    .select()
-    .from(workoutComment)
-    .where(eq(workoutComment.workoutId, workoutId))
-    .orderBy(asc(workoutComment.createdAt), asc(workoutComment.id));
+  // Ausgeblendete sieht nur noch der Autor. Die RLS zeigt sie auch dem Eigentümer
+  // des Workouts (zum Löschen) und Admins (Moderation), hier nicht.
+  const list = (
+    await tx
+      .select()
+      .from(workoutComment)
+      .where(eq(workoutComment.workoutId, workoutId))
+      .orderBy(asc(workoutComment.createdAt), asc(workoutComment.id))
+  ).filter((entry) => entry.moderationStatus === 'visible' || entry.authorId === me);
   const known = await people(
     tx,
     list.map((entry) => entry.authorId),

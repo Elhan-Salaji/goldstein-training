@@ -76,6 +76,11 @@ export default function ExerciseListScreen() {
             variant="secondary"
             onPress={() => router.push('/admin/meilensteine')}
           />
+          <Button
+            label="Meldungen"
+            variant="secondary"
+            onPress={() => router.push('/admin/meldungen')}
+          />
           <Button label="Abmelden" variant="secondary" onPress={() => void signOut()} />
         </View>
       </View>
@@ -163,7 +168,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
-  actions: { flexDirection: 'row', gap: 12 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   chips: { flexDirection: 'row', gap: 8 },
   row: {
     flexDirection: 'row',

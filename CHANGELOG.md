@@ -35,9 +35,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Community-API: Profil mit Nutzername und Sichtbarkeit, Folgen (bei nicht öffentlichem Profil als Anfrage), Blockieren (entfernt Follows, Likes und Kommentare zwischen beiden), Feed nach Sichtbarkeit ohne Notizen und Körperdaten, Likes, Kommentare, Melden mit Rate-Limits; Moderation für Admins mit Ausblenden und Sperren (beendet alle Sitzungen, keine neue Anmeldung)
 - Favoriten bei Übungen (Stern im Übungsdetail, in Listen oben) und Ordner für Routinen: anlegen, umbenennen, löschen, Routinen verschieben und kopieren, auf dem Handy auch ohne Netz
 - Community in der App (Reiter „Community“, Entwurf Feed A): Profil anlegen, Personen suchen, folgen, Anfragen, Feed mit Rekord, Likes, Kommentare, Melden, Blockieren, Follower verwalten; Sichtbarkeit pro Workout in der Zusammenfassung
+- Moderation im Admin-Bereich: Meldungen abweisen, Kommentare ausblenden, Konten sperren (mit Rückfrage) und Sperren aufheben
 
 ### Behoben
 
+- Ausgeblendete Kommentare sah die Eigentümerin des Workouts noch; jetzt nur noch ihr Autor
 - Eigene Übungen erschienen in geteilten Workouts (Community, Trainer-Bereich) ohne Namen
 - „Workout abschließen“ direkt nach dem Start schlug fehl, wenn die Uhr der Datenbank leicht vorging
 
