@@ -169,6 +169,20 @@
       "when": 1796391830150,
       "tag": "0023_trainer_partner",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796421618626,
+      "tag": "0024_community_sperre",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796421618963,
+      "tag": "0025_sperre_sichtbarkeit",
+      "breakpoints": true
     }
   ]
 }
