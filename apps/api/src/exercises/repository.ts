@@ -479,6 +479,21 @@ export async function exerciseLabels(
       thumbnail: relations.thumbnails.get(row.id) ?? null,
     });
   }
+  // Eigene Übungen anderer in sichtbaren Workouts und Routinen (Community,
+  // Trainer): nur Name und Typ, ohne Bild.
+  const missing = unique.filter((id) => !labels.has(id));
+  if (missing.length > 0) {
+    const shared = await tx.execute<{ id: string; name: string; exercise_type: string }>(
+      sql`select id, name, exercise_type from app.shared_exercise_labels(${`{${missing.join(',')}}`}::uuid[])`,
+    );
+    for (const row of shared.rows) {
+      labels.set(row.id, {
+        name: row.name,
+        exerciseType: row.exercise_type as ExerciseSummary['exerciseType'],
+        thumbnail: null,
+      });
+    }
+  }
   return labels;
 }
 
