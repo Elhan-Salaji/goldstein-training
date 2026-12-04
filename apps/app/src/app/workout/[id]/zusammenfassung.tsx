@@ -3,15 +3,23 @@
  * und Meilensteine. Auch für ältere Workouts aus dem Verlauf, dann ohne
  * Meilensteine (die liefert nur die Antwort beim Abschließen).
  */
-import type { WorkoutDetail } from '@gt/contracts';
+import type { Feedback, WorkoutDetail } from '@gt/contracts';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { api, errorText } from '../../../lib/api.ts';
+import { api, errorText, network } from '../../../lib/api.ts';
 import { metricsByType } from '../../../lib/master-data.ts';
-import { Button, colors, ErrorText, Loading, Screen } from '../../../ui/components.tsx';
+import {
+  Button,
+  colors,
+  ErrorText,
+  Loading,
+  Screen,
+  SectionTitle,
+} from '../../../ui/components.tsx';
 import type { MetricsByType } from '../../../workout/draft.ts';
 import { ShareSheet } from '../../../share/ShareSheet.tsx';
+import { FeedbackList } from '../../../trainer/FeedbackList.tsx';
 import { finishedResult } from '../../../workout/finished.ts';
 import { type Milestone, WorkoutReport } from '../../../workout/WorkoutReport.tsx';
 
@@ -23,6 +31,7 @@ export default function SummaryScreen() {
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [feedback, setFeedback] = useState<Feedback[]>([]);
 
   useEffect(() => {
     const cached = finishedResult(id);
@@ -37,6 +46,13 @@ export default function SummaryScreen() {
       })
       .catch((caught: unknown) => {
         setError(errorText(caught));
+      });
+    // Feedback kommt nur von der API. Ohne Netz oder vor dem Sync fehlt es, die
+    // Zusammenfassung bleibt trotzdem nutzbar.
+    network<Feedback[]>('GET', `/workouts/${id}/feedback`)
+      .then(setFeedback)
+      .catch(() => {
+        setFeedback([]);
       });
   }, [id]);
 
@@ -53,6 +69,12 @@ export default function SummaryScreen() {
         label={finishedResult(id) === undefined ? 'Workout' : 'Workout geschafft'}
         milestones={milestones}
       />
+      {feedback.length > 0 && (
+        <View style={{ gap: 8 }}>
+          <SectionTitle>Feedback vom Trainer</SectionTitle>
+          <FeedbackList feedback={feedback} />
+        </View>
+      )}
       <Button
         label="Teilen"
         variant="secondary"

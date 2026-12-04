@@ -1,6 +1,6 @@
 import type { TrainerLink } from '@gt/contracts';
 import { describe, expect, it } from 'vitest';
-import { activeClient, trainerView } from './links.ts';
+import { activeClient, currentTrainer, trainerView } from './links.ts';
 
 const link = (
   id: string,
@@ -39,5 +39,21 @@ describe('activeClient', () => {
     const links = [link('a', 'active', 'Ali'), link('b', 'requested', 'Bea')];
     expect(activeClient(links, 'p-a')?.id).toBe('a');
     expect(activeClient(links, 'p-b')).toBeUndefined();
+  });
+});
+
+describe('currentTrainer', () => {
+  it('nimmt die laufende Verbindung als Kunde, nicht die als Trainer', () => {
+    expect(
+      currentTrainer([
+        link('a', 'active', 'Mein Kunde'),
+        link('b', 'ended', null, 'client'),
+        link('c', 'requested', 'Tara', 'client'),
+      ])?.id,
+    ).toBe('c');
+  });
+
+  it('ohne laufende Verbindung nichts', () => {
+    expect(currentTrainer([link('a', 'declined', null, 'client')])).toBeUndefined();
   });
 });

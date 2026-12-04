@@ -31,6 +31,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Sync-API für die Handy-App: `POST /sync/push` und `GET /sync/pull` für Ordner, Routinen und Workouts, Löschen gewinnt
 - Trainer-API: Kunden fragen per E-Mail an und geben dabei ihre Daten frei, Trainer nehmen an, sehen Verlauf, Statistik und Routinen, weisen Routinen zu und geben Feedback; Beenden widerruft die Freigabe
 - Trainer-Bereich im Web (Zwei-Faktor-Pflicht): Anfragen annehmen oder ablehnen, Kundenliste, Kunde mit Statistik, Routinen und Verlauf, Routinen zuweisen und ändern, Feedback zu Workouts
+- „Mein Trainer“ in der App: Trainer per E-Mail anfragen und dabei die Freigabe erteilen, Status, Anfrage zurückziehen oder Verbindung beenden (widerruft die Freigabe); Feedback des Trainers in der Workout-Zusammenfassung
 
 ### Behoben
 

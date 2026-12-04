@@ -2,14 +2,13 @@
 import type { Feedback, WorkoutDetail } from '@gt/contracts';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 import { ApiError, errorText, type FieldError, network } from '../../../../../lib/api.ts';
-import { berlinDay, formatShortDay } from '../../../../../lib/format.ts';
 import { metricsByType } from '../../../../../lib/master-data.ts';
+import { FeedbackList } from '../../../../../trainer/FeedbackList.tsx';
 import {
   Body,
   Button,
-  colors,
   ErrorText,
   Field,
   Loading,
@@ -80,14 +79,7 @@ export default function ClientWorkoutScreen() {
         {feedback.length === 0 ? (
           <Body muted>Noch kein Feedback zu diesem Workout.</Body>
         ) : (
-          feedback.map((entry) => (
-            <View key={entry.id} style={styles.entry}>
-              <Text style={styles.meta}>
-                {entry.trainerName} · {formatShortDay(berlinDay(new Date(entry.createdAt)))}
-              </Text>
-              <Text style={styles.body}>{entry.body}</Text>
-            </View>
-          ))
+          <FeedbackList feedback={feedback} />
         )}
         <Field
           label="Dein Feedback"
@@ -104,9 +96,3 @@ export default function ClientWorkoutScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  entry: { gap: 4, padding: 12, backgroundColor: colors.surface },
-  meta: { color: colors.muted, fontSize: 12 },
-  body: { color: colors.text, fontSize: 14 },
-});

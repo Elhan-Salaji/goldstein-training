@@ -1,6 +1,6 @@
 /**
- * Verbindungen aus Sicht des Trainers (GET /trainer-links liefert auch die
- * eigenen als Kunde). Offene Anfragen und aktive Kunden, nach Name sortiert.
+ * Verbindungen aus GET /trainer-links, die beide Seiten liefert: Trainer
+ * sehen offene Anfragen und aktive Kunden, Kunden ihre laufende Verbindung.
  */
 import type { TrainerLink } from '@gt/contracts';
 
@@ -32,3 +32,18 @@ export const activeClient = (
   clientId: string,
 ): ClientLink | undefined =>
   asTrainer(links).find((link) => link.status === 'active' && link.partner.id === clientId);
+
+/**
+ * Laufende Verbindung des Kunden: offene Anfrage oder aktiv, die neueste.
+ * Beendete und abgelehnte zählen nicht, dann kann er neu anfragen.
+ */
+export function currentTrainer(links: readonly TrainerLink[]): ClientLink | undefined {
+  return links
+    .filter(
+      (link): link is ClientLink =>
+        link.role === 'client' &&
+        link.partner !== null &&
+        (link.status === 'requested' || link.status === 'active'),
+    )
+    .sort((a, b) => b.requestedAt.localeCompare(a.requestedAt))[0];
+}
