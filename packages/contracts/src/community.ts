@@ -1,0 +1,169 @@
+/**
+ * Community (#96): Profil, Folgen, Blockieren, Feed, Likes, Kommentare und
+ * Meldungen. Wer was sieht, entscheidet die Datenbank (RLS). In der
+ * Community stehen nie Notizen und nie Körperdaten.
+ */
+import * as z from 'zod';
+import { workoutDetailSchema, workoutSummarySchema } from './workouts.ts';
+
+const id = z.uuid();
+const timestamp = z.iso.datetime({ offset: true });
+const count = z.number().int().min(0);
+
+/** Wer ein Workout sieht: alle Angemeldeten, angenommene Follower oder niemand. */
+export const VISIBILITIES = ['public', 'followers', 'private'] as const;
+export type Visibility = (typeof VISIBILITIES)[number];
+
+/** Wie in der Datenbank (Check profil_name_format). */
+export const USERNAME_PATTERN = /^[a-zA-Z0-9_.]{3,30}$/;
+
+// --- Eingaben -----------------------------------------------------------------
+
+export const profileInputSchema = z.strictObject({
+  username: z
+    .string()
+    .trim()
+    .regex(USERNAME_PATTERN, '3 bis 30 Zeichen: Buchstaben, Ziffern, Punkt und Unterstrich.'),
+  displayName: z.string().trim().min(1, 'Bitte gib einen Namen ein.').max(60),
+  bio: z.string().trim().max(500).default(''),
+  /**
+   * Öffentlich: Folgen ohne Bestätigung. Neue Workouts übernehmen diese
+   * Sichtbarkeit, einzelne lassen sich danach ändern.
+   */
+  privacy: z.enum(VISIBILITIES),
+});
+export type ProfileInput = z.infer<typeof profileInputSchema>;
+
+export const userIdParamsSchema = z.strictObject({ userId: id });
+export const commentIdParamsSchema = z.strictObject({ id });
+export const reportIdParamsSchema = z.strictObject({ id });
+
+export const profileSearchQuerySchema = z.strictObject({
+  q: z.string().trim().min(2, 'Mindestens 2 Zeichen.').max(30),
+});
+
+export const visibilityInputSchema = z.strictObject({ visibility: z.enum(VISIBILITIES) });
+
+export const feedQuerySchema = z.strictObject({
+  /** Nur Workouts, die vor diesem Zeitpunkt begonnen haben (Blättern). */
+  before: timestamp.optional(),
+  limit: z.coerce.number().int().min(1).max(30).default(20),
+});
+
+export const commentInputSchema = z.strictObject({
+  body: z.string().trim().min(1, 'Bitte schreib etwas.').max(2000),
+});
+
+export const REPORT_TARGETS = ['workout', 'comment', 'user'] as const;
+
+export const reportInputSchema = z.strictObject({
+  targetType: z.enum(REPORT_TARGETS),
+  targetId: id,
+  reason: z.string().trim().min(1, 'Bitte beschreib kurz, was nicht stimmt.').max(1000),
+});
+export type ReportInput = z.infer<typeof reportInputSchema>;
+
+export const REPORT_STATUS = ['open', 'resolved', 'dismissed'] as const;
+
+export const reportListQuerySchema = z.strictObject({
+  status: z.enum(REPORT_STATUS).default('open'),
+});
+
+/**
+ * dismiss: nichts zu tun. hide: Kommentar ausblenden (nur bei Kommentaren).
+ * ban: Konto der gemeldeten Person sperren.
+ */
+export const reportDecisionSchema = z.strictObject({
+  decision: z.enum(['dismiss', 'hide', 'ban']),
+});
+
+// --- Antworten ----------------------------------------------------------------
+
+export const personSchema = z.object({
+  userId: id,
+  username: z.string(),
+  displayName: z.string(),
+});
+export type Person = z.infer<typeof personSchema>;
+
+const followState = z.enum(['none', 'pending', 'accepted']);
+
+export const profileSchema = personSchema.extend({
+  bio: z.string(),
+  privacy: z.enum(VISIBILITIES),
+  followers: count,
+  following: count,
+  /** Aus Sicht des Betrachters. */
+  relation: z.object({
+    self: z.boolean(),
+    /** Folge ich dieser Person? */
+    following: followState,
+    /** Folgt sie mir? */
+    followsMe: followState,
+    /** Habe ich sie blockiert? */
+    blocked: z.boolean(),
+  }),
+});
+export type Profile = z.infer<typeof profileSchema>;
+
+export const followRequestSchema = personSchema.extend({ requestedAt: timestamp });
+export type FollowRequest = z.infer<typeof followRequestSchema>;
+
+export const feedItemSchema = workoutSummarySchema.omit({ routineId: true }).extend({
+  author: personSchema,
+  visibility: z.enum(VISIBILITIES),
+  likes: count,
+  likedByMe: z.boolean(),
+  comments: count,
+});
+export type FeedItem = z.infer<typeof feedItemSchema>;
+
+const detailExercise = workoutDetailSchema.shape.exercises.element.omit({
+  notes: true,
+  previousSets: true,
+  restSeconds: true,
+});
+
+/** Ein Workout in der Community: ohne Notizen, ohne Werte vom letzten Mal. */
+export const communityWorkoutSchema = feedItemSchema.extend({
+  exercises: z.array(detailExercise),
+  records: workoutDetailSchema.shape.records,
+});
+export type CommunityWorkout = z.infer<typeof communityWorkoutSchema>;
+
+export const commentSchema = z.object({
+  id,
+  workoutId: id,
+  author: personSchema,
+  body: z.string(),
+  createdAt: timestamp,
+  /** Darf ich löschen? (Autor oder Eigentümer des Workouts) */
+  canDelete: z.boolean(),
+  /** Von der Moderation ausgeblendet, sieht nur noch der Autor. */
+  hidden: z.boolean(),
+});
+export type Comment = z.infer<typeof commentSchema>;
+
+export const reportSchema = z.object({
+  id,
+  targetType: z.enum(REPORT_TARGETS),
+  targetId: id,
+  reason: z.string(),
+  status: z.enum(REPORT_STATUS),
+  createdAt: timestamp,
+  reporter: personSchema.nullable(),
+  /** Gemeldete Person, falls bekannt. */
+  targetUser: personSchema.nullable(),
+  /** Kommentartext, Workout-Name oder Nutzername, soweit für Admins sichtbar. */
+  preview: z.string(),
+  /** Ist die gemeldete Person schon gesperrt? */
+  targetBanned: z.boolean(),
+});
+export type Report = z.infer<typeof reportSchema>;
+
+export const banSchema = z.object({
+  user: personSchema,
+  reason: z.string(),
+  createdAt: timestamp,
+});
+export type Ban = z.infer<typeof banSchema>;

@@ -39,6 +39,7 @@ const AUTH_MESSAGES: Record<string, string> = {
   INVALID_TOKEN: 'Der Link ist ungültig oder abgelaufen. Bitte fordere einen neuen an.',
   CREDENTIAL_ACCOUNT_NOT_FOUND: 'Für dieses Konto gibt es kein Passwort.',
   FAILED_TO_DELETE_USER: 'Das Konto konnte nicht gelöscht werden. Bitte versuch es erneut.',
+  BANNED_USER: 'Dieses Konto ist gesperrt.',
 };
 
 const FALLBACK: Record<number, string> = {

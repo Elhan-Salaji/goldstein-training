@@ -204,6 +204,26 @@ export const workoutComment = pgTable(
   ],
 ).enableRLS();
 
+/**
+ * Gesperrte Konten (#96). Ein Trigger beendet beim Sperren alle Sitzungen,
+ * Better Auth lässt keine neue Anmeldung zu (app.is_banned).
+ */
+export const userBan = pgTable(
+  'user_ban',
+  {
+    userId: uuid()
+      .primaryKey()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    bannedBy: uuid().references(() => user.id, { onDelete: 'set null' }),
+    reason: text().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  () => [
+    check('sperre_grund_laenge', sql`char_length(reason) between 1 and 1000`),
+    pgPolicy('sperre_admin', { for: 'all', to: 'api', using: isAdmin, withCheck: isAdmin }),
+  ],
+).enableRLS();
+
 export const reportTarget = pgEnum('report_target', ['workout', 'comment', 'user']);
 export const reportStatus = pgEnum('report_status', ['open', 'resolved', 'dismissed']);
 
@@ -216,6 +236,8 @@ export const report = pgTable(
     reporterId: userRef(),
     targetType: reportTarget().notNull(),
     targetId: uuid().notNull(),
+    /** Wem das Gemeldete gehört. Setzt die API beim Melden, Admins sehen private Workouts nicht. */
+    targetUserId: uuid().references(() => user.id, { onDelete: 'cascade' }),
     reason: text().notNull(),
     status: reportStatus().notNull().default('open'),
     handledBy: uuid().references(() => user.id, { onDelete: 'set null' }),
@@ -291,6 +313,12 @@ export const personalRecord = pgTable(
       for: 'select',
       to: 'api',
       using: sql`app.is_active_trainer_of(user_id)`,
+    }),
+    // Community: Rekorde eines Workouts, das der Nutzer sehen darf (die Sätze sieht er ohnehin).
+    pgPolicy('rekord_community', {
+      for: 'select',
+      to: 'api',
+      using: sql`workout_id is not null and exists (select 1 from workout w where w.id = workout_id)`,
     }),
   ],
 ).enableRLS();

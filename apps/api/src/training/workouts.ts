@@ -191,6 +191,19 @@ export async function listWorkouts(
     )
     .orderBy(desc(workout.startedAt))
     .limit(query.limit);
+  return summarizeWorkouts(tx, rows);
+}
+
+type WorkoutRow = typeof workout.$inferSelect;
+
+/**
+ * Kennzahlen für die Liste: Übungen, Sätze, Volumen, Rekorde. Auch für den
+ * Feed mit Workouts anderer, die RLS begrenzt, was sichtbar ist.
+ */
+export async function summarizeWorkouts(
+  tx: Transaction,
+  rows: readonly WorkoutRow[],
+): Promise<WorkoutSummary[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((row) => row.id);
   const idList = sql.join(

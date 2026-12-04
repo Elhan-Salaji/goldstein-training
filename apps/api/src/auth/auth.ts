@@ -6,8 +6,10 @@
  */
 import { createHmac } from 'node:crypto';
 import { betterAuth } from 'better-auth';
+import { APIError } from 'better-auth/api';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { bearer, haveIBeenPwned } from 'better-auth/plugins';
+import { sql } from 'drizzle-orm';
 import { twoFactor as twoFactorPlugin } from 'better-auth/plugins/two-factor';
 import type { Config } from '../config.ts';
 import type { Database } from '../db/client.ts';
@@ -171,7 +173,21 @@ export function createAuth({
         create: { after: (u) => audit('registrierung', u.id) },
       },
       session: {
-        create: { after: (s) => audit('anmeldung', s.userId, s.ipAddress) },
+        create: {
+          // Gesperrte Konten (#96) bekommen keine Sitzung. Laufende beendet die Sperre selbst.
+          before: async (s) => {
+            const result = await db.execute<{ banned: boolean }>(
+              sql`select app.is_banned(${s.userId}::uuid) as banned`,
+            );
+            if (result.rows[0]?.banned === true) {
+              throw APIError.from('FORBIDDEN', {
+                message: 'Dieses Konto ist gesperrt.',
+                code: 'BANNED_USER',
+              });
+            }
+          },
+          after: (s) => audit('anmeldung', s.userId, s.ipAddress),
+        },
       },
     },
     plugins: [

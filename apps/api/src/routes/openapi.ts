@@ -5,6 +5,23 @@
  * GET /openapi.json
  */
 import {
+  commentInputSchema,
+  commentSchema,
+  communityWorkoutSchema,
+  feedItemSchema,
+  feedQuerySchema,
+  followRequestSchema,
+  personSchema,
+  profileInputSchema,
+  profileSchema,
+  profileSearchQuerySchema,
+  reportDecisionSchema,
+  reportInputSchema,
+  reportListQuerySchema,
+  reportSchema,
+  banSchema,
+  userIdParamsSchema,
+  visibilityInputSchema,
   feedbackInputSchema,
   feedbackSchema,
   trainerLinkSchema,
@@ -95,9 +112,12 @@ const ERROR_TEXT: Record<number, string> = {
   403: 'Keine Berechtigung oder Zwei-Faktor-Anmeldung fehlt',
   404: 'Nicht gefunden oder nicht sichtbar',
   409: 'Konflikt (Obergrenze, laufendes Workout, vergebene ID)',
+  429: 'Zu viele Anfragen',
 };
 
 const idParam = parameters(exerciseIdParamsSchema, 'path');
+const userParam = parameters(userIdParamsSchema, 'path');
+const done = { 204: { description: 'Erledigt' } };
 const detail = { description: 'Übung', ...json(exerciseDetailSchema, 'output') };
 const routine = { description: 'Routine', ...json(routineDetailSchema, 'output') };
 const workout = { description: 'Workout', ...json(workoutDetailSchema, 'output') };
@@ -340,6 +360,225 @@ export function buildOpenApiDocument(): JsonSchema {
             201: { description: 'Feedback', ...json(z.array(feedbackSchema), 'output') },
             ...errors(400, 401, 403, 404),
           },
+        },
+      },
+      '/profile': {
+        get: {
+          summary: 'Eigenes Profil, null ohne Profil',
+          responses: {
+            200: { description: 'Profil', ...json(profileSchema.nullable(), 'output') },
+            ...errors(401),
+          },
+        },
+        put: {
+          summary: 'Profil anlegen oder ändern (Nutzername eindeutig)',
+          requestBody: { required: true, ...json(profileInputSchema, 'input') },
+          responses: {
+            200: { description: 'Profil', ...json(profileSchema, 'output') },
+            ...errors(400, 401, 429),
+          },
+        },
+      },
+      '/profiles': {
+        get: {
+          summary: 'Profile suchen (Nutzername oder Anzeigename)',
+          parameters: parameters(profileSearchQuerySchema, 'query'),
+          responses: {
+            200: { description: 'Treffer', ...json(z.array(personSchema), 'output') },
+            ...errors(400, 401),
+          },
+        },
+      },
+      '/profiles/{userId}': {
+        get: {
+          summary: 'Profil mit Zahlen und Beziehung',
+          parameters: userParam,
+          responses: {
+            200: { description: 'Profil', ...json(profileSchema, 'output') },
+            ...errors(401, 404),
+          },
+        },
+      },
+      '/profiles/{userId}/follow': {
+        post: {
+          summary: 'Folgen (öffentlich sofort, sonst Anfrage)',
+          parameters: userParam,
+          responses: {
+            200: {
+              description: 'Status',
+              ...json(z.object({ status: z.enum(['pending', 'accepted']) }), 'output'),
+            },
+            ...errors(401, 403, 404, 429),
+          },
+        },
+        delete: {
+          summary: 'Nicht mehr folgen oder Anfrage zurückziehen',
+          parameters: userParam,
+          responses: { ...done, ...errors(401) },
+        },
+      },
+      '/profiles/{userId}/block': {
+        post: {
+          summary: 'Blockieren (entfernt Follows, Likes und Kommentare zwischen beiden)',
+          parameters: userParam,
+          responses: { ...done, ...errors(400, 401, 404, 429) },
+        },
+        delete: {
+          summary: 'Blockierung aufheben',
+          parameters: userParam,
+          responses: { ...done, ...errors(401) },
+        },
+      },
+      '/blocks': {
+        get: {
+          summary: 'Eigene Blockierungen',
+          responses: {
+            200: { description: 'Blockierte', ...json(z.array(personSchema), 'output') },
+            ...errors(401),
+          },
+        },
+      },
+      '/follow-requests': {
+        get: {
+          summary: 'Offene Folge-Anfragen an mich',
+          responses: {
+            200: { description: 'Anfragen', ...json(z.array(followRequestSchema), 'output') },
+            ...errors(401),
+          },
+        },
+      },
+      '/follow-requests/{userId}/accept': {
+        post: {
+          summary: 'Anfrage annehmen',
+          parameters: userParam,
+          responses: { ...done, ...errors(401, 404) },
+        },
+      },
+      '/follow-requests/{userId}/decline': {
+        post: {
+          summary: 'Anfrage ablehnen',
+          parameters: userParam,
+          responses: { ...done, ...errors(401) },
+        },
+      },
+      '/followers/{userId}': {
+        delete: {
+          summary: 'Follower entfernen',
+          parameters: userParam,
+          responses: { ...done, ...errors(401) },
+        },
+      },
+      '/feed': {
+        get: {
+          summary: 'Eigene Workouts und die der Gefolgten, nach Sichtbarkeit',
+          parameters: parameters(feedQuerySchema, 'query'),
+          responses: {
+            200: { description: 'Feed', ...json(z.array(feedItemSchema), 'output') },
+            ...errors(400, 401),
+          },
+        },
+      },
+      '/community/workouts/{id}': {
+        get: {
+          summary: 'Workout in der Community (ohne Notizen)',
+          parameters: idParam,
+          responses: {
+            200: { description: 'Workout', ...json(communityWorkoutSchema, 'output') },
+            ...errors(401, 404),
+          },
+        },
+      },
+      '/workouts/{id}/visibility': {
+        put: {
+          summary: 'Sichtbarkeit eines eigenen Workouts',
+          parameters: idParam,
+          requestBody: { required: true, ...json(visibilityInputSchema, 'input') },
+          responses: {
+            200: { description: 'Neue Sichtbarkeit', ...json(visibilityInputSchema, 'output') },
+            ...errors(400, 401, 403, 404),
+          },
+        },
+      },
+      '/workouts/{id}/like': {
+        put: {
+          summary: 'Liken',
+          parameters: idParam,
+          responses: { ...done, ...errors(401, 403, 404, 429) },
+        },
+        delete: {
+          summary: 'Like entfernen',
+          parameters: idParam,
+          responses: { ...done, ...errors(401) },
+        },
+      },
+      '/workouts/{id}/comments': {
+        get: {
+          summary: 'Kommentare zu einem sichtbaren Workout',
+          parameters: idParam,
+          responses: {
+            200: { description: 'Kommentare', ...json(z.array(commentSchema), 'output') },
+            ...errors(401, 404),
+          },
+        },
+        post: {
+          summary: 'Kommentieren',
+          parameters: idParam,
+          requestBody: { required: true, ...json(commentInputSchema, 'input') },
+          responses: {
+            201: { description: 'Kommentar', ...json(commentSchema, 'output') },
+            ...errors(400, 401, 403, 404, 429),
+          },
+        },
+      },
+      '/comments/{id}': {
+        delete: {
+          summary: 'Kommentar löschen (Autor, Eigentümer des Workouts, Admin)',
+          parameters: idParam,
+          responses: { ...done, ...errors(401, 404) },
+        },
+      },
+      '/reports': {
+        post: {
+          summary: 'Workout, Kommentar oder Profil melden',
+          requestBody: { required: true, ...json(reportInputSchema, 'input') },
+          responses: {
+            201: { description: 'Meldung', ...json(z.object({ id: z.uuid() }), 'output') },
+            ...errors(400, 401, 404, 429),
+          },
+        },
+      },
+      '/admin/reports': {
+        get: {
+          summary: 'Meldungen (Admin, Zwei-Faktor)',
+          parameters: parameters(reportListQuerySchema, 'query'),
+          responses: {
+            200: { description: 'Meldungen', ...json(z.array(reportSchema), 'output') },
+            ...errors(401, 403),
+          },
+        },
+      },
+      '/admin/reports/{id}/decision': {
+        post: {
+          summary: 'Abweisen, Kommentar ausblenden oder Konto sperren',
+          parameters: idParam,
+          requestBody: { required: true, ...json(reportDecisionSchema, 'input') },
+          responses: { ...done, ...errors(400, 401, 403, 404, 409) },
+        },
+      },
+      '/admin/bans': {
+        get: {
+          summary: 'Gesperrte Konten',
+          responses: {
+            200: { description: 'Sperren', ...json(z.array(banSchema), 'output') },
+            ...errors(401, 403),
+          },
+        },
+      },
+      '/admin/bans/{userId}': {
+        delete: {
+          summary: 'Sperre aufheben',
+          parameters: userParam,
+          responses: { ...done, ...errors(401, 403, 404) },
         },
       },
       '/sync/push': {

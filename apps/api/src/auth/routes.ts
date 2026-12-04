@@ -2,6 +2,7 @@
  * Bindet Better Auth unter /api/auth/* ein und stellt requireUser() bereit.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { sql } from 'drizzle-orm';
 import { asUser, type Database } from '../db/client.ts';
 import { userRole } from '../db/schema/index.ts';
 import { type Auth, CLIENT_IP_HEADER } from './auth.ts';
@@ -82,9 +83,14 @@ export function authRoutes(
   const loadUser = async (request: FastifyRequest): Promise<CurrentUser | null> => {
     const result = await auth.api.getSession({ headers: toFetchHeaders(request) });
     if (result === null) return null;
-    const roles = await asUser(db, result.user.id, (tx) =>
-      tx.select({ role: userRole.role }).from(userRole),
-    );
+    const { roles, banned } = await asUser(db, result.user.id, async (tx) => ({
+      roles: await tx.select({ role: userRole.role }).from(userRole),
+      banned: await tx.execute<{ banned: boolean }>(
+        sql`select app.is_banned(${result.user.id}::uuid) as banned`,
+      ),
+    }));
+    // Die Sperre beendet alle Sitzungen. Zur Sicherheit gilt sie auch hier.
+    if (banned.rows[0]?.banned === true) return null;
     return {
       id: result.user.id,
       email: result.user.email,
