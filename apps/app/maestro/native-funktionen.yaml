@@ -15,12 +15,14 @@ appId: de.goldsteinpt.training
 - tapOn: 'Wdh Satz 1 Bankdrücken LH'
 - inputText: '8'
 - tapOn: 'Satz 1 Bankdrücken LH erledigt'
-# Beim ersten Satz fragt iOS, ob die App Mitteilungen senden darf.
-- extendedWaitUntil:
-    visible: '.*Mitteilungen.*'
-    timeout: 10000
-- takeScreenshot: n1-mitteilungen
-- tapOn: 'Erlauben'
+# Beim ersten Satz fragt das System, ob die App Mitteilungen senden darf
+# (nur einmal, danach ist die Antwort gespeichert).
+- runFlow:
+    when:
+      visible: '.*(Mitteilungen|Benachrichtigungen|notifications).*'
+    commands:
+      - takeScreenshot: n1-mitteilungen
+      - tapOn: '(Erlauben|Zulassen|Allow)'
 - extendedWaitUntil:
     visible: 'PAUSE'
     timeout: 5000
@@ -33,6 +35,6 @@ appId: de.goldsteinpt.training
 - tapOn:
     id: 'button:Bild teilen'
 - extendedWaitUntil:
-    visible: '.*(Sichern|Kopieren|Optionen).*'
+    visible: '.*(Sichern|Kopieren|Optionen|Teilen|Share|Copy).*'
     timeout: 15000
 - takeScreenshot: n2-teilen-bild
