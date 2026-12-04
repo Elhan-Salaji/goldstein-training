@@ -411,6 +411,25 @@ export function buildOpenApiDocument(): JsonSchema {
           },
         },
       },
+      '/profiles/{userId}/workouts': {
+        get: {
+          summary: 'Sichtbare Workouts einer Person',
+          parameters: [...userParam, ...parameters(feedQuerySchema, 'query')],
+          responses: {
+            200: { description: 'Workouts', ...json(z.array(feedItemSchema), 'output') },
+            ...errors(400, 401),
+          },
+        },
+      },
+      '/followers': {
+        get: {
+          summary: 'Eigene Follower',
+          responses: {
+            200: { description: 'Follower', ...json(z.array(personSchema), 'output') },
+            ...errors(401),
+          },
+        },
+      },
       '/profiles/{userId}/follow': {
         post: {
           summary: 'Folgen (öffentlich sofort, sonst Anfrage)',

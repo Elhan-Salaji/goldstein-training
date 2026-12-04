@@ -201,6 +201,33 @@ describe.skipIf(!hasDatabase)('Community-API', () => {
       ).toBe(404);
     });
 
+    it('Profil zeigt nur sichtbare Workouts, Feed den wichtigsten Rekord, Follower-Liste', async () => {
+      // Cara folgt Ben: Follower-Workout sichtbar, privates nicht.
+      expect(await json(call('cara', 'GET', `/profiles/${ids.ben}`))).toMatchObject({
+        workouts: 1,
+      });
+      expect(await json(call('ben', 'GET', `/profiles/${ids.ben}`))).toMatchObject({ workouts: 2 });
+      const list = (await call('cara', 'GET', `/profiles/${ids.ben}/workouts`)).json() as {
+        id: string;
+      }[];
+      expect(list.map((entry) => entry.id)).toEqual([workouts.benFollowers]);
+      // Dora folgt Ben nicht.
+      expect((await call('dora', 'GET', `/profiles/${ids.ben}/workouts`)).json()).toEqual([]);
+      const feed = (await call('cara', 'GET', '/feed')).json() as {
+        id: string;
+        topRecord: { type: string; exerciseName: string; weightKg: number; reps: number } | null;
+      }[];
+      expect(feed.find((entry) => entry.id === workouts.annaPublic)?.topRecord).toMatchObject({
+        type: 'heaviest_weight',
+        exerciseName: 'Bankdrücken LH',
+        weightKg: 70,
+        reps: 8,
+      });
+      expect((await call('ben', 'GET', '/followers')).json()).toEqual([
+        { userId: ids.cara, username: 'cara_private', displayName: 'Cara' },
+      ]);
+    });
+
     it('Notizen stehen nie in der Community', async () => {
       const response = await call('cara', 'GET', `/community/workouts/${workouts.annaPublic}`);
       expect(response.statusCode).toBe(200);

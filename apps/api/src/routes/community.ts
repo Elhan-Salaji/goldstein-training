@@ -4,6 +4,8 @@
  * mit 404, so verrät die API nicht, ob es existiert.
  *
  * - GET  /profile, PUT /profile                    eigenes Profil
+ * - GET  /profiles/:userId/workouts                sichtbare Workouts einer Person
+ * - GET  /followers                                eigene Follower
  * - GET  /profiles?q=, GET /profiles/:userId       suchen, ansehen
  * - POST|DELETE /profiles/:userId/follow           folgen, nicht mehr folgen
  * - POST|DELETE /profiles/:userId/block            blockieren, aufheben; GET /blocks
@@ -41,6 +43,7 @@ import {
   acceptFollower,
   blockedPeople,
   blockUser,
+  followers,
   followRequests,
   followUser,
   getProfile,
@@ -60,6 +63,7 @@ import {
   like,
   setVisibility,
   unlike,
+  workoutsOf,
 } from '../community/workouts.ts';
 import { fieldErrors, parseOr400, pgErrorCode, PG_FOREIGN_KEY_VIOLATION } from './validation.ts';
 
@@ -135,7 +139,20 @@ export function communityRoutes(app: FastifyInstance, { db }: CommunityRouteOpti
     return found ?? reply.code(404).send(NOT_FOUND);
   });
 
+  app.get('/profiles/:userId/workouts', signedIn, async (request, reply) => {
+    const params = parseOr400(userIdParamsSchema, request.params, reply);
+    const query = params && parseOr400(feedQuerySchema, request.query, reply);
+    if (params === undefined || query === undefined) return reply;
+    const me = userId(request);
+    return asUser(db, me, (tx) => workoutsOf(tx, me, params.userId, query));
+  });
+
   // --- Folgen -----------------------------------------------------------------
+
+  app.get('/followers', signedIn, async (request) => {
+    const me = userId(request);
+    return asUser(db, me, (tx) => followers(tx, me));
+  });
 
   app.post('/profiles/:userId/follow', limited(60, '1 hour'), async (request, reply) => {
     const params = parseOr400(userIdParamsSchema, request.params, reply);

@@ -4,7 +4,7 @@
  * Community stehen nie Notizen und nie Körperdaten.
  */
 import * as z from 'zod';
-import { workoutDetailSchema, workoutSummarySchema } from './workouts.ts';
+import { RECORD_TYPES, workoutDetailSchema, workoutSummarySchema } from './workouts.ts';
 
 const id = z.uuid();
 const timestamp = z.iso.datetime({ offset: true });
@@ -91,6 +91,8 @@ const followState = z.enum(['none', 'pending', 'accepted']);
 export const profileSchema = personSchema.extend({
   bio: z.string(),
   privacy: z.enum(VISIBILITIES),
+  /** Abgeschlossene Workouts, die der Betrachter sehen darf. */
+  workouts: count,
   followers: count,
   following: count,
   /** Aus Sicht des Betrachters. */
@@ -109,9 +111,21 @@ export type Profile = z.infer<typeof profileSchema>;
 export const followRequestSchema = personSchema.extend({ requestedAt: timestamp });
 export type FollowRequest = z.infer<typeof followRequestSchema>;
 
+/** Der wichtigste Rekord eines Workouts für die Karte im Feed. */
+export const topRecordSchema = z.object({
+  exerciseId: z.uuid(),
+  exerciseName: z.string(),
+  type: z.enum(RECORD_TYPES),
+  value: z.number(),
+  /** Gewicht und Wiederholungen des Satzes, falls der Rekord an einem Satz hängt. */
+  weightKg: z.number().nullable(),
+  reps: z.number().nullable(),
+});
+
 export const feedItemSchema = workoutSummarySchema.omit({ routineId: true }).extend({
   author: personSchema,
   visibility: z.enum(VISIBILITIES),
+  topRecord: topRecordSchema.nullable(),
   likes: count,
   likedByMe: z.boolean(),
   comments: count,
