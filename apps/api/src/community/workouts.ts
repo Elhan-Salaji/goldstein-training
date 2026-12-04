@@ -4,9 +4,18 @@
  * Pausen und Werte vom letzten Mal bleiben in der Community weg.
  */
 import type { Comment, CommunityWorkout, FeedItem, Visibility } from '@gt/contracts';
+import { RECORD_TYPES } from '@gt/contracts';
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import type { Transaction } from '../db/client.ts';
-import { follow, workout, workoutComment, workoutLike } from '../db/schema/index.ts';
+import {
+  follow,
+  personalRecord,
+  workout,
+  workoutComment,
+  workoutLike,
+  workoutSet,
+} from '../db/schema/index.ts';
+import { exerciseLabels } from '../exercises/repository.ts';
 import { getWorkout, summarizeWorkouts } from '../training/workouts.ts';
 import { people, personOf } from './people.ts';
 
@@ -59,6 +68,49 @@ async function interactions(tx: Transaction, me: string, ids: readonly string[])
   );
 }
 
+/**
+ * Wichtigster Rekord je Workout: schwerstes Gewicht vor 1RM, Wiederholungen,
+ * Satz- und Workout-Volumen. Die RLS zeigt Rekorde nur sichtbarer Workouts.
+ */
+async function topRecords(tx: Transaction, ids: readonly string[]) {
+  const result = new Map<string, FeedItem['topRecord']>();
+  if (ids.length === 0) return result;
+  const rows = await tx
+    .select({
+      workoutId: personalRecord.workoutId,
+      exerciseId: personalRecord.exerciseId,
+      type: personalRecord.type,
+      value: personalRecord.value,
+      weightKg: workoutSet.weightKg,
+      reps: workoutSet.reps,
+    })
+    .from(personalRecord)
+    .leftJoin(workoutSet, eq(workoutSet.id, personalRecord.workoutSetId))
+    .where(and(inArray(personalRecord.workoutId, [...ids]), isNull(personalRecord.deletedAt)));
+  const rank = (type: string) => RECORD_TYPES.indexOf(type as (typeof RECORD_TYPES)[number]);
+  const best = new Map<string, (typeof rows)[number]>();
+  for (const row of rows) {
+    if (row.workoutId === null) continue;
+    const current = best.get(row.workoutId);
+    if (current === undefined || rank(row.type) < rank(current.type)) best.set(row.workoutId, row);
+  }
+  const labels = await exerciseLabels(
+    tx,
+    [...best.values()].map((row) => row.exerciseId),
+  );
+  for (const [workoutId, row] of best) {
+    result.set(workoutId, {
+      exerciseId: row.exerciseId,
+      exerciseName: labels.get(row.exerciseId)?.name ?? '',
+      type: row.type,
+      value: row.value,
+      weightKg: row.weightKg === null ? null : Number(row.weightKg),
+      reps: row.reps === null ? null : Number(row.reps),
+    });
+  }
+  return result;
+}
+
 async function toFeedItems(tx: Transaction, me: string, rows: WorkoutRow[]): Promise<FeedItem[]> {
   const summaries = await summarizeWorkouts(tx, rows);
   const known = await people(
@@ -68,6 +120,10 @@ async function toFeedItems(tx: Transaction, me: string, rows: WorkoutRow[]): Pro
   const counts = await interactions(
     tx,
     me,
+    rows.map((row) => row.id),
+  );
+  const records = await topRecords(
+    tx,
     rows.map((row) => row.id),
   );
   return rows.map((row, index) => {
@@ -86,6 +142,7 @@ async function toFeedItems(tx: Transaction, me: string, rows: WorkoutRow[]): Pro
       recordCount: summary.recordCount,
       author: personOf(known, row.userId),
       visibility: row.visibility,
+      topRecord: records.get(row.id) ?? null,
       ...(counts.get(row.id) ?? { likes: 0, likedByMe: false, comments: 0 }),
     };
   });
@@ -107,6 +164,29 @@ export async function feed(
     .where(
       and(
         or(eq(workout.userId, me), inArray(workout.userId, followed)),
+        isNotNull(workout.endedAt),
+        isNull(workout.deletedAt),
+        query.before === undefined ? undefined : lt(workout.startedAt, new Date(query.before)),
+      ),
+    )
+    .orderBy(desc(workout.startedAt), desc(workout.id))
+    .limit(query.limit);
+  return toFeedItems(tx, me, rows);
+}
+
+/** Sichtbare Workouts einer Person, neueste zuerst (Profil). */
+export async function workoutsOf(
+  tx: Transaction,
+  me: string,
+  userId: string,
+  query: { before?: string | undefined; limit: number },
+): Promise<FeedItem[]> {
+  const rows = await tx
+    .select()
+    .from(workout)
+    .where(
+      and(
+        eq(workout.userId, userId),
         isNotNull(workout.endedAt),
         isNull(workout.deletedAt),
         query.before === undefined ? undefined : lt(workout.startedAt, new Date(query.before)),

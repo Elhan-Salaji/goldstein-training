@@ -1,0 +1,97 @@
+import { randomBytes } from 'node:crypto';
+import { expect, test } from '@playwright/test';
+import { API, call, collectErrors, confirmedAccount, signIn, visible } from './helpers.ts';
+
+test('Community: Profil anlegen, suchen, folgen, Feed, Like, Kommentar, Sichtbarkeit', async ({
+  browser,
+}) => {
+  const suffix = randomBytes(3).toString('hex');
+  const anna = await confirmedAccount('Anna Aktiv');
+  const ben = await confirmedAccount('Ben Neugierig');
+
+  // Anna: öffentliches Profil und ein abgeschlossenes Workout (über die API).
+  const annaPage = await (await browser.newContext()).newPage();
+  const annaErrors = collectErrors(annaPage);
+  await signIn(annaPage, anna);
+  await expect(annaPage).toHaveURL(/\/app\/$/);
+  await call(annaPage, 'PUT', '/profile', {
+    username: `anna_${suffix}`,
+    displayName: 'Anna Aktiv',
+    privacy: 'public',
+  });
+  const exercise = await call<{ id: string }>(annaPage, 'POST', '/exercises', {
+    translations: { de: { name: 'E2E Klimmzug' } },
+    exerciseType: 'weight_reps',
+  });
+  const started = await call<{ id: string; startedAt: string }>(annaPage, 'POST', '/workouts', {
+    name: 'Rücken',
+  });
+  await call(annaPage, 'PUT', `/workouts/${started.id}`, {
+    name: 'Rücken',
+    notes: 'Schulter zwickt',
+    startedAt: started.startedAt,
+    exercises: [
+      { exerciseId: exercise.id, sets: [{ metrics: { weight_kg: 10, reps: 6 }, completed: true }] },
+    ],
+  });
+  await call(annaPage, 'POST', `/workouts/${started.id}/finish`, {});
+
+  // Ben: Profil über die Oberfläche anlegen.
+  const benPage = await (await browser.newContext()).newPage();
+  const benErrors = collectErrors(benPage);
+  await signIn(benPage, ben);
+  await expect(benPage).toHaveURL(/\/app\/$/);
+  await visible(benPage.getByRole('tab', { name: /Community/ })).click();
+  await visible(benPage.getByRole('button', { name: 'Profil anlegen' })).click();
+  await visible(benPage.getByLabel('Nutzername', { exact: true })).fill(`ben_${suffix}`);
+  await visible(benPage.getByRole('radio', { name: /Nur Follower/ })).click();
+  await visible(benPage.getByRole('button', { name: 'Profil anlegen' })).click();
+  await expect(visible(benPage.getByRole('button', { name: 'Personen suchen' }))).toBeVisible();
+
+  // Suchen, Profil öffnen, folgen (öffentlich: sofort angenommen).
+  await visible(benPage.getByRole('button', { name: 'Personen suchen' })).click();
+  await visible(benPage.getByLabel('Name oder Nutzername', { exact: true })).fill(`anna_${suffix}`);
+  await visible(benPage.getByRole('link', { name: 'Profil von Anna Aktiv' })).click();
+  await expect(
+    visible(benPage.getByText('Öffentliches Profil: Folgen geht ohne Bestätigung.')),
+  ).toBeVisible();
+  await visible(benPage.getByRole('button', { name: 'Folgen' })).click();
+  await expect(visible(benPage.getByRole('button', { name: 'Entfolgen' }))).toBeVisible();
+
+  // Feed: Annas Workout ohne Notiz, Like und Kommentar.
+  await benPage.goto('community');
+  await expect(visible(benPage.getByRole('heading', { name: 'Rücken' }))).toBeVisible();
+  await expect(benPage.getByText('Schulter zwickt')).toHaveCount(0);
+  const like = visible(benPage.getByRole('button', { name: 'Gefällt mir, 0' }));
+  await like.click();
+  await expect(visible(benPage.getByRole('button', { name: 'Gefällt mir, 1' }))).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await visible(benPage.getByRole('link', { name: 'Workout Rücken öffnen' })).click();
+  await expect(benPage).toHaveURL(/\/community\/workout\/[0-9a-f-]{36}$/);
+  await visible(benPage.getByLabel('Kommentar', { exact: true })).fill('Starke Klimmzüge!');
+  await visible(benPage.getByRole('button', { name: 'Senden' })).click();
+  await expect(visible(benPage.getByText('Starke Klimmzüge!'))).toBeVisible();
+
+  const forAnna = await call<{ likes: number; comments: number }>(
+    annaPage,
+    'GET',
+    `/community/workouts/${started.id}`,
+  );
+  expect(forAnna).toMatchObject({ likes: 1, comments: 1 });
+
+  // Anna stellt das Workout in der Zusammenfassung auf „Nur ich“, Ben sieht es nicht mehr.
+  await annaPage.goto(`workout/${started.id}/zusammenfassung`);
+  await visible(annaPage.getByRole('button', { name: 'Sichtbarkeit ändern' })).click();
+  await visible(annaPage.getByRole('button', { name: 'Nur ich' })).click();
+  await expect(visible(annaPage.getByText('Nur ich'))).toBeVisible();
+  await expect
+    .poll(async () =>
+      (await benPage.request.get(`${API}/community/workouts/${started.id}`)).status(),
+    )
+    .toBe(404);
+
+  expect(annaErrors).toEqual([]);
+  expect(benErrors).toEqual([]);
+});

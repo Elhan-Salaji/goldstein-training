@@ -3,7 +3,7 @@
  * und Meilensteine. Auch für ältere Workouts aus dem Verlauf, dann ohne
  * Meilensteine (die liefert nur die Antwort beim Abschließen).
  */
-import type { Feedback, WorkoutDetail } from '@gt/contracts';
+import type { CommunityWorkout, Feedback, Visibility, WorkoutDetail } from '@gt/contracts';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -20,6 +20,8 @@ import {
 import type { MetricsByType } from '../../../workout/draft.ts';
 import { ShareSheet } from '../../../share/ShareSheet.tsx';
 import { FeedbackList } from '../../../trainer/FeedbackList.tsx';
+import { VISIBILITY_OPTIONS } from '../../../community/format.ts';
+import { ActionSheet } from '../../../ui/ActionSheet.tsx';
 import { finishedResult } from '../../../workout/finished.ts';
 import { type Milestone, WorkoutReport } from '../../../workout/WorkoutReport.tsx';
 
@@ -32,6 +34,8 @@ export default function SummaryScreen() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [feedback, setFeedback] = useState<Feedback[]>([]);
+  const [visibility, setVisibility] = useState<Visibility | null>(null);
+  const [choosing, setChoosing] = useState(false);
 
   useEffect(() => {
     const cached = finishedResult(id);
@@ -54,6 +58,14 @@ export default function SummaryScreen() {
       .catch(() => {
         setFeedback([]);
       });
+    // Sichtbarkeit kennt nur der Server. Vor dem Sync oder ohne Netz fehlt die Zeile.
+    network<CommunityWorkout>('GET', `/community/workouts/${id}`)
+      .then((found) => {
+        setVisibility(found.visibility);
+      })
+      .catch(() => {
+        setVisibility(null);
+      });
   }, [id]);
 
   if (workout === null || byType === null) {
@@ -68,6 +80,44 @@ export default function SummaryScreen() {
         byType={byType}
         label={finishedResult(id) === undefined ? 'Workout' : 'Workout geschafft'}
         milestones={milestones}
+      />
+      {visibility !== null && (
+        <Pressable
+          role="button"
+          aria-label="Sichtbarkeit ändern"
+          onPress={() => {
+            setChoosing(true);
+          }}
+          style={styles.visibility}
+        >
+          <Text style={styles.meta}>
+            Sichtbar für:{' '}
+            <Text style={{ color: colors.text }}>
+              {VISIBILITY_OPTIONS.find((option) => option.value === visibility)?.label}
+            </Text>
+          </Text>
+          <Text style={{ color: colors.accent, fontSize: 13 }}>Ändern</Text>
+        </Pressable>
+      )}
+      <ActionSheet
+        title={choosing ? 'Wer sieht dieses Workout?' : null}
+        actions={VISIBILITY_OPTIONS.map((option) => ({
+          label: option.label,
+          selected: visibility === option.value,
+          onPress: () => {
+            const before = visibility;
+            setVisibility(option.value);
+            network('PUT', `/workouts/${id}/visibility`, { visibility: option.value }).catch(
+              (caught: unknown) => {
+                setVisibility(before);
+                setError(errorText(caught));
+              },
+            );
+          },
+        }))}
+        onClose={() => {
+          setChoosing(false);
+        }}
       />
       {feedback.length > 0 && (
         <View style={{ gap: 8 }}>
@@ -143,6 +193,15 @@ export default function SummaryScreen() {
 
 const styles = StyleSheet.create({
   meta: { color: colors.muted, fontSize: 13 },
+  visibility: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    minHeight: 44,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: colors.surface,
+  },
   confirm: { gap: 10, backgroundColor: colors.surface, padding: 14 },
   delete: { color: colors.danger, fontSize: 14, textAlign: 'center', paddingVertical: 8 },
 });

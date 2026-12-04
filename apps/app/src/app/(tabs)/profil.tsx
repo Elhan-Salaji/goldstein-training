@@ -40,6 +40,11 @@ export default function ProfileTab() {
         />
         <Entry label="Körpermaße" hint="Gewicht und Umfänge, nur für dich" href="/koerpermasse" />
         <Entry
+          label="Community-Profil"
+          hint="Nutzername, wer deine Workouts sieht, Blockierte"
+          href="/community/profil"
+        />
+        <Entry
           label="Mein Trainer"
           hint="Trainer anfragen, Freigabe verwalten"
           href="/mein-trainer"

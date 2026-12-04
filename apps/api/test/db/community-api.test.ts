@@ -1,7 +1,9 @@
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { sql } from 'drizzle-orm';
 import { buildApp } from '../../src/app.ts';
 import { createAuth } from '../../src/auth/auth.ts';
+import { asUser } from '../../src/db/client.ts';
 import { MemoryMailer } from '../../src/mail.ts';
 import { importExercises, importMasterData } from '../../src/wger/import.ts';
 import { transformExercise } from '../../src/wger/transform.ts';
@@ -199,6 +201,73 @@ describe.skipIf(!hasDatabase)('Community-API', () => {
       expect(
         (await call('dora', 'GET', `/community/workouts/${workouts.benFollowers}`)).statusCode,
       ).toBe(404);
+    });
+
+    it('Profil zeigt nur sichtbare Workouts, Feed den wichtigsten Rekord, Follower-Liste', async () => {
+      // Cara folgt Ben: Follower-Workout sichtbar, privates nicht.
+      expect(await json(call('cara', 'GET', `/profiles/${ids.ben}`))).toMatchObject({
+        workouts: 1,
+      });
+      expect(await json(call('ben', 'GET', `/profiles/${ids.ben}`))).toMatchObject({ workouts: 2 });
+      const list = (await call('cara', 'GET', `/profiles/${ids.ben}/workouts`)).json() as {
+        id: string;
+      }[];
+      expect(list.map((entry) => entry.id)).toEqual([workouts.benFollowers]);
+      // Dora folgt Ben nicht.
+      expect((await call('dora', 'GET', `/profiles/${ids.ben}/workouts`)).json()).toEqual([]);
+      const feed = (await call('cara', 'GET', '/feed')).json() as {
+        id: string;
+        topRecord: { type: string; exerciseName: string; weightKg: number; reps: number } | null;
+      }[];
+      expect(feed.find((entry) => entry.id === workouts.annaPublic)?.topRecord).toMatchObject({
+        type: 'heaviest_weight',
+        exerciseName: 'Bankdrücken LH',
+        weightKg: 70,
+        reps: 8,
+      });
+      expect((await call('ben', 'GET', '/followers')).json()).toEqual([
+        { userId: ids.cara, username: 'cara_private', displayName: 'Cara' },
+      ]);
+    });
+
+    it('eigene Übungen anderer: Name im Workout, aber nicht in Suche und Detail', async () => {
+      const own = await json(
+        call('anna', 'POST', '/exercises', {
+          translations: { de: { name: 'Annas Spezialzug' } },
+          exerciseType: 'weight_reps',
+        }),
+      );
+      const started = await json(call('anna', 'POST', '/workouts', { startedAt: hoursAgo(1) }));
+      await call('anna', 'PUT', `/workouts/${started.id ?? ''}`, {
+        name: 'Spezial',
+        startedAt: hoursAgo(1),
+        exercises: [
+          {
+            exerciseId: own.id,
+            sets: [{ metrics: { weight_kg: 20, reps: 10 }, completed: true }],
+          },
+        ],
+      });
+      await call('anna', 'POST', `/workouts/${started.id ?? ''}/finish`, {});
+      const detail = await json(call('cara', 'GET', `/community/workouts/${started.id ?? ''}`));
+      expect(detail).toMatchObject({
+        exerciseNames: ['Annas Spezialzug'],
+        exercises: [{ name: 'Annas Spezialzug', exerciseType: 'weight_reps', thumbnail: null }],
+        topRecord: { exerciseName: 'Annas Spezialzug' },
+      });
+      expect((await call('cara', 'GET', `/exercises/${own.id ?? ''}`)).statusCode).toBe(404);
+      expect(await json(call('cara', 'GET', '/exercises?q=Spezialzug'))).toMatchObject({
+        total: 0,
+      });
+      // Wer das Workout nicht sieht, bekommt auch den Namen nicht.
+      await call('anna', 'PUT', `/workouts/${started.id ?? ''}/visibility`, {
+        visibility: 'private',
+      });
+      const hidden = await asUser(t.api.db, ids.cara, (tx) =>
+        tx.execute(sql`select * from app.shared_exercise_labels(array[${own.id ?? ''}]::uuid[])`),
+      );
+      expect(hidden.rows).toEqual([]);
+      await call('anna', 'DELETE', `/workouts/${started.id ?? ''}`);
     });
 
     it('Notizen stehen nie in der Community', async () => {

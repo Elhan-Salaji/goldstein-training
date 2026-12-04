@@ -1,5 +1,5 @@
 /**
- * Hauptbereich nach dem Anmelden: vier Reiter wie im Entwurf „Start A“.
+ * Hauptbereich nach dem Anmelden: fünf Reiter, Community wie im Entwurf „Feed A“.
  * Auf dem Handy unten, im Web ebenfalls unten (eine Bedienung für alle).
  */
 import { Redirect } from 'expo-router';
@@ -12,6 +12,7 @@ import { Icon, type IconName } from '../../ui/icons.tsx';
 const TABS: { name: string; title: string; icon: IconName }[] = [
   { name: 'index', title: 'Start', icon: 'start' },
   { name: 'verlauf', title: 'Verlauf', icon: 'history' },
+  { name: 'community', title: 'Community', icon: 'community' },
   { name: 'uebungen', title: 'Übungen', icon: 'exercises' },
   { name: 'profil', title: 'Profil', icon: 'profile' },
 ];
@@ -39,7 +40,8 @@ export default function TabLayout() {
         },
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: { fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 },
+        // Fünf Reiter: „Community“ passt in 10 px auch auf schmale Telefone.
+        tabBarLabelStyle: { fontSize: 10, textTransform: 'uppercase', letterSpacing: 0.3 },
       }}
     >
       {TABS.map((tab) => (

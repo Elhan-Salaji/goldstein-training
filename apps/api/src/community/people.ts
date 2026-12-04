@@ -5,9 +5,9 @@
  * angenommen, sonst eine Anfrage.
  */
 import type { FollowRequest, Person, Profile, ProfileInput } from '@gt/contracts';
-import { and, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, count, eq, ilike, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import type { Transaction } from '../db/client.ts';
-import { block, follow, profile } from '../db/schema/index.ts';
+import { block, follow, profile, workout } from '../db/schema/index.ts';
 
 /** Ohne sichtbares Profil (gelöscht, blockiert) bleibt nur die ID. */
 export const unknownPerson = (userId: string): Person => ({
@@ -67,6 +67,11 @@ export async function getProfile(
     );
   const state = (from: string, to: string) =>
     follows.find((entry) => entry.followerId === from && entry.followeeId === to)?.status ?? 'none';
+  // Nur, was der Betrachter sehen darf (RLS).
+  const [visible] = await tx
+    .select({ n: count() })
+    .from(workout)
+    .where(and(eq(workout.userId, userId), isNotNull(workout.endedAt), isNull(workout.deletedAt)));
   const [blocked] = await tx
     .select({ id: block.blockedId })
     .from(block)
@@ -77,6 +82,7 @@ export async function getProfile(
     displayName: row.displayName,
     bio: row.bio,
     privacy: row.privacy,
+    workouts: visible?.n ?? 0,
     followers: Number(counts.rows[0]?.followers ?? 0),
     following: Number(counts.rows[0]?.following ?? 0),
     relation: {
@@ -160,6 +166,20 @@ export async function followRequests(tx: Transaction, me: string): Promise<Follo
     ...personOf(known, row.followerId),
     requestedAt: row.createdAt.toISOString(),
   }));
+}
+
+/** Angenommene Follower, neueste zuerst. */
+export async function followers(tx: Transaction, me: string): Promise<Person[]> {
+  const rows = await tx
+    .select({ followerId: follow.followerId })
+    .from(follow)
+    .where(and(eq(follow.followeeId, me), eq(follow.status, 'accepted')))
+    .orderBy(sql`${follow.createdAt} desc`);
+  const known = await people(
+    tx,
+    rows.map((row) => row.followerId),
+  );
+  return rows.map((row) => personOf(known, row.followerId));
 }
 
 /** Offene Anfrage annehmen. false, wenn es keine gibt. */
