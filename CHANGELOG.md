@@ -33,6 +33,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Trainer-Bereich im Web (Zwei-Faktor-Pflicht): Anfragen annehmen oder ablehnen, Kundenliste, Kunde mit Statistik, Routinen und Verlauf, Routinen zuweisen und ändern, Feedback zu Workouts
 - „Mein Trainer“ in der App: Trainer per E-Mail anfragen und dabei die Freigabe erteilen, Status, Anfrage zurückziehen oder Verbindung beenden (widerruft die Freigabe); Feedback des Trainers in der Workout-Zusammenfassung
 - Community-API: Profil mit Nutzername und Sichtbarkeit, Folgen (bei nicht öffentlichem Profil als Anfrage), Blockieren (entfernt Follows, Likes und Kommentare zwischen beiden), Feed nach Sichtbarkeit ohne Notizen und Körperdaten, Likes, Kommentare, Melden mit Rate-Limits; Moderation für Admins mit Ausblenden und Sperren (beendet alle Sitzungen, keine neue Anmeldung)
+- Favoriten bei Übungen (Stern im Übungsdetail, in Listen oben) und Ordner für Routinen: anlegen, umbenennen, löschen, Routinen verschieben und kopieren, auf dem Handy auch ohne Netz
 
 ### Behoben
 

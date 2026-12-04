@@ -16,7 +16,7 @@ import {
   formatDayMonth,
   recordTiles,
 } from '../../exercises/progress.ts';
-import { api, API_URL, errorText } from '../../lib/api.ts';
+import { api, API_URL, errorText, network } from '../../lib/api.ts';
 import { formatNumber } from '../../lib/format.ts';
 import { metricsByType } from '../../lib/master-data.ts';
 import { formatRecordValue, RECORD_LABELS } from '../../lib/records.ts';
@@ -91,6 +91,19 @@ export default function ExerciseScreen() {
     ...exercise.equipment.map((item) => item.name),
   ].join(' · ');
 
+  /** Sofort umschalten, bei einem Fehler zurück. Favoriten gehen nur mit Netz. */
+  const toggleFavorite = () => {
+    const next = !exercise.favorite;
+    setExercise({ ...exercise, favorite: next });
+    setError('');
+    network(next ? 'PUT' : 'DELETE', `/exercises/${exercise.id}/favorite`).catch(
+      (caught: unknown) => {
+        setExercise({ ...exercise, favorite: !next });
+        setError(errorText(caught));
+      },
+    );
+  };
+
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <Stack.Screen options={{ headerShown: false, title: exercise.name }} />
@@ -113,6 +126,19 @@ export default function ExerciseScreen() {
           </Text>
           {subtitle !== '' && <Text style={styles.meta}>{subtitle}</Text>}
         </View>
+        <Pressable
+          role="button"
+          aria-label={exercise.favorite ? 'Aus den Favoriten entfernen' : 'Als Favorit markieren'}
+          aria-pressed={exercise.favorite}
+          onPress={toggleFavorite}
+          style={styles.iconButton}
+        >
+          <Icon
+            name="star"
+            color={exercise.favorite ? colors.accent : colors.muted}
+            filled={exercise.favorite}
+          />
+        </Pressable>
       </View>
       <View role="tablist" style={styles.tabs}>
         {TABS.map(([key, label]) => (

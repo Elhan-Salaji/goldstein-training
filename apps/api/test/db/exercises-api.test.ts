@@ -33,7 +33,7 @@ describe.skipIf(!hasDatabase)('Übungs-API', () => {
 
   const call = (
     who: keyof typeof cookies | null,
-    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+    method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
     url: string,
     payload?: object,
   ) =>
@@ -170,6 +170,32 @@ describe.skipIf(!hasDatabase)('Übungs-API', () => {
       // Auch der Admin-Weg ändert keine eigenen Übungen anderer.
       const admin = await call('chef', 'PATCH', `/admin/exercises/${id}`, { status: 'hidden' });
       expect(admin.statusCode).toBe(404);
+    });
+
+    it('Favoriten: eigene oben, fremde unsichtbar, nur sichtbare Übungen (IDOR)', async () => {
+      expect((await call('anna', 'PUT', `/exercises/${wgerId}/favorite`)).statusCode).toBe(204);
+      // Doppelt ist dasselbe.
+      expect((await call('anna', 'PUT', `/exercises/${wgerId}/favorite`)).statusCode).toBe(204);
+      const list = (await call('anna', 'GET', '/exercises')).json() as {
+        items: { id: string; favorite: boolean }[];
+      };
+      expect(list.items[0]).toMatchObject({ id: wgerId, favorite: true });
+      expect(list.items.filter((item) => item.favorite)).toHaveLength(1);
+      const only = (await call('anna', 'GET', '/exercises?favorites=true')).json() as Json;
+      expect(only.total).toBe(1);
+      // Ben sieht Annas Favoriten nicht.
+      expect((await call('ben', 'GET', `/exercises/${wgerId}`)).json()).toMatchObject({
+        favorite: false,
+      });
+      expect(((await call('ben', 'GET', '/exercises?favorites=true')).json() as Json).total).toBe(
+        0,
+      );
+      // Annas eigene Übung kann Ben nicht markieren.
+      expect((await call('ben', 'PUT', `/exercises/${id}/favorite`)).statusCode).toBe(404);
+      expect((await call('anna', 'DELETE', `/exercises/${wgerId}/favorite`)).statusCode).toBe(204);
+      expect(((await call('anna', 'GET', '/exercises?favorites=true')).json() as Json).total).toBe(
+        0,
+      );
     });
 
     it('gemeinsame Übungen lassen sich über den Nutzer-Weg nicht ändern', async () => {

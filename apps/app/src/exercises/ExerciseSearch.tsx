@@ -7,6 +7,7 @@ import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { api, API_URL, errorText } from '../lib/api.ts';
 import { Body, Button, colors, ErrorText, Field, Loading } from '../ui/components.tsx';
+import { Icon } from '../ui/icons.tsx';
 
 const PAGE = 30;
 
@@ -139,6 +140,11 @@ function ExerciseRow({
           {[...muscles, ...equipment].join(' · ')}
         </Text>
       </View>
+      {exercise.favorite && (
+        <View role="img" aria-label="Favorit">
+          <Icon name="star" color={colors.accent} size={18} filled />
+        </View>
+      )}
       {trailing}
     </>
   );

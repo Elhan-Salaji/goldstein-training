@@ -18,6 +18,7 @@ import { and, asc, count, desc, eq, ilike, inArray, isNull, or, type SQL, sql } 
 import { alias } from 'drizzle-orm/pg-core';
 import type { Transaction } from '../db/client.ts';
 import {
+  exerciseFavorite,
   equipment,
   exercise,
   exerciseCategory,
@@ -53,9 +54,12 @@ const summaryColumns = {
   ownerId: exercise.ownerId,
   categoryId: exerciseCategory.id,
   categoryName: exerciseCategory.nameDe,
+  // Die RLS zeigt nur eigene Favoriten.
+  favorite: sql<boolean>`exists (select 1 from exercise_favorite f where f.exercise_id = ${exercise.id})`,
 };
 
 type SummaryRow = {
+  favorite: boolean;
   id: string;
   name: string;
   exerciseType: string;
@@ -136,6 +140,7 @@ function toSummary(
     primaryMuscles: relations.muscles.get(row.id)?.primary ?? [],
     equipment: relations.gear.get(row.id) ?? [],
     thumbnail: relations.thumbnails.get(row.id) ?? null,
+    favorite: row.favorite,
   };
 }
 
@@ -172,11 +177,13 @@ export async function listExercises(
   if (query.scope === 'own') conditions.push(eq(exercise.ownerId, userId));
   if (query.scope === 'global') conditions.push(isNull(exercise.ownerId));
   if (query.status !== 'all') conditions.push(eq(exercise.status, query.status));
+  if (query.favorites === true) conditions.push(summaryColumns.favorite);
   const where = and(...conditions);
 
   const rows = await baseSelect(tx)
     .where(where)
-    .orderBy(sql`lower(${displayName})`, asc(exercise.id))
+    // Favoriten zuerst, dann nach Name.
+    .orderBy(desc(summaryColumns.favorite), sql`lower(${displayName})`, asc(exercise.id))
     .limit(query.limit)
     .offset(query.offset);
   const [counted] = await tx
@@ -473,4 +480,26 @@ export async function exerciseLabels(
     });
   }
   return labels;
+}
+
+/** Favorit setzen oder entfernen. false, wenn die Übung nicht sichtbar ist. */
+export async function setFavorite(
+  tx: Transaction,
+  userId: string,
+  id: string,
+  on: boolean,
+): Promise<boolean> {
+  const [visible] = await tx
+    .select({ id: exercise.id })
+    .from(exercise)
+    .where(and(eq(exercise.id, id), isNull(exercise.deletedAt)));
+  if (visible === undefined) return false;
+  if (on) {
+    await tx.insert(exerciseFavorite).values({ userId, exerciseId: id }).onConflictDoNothing();
+  } else {
+    await tx
+      .delete(exerciseFavorite)
+      .where(and(eq(exerciseFavorite.userId, userId), eq(exerciseFavorite.exerciseId, id)));
+  }
+  return true;
 }

@@ -362,6 +362,18 @@ export function buildOpenApiDocument(): JsonSchema {
           },
         },
       },
+      '/exercises/{id}/favorite': {
+        put: {
+          summary: 'Übung als Favorit markieren',
+          parameters: idParam,
+          responses: { ...done, ...errors(401, 404) },
+        },
+        delete: {
+          summary: 'Favorit entfernen',
+          parameters: idParam,
+          responses: { ...done, ...errors(401, 404) },
+        },
+      },
       '/profile': {
         get: {
           summary: 'Eigenes Profil, null ohne Profil',

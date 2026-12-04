@@ -183,6 +183,13 @@
       "when": 1796421618963,
       "tag": "0025_sperre_sichtbarkeit",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796422395384,
+      "tag": "0026_uebung_favoriten",
+      "breakpoints": true
     }
   ]
 }
