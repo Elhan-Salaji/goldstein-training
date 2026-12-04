@@ -25,11 +25,18 @@ export async function download(path: string, fallbackName: string): Promise<void
         : 'Der Export ist fehlgeschlagen.',
     );
   }
-  const blob = await response.blob();
+  saveBlob(
+    await response.blob(),
+    fileNameFrom(response.headers.get('content-disposition'), fallbackName),
+  );
+}
+
+/** Blob als Datei speichern lassen (nur im Browser). */
+export function saveBlob(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = fileNameFrom(response.headers.get('content-disposition'), fallbackName);
+  link.download = fileName;
   document.body.append(link);
   link.click();
   link.remove();
