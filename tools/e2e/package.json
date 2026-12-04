@@ -1,0 +1,18 @@
+{
+  "name": "@gt/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Ende-zu-Ende-Tests der Web-App gegen API, Datenbank und Mailpit (lokal und in der CI)",
+  "type": "module",
+  "scripts": {
+    "serve": "node scripts/serve.ts",
+    "test:e2e": "playwright test",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "@gt/config-typescript": "workspace:*",
+    "@playwright/test": "1.65.1",
+    "@types/node": "26.6.10",
+    "typescript": "6.0.3"
+  }
+}
