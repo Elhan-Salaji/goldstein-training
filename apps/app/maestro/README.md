@@ -10,6 +10,9 @@ maestro test maestro/vorbereiten.yaml     # online: Übung in den Zwischenspeich
 # API stoppen (wie Flugmodus), dann:
 maestro test maestro/offline-workout.yaml # Workout ohne Netz loggen und abschließen
 # API wieder starten: Die App überträgt beim nächsten Sync (spätestens nach einer Minute).
+maestro test maestro/native-funktionen.yaml # Mitteilung erlauben, Workout als Bild teilen
+maestro test maestro/export.yaml          # Neustart mit Sitzung, Datenexport ins Teilen-Menü
+maestro test maestro/abmelden.yaml        # Abmelden, nach Neustart wieder Anmeldung
 ```
 
 Kennungen: Knöpfe haben `button:<Beschriftung>`, Felder `field:<Label>`. Maestro liest `id` als regulären Ausdruck, ein `+` braucht deshalb `\+`.

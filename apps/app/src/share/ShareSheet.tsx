@@ -1,7 +1,8 @@
 /** Vorschau des teilbaren Bildes mit „Bild teilen“. */
 import type { WorkoutDetail } from '@gt/contracts';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import type Svg from 'react-native-svg';
 import { SvgXml } from 'react-native-svg';
 import { errorText } from '../lib/api.ts';
 import { berlinDay } from '../lib/format.ts';
@@ -14,7 +15,7 @@ const MESSAGES = {
   shared: 'Geteilt.',
   saved: 'Bild gespeichert. Du findest es in deinen Downloads.',
   cancelled: '',
-  unsupported: 'Teilen kommt mit der Handy-App. Im Browser funktioniert es schon.',
+  unsupported: 'Teilen ist hier nicht möglich.',
 } as const;
 
 export function ShareSheet({
@@ -32,6 +33,18 @@ export function ShareSheet({
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const svg = shareCardSvg(shareData(workout, byType));
+  const drawn = useRef<Svg>(null);
+  // Auf iOS und Android skaliert SvgXml nur mit festen Maßen, nicht mit Prozent.
+  const [previewWidth, setPreviewWidth] = useState(0);
+  // Nativ: Die Vorschau selbst in voller Größe als PNG zeichnen lassen.
+  const nativePng = () =>
+    new Promise<string>((resolve, reject) => {
+      if (drawn.current === null) {
+        reject(new Error('Vorschau noch nicht bereit'));
+        return;
+      }
+      drawn.current.toDataURL(resolve, { width: CARD_WIDTH, height: CARD_HEIGHT });
+    });
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -42,10 +55,23 @@ export function ShareSheet({
             <Body muted>Ohne Notizen und ohne Körperdaten.</Body>
             <View
               style={styles.preview}
+              onLayout={(event) => {
+                setPreviewWidth(event.nativeEvent.layout.width);
+              }}
               role="img"
               aria-label={`Vorschau: ${workout.name} mit Dauer, Volumen, Sätzen und Rekorden`}
             >
-              <SvgXml xml={svg} width="100%" height="100%" />
+              {previewWidth > 0 && (
+                <SvgXml
+                  xml={svg}
+                  // override ersetzt die übrigen Props, deshalb Maße und ref zusammen.
+                  override={{
+                    ref: drawn,
+                    width: previewWidth,
+                    height: (previewWidth * CARD_HEIGHT) / CARD_WIDTH,
+                  }}
+                />
+              )}
             </View>
             <ErrorText>{error}</ErrorText>
             {message !== '' && <Body muted>{message}</Body>}
@@ -56,7 +82,7 @@ export function ShareSheet({
                 setBusy(true);
                 setError('');
                 setMessage('');
-                shareImage(svg, shareFileName(berlinDay(new Date(workout.startedAt))))
+                shareImage(svg, shareFileName(berlinDay(new Date(workout.startedAt))), nativePng)
                   .then((outcome) => {
                     setMessage(MESSAGES[outcome]);
                   })

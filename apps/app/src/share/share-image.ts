@@ -1,10 +1,11 @@
 /**
  * Bild teilen. Im Browser wird das SVG über ein Canvas zu PNG und geht an
- * das Teilen-Menü des Geräts, sonst als Download. Auf iOS und Android kommt
- * das native Teilen mit Phase 4.
+ * das Teilen-Menü des Geräts, sonst als Download. Auf iOS und Android
+ * zeichnet react-native-svg das PNG (nativePng), dann das Teilen-Menü.
  */
 import { Platform } from 'react-native';
 import { saveBlob } from '../account/download.ts';
+import { shareFile } from '../native/share-file';
 import { CARD_HEIGHT, CARD_WIDTH } from './card.ts';
 
 export type ShareOutcome = 'shared' | 'saved' | 'cancelled' | 'unsupported';
@@ -27,8 +28,17 @@ async function svgToPng(svg: string): Promise<Blob> {
   });
 }
 
-export async function shareImage(svg: string, fileName: string): Promise<ShareOutcome> {
-  if (Platform.OS !== 'web') return 'unsupported';
+export async function shareImage(
+  svg: string,
+  fileName: string,
+  /** Nur nativ: PNG als Base64, z. B. über Svg.toDataURL. */
+  nativePng?: () => Promise<string>,
+): Promise<ShareOutcome> {
+  if (Platform.OS !== 'web') {
+    if (nativePng === undefined) return 'unsupported';
+    await shareFile(fileName, await nativePng(), { mimeType: 'image/png', base64: true });
+    return 'shared';
+  }
   const blob = await svgToPng(svg);
   const file = new File([blob], fileName, { type: 'image/png' });
   if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
