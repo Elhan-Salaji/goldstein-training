@@ -38,6 +38,12 @@ import {
   updateExercise,
   updateSet,
 } from '../../../workout/draft.ts';
+import {
+  restOverFeedback,
+  scheduleRestEnd,
+  tapFeedback,
+  useWorkoutAwake,
+} from '../../../native/feedback';
 import { ExerciseBlock } from '../../../workout/ExerciseBlock.tsx';
 import { rememberFinish } from '../../../workout/finished.ts';
 import { type Rest, RestTimer } from '../../../workout/RestTimer.tsx';
@@ -61,6 +67,9 @@ export default function WorkoutScreen() {
   const [picking, setPicking] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [finishing, setFinishing] = useState(false);
+
+  // Während des Trainings bleibt der Bildschirm an.
+  useWorkoutAwake();
 
   const latest = useRef<Draft | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -131,6 +140,31 @@ export default function WorkoutScreen() {
     };
   }, [saveState, draft, save]);
 
+  // Mitteilung zum Pausenende, falls die App dann im Hintergrund liegt.
+  const restEndsAt = rest?.endsAt ?? null;
+  const nextName = useRef('');
+  useEffect(() => {
+    if (restEndsAt === null) return;
+    let cancel: (() => void) | null = null;
+    let gone = false;
+    void scheduleRestEnd(Math.round((restEndsAt - Date.now()) / 1000), nextName.current).then(
+      (cancelNow) => {
+        if (gone) cancelNow();
+        else cancel = cancelNow;
+      },
+    );
+    return () => {
+      gone = true;
+      cancel?.();
+    };
+  }, [restEndsAt]);
+
+  // Im Vordergrund: kurze Vibration, wenn die Pause abläuft.
+  const restOver = restEndsAt !== null && now >= restEndsAt;
+  useEffect(() => {
+    if (restOver) restOverFeedback();
+  }, [restOver]);
+
   const change = (next: Draft) => {
     latest.current = next;
     setDraft(next);
@@ -167,6 +201,8 @@ export default function WorkoutScreen() {
         setProblems({ ...problems, [set.key]: problem });
         return;
       }
+      tapFeedback();
+      nextName.current = exercise.name;
       const seconds = exercise.restSeconds ?? DEFAULT_REST_SECONDS;
       setRest(seconds > 0 ? { endsAt: Date.now() + seconds * 1000, totalSeconds: seconds } : null);
     }

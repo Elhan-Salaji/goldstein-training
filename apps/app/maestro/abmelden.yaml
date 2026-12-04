@@ -1,0 +1,17 @@
+# Abmelden: überträgt offene Änderungen, löscht Token und lokale Daten.
+# Nach einem Neustart muss die Anmeldung kommen.
+appId: de.goldsteinpt.training
+---
+- tapOn: 'Profil, tab.*'
+- tapOn: 'Konto.*Datenexport.*'
+- tapOn:
+    id: 'button:Abmelden'
+- extendedWaitUntil:
+    visible: 'Neu hier? Konto anlegen'
+    timeout: 20000
+- stopApp
+- launchApp
+- openLink: de.goldsteinpt.training://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081
+- extendedWaitUntil:
+    visible: 'Neu hier? Konto anlegen'
+    timeout: 60000

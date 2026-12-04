@@ -1,0 +1,18 @@
+# Datenexport nativ (#85): App neu starten (Sitzung bleibt), Konto öffnen,
+# JSON-Export landet im Teilen-Menü. Voraussetzung: angemeldet.
+appId: de.goldsteinpt.training
+---
+- stopApp
+- launchApp
+- openLink: de.goldsteinpt.training://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081
+- extendedWaitUntil:
+    visible: 'HALLO .*'
+    timeout: 60000
+- tapOn: 'Profil, tab.*'
+- tapOn: 'Konto.*Datenexport.*'
+- tapOn:
+    id: 'button:Alle Daten \(JSON\)'
+- extendedWaitUntil:
+    visible: '.*goldstein-training.*'
+    timeout: 15000
+- takeScreenshot: n3-export

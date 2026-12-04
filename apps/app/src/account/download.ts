@@ -1,19 +1,19 @@
 /**
  * Datei von der API herunterladen (Datenexport). Im Web mit dem
- * Sitzungs-Cookie, die Datei entsteht im Browser. Auf iOS und Android kommt
- * das Teilen-Menü mit Phase 4.
+ * Sitzungs-Cookie, die Datei entsteht im Browser. Auf iOS und Android mit dem
+ * Token, danach öffnet sich das Teilen-Menü (Speichern, Mail, Dateien …).
  */
-import { Platform } from 'react-native';
 import { API_URL, ApiError } from '../lib/api.ts';
+import { buildRequest } from '../lib/request.ts';
+import { sessionToken, usesToken } from '../lib/token.ts';
+import { shareFile } from '../native/share-file';
 import { fileNameFrom } from './forms.ts';
 
 export async function download(path: string, fallbackName: string): Promise<void> {
-  if (Platform.OS !== 'web') {
-    throw new ApiError(0, 'Der Export ist vorerst nur im Browser möglich.');
-  }
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, { credentials: 'include' });
+    const init = buildRequest({ method: 'GET', token: await sessionToken(), native: usesToken });
+    response = await fetch(`${API_URL}${path}`, init);
   } catch {
     throw new ApiError(0, 'Die API ist nicht erreichbar.');
   }
@@ -25,10 +25,14 @@ export async function download(path: string, fallbackName: string): Promise<void
         : 'Der Export ist fehlgeschlagen.',
     );
   }
-  saveBlob(
-    await response.blob(),
-    fileNameFrom(response.headers.get('content-disposition'), fallbackName),
-  );
+  const fileName = fileNameFrom(response.headers.get('content-disposition'), fallbackName);
+  if (usesToken) {
+    await shareFile(fileName, await response.text(), {
+      mimeType: response.headers.get('content-type')?.split(';')[0] ?? 'application/octet-stream',
+    });
+    return;
+  }
+  saveBlob(await response.blob(), fileName);
 }
 
 /** Blob als Datei speichern lassen (nur im Browser). */
