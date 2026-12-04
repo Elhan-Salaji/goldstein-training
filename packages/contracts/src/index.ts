@@ -14,3 +14,4 @@ export * from './body.ts';
 export * from './milestones.ts';
 export * from './sync.ts';
 export * from './trainer.ts';
+export * from './community.ts';
