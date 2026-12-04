@@ -164,3 +164,12 @@ export function totp(secret: string, at = Date.now()): string {
   const code = (hash.readUInt32BE(offset) & 0x7fffffff) % 1_000_000;
   return String(code).padStart(6, '0');
 }
+
+/** Zwei-Faktor auf der Einrichtungsseite aktivieren (Admin- und Trainer-Bereich). */
+export async function enableTwoFactor(page: Page, password: string): Promise<void> {
+  await visible(page.getByLabel('Passwort', { exact: true })).fill(password);
+  await visible(page.getByRole('button', { name: 'Weiter' })).click();
+  const secret = await visible(page.getByText(/^[A-Z2-7]{16,}$/)).innerText();
+  await visible(page.getByLabel('Code aus der App', { exact: true })).fill(totp(secret));
+  await visible(page.getByRole('button', { name: 'Aktivieren' })).click();
+}

@@ -3,9 +3,9 @@ import {
   call,
   collectErrors,
   confirmedAccount,
+  enableTwoFactor,
   grantRole,
   signIn,
-  totp,
   visible,
 } from './helpers.ts';
 
@@ -23,11 +23,7 @@ test('Trainer und Kunde: Anfrage mit Freigabe, Zwei-Faktor, Feedback, Routine, B
   // Trainer landen im Browser im Trainer-Bereich, ohne Zwei-Faktor erst in der Einrichtung.
   await signIn(trainerPage, trainer);
   await expect(trainerPage).toHaveURL(/\/trainer\/zwei-faktor$/);
-  await visible(trainerPage.getByLabel('Passwort', { exact: true })).fill(trainer.password);
-  await visible(trainerPage.getByRole('button', { name: 'Weiter' })).click();
-  const secret = await visible(trainerPage.getByText(/^[A-Z2-7]{16,}$/)).innerText();
-  await visible(trainerPage.getByLabel('Code aus der App', { exact: true })).fill(totp(secret));
-  await visible(trainerPage.getByRole('button', { name: 'Aktivieren' })).click();
+  await enableTwoFactor(trainerPage, trainer.password);
   await expect(trainerPage).toHaveURL(/\/trainer$/);
   await expect(visible(trainerPage.getByText('Keine offenen Anfragen.'))).toBeVisible();
 
