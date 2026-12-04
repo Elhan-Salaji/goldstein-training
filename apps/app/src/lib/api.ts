@@ -38,7 +38,29 @@ const FALLBACK: Record<number, string> = {
   429: 'Zu viele Anfragen. Bitte warte kurz.',
 };
 
+/**
+ * Auf iOS und Android beantwortet die lokale API (offline/local-api.ts) die
+ * Trainings-Routen. Sie gibt NOT_LOCAL zurück, wenn die Anfrage ans Netz soll.
+ */
+export type LocalHandler = (method: string, path: string, body?: unknown) => Promise<unknown>;
+let localHandler: LocalHandler | null = null;
+let notLocal: symbol | null = null;
+
+export function setLocalHandler(handler: LocalHandler | null, marker: symbol | null = null): void {
+  localHandler = handler;
+  notLocal = marker;
+}
+
 export async function api<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  if (localHandler !== null) {
+    const result = await localHandler(method, path, body);
+    if (result !== notLocal) return result as T;
+  }
+  return network<T>(method, path, body);
+}
+
+/** Anfrage direkt an die API, ohne lokale Antwort. */
+export async function network<T>(method: string, path: string, body?: unknown): Promise<T> {
   const token = await sessionToken();
   const init = buildRequest({ method, body, token, native: usesToken });
   let response: Response;
