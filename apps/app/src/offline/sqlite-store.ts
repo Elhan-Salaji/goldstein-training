@@ -33,6 +33,7 @@ const SCHEMA = `
     UNIQUE (type, id)
   );
   CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `;
 
 export class SqliteStore implements OfflineStore {
@@ -54,7 +55,9 @@ export class SqliteStore implements OfflineStore {
 
   /** Alles löschen, z. B. beim Abmelden. */
   async clear(): Promise<void> {
-    await this.db.execAsync('DELETE FROM doc; DELETE FROM outbox; DELETE FROM meta;');
+    await this.db.execAsync(
+      'DELETE FROM doc; DELETE FROM outbox; DELETE FROM meta; DELETE FROM cache;',
+    );
   }
 
   private async meta(key: string): Promise<string | null> {
@@ -150,5 +153,31 @@ export class SqliteStore implements OfflineStore {
 
   async setCursor(value: number): Promise<void> {
     await this.setMeta('cursor', String(value));
+  }
+
+  async getCached<T>(key: string): Promise<T | null> {
+    const row = await this.db.getFirstAsync<{ value: string }>(
+      'SELECT value FROM cache WHERE key = ?',
+      key,
+    );
+    return row === null ? null : (JSON.parse(row.value) as T);
+  }
+
+  async setCached(key: string, value: unknown): Promise<void> {
+    await this.db.runAsync(
+      'INSERT INTO cache (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+      key,
+      JSON.stringify(value),
+    );
+  }
+
+  async listCached<T>(prefix: string): Promise<T[]> {
+    // Präfix ohne Platzhalter: substr statt LIKE, damit _ und % nichts bedeuten.
+    const rows = await this.db.getAllAsync<{ value: string }>(
+      'SELECT value FROM cache WHERE substr(key, 1, ?) = ?',
+      prefix.length,
+      prefix,
+    );
+    return rows.map((row) => JSON.parse(row.value) as T);
   }
 }

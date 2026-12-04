@@ -42,12 +42,19 @@ export interface OfflineStore {
 
   getCursor(): Promise<number>;
   setCursor(value: number): Promise<void>;
+
+  /** Zwischenspeicher für Daten, die nicht synchronisiert werden (Übungen, Stammdaten). */
+  getCached<T>(key: string): Promise<T | null>;
+  setCached(key: string, value: unknown): Promise<void>;
+  /** Alle Einträge, deren Schlüssel mit prefix beginnt. */
+  listCached<T>(prefix: string): Promise<T[]>;
 }
 
 /** Für Tests und als Vorlage: alles im Speicher. */
 export class MemoryStore implements OfflineStore {
   private readonly docs = new Map<string, unknown>();
   private readonly queue = new Map<string, OutboxEntry>();
+  private readonly cache = new Map<string, unknown>();
   private seq = 0;
   private cursor = 0;
 
@@ -122,5 +129,22 @@ export class MemoryStore implements OfflineStore {
   setCursor(value: number): Promise<void> {
     this.cursor = value;
     return Promise.resolve();
+  }
+
+  getCached<T>(key: string): Promise<T | null> {
+    return Promise.resolve((this.cache.get(key) as T | undefined) ?? null);
+  }
+
+  setCached(key: string, value: unknown): Promise<void> {
+    this.cache.set(key, structuredClone(value));
+    return Promise.resolve();
+  }
+
+  listCached<T>(prefix: string): Promise<T[]> {
+    return Promise.resolve(
+      [...this.cache.entries()]
+        .filter(([key]) => key.startsWith(prefix))
+        .map(([, value]) => value as T),
+    );
   }
 }

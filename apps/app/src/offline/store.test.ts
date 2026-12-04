@@ -79,6 +79,18 @@ describe.each([
     expect(await store.pending('workout', 'w1')).toBe(false);
   });
 
+  it('Zwischenspeicher mit Präfix', async () => {
+    const store = await create();
+    await store.setCached('exercise:a', { name: 'A' });
+    await store.setCached('exercise:b', { name: 'B' });
+    await store.setCached('master', { muscles: [] });
+    expect(await store.getCached('exercise:a')).toEqual({ name: 'A' });
+    expect(await store.getCached('fehlt')).toBeNull();
+    expect(
+      (await store.listCached<{ name: string }>('exercise:')).map((entry) => entry.name).sort(),
+    ).toEqual(['A', 'B']);
+  });
+
   it('merkt sich den Stand des letzten Pulls', async () => {
     const store = await create();
     expect(await store.getCursor()).toBe(0);
