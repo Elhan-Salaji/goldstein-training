@@ -1,24 +1,7 @@
 /** Routinen als Ganzes ändern: Die API ersetzt eine Routine bei PUT komplett. */
-import type { RoutineDetail, RoutineInput } from '@gt/contracts';
+import type { RoutineDetail } from '@gt/contracts';
 import { api } from '../lib/api.ts';
-
-export function toRoutineInput(detail: RoutineDetail): RoutineInput {
-  return {
-    name: detail.name,
-    notes: detail.notes,
-    folderId: detail.folderId,
-    exercises: detail.exercises.map((exercise) => ({
-      exerciseId: exercise.exerciseId,
-      supersetGroup: exercise.supersetGroup,
-      restSeconds: exercise.restSeconds,
-      notes: exercise.notes,
-      sets: exercise.sets.map((set) => ({
-        setType: set.setType,
-        targetMetrics: set.targetMetrics,
-      })),
-    })),
-  };
-}
+import { toRoutineInput } from './form.ts';
 
 /** Übung mit drei leeren Sätzen hinten an eine Routine anhängen. */
 export async function appendToRoutine(

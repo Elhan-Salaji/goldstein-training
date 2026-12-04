@@ -3,6 +3,7 @@
  */
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import { api, ApiError } from './api.ts';
+import { clearSessionToken } from './token.ts';
 
 export interface Me {
   id: string;
@@ -39,8 +40,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    await api('POST', '/api/auth/sign-out', {});
-    setMe(null);
+    try {
+      await api('POST', '/api/auth/sign-out', {});
+    } finally {
+      // Auch ohne Netz: Das Gerät vergisst die Sitzung sofort.
+      await clearSessionToken();
+      setMe(null);
+    }
   }, []);
 
   useEffect(() => {

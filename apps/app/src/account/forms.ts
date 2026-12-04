@@ -32,10 +32,26 @@ export function fileNameFrom(header: string | null, fallback: string): string {
 }
 
 /**
+ * Adresse der Web-App für Links in Mails, wenn die App nativ läuft. Lokal der
+ * Dev-Server, sonst goldsteinpt.de. Die API muss die Adresse als vertrauenswürdig kennen.
+ */
+export const WEB_APP_URL = process.env['EXPO_PUBLIC_WEB_URL'] ?? 'https://goldsteinpt.de/app';
+
+/**
  * Adresse eines App-Screens für Links in Mails. Im Web läuft die App unter
  * /app (Export) oder an der Wurzel (Entwicklungsserver).
  */
-export function appUrl(path: string, location: { origin: string; pathname: string }): string {
+export function appUrl(
+  path: string,
+  location: { origin: string; pathname: string } | undefined,
+  /** Auf iOS und Android gibt es keine Seitenadresse, dann gilt die Web-App. */
+  fallbackBase = WEB_APP_URL,
+): string {
+  if (location === undefined) return `${fallbackBase.replace(/\/$/, '')}${path}`;
   const base = /^\/app(\/|$)/.test(location.pathname) ? '/app' : '';
   return `${location.origin}${base}${path}`;
 }
+
+/** Adresse der aktuellen Seite im Browser, auf iOS und Android undefined. */
+export const currentLocation = (): { origin: string; pathname: string } | undefined =>
+  (globalThis as { location?: { origin: string; pathname: string } }).location;

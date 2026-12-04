@@ -1,6 +1,6 @@
 import type { RoutineDetail } from '@gt/contracts';
 import { describe, expect, it } from 'vitest';
-import { toRoutineInput } from './edit.ts';
+import { toRoutineInput } from './form.ts';
 
 describe('Routine als Eingabe', () => {
   it('übernimmt Reihenfolge, Supersätze und Zielwerte ohne Server-Felder', () => {

@@ -1,7 +1,10 @@
 /**
  * Zugriff auf die API. Im Web trägt das Sitzungs-Cookie (HttpOnly) die
- * Anmeldung, JavaScript sieht es nie (ADR 0006).
+ * Anmeldung, JavaScript sieht es nie. Auf iOS und Android geht das Token aus
+ * dem Keychain im Authorization-Header mit (ADR 0006).
  */
+import { buildRequest, issuedToken } from './request.ts';
+import { clearSessionToken, saveSessionToken, sessionToken, usesToken } from './token.ts';
 
 export const API_URL = process.env['EXPO_PUBLIC_API_URL'] ?? 'http://localhost:3000';
 
@@ -50,17 +53,18 @@ const FALLBACK: Record<number, string> = {
 };
 
 export async function api<T>(method: Method, path: string, body?: unknown): Promise<T> {
-  const init: RequestInit = { method, credentials: 'include' };
-  if (body !== undefined) {
-    init.headers = { 'content-type': 'application/json' };
-    init.body = JSON.stringify(body);
-  }
+  const token = await sessionToken();
+  const init = buildRequest({ method, body, token, native: usesToken });
   let response: Response;
   try {
     response = await fetch(`${API_URL}${path}`, init);
   } catch {
     throw new ApiError(0, 'Die API ist nicht erreichbar.');
   }
+  const issued = issuedToken(response.headers);
+  if (issued !== null) await saveSessionToken(issued);
+  // Abgelaufenes oder widerrufenes Token nicht weiter mitschicken.
+  if (response.status === 401 && token !== null) await clearSessionToken();
   if (response.status === 204) return undefined as T;
   const data = (await response.json().catch(() => null)) as {
     error?: string;

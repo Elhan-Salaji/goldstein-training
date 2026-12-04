@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { appUrl, emailProblem } from '../account/forms.ts';
+import { appUrl, currentLocation, emailProblem } from '../account/forms.ts';
 import { api, errorText } from '../lib/api.ts';
 import { Body, Button, ErrorText, Field, Heading, Screen, TextLink } from '../ui/components.tsx';
 
@@ -20,7 +20,7 @@ export default function ForgotPassword() {
     setError('');
     api('POST', '/api/auth/request-password-reset', {
       email: email.trim(),
-      redirectTo: appUrl('/passwort-neu', globalThis.location),
+      redirectTo: appUrl('/passwort-neu', currentLocation()),
     })
       .then(() => {
         setSent(true);
