@@ -1,0 +1,45 @@
+# Routinen-Ordner (#80) auf dem Handy: Ordner anlegen, Routine über das
+# „…“-Menü hineinschieben, kopieren, Ordner löschen. Läuft über die lokale
+# API, also auch ohne Netz.
+appId: de.goldsteinpt.training
+---
+- tapOn: 'Profil(, tab.*)?'
+- tapOn: 'Routinen.*Deine Trainingspläne.*'
+- tapOn:
+    id: 'button:Neue Routine'
+- tapOn:
+    id: 'field:Name'
+- inputText: 'Maestro Ordnertest'
+- tapOn: 'Noch keine Übung.*'
+- tapOn:
+    id: 'button:Routine speichern'
+- extendedWaitUntil:
+    visible: 'Maestro Ordnertest'
+    timeout: 15000
+- tapOn: 'Routinen.*'
+- tapOn:
+    id: 'button:Neuer Ordner'
+- tapOn:
+    id: 'field:Name des Ordners'
+- inputText: 'Maestro'
+- tapOn:
+    id: 'button:Speichern'
+- extendedWaitUntil:
+    visible: 'MAESTRO|Maestro'
+    timeout: 10000
+- tapOn: 'Maestro Ordnertest: Aktionen'
+- tapOn: 'In Ordner verschieben'
+- tapOn: 'Maestro'
+- tapOn: 'Maestro Ordnertest: Aktionen'
+- tapOn: 'Kopieren'
+- extendedWaitUntil:
+    # Die Zeile trägt das Label „<Name> bearbeiten“.
+    visible: 'Maestro Ordnertest \(Kopie\).*'
+    timeout: 10000
+- tapOn: 'Ordner Maestro: Aktionen'
+- tapOn: 'Löschen'
+- tapOn:
+    id: 'button:Ordner löschen'
+- extendedWaitUntil:
+    notVisible: 'Ordner Maestro: Aktionen'
+    timeout: 10000
