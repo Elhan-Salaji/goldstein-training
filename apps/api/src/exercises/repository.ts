@@ -13,6 +13,7 @@ import type {
   ExerciseSummary,
   MasterData,
 } from '@gt/contracts';
+import { EXERCISE_TYPES } from '@gt/contracts';
 import { and, asc, count, desc, eq, ilike, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Transaction } from '../db/client.ts';
@@ -24,7 +25,9 @@ import {
   exerciseMedia,
   exerciseMuscle,
   exerciseTranslation,
+  exerciseTypeMetric,
   media,
+  metricDefinition,
   muscle,
 } from '../db/schema/index.ts';
 
@@ -413,7 +416,33 @@ export async function loadMasterData(tx: Transaction): Promise<MasterData> {
       .from(exerciseCategory)
       .orderBy(asc(exerciseCategory.nameDe)),
   ];
-  return { muscles, equipment: gear, categories };
+  const typeMetrics = await tx
+    .select({
+      type: exerciseTypeMetric.exerciseType,
+      key: exerciseTypeMetric.metricKey,
+      required: exerciseTypeMetric.required,
+      valueType: metricDefinition.valueType,
+      unitDimension: metricDefinition.unitDimension,
+      min: metricDefinition.minValue,
+      max: metricDefinition.maxValue,
+    })
+    .from(exerciseTypeMetric)
+    .innerJoin(metricDefinition, eq(metricDefinition.key, exerciseTypeMetric.metricKey))
+    .orderBy(asc(exerciseTypeMetric.exerciseType), asc(exerciseTypeMetric.position));
+  const exerciseTypes = EXERCISE_TYPES.map((type) => ({
+    type,
+    metrics: typeMetrics
+      .filter((row) => row.type === type)
+      .map(({ key, required, valueType, unitDimension, min, max }) => ({
+        key,
+        required,
+        valueType: valueType === 'integer' ? ('integer' as const) : ('decimal' as const),
+        unitDimension,
+        min,
+        max,
+      })),
+  }));
+  return { muscles, equipment: gear, categories, exerciseTypes };
 }
 
 export interface ExerciseLabel {
