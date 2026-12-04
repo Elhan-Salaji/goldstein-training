@@ -1,0 +1,93 @@
+import type { TypeMetric, WorkoutDetail } from '@gt/contracts';
+import { describe, expect, it } from 'vitest';
+import { shareCardSvg, shareData } from './card.ts';
+
+const kg: TypeMetric = {
+  key: 'weight_kg',
+  required: true,
+  valueType: 'decimal',
+  unitDimension: 'mass',
+  min: 0,
+  max: 1000,
+};
+const reps: TypeMetric = {
+  key: 'reps',
+  required: true,
+  valueType: 'integer',
+  unitDimension: 'count',
+  min: 0,
+  max: 1000,
+};
+const byType = { weight_reps: [kg, reps] };
+
+const exercise = (
+  id: string,
+  name: string,
+  weights: number[],
+): WorkoutDetail['exercises'][number] => ({
+  id,
+  exerciseId: id,
+  name,
+  exerciseType: 'weight_reps',
+  thumbnail: null,
+  supersetGroup: null,
+  restSeconds: null,
+  notes: 'Schulter zwickt',
+  previousSets: [],
+  sets: weights.map((weight, index) => ({
+    id: `${id}${String(index)}`,
+    setType: index === 0 ? 'warmup' : 'normal',
+    metrics: { weight_kg: weight, reps: 5 },
+    completed: true,
+  })),
+});
+
+const workout: WorkoutDetail = {
+  id: 'w',
+  name: 'Push <Tag> & "Brust"',
+  notes: 'Knie tut weh',
+  routineId: null,
+  startedAt: '2026-12-04T08:00:00Z',
+  endedAt: '2026-12-04T09:02:00Z',
+  exercises: [
+    exercise('a', 'Bankdrücken LH', [40, 80, 82.5]),
+    ...Array.from({ length: 7 }, (_, index) =>
+      exercise(`x${String(index)}`, `Übung ${String(index)}`, [10, 20]),
+    ),
+  ],
+  records: [
+    { exerciseId: 'a', type: 'heaviest_weight', value: 82.5, setId: 'a2' },
+    { exerciseId: 'a', type: 'best_workout_volume', value: 812.5, setId: null },
+  ],
+};
+
+describe('Teilbares Bild', () => {
+  const data = shareData(workout, byType);
+
+  it('fasst das Workout ohne Aufwärmsätze zusammen', () => {
+    expect(data.stats).toEqual([
+      { label: 'Dauer', value: '62 min' },
+      { label: 'Volumen', value: '1.512,5 kg' },
+      { label: 'Sätze', value: '9' },
+      { label: 'Rekorde', value: '2' },
+    ]);
+    expect(data.records).toEqual(['Bankdrücken LH: Gewicht 82,5 kg']);
+    expect(data.exercises[0]).toEqual({
+      name: 'Bankdrücken LH',
+      detail: '2 Sätze · bester 82,5 × 5',
+    });
+    expect(data.exercises).toHaveLength(6);
+    expect(data.moreExercises).toBe(2);
+  });
+
+  it('enthält keine Notizen und maskiert Sonderzeichen', () => {
+    const svg = shareCardSvg(data);
+    expect(svg).not.toContain('weh');
+    expect(svg).not.toContain('zwickt');
+    expect(svg).toContain('PUSH &lt;TAG&gt; &amp; &quot;BRUST&quot;');
+    expect(svg).not.toContain('<Tag>');
+    expect(
+      svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350"'),
+    ).toBe(true);
+  });
+});

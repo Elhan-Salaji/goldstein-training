@@ -33,6 +33,7 @@ import {
   liveVolume,
   type MetricsByType,
 } from '../../../workout/draft.ts';
+import { ShareSheet } from '../../../share/ShareSheet.tsx';
 import { finishedResult } from '../../../workout/finished.ts';
 
 type Milestone = { id: string; name: string; description: string };
@@ -44,6 +45,7 @@ export default function SummaryScreen() {
   const [milestones, setMilestones] = useState<Milestone[]>([]);
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   useEffect(() => {
     const cached = finishedResult(id);
@@ -147,10 +149,26 @@ export default function SummaryScreen() {
       </View>
 
       <Button
+        label="Teilen"
+        variant="secondary"
+        stretch
+        onPress={() => {
+          setSharing(true);
+        }}
+      />
+      <Button
         label="Zur Startseite"
         stretch
         onPress={() => {
           router.replace('/');
+        }}
+      />
+      <ShareSheet
+        workout={workout}
+        byType={byType}
+        visible={sharing}
+        onClose={() => {
+          setSharing(false);
         }}
       />
       {confirmDelete ? (
