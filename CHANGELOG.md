@@ -6,6 +6,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- Kontaktformulare ohne eigenen Server: Übergang per PHP bei Hostinger mit denselben Schutzmaßnahmen wie die API (#108)
+- Workflow und Runbook für den Live-Deploy der Website, nur von `main` und mit Freigabe (#108)
 - Web-App unter /app/: Weiterleitung für die Einzelseite und eigene CSP ohne 'unsafe-inline', geprüft beim Build
 - Analyse der Live-Seite, Kostenschätzung, Datenmodell-Entwurf, Bedrohungsmodell und Datenschutz-Hinweise (Phase 0)
 - Architekturentscheidungen 0001 bis 0015
@@ -39,6 +41,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- Menüpunkt APP bleibt ausgeblendet, bis die Web-App und der API-Server laufen (#108)
+- Kontaktformular verweist aufs Telefon, wenn der Server den Versand nicht anbietet (#108)
 - Website: aktuelle Telefonnummer 01767466069 in Header, Buttons, Footer und WhatsApp (vorher 015565896413)
 
 ### Behoben
