@@ -11,7 +11,7 @@ import {
   muscleRole,
   toggleEquipment,
   TYPE_LABELS,
-} from './exercise-form.ts';
+} from '../exercises/exercise-form.ts';
 
 interface Props {
   form: ExerciseForm;

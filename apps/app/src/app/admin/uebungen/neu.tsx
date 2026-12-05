@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { ExerciseEditor } from '../../../admin/ExerciseEditor.tsx';
-import { emptyForm, toCreatePayload } from '../../../admin/exercise-form.ts';
+import { emptyForm, toCreatePayload } from '../../../exercises/exercise-form.ts';
 import { api, ApiError, errorText, type FieldError } from '../../../lib/api.ts';
 import { Button, ErrorText, Heading, Loading, Screen } from '../../../ui/components.tsx';
 
