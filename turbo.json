@@ -4,7 +4,12 @@
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**"],
-      "env": ["EXPO_PUBLIC_API_URL", "PUBLIC_CONTACT_ENDPOINT"]
+      "env": [
+        "EXPO_PUBLIC_API_URL",
+        "EXPO_PUBLIC_WEB_URL",
+        "PUBLIC_CONTACT_ENDPOINT",
+        "PUBLIC_APP_LIVE"
+      ]
     },
     "lint": {
       "dependsOn": ["^build"]

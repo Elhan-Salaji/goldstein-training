@@ -31,10 +31,11 @@ export interface NavItem {
 }
 
 /**
- * Erst auf true setzen, wenn die Web-App unter /app/ ausgeliefert wird und
- * der API-Server läuft. Bis dahin fehlt der Menüpunkt APP (#108).
+ * Menüpunkt APP nur, wenn die Web-App mit ausgeliefert wird und der API-Server
+ * läuft. Den Schalter setzt der Workflow „Website live“ (Eingabe „mit_app“)
+ * über PUBLIC_APP_LIVE beim Bauen (#108, #111).
  */
-export const APP_LIVE = false;
+export const APP_LIVE: boolean = import.meta.env['PUBLIC_APP_LIVE'] === 'true';
 
 /** Hauptmenü in der Reihenfolge von WordPress. APP ist die freigegebene Ergänzung. */
 export const mainNav: readonly NavItem[] = [

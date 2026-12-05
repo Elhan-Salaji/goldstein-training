@@ -1,0 +1,13 @@
+---
+/** Anleitung zum Löschen des Kontos, verlangt von Google Play als Web-Adresse (#111). */
+import LegalText from '../components/LegalText.astro';
+import html from '../content/legal/konto-loeschen.html?raw';
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Konto löschen"
+  description="So löschst du dein Konto in der App Goldstein Training und alle zugehörigen Daten."
+>
+  <LegalText html={html} />
+</BaseLayout>

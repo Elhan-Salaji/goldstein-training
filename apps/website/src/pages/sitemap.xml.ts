@@ -18,6 +18,8 @@ const PAGES = [
   '/cookie-richtlinie/',
   // Neu für die App (#110), gibt es live noch nicht.
   '/nutzungsbedingungen/',
+  // Neu für die App (#111): Löschanleitung für Google Play.
+  '/konto-loeschen/',
 ];
 
 export const GET: APIRoute = async () => {
