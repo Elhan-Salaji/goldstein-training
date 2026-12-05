@@ -16,6 +16,7 @@ import {
   type ExerciseForm,
   type ExerciseType,
   fromDetail,
+  muscleSections,
   ownExerciseProblems,
   setPrimaryMuscle,
   toCreatePayload,
@@ -59,15 +60,6 @@ export function OwnExerciseForm({
 
   const errorFor = (prefix: string) =>
     fields.find((entry) => entry.field.startsWith(prefix))?.message;
-  // Ein Zwischenspeicher von vor #142 kennt noch keine Gruppen.
-  const groups = (master.muscleGroups as MasterData['muscleGroups'] | undefined) ?? [];
-  const position = new Map(groups.map((group, index) => [group.id, index]));
-  const groupName = new Map(groups.map((group) => [group.id, group.name]));
-  const muscles = [...master.muscles].sort(
-    (a, b) =>
-      (position.get(a.groupId) ?? 99) - (position.get(b.groupId) ?? 99) ||
-      a.name.localeCompare(b.name, 'de'),
-  );
   const muscleName = new Map(master.muscles.map((muscle) => [muscle.id, muscle.name]));
   const names = (ids: number[], lookup: Map<number, string>) =>
     ids
@@ -75,13 +67,17 @@ export function OwnExerciseForm({
       .filter((name) => name !== '')
       .join(', ');
   const muscleChoices = (primaryNote: boolean): Choice<number>[] =>
-    muscles.map((muscle) => {
-      const choice: Choice<number> = { value: muscle.id, label: muscle.name };
-      const section = groupName.get(muscle.groupId);
-      if (section !== undefined) choice.section = section;
-      if (primaryNote && form.primaryMuscles.includes(muscle.id)) choice.note = 'primär';
-      return choice;
-    });
+    muscleSections(master).flatMap((section) =>
+      section.muscles.map((muscle) => {
+        const choice: Choice<number> = {
+          value: muscle.id,
+          label: muscle.name,
+          section: section.title,
+        };
+        if (primaryNote && form.primaryMuscles.includes(muscle.id)) choice.note = 'primär';
+        return choice;
+      }),
+    );
   const equipmentName = new Map(master.equipment.map((item) => [item.id, item.name]));
 
   const save = () => {

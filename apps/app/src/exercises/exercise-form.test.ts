@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cycleMuscle,
   emptyForm,
+  muscleSections,
   type ExerciseForm,
   ownExerciseProblems,
   setPrimaryMuscle,
@@ -87,5 +88,37 @@ describe('Eigene Übung (#143)', () => {
     const form = setPrimaryMuscle({ ...emptyForm(), nameDe: 'Beinpresse einbeinig' }, 10);
     expect(ownExerciseProblems(form)).toEqual([]);
     expect(exerciseCreateSchema.safeParse(toCreatePayload(form)).success).toBe(true);
+  });
+});
+
+describe('Muskeln nach Gruppen (#157)', () => {
+  const muscle = (id: number, name: string, groupId: number) => ({
+    id,
+    name,
+    nameLatin: '',
+    isFront: true,
+    groupId,
+  });
+
+  it('Gruppen in Anzeigereihenfolge, Muskeln nach Name, Unbekanntes am Ende', () => {
+    const sections = muscleSections({
+      muscleGroups: [
+        { id: 1, key: 'chest', name: 'Brust' },
+        { id: 6, key: 'legs', name: 'Beine' },
+        { id: 2, key: 'back', name: 'Rücken' },
+      ],
+      muscles: [
+        muscle(11, 'Oberschenkel hinten', 6),
+        muscle(4, 'Brust', 1),
+        muscle(106, 'Adduktoren', 6),
+        muscle(99, 'Neu', 42),
+        muscle(3, 'Sägemuskel', 1),
+      ],
+    });
+    expect(sections.map((section) => [section.title, section.muscles.map((m) => m.name)])).toEqual([
+      ['Brust', ['Brust', 'Sägemuskel']],
+      ['Beine', ['Adduktoren', 'Oberschenkel hinten']],
+      ['Weitere', ['Neu']],
+    ]);
   });
 });

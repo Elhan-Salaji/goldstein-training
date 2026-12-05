@@ -2,7 +2,7 @@
  * Zustand des Übungsformulars und die Umwandlung in API-Anfragen. Ohne
  * React, damit es sich direkt testen lässt.
  */
-import type { ExerciseDetail } from '@gt/contracts';
+import type { ExerciseDetail, MasterData } from '@gt/contracts';
 import type { FieldError } from '../lib/errors.ts';
 
 export type ExerciseType = ExerciseDetail['exerciseType'];
@@ -106,6 +106,33 @@ export function ownExerciseProblems(form: ExerciseForm): FieldError[] {
     problems.push({ field: 'primaryMuscles', message: 'Bitte wähle den primären Muskel.' });
   }
   return problems;
+}
+
+export interface MuscleSection {
+  key: string;
+  title: string;
+  muscles: MasterData['muscles'];
+}
+
+/**
+ * Muskeln nach Gruppen in Anzeigereihenfolge (#142, #157), innerhalb einer
+ * Gruppe nach Name. Muskeln ohne bekannte Gruppe stehen am Ende unter „Weitere“.
+ */
+export function muscleSections(
+  master: Pick<MasterData, 'muscleGroups' | 'muscles'>,
+): MuscleSection[] {
+  // Ein Zwischenspeicher von vor #142 kennt noch keine Gruppen.
+  const groups = (master.muscleGroups as MasterData['muscleGroups'] | undefined) ?? [];
+  const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'de');
+  const known = new Set(groups.map((group) => group.id));
+  const sections = groups.map((group) => ({
+    key: group.key,
+    title: group.name,
+    muscles: master.muscles.filter((muscle) => muscle.groupId === group.id).sort(byName),
+  }));
+  const rest = master.muscles.filter((muscle) => !known.has(muscle.groupId)).sort(byName);
+  if (rest.length > 0) sections.push({ key: 'weitere', title: 'Weitere', muscles: rest });
+  return sections.filter((section) => section.muscles.length > 0);
 }
 
 export function toggleEquipment(form: ExerciseForm, id: number): ExerciseForm {
