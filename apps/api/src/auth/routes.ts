@@ -5,6 +5,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { sql } from 'drizzle-orm';
 import { asUser, type Database } from '../db/client.ts';
 import { userRole } from '../db/schema/index.ts';
+import { featureState } from '../features/flags.ts';
 import { type Auth, CLIENT_IP_HEADER } from './auth.ts';
 
 export type Role = 'admin' | 'trainer';
@@ -121,7 +122,12 @@ export function authRoutes(
       },
   );
 
-  app.get('/me', { preHandler: app.requireUser() }, (request) => request.currentUser);
+  // Mit dem Stand der Schalter, damit die App abgeschaltete Funktionen ausblendet (#110).
+  app.get('/me', { preHandler: app.requireUser() }, async (request) => {
+    const current = request.currentUser;
+    if (current === null) throw new Error('requireUser fehlt vor der Route');
+    return { ...current, features: await asUser(db, current.id, (tx) => featureState(tx)) };
+  });
 }
 
 declare module 'fastify' {

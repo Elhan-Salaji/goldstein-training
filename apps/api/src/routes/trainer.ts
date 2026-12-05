@@ -34,6 +34,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { asUser, type Database, type Transaction } from '../db/client.ts';
 import { listMeasurements } from '../body/body.ts';
+import { FEATURE_OFF, featureEnabled } from '../features/flags.ts';
 import {
   addFeedback,
   audit,
@@ -202,6 +203,10 @@ export function trainerRoutes(app: FastifyInstance, { db }: TrainerRouteOptions)
     const params = parseOr400(clientParamsSchema, request.params, reply);
     const query = params && parseOr400(bodyMeasurementQuerySchema, request.query, reply);
     if (params === undefined || query === undefined) return reply;
+    // Abgeschaltete Körpermaße sieht auch der Trainer nicht (#110).
+    if (!(await asUser(db, userId(request), (tx) => featureEnabled(tx, 'koerpermasse')))) {
+      return reply.code(404).send(FEATURE_OFF);
+    }
     const list = await forClient(request, params.clientId, (tx) =>
       listMeasurements(tx, params.clientId, query),
     );
