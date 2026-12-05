@@ -8,6 +8,7 @@ import type {
   Calendar,
   ExerciseSummary,
   OverviewStats,
+  PreviousSets,
   RoutineDetail,
   RoutineSummary,
   StatRange,
@@ -123,14 +124,27 @@ export function workoutRecords(
   });
 }
 
+/** Sätze einer Übung aus dem letzten abgeschlossenen Workout vor `doc`, wie GET /workouts/:id/previous-sets. */
+export function previousSetsOf(
+  doc: WorkoutDoc,
+  all: readonly WorkoutDoc[],
+  exerciseId: string,
+): PreviousSets['sets'] {
+  const previous = finished(all)
+    .filter(
+      (workout) =>
+        workout.id !== doc.id && Date.parse(workout.startedAt) < Date.parse(doc.startedAt),
+    )
+    .flatMap((workout) => workout.exercises)
+    .find((other) => other.exerciseId === exerciseId);
+  return (previous?.sets ?? []).map((set) => ({ setType: set.setType, metrics: set.metrics }));
+}
+
 export function workoutDetail(
   doc: WorkoutDoc,
   all: readonly WorkoutDoc[],
   lookup: Lookup,
 ): WorkoutDetail {
-  const earlier = finished(all).filter(
-    (workout) => workout.id !== doc.id && Date.parse(workout.startedAt) < Date.parse(doc.startedAt),
-  );
   return {
     id: doc.id,
     name: doc.name,
@@ -139,9 +153,6 @@ export function workoutDetail(
     startedAt: doc.startedAt,
     endedAt: doc.endedAt,
     exercises: doc.exercises.map((entry, index) => {
-      const previous = earlier
-        .flatMap((workout) => workout.exercises)
-        .find((other) => other.exerciseId === entry.exerciseId);
       return {
         id: exerciseKey(doc.id, index),
         exerciseId: entry.exerciseId,
@@ -155,10 +166,7 @@ export function workoutDetail(
           metrics: set.metrics,
           completed: set.completed,
         })),
-        previousSets: (previous?.sets ?? []).map((set) => ({
-          setType: set.setType,
-          metrics: set.metrics,
-        })),
+        previousSets: previousSetsOf(doc, all, entry.exerciseId),
       };
     }),
     records: workoutRecords(doc, all, lookup),

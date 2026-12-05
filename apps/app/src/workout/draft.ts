@@ -123,6 +123,53 @@ export function formatPrevious(
   return shown.join(' × ');
 }
 
+/** Vorherige Sätze bei allen Einträgen dieser Übung setzen, die noch keine haben (#141). */
+export function withPreviousSets(
+  draft: Draft,
+  exerciseId: string,
+  sets: DraftExercise['previousSets'],
+): Draft {
+  if (sets.length === 0) return draft;
+  if (
+    !draft.exercises.some(
+      (entry) => entry.exerciseId === exerciseId && entry.previousSets.length === 0,
+    )
+  ) {
+    return draft;
+  }
+  return {
+    ...draft,
+    exercises: draft.exercises.map((entry) =>
+      entry.exerciseId === exerciseId && entry.previousSets.length === 0
+        ? { ...entry, previousSets: sets }
+        : entry,
+    ),
+  };
+}
+
+/**
+ * Leere Pflichtfelder mit den Werten vom letzten Mal füllen, also mit dem, was
+ * grau im Feld steht (#141). Ausgefüllte Felder bleiben, wie sie sind.
+ */
+export function fillFromPrevious(
+  set: DraftSet,
+  previous: DraftExercise['previousSets'][number] | undefined,
+  metrics: readonly TypeMetric[],
+): DraftSet {
+  if (previous === undefined) return set;
+  const values = { ...set.values };
+  let filled = false;
+  for (const metric of metrics) {
+    const value = previous.metrics[metric.key];
+    if (!metric.required || value === undefined || (values[metric.key] ?? '').trim() !== '') {
+      continue;
+    }
+    values[metric.key] = formatMetric(metric, value);
+    filled = true;
+  }
+  return filled ? { ...set, values } : set;
+}
+
 /** Warum sich der Satz nicht abhaken lässt, oder null. */
 export function setProblem(metrics: readonly TypeMetric[], set: DraftSet): string | null {
   for (const metric of metrics) {

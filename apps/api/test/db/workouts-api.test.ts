@@ -217,6 +217,27 @@ describe.skipIf(!hasDatabase)('Workouts-API', () => {
     expect(byType(old.records)['heaviest_weight']).toBe(80);
   });
 
+  it('Werte vom letzten Mal für eine neu hinzugefügte Übung (#141)', async () => {
+    const started = await call('anna', 'POST', '/workouts', {});
+    expect(started.statusCode).toBe(201);
+    const third = (started.json() as Json).id ?? '';
+    const url = (exerciseId: string) => `/workouts/${third}/previous-sets?exerciseId=${exerciseId}`;
+    const previous = await call('anna', 'GET', url(bench));
+    expect(previous.statusCode).toBe(200);
+    expect(previous.json()).toEqual({
+      exerciseId: bench,
+      sets: [{ setType: 'normal', metrics: { weight_kg: 85, reps: 5 } }],
+    });
+    // Übung ohne Verlauf: keine Sätze, kein Fehler.
+    const unknown = '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
+    expect((await call('anna', 'GET', url(unknown))).json()).toEqual({
+      exerciseId: unknown,
+      sets: [],
+    });
+    expect((await call('anna', 'GET', url('keine-uuid'))).statusCode).toBe(400);
+    expect((await call('anna', 'DELETE', `/workouts/${third}`)).statusCode).toBe(204);
+  });
+
   it('Verlauf und Kalender', async () => {
     const list = (await call('anna', 'GET', '/workouts')).json() as {
       id: string;
@@ -269,6 +290,7 @@ describe.skipIf(!hasDatabase)('Workouts-API', () => {
     expect(((await call('ben', 'GET', '/workouts/active')).json() as Json).workout).toBeNull();
     for (const [method, url, body] of [
       ['GET', `/workouts/${first}`, undefined],
+      ['GET', `/workouts/${first}/previous-sets?exerciseId=${bench}`, undefined],
       ['PUT', `/workouts/${first}`, content(firstStart, [set(1, 1)])],
       ['POST', `/workouts/${first}/finish`, {}],
       ['DELETE', `/workouts/${first}`, undefined],

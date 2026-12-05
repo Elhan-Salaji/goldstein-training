@@ -8,6 +8,7 @@
  */
 import type {
   Calendar,
+  PreviousSets,
   WorkoutDetail,
   WorkoutInput,
   WorkoutStart,
@@ -89,6 +90,22 @@ async function previousSets(
     );
   }
   return result;
+}
+
+/** Sätze einer Übung aus dem letzten abgeschlossenen Workout vor diesem, null ohne eigenes Workout. */
+export async function getPreviousSets(
+  tx: Transaction,
+  userId: string,
+  workoutId: string,
+  exerciseId: string,
+): Promise<PreviousSets | null> {
+  const [row] = await tx
+    .select({ startedAt: workout.startedAt })
+    .from(workout)
+    .where(ownWorkout(userId, workoutId));
+  if (row === undefined) return null;
+  const previous = await previousSets(tx, userId, [exerciseId], row.startedAt, workoutId);
+  return { exerciseId, sets: previous.get(exerciseId) ?? [] };
 }
 
 export async function getWorkout(

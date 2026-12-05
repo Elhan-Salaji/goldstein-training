@@ -126,6 +126,42 @@ describe('Lokale API', () => {
     expect(changes()).toBe(4);
   });
 
+  it('Werte vom letzten Mal für eine neu hinzugefügte Übung, ohne Netz (#141)', async () => {
+    const { call, calls } = setup(false);
+    const startedAt = '2026-12-01T08:00:00.000Z';
+    const first = await call<WorkoutDetail>('POST', '/workouts', { startedAt });
+    await call('PUT', `/workouts/${first.id}`, {
+      name: 'Push',
+      notes: '',
+      startedAt,
+      endedAt: null,
+      exercises: [
+        {
+          exerciseId: BANK,
+          supersetGroup: null,
+          restSeconds: 90,
+          notes: '',
+          sets: [{ setType: 'normal', metrics: { weight_kg: 80, reps: 6 }, completed: true }],
+        },
+      ],
+    });
+    await call('POST', `/workouts/${first.id}/finish`);
+
+    const second = await call<WorkoutDetail>('POST', '/workouts', {});
+    expect(await call('GET', `/workouts/${second.id}/previous-sets?exerciseId=${BANK}`)).toEqual({
+      exerciseId: BANK,
+      sets: [{ setType: 'normal', metrics: { weight_kg: 80, reps: 6 } }],
+    });
+    expect(await call('GET', `/workouts/${second.id}/previous-sets?exerciseId=fremd`)).toEqual({
+      exerciseId: 'fremd',
+      sets: [],
+    });
+    await expect(
+      call('GET', `/workouts/unbekannt/previous-sets?exerciseId=${BANK}`),
+    ).rejects.toMatchObject({ status: 404 });
+    expect(calls).toEqual([]);
+  });
+
   it('Löschen legt ein delete in die Outbox, Unbekanntes gibt 404', async () => {
     const { store, call } = setup(false);
     const started = await call<WorkoutDetail>('POST', '/workouts', {});
