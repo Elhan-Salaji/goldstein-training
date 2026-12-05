@@ -1,6 +1,7 @@
 /** Profil: Name, Konto, Körpermaße und für Admins der Admin-Bereich. */
 import { type Href, router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { hasFeature } from '../../lib/features.ts';
 import { useSession } from '../../lib/session.tsx';
 import { Body, colors, Heading, Screen } from '../../ui/components.tsx';
 
@@ -38,7 +39,9 @@ export default function ProfileTab() {
           hint="Erreichte Ziele und was als Nächstes kommt"
           href="/meilensteine"
         />
-        <Entry label="Körpermaße" hint="Gewicht und Umfänge, nur für dich" href="/koerpermasse" />
+        {hasFeature(me, 'koerpermasse') && (
+          <Entry label="Körpermaße" hint="Gewicht und Umfänge, nur für dich" href="/koerpermasse" />
+        )}
         <Entry
           label="Community-Profil"
           hint="Nutzername, wer deine Workouts sieht, Blockierte"

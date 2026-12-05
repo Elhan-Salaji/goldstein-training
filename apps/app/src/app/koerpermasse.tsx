@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { formatDate, formatValue, parseDecimal, valueProblem } from '../body/format.ts';
 import { api, errorText } from '../lib/api.ts';
+import { hasFeature } from '../lib/features.ts';
 import { useSession } from '../lib/session.tsx';
 import {
   Body,
@@ -27,6 +28,8 @@ import {
 /**
  * Körpermaße (Gesundheitsdaten, Art. 9 DSGVO). Ohne Einwilligung zeigt der
  * Screen nur den Einwilligungstext. Widerruf löscht alle Werte.
+ * Ist die Funktion abgeschaltet (#110), gibt es keine neue Einwilligung und
+ * keine neuen Werte. Vorhandene Werte lassen sich weiter ansehen und löschen.
  */
 export default function BodyMeasurements() {
   const { me } = useSession();
@@ -67,6 +70,18 @@ export default function BodyMeasurements() {
         setBusy(false);
       });
   };
+
+  const enabled = hasFeature(me, 'koerpermasse');
+
+  if (!consented && !enabled) {
+    return (
+      <Screen>
+        <Stack.Screen options={{ title: 'Körpermaße' }} />
+        <Heading>Körpermaße</Heading>
+        <Body muted>Körpermaße sind gerade nicht verfügbar.</Body>
+      </Screen>
+    );
+  }
 
   if (!consented) {
     return (
@@ -129,15 +144,27 @@ export default function BodyMeasurements() {
           />
         ))}
       </View>
-      <Field
-        label={`${BODY_METRIC_LIMITS[metric].label} heute`}
-        value={input}
-        onChangeText={setInput}
-        inputMode="decimal"
-        onSubmitEditing={save}
-      />
-      <ErrorText>{error}</ErrorText>
-      <Button label="Speichern" onPress={save} busy={busy} />
+      {enabled ? (
+        <>
+          <Field
+            label={`${BODY_METRIC_LIMITS[metric].label} heute`}
+            value={input}
+            onChangeText={setInput}
+            inputMode="decimal"
+            onSubmitEditing={save}
+          />
+          <ErrorText>{error}</ErrorText>
+          <Button label="Speichern" onPress={save} busy={busy} />
+        </>
+      ) : (
+        <>
+          <Body muted>
+            Neue Werte sind gerade nicht möglich. Deine bisherigen Werte kannst du ansehen und
+            löschen.
+          </Body>
+          <ErrorText>{error}</ErrorText>
+        </>
+      )}
 
       {shown.length === 0 ? (
         <Body muted>Noch keine Werte.</Body>

@@ -2,6 +2,7 @@ import { Redirect, router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { download } from '../account/download.ts';
 import { api, errorText } from '../lib/api.ts';
+import { hasFeature } from '../lib/features.ts';
 import { useSession } from '../lib/session.tsx';
 import {
   Body,
@@ -54,7 +55,7 @@ export default function Account() {
       </Body>
       {me.roles.includes('trainer') && <TextLink href="/trainer">Zum Trainer-Bereich</TextLink>}
       {me.roles.includes('admin') && <TextLink href="/admin/uebungen">Zum Admin-Bereich</TextLink>}
-      <TextLink href="/koerpermasse">Körpermaße</TextLink>
+      {hasFeature(me, 'koerpermasse') && <TextLink href="/koerpermasse">Körpermaße</TextLink>}
 
       <Heading>Deine Daten</Heading>
       <Body muted>

@@ -1,6 +1,7 @@
 /**
  * Angemeldeter Nutzer für alle Screens. undefined heißt: wird noch geladen.
  */
+import type { FeatureState } from '@gt/contracts';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import { pendingChanges, startOffline, stopOffline, syncNow } from '../offline/runtime';
 import { api, ApiError } from './api.ts';
@@ -12,6 +13,8 @@ export interface Me {
   name: string;
   twoFactorEnabled: boolean;
   roles: ('admin' | 'trainer')[];
+  /** Schalter für Funktionen (#110). Fehlt in älteren Caches, siehe hasFeature. */
+  features?: Partial<FeatureState>;
 }
 
 interface Session {

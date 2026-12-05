@@ -81,6 +81,11 @@ export default function ExerciseListScreen() {
             variant="secondary"
             onPress={() => router.push('/admin/meldungen')}
           />
+          <Button
+            label="Funktionen"
+            variant="secondary"
+            onPress={() => router.push('/admin/funktionen')}
+          />
           <Button label="Abmelden" variant="secondary" onPress={() => void signOut()} />
         </View>
       </View>
