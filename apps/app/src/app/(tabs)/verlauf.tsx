@@ -41,7 +41,10 @@ export default function HistoryTab() {
       {list === null ? (
         error === '' && <Loading />
       ) : list.length === 0 ? (
-        <Body muted>Noch keine abgeschlossenen Workouts.</Body>
+        <Body muted>
+          Noch keine abgeschlossenen Workouts. Starte auf der Startseite dein erstes, danach stehen
+          hier alle Einheiten mit Kalender.
+        </Body>
       ) : (
         <View>
           {list.map((workout) => (

@@ -105,8 +105,14 @@ export function ExerciseSearch({
 }
 
 export function ExerciseThumb({ path, size = 44 }: { path: string | null; size?: number }) {
+  // Viele Übungen aus wger haben kein Bild. Eine dunkle Kachel mit Hantel statt
+  // eines weißen Kastens, der wie ein fehlendes Bild aussieht (#123).
   if (path === null) {
-    return <View style={[styles.thumb, { width: size, height: size }]} />;
+    return (
+      <View style={[styles.placeholder, { width: size, height: size }]} aria-hidden>
+        <Icon name="exercises" color={colors.muted} size={Math.round(size * 0.55)} />
+      </View>
+    );
   }
   return (
     <Image
@@ -170,6 +176,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.surface,
   },
   thumb: { backgroundColor: colors.text },
+  placeholder: { backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   name: { color: colors.text, fontSize: 15, fontWeight: '700' },
   meta: { color: colors.muted, fontSize: 13 },
 });

@@ -204,7 +204,19 @@ export async function overviewStats(
   };
 }
 
-/** Alle aktiven Meilensteine mit Fortschritt: offene (am weitesten zuerst), dann erreichte. */
+/** Reihenfolge bei gleichem Fortschritt: gleiche Art zusammen, kleinstes Ziel zuerst (#123). */
+const METRIC_ORDER: readonly string[] = [
+  'workout_count',
+  'streak_weeks',
+  'total_volume_kg',
+  'exercise_max_weight',
+  'exercise_max_reps',
+];
+
+/**
+ * Alle aktiven Meilensteine mit Fortschritt: offene (am weitesten zuerst), dann
+ * erreichte. Ein neues Konto sieht so zuerst „Erstes Workout“, nicht das größte Ziel.
+ */
 export async function milestoneProgress(
   tx: Transaction,
   userId: string,
@@ -233,24 +245,35 @@ export async function milestoneProgress(
   ].filter((id) => /^[0-9a-f-]{36}$/i.test(id));
   const stats = await loadStats(tx, exerciseIds);
 
-  const items = parsed.map(({ definition, rule }) => {
+  const entries = parsed.map(({ definition, rule }) => {
     const progress = evaluate(rule, stats);
     const achieved = definition.achievedAt !== null;
     return {
-      id: definition.id,
-      key: definition.key,
-      name: definition.name,
-      description: definition.description,
-      achievedAt: definition.achievedAt?.toISOString() ?? null,
-      current: progress.current,
-      threshold: progress.threshold,
-      ratio: achieved ? 1 : progress.ratio,
+      order: METRIC_ORDER.indexOf(rule.metric),
+      item: {
+        id: definition.id,
+        key: definition.key,
+        name: definition.name,
+        description: definition.description,
+        achievedAt: definition.achievedAt?.toISOString() ?? null,
+        current: progress.current,
+        threshold: progress.threshold,
+        ratio: achieved ? 1 : progress.ratio,
+      },
     };
   });
-  return items.sort((a, b) => {
-    if ((a.achievedAt === null) !== (b.achievedAt === null)) return a.achievedAt === null ? -1 : 1;
-    if (a.achievedAt !== null && b.achievedAt !== null)
-      return b.achievedAt.localeCompare(a.achievedAt);
-    return b.ratio - a.ratio || a.name.localeCompare(b.name);
-  });
+  return entries
+    .sort(({ item: a, order: orderA }, { item: b, order: orderB }) => {
+      if ((a.achievedAt === null) !== (b.achievedAt === null))
+        return a.achievedAt === null ? -1 : 1;
+      if (a.achievedAt !== null && b.achievedAt !== null)
+        return b.achievedAt.localeCompare(a.achievedAt);
+      return (
+        b.ratio - a.ratio ||
+        orderA - orderB ||
+        a.threshold - b.threshold ||
+        a.name.localeCompare(b.name)
+      );
+    })
+    .map(({ item }) => item);
 }
