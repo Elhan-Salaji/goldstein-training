@@ -56,6 +56,8 @@ Runbook: [app-release.md](app-release.md), Texte: [docs/store/eintraege.md](../s
 
 - Körpermaße bleiben aus, bis F entscheidet. Einschalten im Admin-Bereich unter „Funktionen“, vorher Datenschutzerklärung 4.4 und die Store-Angaben (Gesundheitsdaten) anpassen.
 - Kontaktformular auf die API umstellen, sobald sie läuft: `PUBLIC_CONTACT_ENDPOINT=https://api.goldsteinpt.de/kontakt` im Workflow, `kontakt.php` löschen (siehe [website-live.md](website-live.md)).
+- Vier Wochen nach dem Livegang der Website: altes WordPress mit den Formular-Anfragen löschen (mit Furkans OK, [website-live.md](website-live.md)).
+- Vor Ende des Hostinger-Vertrags 2027: Umzug von Website, Mail und Domain ([umzug-hostinger.md](umzug-hostinger.md), #119).
 - Monatlich: Mail der Wiederherstellungsprobe prüfen, offene Meldungen im Admin-Bereich bearbeiten.
 - Jährlich: Apple-Mitgliedschaft verlängern, Rechtstexte gegen den Stand der App prüfen.
 
