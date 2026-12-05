@@ -4,9 +4,10 @@
  */
 import { palette } from '@gt/design-tokens';
 import { type Href, Link } from 'expo-router';
-import type { ReactNode } from 'react';
+import { type ComponentRef, type ReactNode, type RefObject, useLayoutEffect, useRef } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -120,24 +121,67 @@ export function TextLink({ href, children }: { href: Href; children: ReactNode }
   );
 }
 
+/** Höhe eines einzeiligen Felds, zugleich Mindesthöhe mehrzeiliger Felder. */
+const FIELD_HEIGHT = 45;
+/** Bis hierhin wächst ein mehrzeiliges Feld mit dem Text, danach scrollt es (#140). */
+const MULTILINE_MAX_HEIGHT = 200;
+
 export function Field({
   label,
   error,
   ...input
 }: TextInputProps & { label: string; error?: string | undefined }) {
+  const multiline = input.multiline === true;
+  const ref = useRef<ComponentRef<typeof TextInput>>(null);
+  useGrowInBrowser(ref, multiline, input.value);
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
+        ref={ref}
         aria-label={label}
         testID={`field:${label}`}
         placeholderTextColor={colors.muted}
-        style={[styles.input, input.multiline === true && styles.inputMultiline]}
+        // Eine Textarea im Browser ist ohne Angabe zwei Zeilen hoch.
+        {...(multiline && Platform.OS === 'web' ? { rows: 1 } : {})}
+        style={[styles.input, multiline ? styles.inputMultiline : styles.inputSingleLine]}
         {...input}
       />
       <ErrorText>{error}</ErrorText>
     </View>
   );
+}
+
+/** Was vom DOM-Element einer Textarea gebraucht wird, ohne die DOM-Typen einzubinden. */
+interface GrowingTextarea {
+  style: { height: string };
+  scrollHeight: number;
+  offsetHeight: number;
+  clientHeight: number;
+}
+
+/**
+ * Unter iOS und Android wächst ein mehrzeiliges Feld von selbst mit dem Text.
+ * Im Browser bleibt die Textarea so hoch, wie sie ist. Deshalb wird die Höhe
+ * dort nach jeder Änderung aus scrollHeight gesetzt, auch nach dem Löschen.
+ */
+function useGrowInBrowser(
+  ref: RefObject<ComponentRef<typeof TextInput> | null>,
+  enabled: boolean,
+  value: string | undefined,
+) {
+  useLayoutEffect(() => {
+    if (!enabled || Platform.OS !== 'web') return;
+    const node = ref.current as unknown as GrowingTextarea | null;
+    if (node === null) return;
+    node.style.height = 'auto';
+    const borders = node.offsetHeight - node.clientHeight;
+    const height = Math.min(
+      MULTILINE_MAX_HEIGHT,
+      Math.max(FIELD_HEIGHT, node.scrollHeight + borders),
+    );
+    node.style.height = `${String(height)}px`;
+  }, [ref, enabled, value]);
 }
 
 export function Chip({
@@ -244,11 +288,16 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(37, 41, 43, 0.5)',
     borderWidth: 1,
     borderColor: colors.border,
-    height: 45,
     paddingHorizontal: 12,
     fontSize: 15,
   },
-  inputMultiline: { height: 140, paddingVertical: 10, textAlignVertical: 'top' },
+  inputSingleLine: { height: FIELD_HEIGHT },
+  inputMultiline: {
+    minHeight: FIELD_HEIGHT,
+    maxHeight: MULTILINE_MAX_HEIGHT,
+    paddingVertical: 10,
+    textAlignVertical: 'top',
+  },
   chip: {
     borderWidth: 1,
     borderColor: colors.border,

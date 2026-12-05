@@ -68,3 +68,25 @@ test('Favoriten und Routinen-Ordner: markieren, Ordner anlegen, verschieben, kop
 
   expect(errors).toEqual([]);
 });
+
+test('Notizfeld ist leer eine Zeile hoch und wächst mit dem Text (#140)', async ({ page }) => {
+  const errors = collectErrors(page);
+  const account = await confirmedAccount('Nora Notiz');
+  await signIn(page, account);
+  await page.goto('routinen/neu');
+
+  const notes = visible(page.getByLabel('Notiz (optional)', { exact: true }));
+  const name = visible(page.getByLabel('Name', { exact: true }));
+  const height = async () => (await notes.boundingBox())?.height ?? 0;
+  const single = (await name.boundingBox())?.height ?? 0;
+  expect(single).toBeGreaterThan(0);
+  expect(await height()).toBeCloseTo(single, 0);
+
+  await notes.fill('Zeile eins\nZeile zwei\nZeile drei');
+  await expect.poll(height).toBeGreaterThan(single + 30);
+
+  // Zurück auf eine Zeile, wenn der Text wieder weg ist.
+  await notes.fill('');
+  await expect.poll(height).toBeCloseTo(single, 0);
+  expect(errors).toEqual([]);
+});
