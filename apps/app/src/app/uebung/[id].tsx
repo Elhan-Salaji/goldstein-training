@@ -4,8 +4,8 @@
  * Namensnennung (CC-BY-SA) in der Anleitung.
  */
 import type { ExerciseDetail, ExerciseStats, RoutineSummary, StatRange } from '@gt/contracts';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExerciseThumb } from '../../exercises/ExerciseSearch.tsx';
@@ -31,6 +31,7 @@ import {
   Loading,
   SectionTitle,
 } from '../../ui/components.tsx';
+import { ActionSheet } from '../../ui/ActionSheet.tsx';
 import { Icon } from '../../ui/icons.tsx';
 import { LineChart } from '../../ui/LineChart.tsx';
 import { formatPrevious, type MetricsByType } from '../../workout/draft.ts';
@@ -58,17 +59,22 @@ export default function ExerciseScreen() {
   const [error, setError] = useState('');
   const [picking, setPicking] = useState(false);
   const [notice, setNotice] = useState('');
+  const [menu, setMenu] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
-  useEffect(() => {
-    Promise.all([api<ExerciseDetail>('GET', `/exercises/${id}`), metricsByType()])
-      .then(([detail, types]) => {
-        setExercise(detail);
-        setByType(types);
-      })
-      .catch((caught: unknown) => {
-        setError(errorText(caught));
-      });
-  }, [id]);
+  // Bei jedem Fokus neu laden, z. B. nach dem Bearbeiten einer eigenen Übung (#143).
+  useFocusEffect(
+    useCallback(() => {
+      Promise.all([api<ExerciseDetail>('GET', `/exercises/${id}`), metricsByType()])
+        .then(([detail, types]) => {
+          setExercise(detail);
+          setByType(types);
+        })
+        .catch((caught: unknown) => {
+          setError(errorText(caught));
+        });
+    }, [id]),
+  );
 
   useEffect(() => {
     api<ExerciseStats>('GET', `/stats/exercises/${id}?range=${range}`)
@@ -140,7 +146,65 @@ export default function ExerciseScreen() {
             filled={exercise.favorite}
           />
         </Pressable>
+        {exercise.own && (
+          <Pressable
+            role="button"
+            aria-label="Optionen für die Übung"
+            onPress={() => {
+              setMenu(true);
+            }}
+            style={styles.iconButton}
+          >
+            <Icon name="more" color={colors.text} />
+          </Pressable>
+        )}
       </View>
+      <ActionSheet
+        title={menu ? exercise.name : null}
+        actions={[
+          {
+            label: 'Bearbeiten',
+            onPress: () => {
+              router.push(`/uebung/bearbeiten/${exercise.id}`);
+            },
+          },
+          {
+            label: 'Löschen',
+            danger: true,
+            onPress: () => {
+              setConfirmDelete(true);
+            },
+          },
+        ]}
+        onClose={() => {
+          setMenu(false);
+        }}
+      />
+      <ActionSheet
+        title={
+          confirmDelete
+            ? `„${exercise.name}“ löschen? Deine Workouts mit dieser Übung bleiben erhalten.`
+            : null
+        }
+        actions={[
+          {
+            label: 'Übung löschen',
+            danger: true,
+            onPress: () => {
+              api('DELETE', `/exercises/${exercise.id}`)
+                .then(() => {
+                  router.replace('/uebungen');
+                })
+                .catch((caught: unknown) => {
+                  setError(errorText(caught));
+                });
+            },
+          },
+        ]}
+        onClose={() => {
+          setConfirmDelete(false);
+        }}
+      />
       <View role="tablist" style={styles.tabs}>
         {TABS.map(([key, label]) => (
           <Pressable

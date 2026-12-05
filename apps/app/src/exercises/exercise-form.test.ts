@@ -4,8 +4,11 @@ import {
   cycleMuscle,
   emptyForm,
   type ExerciseForm,
+  ownExerciseProblems,
+  setPrimaryMuscle,
   toCreatePayload,
   toggleEquipment,
+  toggleSecondaryMuscle,
   toUpdatePayload,
 } from './exercise-form.ts';
 
@@ -53,5 +56,36 @@ describe('Übungsformular', () => {
 
     const text = toUpdatePayload(initial, form({ instructionsDe: 'Neu' }));
     expect(text).toEqual({ translations: { de: { name: 'Bankdrücken', instructions: 'Neu' } } });
+  });
+});
+
+describe('Eigene Übung (#143)', () => {
+  it('genau ein primärer Muskel, er fällt aus den weiteren heraus', () => {
+    let form = { ...emptyForm(), secondaryMuscles: [4, 5] };
+    form = setPrimaryMuscle(form, 4);
+    expect(form.primaryMuscles).toEqual([4]);
+    expect(form.secondaryMuscles).toEqual([5]);
+    form = setPrimaryMuscle(form, 12);
+    expect(form.primaryMuscles).toEqual([12]);
+  });
+
+  it('weitere Muskeln: beliebig viele, der primäre bleibt außen vor', () => {
+    let form = setPrimaryMuscle(emptyForm(), 10);
+    form = toggleSecondaryMuscle(form, 8);
+    form = toggleSecondaryMuscle(form, 11);
+    form = toggleSecondaryMuscle(form, 106);
+    expect(form.secondaryMuscles).toEqual([8, 11, 106]);
+    expect(toggleSecondaryMuscle(form, 10)).toBe(form);
+    expect(toggleSecondaryMuscle(form, 11).secondaryMuscles).toEqual([8, 106]);
+  });
+
+  it('Name und primärer Muskel sind Pflicht, die API nimmt das Ergebnis an', () => {
+    expect(ownExerciseProblems(emptyForm()).map((entry) => entry.field)).toEqual([
+      'translations.de.name',
+      'primaryMuscles',
+    ]);
+    const form = setPrimaryMuscle({ ...emptyForm(), nameDe: 'Beinpresse einbeinig' }, 10);
+    expect(ownExerciseProblems(form)).toEqual([]);
+    expect(exerciseCreateSchema.safeParse(toCreatePayload(form)).success).toBe(true);
   });
 });
