@@ -7,6 +7,9 @@
 import type {
   Calendar,
   ExerciseSummary,
+  MasterData,
+  MonthStats,
+  MonthTotals,
   OverviewStats,
   PreviousSets,
   RoutineDetail,
@@ -16,6 +19,7 @@ import type {
   WorkoutSummary,
 } from '@gt/contracts';
 import { type LoggedSet, recordHistory, totalVolume, weeklyStreak } from '@gt/domain';
+import { shiftMonth } from '../history/calendar.ts';
 import { addDays, berlinDay, weekOf } from '../lib/format.ts';
 import type { RoutineDoc, WorkoutDoc } from './store.ts';
 
@@ -264,5 +268,82 @@ export function overviewOffline(
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([weekStart, week]) => ({ weekStart, ...week })),
     muscles: [],
+  };
+}
+
+// --- Monatsüberblick (#144) ----------------------------------------------------
+
+/** Primäre und sekundäre Muskeln einer Übung, aus dem Zwischenspeicher. */
+export type MuscleLookup = (
+  exerciseId: string,
+) => { primary: readonly number[]; secondary: readonly number[] } | undefined;
+
+const monthOf = (doc: WorkoutDoc) => berlinDay(new Date(doc.startedAt)).slice(0, 7);
+
+const countedSets = (doc: WorkoutDoc, exerciseIndex: number) =>
+  loggedSets(doc, exerciseIndex).filter((set) => set.completed && set.setType !== 'warmup');
+
+function monthTotalsOffline(docs: readonly WorkoutDoc[]): MonthTotals {
+  let sets = 0;
+  let volume = 0;
+  let seconds = 0;
+  for (const doc of docs) {
+    const logged = doc.exercises.flatMap((_, index) => loggedSets(doc, index));
+    sets += logged.filter((set) => set.completed && set.setType !== 'warmup').length;
+    volume += totalVolume(logged);
+    if (doc.endedAt !== null) {
+      seconds += Math.max(0, (Date.parse(doc.endedAt) - Date.parse(doc.startedAt)) / 1000);
+    }
+  }
+  return {
+    workouts: docs.length,
+    durationSeconds: Math.round(seconds),
+    volumeKg: Math.round(volume * 10) / 10,
+    completedSets: sets,
+  };
+}
+
+/**
+ * Monatsüberblick ohne Netz, gerechnet wie GET /stats/month: Monate in
+ * Berliner Zeit, primärer Muskel zählt einen Satz, sekundärer einen halben.
+ */
+export function monthOffline(
+  all: readonly WorkoutDoc[],
+  month: string,
+  musclesOf: MuscleLookup,
+  master: Pick<MasterData, 'muscleGroups' | 'muscles'> | null,
+): MonthStats {
+  const done = finished(all);
+  const current = done.filter((doc) => monthOf(doc) === month);
+  const before = shiftMonth(month, -1);
+  const perMuscle = new Map<number, number>();
+  for (const doc of current) {
+    doc.exercises.forEach((entry, index) => {
+      const sets = countedSets(doc, index).length;
+      const muscles = musclesOf(entry.exerciseId);
+      if (sets === 0 || muscles === undefined) return;
+      for (const id of muscles.primary) perMuscle.set(id, (perMuscle.get(id) ?? 0) + sets);
+      for (const id of muscles.secondary) perMuscle.set(id, (perMuscle.get(id) ?? 0) + sets / 2);
+    });
+  }
+  const known = new Map((master?.muscles ?? []).map((muscle) => [muscle.id, muscle]));
+  const perGroup = new Map<number, number>();
+  const muscles = [...perMuscle.entries()]
+    .flatMap(([muscleId, sets]) => {
+      const muscle = known.get(muscleId);
+      if (muscle === undefined) return [];
+      perGroup.set(muscle.groupId, (perGroup.get(muscle.groupId) ?? 0) + sets);
+      return [{ muscleId, groupId: muscle.groupId, name: muscle.name, sets }];
+    })
+    .sort((a, b) => b.sets - a.sets || a.name.localeCompare(b.name, 'de'));
+  return {
+    month,
+    totals: monthTotalsOffline(current),
+    previous: monthTotalsOffline(done.filter((doc) => monthOf(doc) === before)),
+    // Ein Zwischenspeicher von vor #142 kennt noch keine Gruppen.
+    muscleGroups: ((master?.muscleGroups as MasterData['muscleGroups'] | undefined) ?? []).map(
+      (group) => ({ groupId: group.id, name: group.name, sets: perGroup.get(group.id) ?? 0 }),
+    ),
+    muscles,
   };
 }
