@@ -1,0 +1,119 @@
+#cloud-config
+# Grundeinrichtung des Hetzner-Servers (#109, ADR 0016), Debian 13.
+# Beim Anlegen in der Hetzner-Konsole unter "Cloud config" einfügen.
+# Vorher die beiden öffentlichen Schlüssel unten eintragen. Danach weiter mit
+# docs/runbooks/server.md.
+#
+# Ergebnis: Updates laufen automatisch (mit Neustart um 04:30), SSH nur mit
+# Schlüssel und nur für elhan und deploy, Firewall lässt 22, 80 und 443 durch,
+# Docker aus dem offiziellen Repository, /srv/goldstein gehört deploy.
+
+package_update: true
+package_upgrade: true
+packages:
+  - ca-certificates
+  - curl
+  - gnupg
+  - openssl
+  - rsync
+  - ufw
+  - unattended-upgrades
+
+ssh_pwauth: false
+disable_root: true
+
+users:
+  # Verwaltung, darf sudo ohne Passwort (es gibt keins, Anmeldung nur mit Schlüssel)
+  - name: elhan
+    shell: /bin/bash
+    lock_passwd: true
+    sudo: 'ALL=(ALL) NOPASSWD:ALL'
+    ssh_authorized_keys:
+      - 'ÖFFENTLICHER SCHLÜSSEL VON ELHAN'
+  # Deploy aus GitHub Actions und die Sicherung. Kein sudo, aber Docker.
+  - name: deploy
+    shell: /bin/bash
+    lock_passwd: true
+    ssh_authorized_keys:
+      - 'ÖFFENTLICHER SCHLÜSSEL FÜR DEN DEPLOY'
+
+write_files:
+  - path: /etc/ssh/sshd_config.d/10-goldstein.conf
+    content: |
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      AuthenticationMethods publickey
+      AllowUsers elhan deploy
+      MaxAuthTries 3
+      X11Forwarding no
+      AllowAgentForwarding no
+      AllowTcpForwarding no
+
+  - path: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+
+  - path: /etc/apt/apt.conf.d/52goldstein-unattended-upgrades
+    content: |
+      // Debian-Sicherheitsupdates, Punkt-Releases und Docker automatisch
+      Unattended-Upgrade::Origins-Pattern {
+        "origin=Debian,codename=${distro_codename},label=Debian";
+        "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+        "origin=Docker,label=Docker CE";
+      };
+      Unattended-Upgrade::Remove-Unused-Dependencies "true";
+      Unattended-Upgrade::Automatic-Reboot "true";
+      Unattended-Upgrade::Automatic-Reboot-Time "04:30";
+
+  - path: /etc/docker/daemon.json
+    content: |
+      {
+        "live-restore": true,
+        "log-driver": "local",
+        "no-new-privileges": true,
+        "userland-proxy": false
+      }
+
+  - path: /usr/local/sbin/goldstein-grundeinrichtung
+    permissions: '0750'
+    content: |
+      #!/usr/bin/env bash
+      # Docker aus dem offiziellen Repository, Firewall, Ordner. Wiederholbar.
+      set -euo pipefail
+
+      install -m 0755 -d /etc/apt/keyrings
+      curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
+      # Fingerabdruck laut docs.docker.com, sonst Abbruch
+      fpr="$(gpg --show-keys --with-colons /etc/apt/keyrings/docker.asc | awk -F: '/^fpr/ {print $10; exit}')"
+      if [[ "$fpr" != 9DC858229FC7DD38854AE2D88D81803C0EBFCD88 ]]; then
+        echo "Unerwarteter Schlüssel für das Docker-Repository: $fpr" >&2
+        exit 1
+      fi
+      chmod a+r /etc/apt/keyrings/docker.asc
+      # shellcheck source=/dev/null
+      . /etc/os-release
+      echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian $VERSION_CODENAME stable" \
+        > /etc/apt/sources.list.d/docker.list
+      apt-get update
+      apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+      usermod -aG docker deploy
+      # Für journalctl in sicherung/melden.sh
+      usermod -aG systemd-journal deploy
+
+      install -d -o deploy -g deploy -m 0750 /srv/goldstein /srv/goldstein/ssh
+
+      ufw default deny incoming
+      ufw default allow outgoing
+      ufw allow 22/tcp
+      ufw allow 80/tcp
+      ufw allow 443/tcp
+      ufw allow 443/udp
+      ufw --force enable
+
+      systemctl restart ssh
+      echo 'Grundeinrichtung fertig.'
+
+runcmd:
+  - [/usr/local/sbin/goldstein-grundeinrichtung]

@@ -21,6 +21,9 @@ coverage/
 *.mobileprovision
 *.keystore
 *.jks
+# Geheimnisse des Servers, angelegt von infra/server/einrichten.sh
+infra/server/*.env
+infra/server/ssh/
 
 # Sicherheitsberichte und SBOMs aus lokalen Läufen
 reports/
