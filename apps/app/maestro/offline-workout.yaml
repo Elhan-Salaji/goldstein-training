@@ -33,6 +33,12 @@ appId: de.goldsteinpt.training
 - tapOn: 'Wdh Satz 1 Bankdrücken LH'
 - inputText: '5'
 - tapOn: 'Satz 1 Bankdrücken LH erledigt'
+# Auf einem frischen Gerät fragt das System beim ersten Pausentimer nach Mitteilungen.
+- runFlow:
+    when:
+      visible: '.*(Mitteilungen|Benachrichtigungen|notifications).*'
+    commands:
+      - tapOn: '(Erlauben|Zulassen|Allow)'
 - extendedWaitUntil:
     visible: 'PAUSE'
     timeout: 5000
