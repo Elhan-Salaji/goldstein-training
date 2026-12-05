@@ -5,10 +5,14 @@
  * - GET /stats/exercises/:id?range=   Rekorde, Verlauf pro Workout, letzte Einheiten
  * - GET /milestones                   alle aktiven Meilensteine mit Fortschritt
  */
-import { exerciseIdParamsSchema as idParamsSchema, statRangeQuerySchema } from '@gt/contracts';
+import {
+  exerciseIdParamsSchema as idParamsSchema,
+  monthStatsQuerySchema,
+  statRangeQuerySchema,
+} from '@gt/contracts';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { asUser, type Database } from '../db/client.ts';
-import { exerciseStats, milestoneProgress, overviewStats } from '../training/stats.ts';
+import { exerciseStats, milestoneProgress, monthStats, overviewStats } from '../training/stats.ts';
 import { parseOr400 } from './validation.ts';
 
 export interface StatsRouteOptions {
@@ -28,6 +32,13 @@ export function statsRoutes(app: FastifyInstance, { db }: StatsRouteOptions): vo
     if (query === undefined) return reply;
     const me = userId(request);
     return asUser(db, me, (tx) => overviewStats(tx, query.range, me));
+  });
+
+  app.get('/stats/month', signedIn, async (request, reply) => {
+    const query = parseOr400(monthStatsQuerySchema, request.query, reply);
+    if (query === undefined) return reply;
+    const me = userId(request);
+    return asUser(db, me, (tx) => monthStats(tx, me, query.month));
   });
 
   app.get('/stats/exercises/:id', signedIn, async (request, reply) => {

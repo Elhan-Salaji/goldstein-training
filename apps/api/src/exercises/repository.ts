@@ -139,6 +139,7 @@ function toSummary(
     own: row.ownerId === userId,
     category: row.categoryId === null ? null : { id: row.categoryId, name: row.categoryName ?? '' },
     primaryMuscles: relations.muscles.get(row.id)?.primary ?? [],
+    secondaryMuscles: relations.muscles.get(row.id)?.secondary ?? [],
     equipment: relations.gear.get(row.id) ?? [],
     thumbnail: relations.thumbnails.get(row.id) ?? null,
     favorite: row.favorite,
