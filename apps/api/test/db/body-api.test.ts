@@ -164,4 +164,21 @@ describe.skipIf(!hasDatabase)('Körpermaße mit Einwilligung', () => {
     expect(rows.length).toBeGreaterThan(0);
     expect(rows.every((row) => row.revoked_at !== null)).toBe(true);
   });
+
+  it('Widerruf klappt auch, wenn die Uhr des Servers zurückgesprungen ist (#132)', async () => {
+    expect((await grant(ben)).statusCode).toBe(201);
+    // Erteilung scheinbar in der Zukunft, wie nach einer Zeitkorrektur der Server-Uhr.
+    await t.admin.query(
+      `UPDATE consent SET granted_at = now() + interval '1 hour'
+       WHERE user_id = $1 AND purpose = 'health_data' AND revoked_at IS NULL`,
+      [ben.id],
+    );
+    expect((await call(ben, 'DELETE', '/consents/health_data')).statusCode).toBe(200);
+    const { rows } = await t.admin.query<{ ok: boolean }>(
+      `SELECT revoked_at >= granted_at AS ok FROM consent
+       WHERE user_id = $1 AND purpose = 'health_data'`,
+      [ben.id],
+    );
+    expect(rows.every((row) => row.ok)).toBe(true);
+  });
 });
