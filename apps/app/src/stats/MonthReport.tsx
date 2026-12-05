@@ -1,43 +1,103 @@
 /**
- * Monatsüberblick im Verlauf (#144): Summen mit Vergleich zum Vormonat und
- * Sätze pro Muskelgruppe. Ein Tipp auf eine Gruppe zeigt ihre Muskeln.
+ * Monatsüberblick (#144): Summen mit Vergleich zum Vormonat und Sätze pro
+ * Muskelgruppe. Ein Tipp auf eine Gruppe zeigt ihre Muskeln. Im Verlauf wählt
+ * der Kalender den Monat, bei Trainern (#155) die eigene Monatswahl.
  */
 import type { MonthStats } from '@gt/contracts';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { formatMonth, shiftMonth } from '../history/calendar.ts';
 import { api, errorText } from '../lib/api.ts';
-import { formatKg, formatNumber } from '../lib/format.ts';
+import { berlinDay, formatKg, formatNumber } from '../lib/format.ts';
 import { Body, colors, ErrorText, Label, Loading, SectionTitle } from '../ui/components.tsx';
+import { Icon } from '../ui/icons.tsx';
 import { deltaText, musclesOfGroup } from './month.ts';
 import { formatHours } from './overview.ts';
 
-export function MonthReport({ month, refreshKey }: { month: string; refreshKey: number }) {
+export function MonthReport({
+  month,
+  refreshKey,
+  path = '/stats/month',
+  onMonthChange,
+}: {
+  month: string;
+  refreshKey: number;
+  /** z. B. /trainer/clients/:id/stats/month für Trainer (#155). */
+  path?: string;
+  /** Vorhanden: eigene Monatswahl unter der Überschrift. */
+  onMonthChange?: (month: string) => void;
+}) {
   const [stats, setStats] = useState<MonthStats | null>(null);
-  const [open, setOpen] = useState<number | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
     setStats(null);
     setError('');
-    api<MonthStats>('GET', `/stats/month?month=${month}`)
+    api<MonthStats>('GET', `${path}?month=${month}`)
       .then(setStats)
       .catch((caught: unknown) => {
         setError(errorText(caught));
       });
-  }, [month, refreshKey]);
+  }, [path, month, refreshKey]);
 
-  if (stats === null) return error === '' ? <Loading /> : <ErrorText>{error}</ErrorText>;
-  if (stats.totals.workouts === 0) {
-    return <Body muted>In diesem Monat gibt es noch keine abgeschlossenen Workouts.</Body>;
-  }
+  return (
+    <View style={{ gap: 16 }}>
+      <SectionTitle>Monatsüberblick</SectionTitle>
+      {onMonthChange !== undefined && <MonthSwitcher month={month} onChange={onMonthChange} />}
+      {stats === null ? (
+        error === '' ? (
+          <Loading />
+        ) : (
+          <ErrorText>{error}</ErrorText>
+        )
+      ) : stats.totals.workouts === 0 ? (
+        <Body muted>In diesem Monat gibt es noch keine abgeschlossenen Workouts.</Body>
+      ) : (
+        <MonthBody stats={stats} />
+      )}
+    </View>
+  );
+}
 
+/** Blättern ohne Kalender, nicht über den aktuellen Monat hinaus. */
+function MonthSwitcher({ month, onChange }: { month: string; onChange: (month: string) => void }) {
+  const latest = month >= berlinDay(new Date()).slice(0, 7);
+  return (
+    <View style={styles.switcher}>
+      <Pressable
+        role="button"
+        aria-label="Vorheriger Monat"
+        onPress={() => {
+          onChange(shiftMonth(month, -1));
+        }}
+        style={styles.arrow}
+      >
+        <Icon name="back" color={colors.text} size={20} />
+      </Pressable>
+      <Text style={styles.month}>{formatMonth(month)}</Text>
+      <Pressable
+        role="button"
+        aria-label="Nächster Monat"
+        disabled={latest}
+        onPress={() => {
+          onChange(shiftMonth(month, 1));
+        }}
+        style={[styles.arrow, latest && { opacity: 0.3 }]}
+      >
+        <Icon name="forward" color={colors.text} size={20} />
+      </Pressable>
+    </View>
+  );
+}
+
+function MonthBody({ stats }: { stats: MonthStats }) {
+  const [open, setOpen] = useState<number | null>(null);
   const { totals, previous } = stats;
   const maxSets = Math.max(1, ...stats.muscleGroups.map((group) => group.sets));
   const count = (value: number) => formatNumber(value, 0);
 
   return (
-    <View style={{ gap: 16 }}>
-      <SectionTitle>Monatsüberblick</SectionTitle>
+    <>
       <View style={styles.tiles}>
         <Tile
           label="Workouts"
@@ -110,7 +170,7 @@ export function MonthReport({ month, refreshKey }: { month: string; refreshKey: 
           })}
         </View>
       )}
-    </View>
+    </>
   );
 }
 
@@ -125,6 +185,9 @@ function Tile({ label, value, delta }: { label: string; value: string; delta: st
 }
 
 const styles = StyleSheet.create({
+  switcher: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  month: { color: colors.text, fontSize: 16, fontWeight: '700' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: { backgroundColor: colors.surface, padding: 12, gap: 4, flexGrow: 1, flexBasis: '45%' },
   tileValue: { color: colors.text, fontSize: 22, fontWeight: '700' },

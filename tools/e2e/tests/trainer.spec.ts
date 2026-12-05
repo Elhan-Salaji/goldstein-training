@@ -68,6 +68,11 @@ test('Trainer und Kunde: Anfrage mit Freigabe, Zwei-Faktor, Feedback, Routine, B
   await visible(trainerPage.getByRole('link', { name: /Kim Kunde/ })).click();
   await expect(trainerPage).toHaveURL(/\/trainer\/kunde\/[0-9a-f-]{36}$/);
   await expect(visible(trainerPage.getByRole('heading', { name: 'Kim Kunde' }))).toBeVisible();
+  // Monatsüberblick des Kunden mit Sätzen pro Muskelgruppe (#155).
+  await expect(visible(trainerPage.getByText('Sätze pro Muskelgruppe'))).toBeVisible();
+  await expect(
+    visible(trainerPage.getByRole('button', { name: 'Vorheriger Monat' })),
+  ).toBeVisible();
 
   // Workout ansehen und Feedback geben.
   await visible(trainerPage.getByRole('link', { name: /Beintag/ })).click();
