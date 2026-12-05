@@ -6,6 +6,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- Moderation: Begründung beim Ausblenden und Sperren, Mail an betroffene und meldende Person nach dem Digital Services Act (#115)
 - Schalter für Funktionen im Admin-Bereich, Körpermaße zum Start aus (#110)
 - Rechtstexte für Website und App: Impressum, Datenschutzerklärung, Nutzungsbedingungen, Cookie-Richtlinie, Verzeichnis der Verarbeitungstätigkeiten (#110)
 - Speicherfristen werden stündlich durchgesetzt: Sitzungen, Rate-Limit-Zähler, Codes, Audit-Log (#110)
