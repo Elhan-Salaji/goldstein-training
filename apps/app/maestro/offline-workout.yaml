@@ -11,13 +11,13 @@ appId: de.goldsteinpt.training
     commands:
       - tapOn:
           id: 'button:Fortsetzen'
+# Button „Leeres Workout starten“ oder, wenn eine Routine für heute vorgeschlagen
+# wird, der Link „Oder leeres Workout starten“ darunter.
 - runFlow:
     when:
-      visible:
-        id: 'button:Leeres Workout starten'
+      visible: '(?i).*leeres workout starten.*'
     commands:
-      - tapOn:
-          id: 'button:Leeres Workout starten'
+      - tapOn: '(?i).*leeres workout starten.*'
 - extendedWaitUntil:
     visible:
       id: 'button:\+ Übung hinzufügen'
