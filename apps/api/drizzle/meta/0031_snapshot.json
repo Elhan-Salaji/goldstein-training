@@ -1,0 +1,5382 @@
+{
+  "id": "3aac53e4-1150-4a4c-adbd-215af5dd961f",
+  "prevId": "d9804295-a3a5-44e6-b277-e61076943ddc",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.account": {
+      "name": "account",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "account_id": {
+          "name": "account_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider_id": {
+          "name": "provider_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "access_token": {
+          "name": "access_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "refresh_token": {
+          "name": "refresh_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id_token": {
+          "name": "id_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "access_token_expires_at": {
+          "name": "access_token_expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "refresh_token_expires_at": {
+          "name": "refresh_token_expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "scope": {
+          "name": "scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "password": {
+          "name": "password",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "account_user_id_index": {
+          "name": "account_user_id_index",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "account_user_id_user_id_fk": {
+          "name": "account_user_id_user_id_fk",
+          "tableFrom": "account",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "nur_anmeldung": {
+          "name": "nur_anmeldung",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "auth"
+          ],
+          "using": "true",
+          "withCheck": "true"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.audit_log": {
+      "name": "audit_log",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "at": {
+          "name": "at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target_type": {
+          "name": "target_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "target_id": {
+          "name": "target_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ip_hash": {
+          "name": "ip_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "meta": {
+          "name": "meta",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        }
+      },
+      "indexes": {
+        "audit_log_at_index": {
+          "name": "audit_log_at_index",
+          "columns": [
+            {
+              "expression": "at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "audit_log_actor_id_index": {
+          "name": "audit_log_actor_id_index",
+          "columns": [
+            {
+              "expression": "actor_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "protokoll_schreiben": {
+          "name": "protokoll_schreiben",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "api",
+            "auth"
+          ],
+          "withCheck": "true"
+        },
+        "protokoll_lesen": {
+          "name": "protokoll_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "app.has_role('admin')"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.rate_limit": {
+      "name": "rate_limit",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "count": {
+          "name": "count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_request": {
+          "name": "last_request",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "rate_limit_key_unique": {
+          "name": "rate_limit_key_unique",
+          "columns": [
+            "key"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "nur_anmeldung": {
+          "name": "nur_anmeldung",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "auth"
+          ],
+          "using": "true",
+          "withCheck": "true"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.session": {
+      "name": "session",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token": {
+          "name": "token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ip_address": {
+          "name": "ip_address",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_agent": {
+          "name": "user_agent",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "session_user_id_index": {
+          "name": "session_user_id_index",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "session_user_id_user_id_fk": {
+          "name": "session_user_id_user_id_fk",
+          "tableFrom": "session",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "session_token_unique": {
+          "name": "session_token_unique",
+          "columns": [
+            "token"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "nur_anmeldung": {
+          "name": "nur_anmeldung",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "auth"
+          ],
+          "using": "true",
+          "withCheck": "true"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.two_factor": {
+      "name": "two_factor",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "secret": {
+          "name": "secret",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "backup_codes": {
+          "name": "backup_codes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "verified": {
+          "name": "verified",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "failed_verification_count": {
+          "name": "failed_verification_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 0
+        },
+        "locked_until": {
+          "name": "locked_until",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "two_factor_user_id_index": {
+          "name": "two_factor_user_id_index",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "two_factor_secret_index": {
+          "name": "two_factor_secret_index",
+          "columns": [
+            {
+              "expression": "secret",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "two_factor_user_id_user_id_fk": {
+          "name": "two_factor_user_id_user_id_fk",
+          "tableFrom": "two_factor",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "nur_anmeldung": {
+          "name": "nur_anmeldung",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "auth"
+          ],
+          "using": "true",
+          "withCheck": "true"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.user": {
+      "name": "user",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email_verified": {
+          "name": "email_verified",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "image": {
+          "name": "image",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "two_factor_enabled": {
+          "name": "two_factor_enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "user_email_unique": {
+          "name": "user_email_unique",
+          "columns": [
+            "email"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "nur_anmeldung": {
+          "name": "nur_anmeldung",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "auth"
+          ],
+          "using": "true",
+          "withCheck": "true"
+        },
+        "api_eigene_zeile": {
+          "name": "api_eigene_zeile",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "id = app.current_user_id()"
+        },
+        "api_verbundene_lesen": {
+          "name": "api_verbundene_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "exists (select 1 from trainer_client_link l\n        where l.status in ('requested', 'active')\n          and ((l.trainer_id = app.current_user_id() and l.client_id = \"user\".id)\n            or (l.client_id = app.current_user_id() and l.trainer_id = \"user\".id)))"
+        },
+        "api_admin_meldungen": {
+          "name": "api_admin_meldungen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "app.has_role('admin') and exists (select 1 from report r\n        where r.reporter_id = \"user\".id or r.target_user_id = \"user\".id)"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.user_role": {
+      "name": "user_role",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "role_name",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "granted_by": {
+          "name": "granted_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "user_role_user_id_user_id_fk": {
+          "name": "user_role_user_id_user_id_fk",
+          "tableFrom": "user_role",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "user_role_granted_by_user_id_fk": {
+          "name": "user_role_granted_by_user_id_fk",
+          "tableFrom": "user_role",
+          "columnsFrom": [
+            "granted_by"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "set null"
+        }
+      },
+      "compositePrimaryKeys": {
+        "user_role_user_id_role_pk": {
+          "name": "user_role_user_id_role_pk",
+          "columns": [
+            "user_id",
+            "role"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "rollen_lesen": {
+          "name": "rollen_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "user_id = app.current_user_id() or app.has_role('admin')"
+        },
+        "rollen_vergeben": {
+          "name": "rollen_vergeben",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "api"
+          ],
+          "withCheck": "app.has_role('admin')"
+        },
+        "rollen_entziehen": {
+          "name": "rollen_entziehen",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "api"
+          ],
+          "using": "app.has_role('admin')"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.verification": {
+      "name": "verification",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "identifier": {
+          "name": "identifier",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "verification_identifier_index": {
+          "name": "verification_identifier_index",
+          "columns": [
+            {
+              "expression": "identifier",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "nur_anmeldung": {
+          "name": "nur_anmeldung",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "auth"
+          ],
+          "using": "true",
+          "withCheck": "true"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.feature_flag": {
+      "name": "feature_flag",
+      "schema": "",
+      "columns": {
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "enabled": {
+          "name": "enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "rules": {
+          "name": "rules",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "feature_flag_lesen": {
+          "name": "feature_flag_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "public"
+          ],
+          "using": "app.current_user_id() is not null"
+        },
+        "feature_flag_admin": {
+          "name": "feature_flag_admin",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "app.has_role('admin')",
+          "withCheck": "app.has_role('admin')"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.block": {
+      "name": "block",
+      "schema": "",
+      "columns": {
+        "blocker_id": {
+          "name": "blocker_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "blocked_id": {
+          "name": "blocked_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "block_blocker_id_user_id_fk": {
+          "name": "block_blocker_id_user_id_fk",
+          "tableFrom": "block",
+          "columnsFrom": [
+            "blocker_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "block_blocked_id_user_id_fk": {
+          "name": "block_blocked_id_user_id_fk",
+          "tableFrom": "block",
+          "columnsFrom": [
+            "blocked_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {
+        "block_blocker_id_blocked_id_pk": {
+          "name": "block_blocker_id_blocked_id_pk",
+          "columns": [
+            "blocker_id",
+            "blocked_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "blockieren_eigene": {
+          "name": "blockieren_eigene",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "blocker_id = app.current_user_id()",
+          "withCheck": "blocker_id = app.current_user_id()"
+        }
+      },
+      "checkConstraints": {
+        "nicht_sich_selbst_blockieren": {
+          "name": "nicht_sich_selbst_blockieren",
+          "value": "blocker_id <> blocked_id"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.follow": {
+      "name": "follow",
+      "schema": "",
+      "columns": {
+        "follower_id": {
+          "name": "follower_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "followee_id": {
+          "name": "followee_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "follow_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "follow_followee_id_index": {
+          "name": "follow_followee_id_index",
+          "columns": [
+            {
+              "expression": "followee_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "follow_follower_id_user_id_fk": {
+          "name": "follow_follower_id_user_id_fk",
+          "tableFrom": "follow",
+          "columnsFrom": [
+            "follower_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "follow_followee_id_user_id_fk": {
+          "name": "follow_followee_id_user_id_fk",
+          "tableFrom": "follow",
+          "columnsFrom": [
+            "followee_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {
+        "follow_follower_id_followee_id_pk": {
+          "name": "follow_follower_id_followee_id_pk",
+          "columns": [
+            "follower_id",
+            "followee_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "folgen_lesen": {
+          "name": "folgen_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "follower_id = app.current_user_id() or followee_id = app.current_user_id()"
+        },
+        "folgen_anfragen": {
+          "name": "folgen_anfragen",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "api"
+          ],
+          "withCheck": "follower_id = app.current_user_id() and not app.is_blocked_between(followee_id)"
+        },
+        "folgen_annehmen": {
+          "name": "folgen_annehmen",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "api"
+          ],
+          "using": "followee_id = app.current_user_id()",
+          "withCheck": "followee_id = app.current_user_id()"
+        },
+        "folgen_beenden": {
+          "name": "folgen_beenden",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "api"
+          ],
+          "using": "follower_id = app.current_user_id() or followee_id = app.current_user_id()"
+        }
+      },
+      "checkConstraints": {
+        "nicht_sich_selbst_folgen": {
+          "name": "nicht_sich_selbst_folgen",
+          "value": "follower_id <> followee_id"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.milestone_definition": {
+      "name": "milestone_definition",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "icon_media_id": {
+          "name": "icon_media_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rule": {
+          "name": "rule",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "active": {
+          "name": "active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "milestone_definition_key_unique": {
+          "name": "milestone_definition_key_unique",
+          "columns": [
+            "key"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "meilenstein_lesen": {
+          "name": "meilenstein_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "(active and app.current_user_id() is not null) or app.has_role('admin')"
+        },
+        "meilenstein_admin": {
+          "name": "meilenstein_admin",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "app.has_role('admin')",
+          "withCheck": "app.has_role('admin')"
+        }
+      },
+      "checkConstraints": {
+        "regel_objekt": {
+          "name": "regel_objekt",
+          "value": "jsonb_typeof(rule) = 'object' and rule ? 'metric'"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.personal_record": {
+      "name": "personal_record",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "exercise_id": {
+          "name": "exercise_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "record_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "workout_set_id": {
+          "name": "workout_set_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "workout_id": {
+          "name": "workout_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "achieved_at": {
+          "name": "achieved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "superseded_at": {
+          "name": "superseded_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "server_seq": {
+          "name": "server_seq",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "nextval('app.sync_seq')"
+        }
+      },
+      "indexes": {
+        "personal_record_user_id_exercise_id_type_index": {
+          "name": "personal_record_user_id_exercise_id_type_index",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "exercise_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "type",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "personal_record_user_id_server_seq_index": {
+          "name": "personal_record_user_id_server_seq_index",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "server_seq",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "personal_record_user_id_user_id_fk": {
+          "name": "personal_record_user_id_user_id_fk",
+          "tableFrom": "personal_record",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "personal_record_exercise_id_exercise_id_fk": {
+          "name": "personal_record_exercise_id_exercise_id_fk",
+          "tableFrom": "personal_record",
+          "columnsFrom": [
+            "exercise_id"
+          ],
+          "tableTo": "exercise",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "personal_record_workout_set_id_workout_set_id_fk": {
+          "name": "personal_record_workout_set_id_workout_set_id_fk",
+          "tableFrom": "personal_record",
+          "columnsFrom": [
+            "workout_set_id"
+          ],
+          "tableTo": "workout_set",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "set null"
+        },
+        "personal_record_workout_id_workout_id_fk": {
+          "name": "personal_record_workout_id_workout_id_fk",
+          "tableFrom": "personal_record",
+          "columnsFrom": [
+            "workout_id"
+          ],
+          "tableTo": "workout",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "set null"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "rekord_eigene": {
+          "name": "rekord_eigene",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "user_id = app.current_user_id()",
+          "withCheck": "user_id = app.current_user_id()"
+        },
+        "rekord_trainer": {
+          "name": "rekord_trainer",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "app.is_active_trainer_of(user_id)"
+        },
+        "rekord_community": {
+          "name": "rekord_community",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "workout_id is not null and exists (select 1 from workout w where w.id = workout_id)"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.profile": {
+      "name": "profile",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "username": {
+          "name": "username",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "display_name": {
+          "name": "display_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bio": {
+          "name": "bio",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "avatar_media_id": {
+          "name": "avatar_media_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "privacy": {
+          "name": "privacy",
+          "type": "visibility",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'private'"
+        },
+        "unit_system": {
+          "name": "unit_system",
+          "type": "unit_system",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'metric'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "profil_name_eindeutig": {
+          "name": "profil_name_eindeutig",
+          "columns": [
+            {
+              "expression": "lower(\"username\")",
+              "isExpression": true,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "profile_user_id_user_id_fk": {
+          "name": "profile_user_id_user_id_fk",
+          "tableFrom": "profile",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "profil_lesen": {
+          "name": "profil_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "user_id = app.current_user_id() or (app.current_user_id() is not null and not app.is_blocked_between(user_id))"
+        },
+        "profil_eigenes": {
+          "name": "profil_eigenes",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "user_id = app.current_user_id()",
+          "withCheck": "user_id = app.current_user_id()"
+        }
+      },
+      "checkConstraints": {
+        "profil_name_format": {
+          "name": "profil_name_format",
+          "value": "username ~ '^[a-zA-Z0-9_.]{3,30}$'"
+        },
+        "profil_bio_laenge": {
+          "name": "profil_bio_laenge",
+          "value": "char_length(bio) <= 500"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.report": {
+      "name": "report",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "reporter_id": {
+          "name": "reporter_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target_type": {
+          "name": "target_type",
+          "type": "report_target",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target_id": {
+          "name": "target_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target_user_id": {
+          "name": "target_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "report_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'open'"
+        },
+        "handled_by": {
+          "name": "handled_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "handled_at": {
+          "name": "handled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "report_status_index": {
+          "name": "report_status_index",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "report_reporter_id_user_id_fk": {
+          "name": "report_reporter_id_user_id_fk",
+          "tableFrom": "report",
+          "columnsFrom": [
+            "reporter_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "report_target_user_id_user_id_fk": {
+          "name": "report_target_user_id_user_id_fk",
+          "tableFrom": "report",
+          "columnsFrom": [
+            "target_user_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "report_handled_by_user_id_fk": {
+          "name": "report_handled_by_user_id_fk",
+          "tableFrom": "report",
+          "columnsFrom": [
+            "handled_by"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "set null"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "meldung_lesen": {
+          "name": "meldung_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "reporter_id = app.current_user_id() or app.has_role('admin')"
+        },
+        "meldung_erstellen": {
+          "name": "meldung_erstellen",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "api"
+          ],
+          "withCheck": "reporter_id = app.current_user_id() and status = 'open'"
+        },
+        "meldung_bearbeiten": {
+          "name": "meldung_bearbeiten",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "api"
+          ],
+          "using": "app.has_role('admin')",
+          "withCheck": "app.has_role('admin')"
+        }
+      },
+      "checkConstraints": {
+        "meldung_laenge": {
+          "name": "meldung_laenge",
+          "value": "char_length(reason) between 1 and 1000"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.user_ban": {
+      "name": "user_ban",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "banned_by": {
+          "name": "banned_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "user_ban_user_id_user_id_fk": {
+          "name": "user_ban_user_id_user_id_fk",
+          "tableFrom": "user_ban",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "user_ban_banned_by_user_id_fk": {
+          "name": "user_ban_banned_by_user_id_fk",
+          "tableFrom": "user_ban",
+          "columnsFrom": [
+            "banned_by"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "set null"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "sperre_admin": {
+          "name": "sperre_admin",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "app.has_role('admin')",
+          "withCheck": "app.has_role('admin')"
+        }
+      },
+      "checkConstraints": {
+        "sperre_grund_laenge": {
+          "name": "sperre_grund_laenge",
+          "value": "char_length(reason) between 1 and 1000"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.user_milestone": {
+      "name": "user_milestone",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "milestone_id": {
+          "name": "milestone_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "achieved_at": {
+          "name": "achieved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "workout_id": {
+          "name": "workout_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "user_milestone_user_id_user_id_fk": {
+          "name": "user_milestone_user_id_user_id_fk",
+          "tableFrom": "user_milestone",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "user_milestone_milestone_id_milestone_definition_id_fk": {
+          "name": "user_milestone_milestone_id_milestone_definition_id_fk",
+          "tableFrom": "user_milestone",
+          "columnsFrom": [
+            "milestone_id"
+          ],
+          "tableTo": "milestone_definition",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "user_milestone_workout_id_workout_id_fk": {
+          "name": "user_milestone_workout_id_workout_id_fk",
+          "tableFrom": "user_milestone",
+          "columnsFrom": [
+            "workout_id"
+          ],
+          "tableTo": "workout",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "set null"
+        }
+      },
+      "compositePrimaryKeys": {
+        "user_milestone_user_id_milestone_id_pk": {
+          "name": "user_milestone_user_id_milestone_id_pk",
+          "columns": [
+            "user_id",
+            "milestone_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "meilenstein_eigene": {
+          "name": "meilenstein_eigene",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "user_id = app.current_user_id()",
+          "withCheck": "user_id = app.current_user_id()"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.workout_comment": {
+      "name": "workout_comment",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "workout_id": {
+          "name": "workout_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "author_id": {
+          "name": "author_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "moderation_status": {
+          "name": "moderation_status",
+          "type": "moderation_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'visible'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "workout_comment_workout_id_index": {
+          "name": "workout_comment_workout_id_index",
+          "columns": [
+            {
+              "expression": "workout_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "workout_comment_workout_id_workout_id_fk": {
+          "name": "workout_comment_workout_id_workout_id_fk",
+          "tableFrom": "workout_comment",
+          "columnsFrom": [
+            "workout_id"
+          ],
+          "tableTo": "workout",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "workout_comment_author_id_user_id_fk": {
+          "name": "workout_comment_author_id_user_id_fk",
+          "tableFrom": "workout_comment",
+          "columnsFrom": [
+            "author_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "kommentar_lesen": {
+          "name": "kommentar_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "(exists (select 1 from workout w where w.id = workout_id) and (moderation_status = 'visible' or author_id = app.current_user_id())\n        and not app.is_blocked_between(author_id)) or app.has_role('admin')\n        or exists (select 1 from workout w where w.id = workout_id and w.user_id = app.current_user_id())"
+        },
+        "kommentar_schreiben": {
+          "name": "kommentar_schreiben",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "api"
+          ],
+          "withCheck": "author_id = app.current_user_id() and moderation_status = 'visible' and exists (select 1 from workout w where w.id = workout_id)"
+        },
+        "kommentar_moderieren": {
+          "name": "kommentar_moderieren",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "api"
+          ],
+          "using": "app.has_role('admin')",
+          "withCheck": "app.has_role('admin')"
+        },
+        "kommentar_loeschen": {
+          "name": "kommentar_loeschen",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "api"
+          ],
+          "using": "author_id = app.current_user_id() or app.has_role('admin')\n        or exists (select 1 from workout w where w.id = workout_id and w.user_id = app.current_user_id())"
+        }
+      },
+      "checkConstraints": {
+        "kommentar_laenge": {
+          "name": "kommentar_laenge",
+          "value": "char_length(body) between 1 and 2000"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.workout_like": {
+      "name": "workout_like",
+      "schema": "",
+      "columns": {
+        "workout_id": {
+          "name": "workout_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "workout_like_workout_id_workout_id_fk": {
+          "name": "workout_like_workout_id_workout_id_fk",
+          "tableFrom": "workout_like",
+          "columnsFrom": [
+            "workout_id"
+          ],
+          "tableTo": "workout",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "workout_like_user_id_user_id_fk": {
+          "name": "workout_like_user_id_user_id_fk",
+          "tableFrom": "workout_like",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {
+        "workout_like_workout_id_user_id_pk": {
+          "name": "workout_like_workout_id_user_id_pk",
+          "columns": [
+            "workout_id",
+            "user_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "like_lesen": {
+          "name": "like_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "exists (select 1 from workout w where w.id = workout_id)"
+        },
+        "like_setzen": {
+          "name": "like_setzen",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "api"
+          ],
+          "withCheck": "user_id = app.current_user_id() and exists (select 1 from workout w where w.id = workout_id)"
+        },
+        "like_entfernen": {
+          "name": "like_entfernen",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "api"
+          ],
+          "using": "user_id = app.current_user_id()"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.body_measurement": {
+      "name": "body_measurement",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "measured_at": {
+          "name": "measured_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "metric_key": {
+          "name": "metric_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "server_seq": {
+          "name": "server_seq",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "nextval('app.sync_seq')"
+        }
+      },
+      "indexes": {
+        "body_measurement_user_id_server_seq_index": {
+          "name": "body_measurement_user_id_server_seq_index",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "server_seq",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "body_measurement_user_id_user_id_fk": {
+          "name": "body_measurement_user_id_user_id_fk",
+          "tableFrom": "body_measurement",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "koerperdaten_lesen": {
+          "name": "koerperdaten_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "user_id = app.current_user_id() or app.is_active_trainer_of(user_id)"
+        },
+        "koerperdaten_schreiben": {
+          "name": "koerperdaten_schreiben",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "api"
+          ],
+          "withCheck": "user_id = app.current_user_id() and app.has_consent('health_data')"
+        },
+        "koerperdaten_aendern": {
+          "name": "koerperdaten_aendern",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "api"
+          ],
+          "using": "user_id = app.current_user_id()",
+          "withCheck": "user_id = app.current_user_id() and app.has_consent('health_data')"
+        },
+        "koerperdaten_loeschen": {
+          "name": "koerperdaten_loeschen",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "api"
+          ],
+          "using": "user_id = app.current_user_id()"
+        }
+      },
+      "checkConstraints": {
+        "koerperwert_bekannt": {
+          "name": "koerperwert_bekannt",
+          "value": "metric_key in ('body_weight_kg', 'body_fat_pct', 'waist_cm', 'chest_cm', 'hip_cm', 'arm_cm', 'thigh_cm')"
+        },
+        "koerperwert_sinnvoll": {
+          "name": "koerperwert_sinnvoll",
+          "value": "value > 0 and value < 1000"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.consent": {
+      "name": "consent",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "purpose": {
+          "name": "purpose",
+          "type": "consent_purpose",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "granted_at": {
+          "name": "granted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "consent_user_id_purpose_index": {
+          "name": "consent_user_id_purpose_index",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "purpose",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "consent_user_id_user_id_fk": {
+          "name": "consent_user_id_user_id_fk",
+          "tableFrom": "consent",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "einwilligung_lesen": {
+          "name": "einwilligung_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "user_id = app.current_user_id()"
+        },
+        "einwilligung_erteilen": {
+          "name": "einwilligung_erteilen",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "api"
+          ],
+          "withCheck": "user_id = app.current_user_id() and revoked_at is null"
+        },
+        "einwilligung_widerrufen": {
+          "name": "einwilligung_widerrufen",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "api"
+          ],
+          "using": "user_id = app.current_user_id() and revoked_at is null",
+          "withCheck": "user_id = app.current_user_id() and revoked_at is not null"
+        }
+      },
+      "checkConstraints": {
+        "widerruf_nach_erteilung": {
+          "name": "widerruf_nach_erteilung",
+          "value": "revoked_at is null or revoked_at >= granted_at"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.trainer_client_link": {
+      "name": "trainer_client_link",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "trainer_id": {
+          "name": "trainer_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "link_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'requested'"
+        },
+        "consent_id": {
+          "name": "consent_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "requested_at": {
+          "name": "requested_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "decided_at": {
+          "name": "decided_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ended_at": {
+          "name": "ended_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "verknuepfung_offen": {
+          "name": "verknuepfung_offen",
+          "columns": [
+            {
+              "expression": "trainer_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "client_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "status in ('requested', 'active')",
+          "concurrently": false
+        },
+        "trainer_client_link_client_id_index": {
+          "name": "trainer_client_link_client_id_index",
+          "columns": [
+            {
+              "expression": "client_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "trainer_client_link_trainer_id_user_id_fk": {
+          "name": "trainer_client_link_trainer_id_user_id_fk",
+          "tableFrom": "trainer_client_link",
+          "columnsFrom": [
+            "trainer_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "trainer_client_link_client_id_user_id_fk": {
+          "name": "trainer_client_link_client_id_user_id_fk",
+          "tableFrom": "trainer_client_link",
+          "columnsFrom": [
+            "client_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "trainer_client_link_consent_id_consent_id_fk": {
+          "name": "trainer_client_link_consent_id_consent_id_fk",
+          "tableFrom": "trainer_client_link",
+          "columnsFrom": [
+            "consent_id"
+          ],
+          "tableTo": "consent",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "verknuepfung_lesen": {
+          "name": "verknuepfung_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "client_id = app.current_user_id() or trainer_id = app.current_user_id()"
+        },
+        "verknuepfung_anfragen": {
+          "name": "verknuepfung_anfragen",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "api"
+          ],
+          "withCheck": "client_id = app.current_user_id() and status = 'requested'\n        and app.user_has_role(trainer_id, 'trainer')\n        and app.owns_active_consent(consent_id, 'trainer_sharing')"
+        },
+        "verknuepfung_entscheiden": {
+          "name": "verknuepfung_entscheiden",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "api"
+          ],
+          "using": "client_id = app.current_user_id() or trainer_id = app.current_user_id()",
+          "withCheck": "client_id = app.current_user_id() or trainer_id = app.current_user_id()"
+        }
+      },
+      "checkConstraints": {
+        "nicht_sich_selbst": {
+          "name": "nicht_sich_selbst",
+          "value": "trainer_id <> client_id"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.trainer_feedback": {
+      "name": "trainer_feedback",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "workout_id": {
+          "name": "workout_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "trainer_id": {
+          "name": "trainer_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "trainer_feedback_trainer_id_user_id_fk": {
+          "name": "trainer_feedback_trainer_id_user_id_fk",
+          "tableFrom": "trainer_feedback",
+          "columnsFrom": [
+            "trainer_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "trainer_feedback_workout_id_client_id_workout_id_user_id_fk": {
+          "name": "trainer_feedback_workout_id_client_id_workout_id_user_id_fk",
+          "tableFrom": "trainer_feedback",
+          "columnsFrom": [
+            "workout_id",
+            "client_id"
+          ],
+          "tableTo": "workout",
+          "columnsTo": [
+            "id",
+            "user_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "feedback_lesen": {
+          "name": "feedback_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "client_id = app.current_user_id() or trainer_id = app.current_user_id()"
+        },
+        "feedback_schreiben": {
+          "name": "feedback_schreiben",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "api"
+          ],
+          "withCheck": "trainer_id = app.current_user_id() and app.is_active_trainer_of(client_id)"
+        },
+        "feedback_loeschen": {
+          "name": "feedback_loeschen",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "api"
+          ],
+          "using": "trainer_id = app.current_user_id()"
+        }
+      },
+      "checkConstraints": {
+        "feedback_laenge": {
+          "name": "feedback_laenge",
+          "value": "char_length(body) between 1 and 4000"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.exercise_type_metric": {
+      "name": "exercise_type_metric",
+      "schema": "",
+      "columns": {
+        "exercise_type": {
+          "name": "exercise_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "metric_key": {
+          "name": "metric_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "required": {
+          "name": "required",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "exercise_type_metric_metric_key_metric_definition_key_fk": {
+          "name": "exercise_type_metric_metric_key_metric_definition_key_fk",
+          "tableFrom": "exercise_type_metric",
+          "columnsFrom": [
+            "metric_key"
+          ],
+          "tableTo": "metric_definition",
+          "columnsTo": [
+            "key"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "exercise_type_metric_exercise_type_metric_key_pk": {
+          "name": "exercise_type_metric_exercise_type_metric_key_pk",
+          "columns": [
+            "exercise_type",
+            "metric_key"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "typ_messgroesse_lesen": {
+          "name": "typ_messgroesse_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "app.current_user_id() is not null"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.metric_definition": {
+      "name": "metric_definition",
+      "schema": "",
+      "columns": {
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "unit_dimension": {
+          "name": "unit_dimension",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value_type": {
+          "name": "value_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "min_value": {
+          "name": "min_value",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "max_value": {
+          "name": "max_value",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "messgroesse_lesen": {
+          "name": "messgroesse_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "app.current_user_id() is not null"
+        }
+      },
+      "checkConstraints": {
+        "messgroesse_typ": {
+          "name": "messgroesse_typ",
+          "value": "value_type in ('integer', 'decimal')"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.routine": {
+      "name": "routine",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "folder_id": {
+          "name": "folder_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "assigned_by_trainer_id": {
+          "name": "assigned_by_trainer_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source_routine_id": {
+          "name": "source_routine_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "server_seq": {
+          "name": "server_seq",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "nextval('app.sync_seq')"
+        }
+      },
+      "indexes": {
+        "routine_user_id_server_seq_index": {
+          "name": "routine_user_id_server_seq_index",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "server_seq",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "routine_user_id_user_id_fk": {
+          "name": "routine_user_id_user_id_fk",
+          "tableFrom": "routine",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "routine_assigned_by_trainer_id_user_id_fk": {
+          "name": "routine_assigned_by_trainer_id_user_id_fk",
+          "tableFrom": "routine",
+          "columnsFrom": [
+            "assigned_by_trainer_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "set null"
+        },
+        "routine_folder_id_user_id_routine_folder_id_user_id_fk": {
+          "name": "routine_folder_id_user_id_routine_folder_id_user_id_fk",
+          "tableFrom": "routine",
+          "columnsFrom": [
+            "folder_id",
+            "user_id"
+          ],
+          "tableTo": "routine_folder",
+          "columnsTo": [
+            "id",
+            "user_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "routine_source_routine_id_routine_id_fk": {
+          "name": "routine_source_routine_id_routine_id_fk",
+          "tableFrom": "routine",
+          "columnsFrom": [
+            "source_routine_id"
+          ],
+          "tableTo": "routine",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "set null"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "routine_id_userId_unique": {
+          "name": "routine_id_userId_unique",
+          "columns": [
+            "id",
+            "user_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "routine_eigentuemer": {
+          "name": "routine_eigentuemer",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "user_id = app.current_user_id()",
+          "withCheck": "user_id = app.current_user_id()"
+        },
+        "routine_trainer_lesen": {
+          "name": "routine_trainer_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "app.is_active_trainer_of(user_id)"
+        },
+        "routine_trainer_bearbeiten": {
+          "name": "routine_trainer_bearbeiten",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "app.is_active_trainer_of(user_id) and assigned_by_trainer_id = app.current_user_id()",
+          "withCheck": "app.is_active_trainer_of(user_id) and assigned_by_trainer_id = app.current_user_id()"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.routine_exercise": {
+      "name": "routine_exercise",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "routine_id": {
+          "name": "routine_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "exercise_id": {
+          "name": "exercise_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "superset_group": {
+          "name": "superset_group",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rest_seconds": {
+          "name": "rest_seconds",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "server_seq": {
+          "name": "server_seq",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "nextval('app.sync_seq')"
+        }
+      },
+      "indexes": {
+        "routine_exercise_user_id_server_seq_index": {
+          "name": "routine_exercise_user_id_server_seq_index",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "server_seq",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "routine_exercise_user_id_user_id_fk": {
+          "name": "routine_exercise_user_id_user_id_fk",
+          "tableFrom": "routine_exercise",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "routine_exercise_exercise_id_exercise_id_fk": {
+          "name": "routine_exercise_exercise_id_exercise_id_fk",
+          "tableFrom": "routine_exercise",
+          "columnsFrom": [
+            "exercise_id"
+          ],
+          "tableTo": "exercise",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "routine_exercise_routine_id_user_id_routine_id_user_id_fk": {
+          "name": "routine_exercise_routine_id_user_id_routine_id_user_id_fk",
+          "tableFrom": "routine_exercise",
+          "columnsFrom": [
+            "routine_id",
+            "user_id"
+          ],
+          "tableTo": "routine",
+          "columnsTo": [
+            "id",
+            "user_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "routine_exercise_id_userId_unique": {
+          "name": "routine_exercise_id_userId_unique",
+          "columns": [
+            "id",
+            "user_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "routine_uebung_eigentuemer": {
+          "name": "routine_uebung_eigentuemer",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "user_id = app.current_user_id()",
+          "withCheck": "user_id = app.current_user_id() and exists (select 1 from exercise e where e.id = exercise_id)"
+        },
+        "routine_uebung_trainer_lesen": {
+          "name": "routine_uebung_trainer_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "app.is_active_trainer_of(user_id)"
+        },
+        "routine_uebung_trainer_bearbeiten": {
+          "name": "routine_uebung_trainer_bearbeiten",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "app.is_active_trainer_of(user_id) and exists (select 1 from routine r where r.id = routine_id\n  and r.assigned_by_trainer_id = app.current_user_id())",
+          "withCheck": "app.is_active_trainer_of(user_id) and exists (select 1 from routine r where r.id = routine_id\n  and r.assigned_by_trainer_id = app.current_user_id())"
+        }
+      },
+      "checkConstraints": {
+        "pause_sinnvoll": {
+          "name": "pause_sinnvoll",
+          "value": "rest_seconds is null or rest_seconds between 0 and 3600"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.routine_folder": {
+      "name": "routine_folder",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "server_seq": {
+          "name": "server_seq",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "nextval('app.sync_seq')"
+        }
+      },
+      "indexes": {
+        "routine_folder_user_id_server_seq_index": {
+          "name": "routine_folder_user_id_server_seq_index",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "server_seq",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "routine_folder_user_id_user_id_fk": {
+          "name": "routine_folder_user_id_user_id_fk",
+          "tableFrom": "routine_folder",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "routine_folder_id_userId_unique": {
+          "name": "routine_folder_id_userId_unique",
+          "columns": [
+            "id",
+            "user_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "ordner_eigentuemer": {
+          "name": "ordner_eigentuemer",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "user_id = app.current_user_id()",
+          "withCheck": "user_id = app.current_user_id()"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.routine_set": {
+      "name": "routine_set",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "routine_exercise_id": {
+          "name": "routine_exercise_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "set_type": {
+          "name": "set_type",
+          "type": "set_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'normal'"
+        },
+        "target_metrics": {
+          "name": "target_metrics",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "server_seq": {
+          "name": "server_seq",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "nextval('app.sync_seq')"
+        }
+      },
+      "indexes": {
+        "routine_set_user_id_server_seq_index": {
+          "name": "routine_set_user_id_server_seq_index",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "server_seq",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "routine_set_user_id_user_id_fk": {
+          "name": "routine_set_user_id_user_id_fk",
+          "tableFrom": "routine_set",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "routine_set_routine_exercise_id_user_id_routine_exercise_id_user_id_fk": {
+          "name": "routine_set_routine_exercise_id_user_id_routine_exercise_id_user_id_fk",
+          "tableFrom": "routine_set",
+          "columnsFrom": [
+            "routine_exercise_id",
+            "user_id"
+          ],
+          "tableTo": "routine_exercise",
+          "columnsTo": [
+            "id",
+            "user_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "routine_satz_eigentuemer": {
+          "name": "routine_satz_eigentuemer",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "user_id = app.current_user_id()",
+          "withCheck": "user_id = app.current_user_id()"
+        },
+        "routine_satz_trainer_lesen": {
+          "name": "routine_satz_trainer_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "app.is_active_trainer_of(user_id)"
+        },
+        "routine_satz_trainer_bearbeiten": {
+          "name": "routine_satz_trainer_bearbeiten",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "app.is_active_trainer_of(user_id) and exists (select 1 from routine_exercise re\n  join routine r on r.id = re.routine_id\n  where re.id = routine_exercise_id and r.assigned_by_trainer_id = app.current_user_id())",
+          "withCheck": "app.is_active_trainer_of(user_id) and exists (select 1 from routine_exercise re\n  join routine r on r.id = re.routine_id\n  where re.id = routine_exercise_id and r.assigned_by_trainer_id = app.current_user_id())"
+        }
+      },
+      "checkConstraints": {
+        "zielwerte_objekt": {
+          "name": "zielwerte_objekt",
+          "value": "jsonb_typeof(target_metrics) = 'object'"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.workout": {
+      "name": "workout",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "routine_id": {
+          "name": "routine_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "started_at": {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ended_at": {
+          "name": "ended_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "visibility": {
+          "name": "visibility",
+          "type": "visibility",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'private'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "server_seq": {
+          "name": "server_seq",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "nextval('app.sync_seq')"
+        }
+      },
+      "indexes": {
+        "workout_user_id_server_seq_index": {
+          "name": "workout_user_id_server_seq_index",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "server_seq",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "workout_user_id_started_at_index": {
+          "name": "workout_user_id_started_at_index",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "started_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "workout_user_id_user_id_fk": {
+          "name": "workout_user_id_user_id_fk",
+          "tableFrom": "workout",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "workout_routine_id_user_id_routine_id_user_id_fk": {
+          "name": "workout_routine_id_user_id_routine_id_user_id_fk",
+          "tableFrom": "workout",
+          "columnsFrom": [
+            "routine_id",
+            "user_id"
+          ],
+          "tableTo": "routine",
+          "columnsTo": [
+            "id",
+            "user_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "workout_id_userId_unique": {
+          "name": "workout_id_userId_unique",
+          "columns": [
+            "id",
+            "user_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "workout_eigentuemer": {
+          "name": "workout_eigentuemer",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "user_id = app.current_user_id()",
+          "withCheck": "user_id = app.current_user_id()"
+        },
+        "workout_trainer_lesen": {
+          "name": "workout_trainer_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "app.is_active_trainer_of(user_id)"
+        },
+        "workout_community_lesen": {
+          "name": "workout_community_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "user_id <> app.current_user_id() and app.can_see_workout(user_id, visibility::text)"
+        }
+      },
+      "checkConstraints": {
+        "workout_zeitraum": {
+          "name": "workout_zeitraum",
+          "value": "ended_at is null or ended_at >= started_at"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.workout_exercise": {
+      "name": "workout_exercise",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "workout_id": {
+          "name": "workout_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "exercise_id": {
+          "name": "exercise_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "superset_group": {
+          "name": "superset_group",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rest_seconds": {
+          "name": "rest_seconds",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "server_seq": {
+          "name": "server_seq",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "nextval('app.sync_seq')"
+        }
+      },
+      "indexes": {
+        "workout_exercise_user_id_server_seq_index": {
+          "name": "workout_exercise_user_id_server_seq_index",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "server_seq",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "workout_exercise_user_id_exercise_id_index": {
+          "name": "workout_exercise_user_id_exercise_id_index",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "exercise_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "workout_exercise_user_id_user_id_fk": {
+          "name": "workout_exercise_user_id_user_id_fk",
+          "tableFrom": "workout_exercise",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "workout_exercise_exercise_id_exercise_id_fk": {
+          "name": "workout_exercise_exercise_id_exercise_id_fk",
+          "tableFrom": "workout_exercise",
+          "columnsFrom": [
+            "exercise_id"
+          ],
+          "tableTo": "exercise",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "workout_exercise_workout_id_user_id_workout_id_user_id_fk": {
+          "name": "workout_exercise_workout_id_user_id_workout_id_user_id_fk",
+          "tableFrom": "workout_exercise",
+          "columnsFrom": [
+            "workout_id",
+            "user_id"
+          ],
+          "tableTo": "workout",
+          "columnsTo": [
+            "id",
+            "user_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "workout_exercise_id_userId_unique": {
+          "name": "workout_exercise_id_userId_unique",
+          "columns": [
+            "id",
+            "user_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "workout_uebung_eigentuemer": {
+          "name": "workout_uebung_eigentuemer",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "user_id = app.current_user_id()",
+          "withCheck": "user_id = app.current_user_id() and exists (select 1 from exercise e where e.id = exercise_id)"
+        },
+        "workout_uebung_trainer_lesen": {
+          "name": "workout_uebung_trainer_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "app.is_active_trainer_of(user_id)"
+        },
+        "workout_uebung_community_lesen": {
+          "name": "workout_uebung_community_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "exists (select 1 from workout w where w.id = workout_id)"
+        }
+      },
+      "checkConstraints": {
+        "workout_pause_sinnvoll": {
+          "name": "workout_pause_sinnvoll",
+          "value": "rest_seconds is null or rest_seconds between 0 and 3600"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.workout_set": {
+      "name": "workout_set",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "workout_exercise_id": {
+          "name": "workout_exercise_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "set_type": {
+          "name": "set_type",
+          "type": "set_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'normal'"
+        },
+        "metrics": {
+          "name": "metrics",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "completed_at": {
+          "name": "completed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "weight_kg": {
+          "name": "weight_kg",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "generated": {
+            "type": "stored",
+            "as": "((metrics ->> 'weight_kg')::numeric)"
+          }
+        },
+        "reps": {
+          "name": "reps",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "generated": {
+            "type": "stored",
+            "as": "((metrics ->> 'reps')::integer)"
+          }
+        },
+        "duration_s": {
+          "name": "duration_s",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "generated": {
+            "type": "stored",
+            "as": "((metrics ->> 'duration_s')::integer)"
+          }
+        },
+        "distance_m": {
+          "name": "distance_m",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "generated": {
+            "type": "stored",
+            "as": "((metrics ->> 'distance_m')::numeric)"
+          }
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "server_seq": {
+          "name": "server_seq",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "nextval('app.sync_seq')"
+        }
+      },
+      "indexes": {
+        "workout_set_user_id_server_seq_index": {
+          "name": "workout_set_user_id_server_seq_index",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "server_seq",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "workout_set_user_id_user_id_fk": {
+          "name": "workout_set_user_id_user_id_fk",
+          "tableFrom": "workout_set",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "workout_set_workout_exercise_id_user_id_workout_exercise_id_user_id_fk": {
+          "name": "workout_set_workout_exercise_id_user_id_workout_exercise_id_user_id_fk",
+          "tableFrom": "workout_set",
+          "columnsFrom": [
+            "workout_exercise_id",
+            "user_id"
+          ],
+          "tableTo": "workout_exercise",
+          "columnsTo": [
+            "id",
+            "user_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "workout_satz_eigentuemer": {
+          "name": "workout_satz_eigentuemer",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "user_id = app.current_user_id()",
+          "withCheck": "user_id = app.current_user_id()"
+        },
+        "workout_satz_trainer_lesen": {
+          "name": "workout_satz_trainer_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "app.is_active_trainer_of(user_id)"
+        },
+        "workout_satz_community_lesen": {
+          "name": "workout_satz_community_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "exists (select 1 from workout_exercise we where we.id = workout_exercise_id)"
+        }
+      },
+      "checkConstraints": {
+        "satzwerte_objekt": {
+          "name": "satzwerte_objekt",
+          "value": "jsonb_typeof(metrics) = 'object'"
+        },
+        "gewicht_sinnvoll": {
+          "name": "gewicht_sinnvoll",
+          "value": "weight_kg is null or weight_kg between 0 and 1000"
+        },
+        "wiederholungen_sinnvoll": {
+          "name": "wiederholungen_sinnvoll",
+          "value": "reps is null or reps between 0 and 1000"
+        },
+        "dauer_sinnvoll": {
+          "name": "dauer_sinnvoll",
+          "value": "duration_s is null or duration_s between 0 and 86400"
+        },
+        "strecke_sinnvoll": {
+          "name": "strecke_sinnvoll",
+          "value": "distance_m is null or distance_m between 0 and 1000000"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.equipment": {
+      "name": "equipment",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "smallint",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name_de": {
+          "name": "name_de",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "equipment_key_unique": {
+          "name": "equipment_key_unique",
+          "columns": [
+            "key"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "geraet_lesen": {
+          "name": "geraet_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "app.current_user_id() is not null"
+        },
+        "geraet_admin": {
+          "name": "geraet_admin",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "app.has_role('admin')",
+          "withCheck": "app.has_role('admin')"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.exercise": {
+      "name": "exercise",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source": {
+          "name": "source",
+          "type": "exercise_source",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_ref": {
+          "name": "source_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "license": {
+          "name": "license",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "license_author": {
+          "name": "license_author",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "license_url": {
+          "name": "license_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "exercise_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
+        "exercise_type": {
+          "name": "exercise_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'weight_reps'"
+        },
+        "exercise_type_manual": {
+          "name": "exercise_type_manual",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "admin_edited_at": {
+          "name": "admin_edited_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "category_id": {
+          "name": "category_id",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "exercise_owner_id_index": {
+          "name": "exercise_owner_id_index",
+          "columns": [
+            {
+              "expression": "owner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "exercise_owner_id_user_id_fk": {
+          "name": "exercise_owner_id_user_id_fk",
+          "tableFrom": "exercise",
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "exercise_category_id_exercise_category_id_fk": {
+          "name": "exercise_category_id_exercise_category_id_fk",
+          "tableFrom": "exercise",
+          "columnsFrom": [
+            "category_id"
+          ],
+          "tableTo": "exercise_category",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "exercise_source_sourceRef_unique": {
+          "name": "exercise_source_sourceRef_unique",
+          "columns": [
+            "source",
+            "source_ref"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "uebung_lesen": {
+          "name": "uebung_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "(owner_id is null and status = 'active' and app.current_user_id() is not null)\n        or owner_id = app.current_user_id() or app.has_role('admin')"
+        },
+        "uebung_anlegen": {
+          "name": "uebung_anlegen",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "api"
+          ],
+          "withCheck": "(source = 'user' and owner_id = app.current_user_id())\n        or (owner_id is null and app.has_role('admin'))"
+        },
+        "uebung_aendern": {
+          "name": "uebung_aendern",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "api"
+          ],
+          "using": "owner_id = app.current_user_id() or (owner_id is null and app.has_role('admin'))",
+          "withCheck": "(source = 'user' and owner_id = app.current_user_id())\n        or (owner_id is null and app.has_role('admin'))"
+        },
+        "uebung_loeschen": {
+          "name": "uebung_loeschen",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "api"
+          ],
+          "using": "owner_id = app.current_user_id() or (owner_id is null and app.has_role('admin'))"
+        }
+      },
+      "checkConstraints": {
+        "exercise_type_bekannt": {
+          "name": "exercise_type_bekannt",
+          "value": "exercise_type in ('weight_reps', 'bodyweight_reps', 'assisted_bodyweight', 'weighted_bodyweight', 'duration', 'distance_duration', 'weight_distance')"
+        },
+        "exercise_eigentuemer": {
+          "name": "exercise_eigentuemer",
+          "value": "(source = 'user') = (owner_id is not null)"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.exercise_category": {
+      "name": "exercise_category",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "smallint",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name_de": {
+          "name": "name_de",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "exercise_category_key_unique": {
+          "name": "exercise_category_key_unique",
+          "columns": [
+            "key"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "kategorie_lesen": {
+          "name": "kategorie_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "app.current_user_id() is not null"
+        },
+        "kategorie_admin": {
+          "name": "kategorie_admin",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "app.has_role('admin')",
+          "withCheck": "app.has_role('admin')"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.exercise_equipment": {
+      "name": "exercise_equipment",
+      "schema": "",
+      "columns": {
+        "exercise_id": {
+          "name": "exercise_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "equipment_id": {
+          "name": "equipment_id",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "exercise_equipment_exercise_id_exercise_id_fk": {
+          "name": "exercise_equipment_exercise_id_exercise_id_fk",
+          "tableFrom": "exercise_equipment",
+          "columnsFrom": [
+            "exercise_id"
+          ],
+          "tableTo": "exercise",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "exercise_equipment_equipment_id_equipment_id_fk": {
+          "name": "exercise_equipment_equipment_id_equipment_id_fk",
+          "tableFrom": "exercise_equipment",
+          "columnsFrom": [
+            "equipment_id"
+          ],
+          "tableTo": "equipment",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "exercise_equipment_exercise_id_equipment_id_pk": {
+          "name": "exercise_equipment_exercise_id_equipment_id_pk",
+          "columns": [
+            "exercise_id",
+            "equipment_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "uebung_geraet_lesen": {
+          "name": "uebung_geraet_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "exists (select 1 from exercise e where e.id = exercise_id)"
+        },
+        "uebung_geraet_schreiben": {
+          "name": "uebung_geraet_schreiben",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "exists (select 1 from exercise e where e.id = exercise_id\n    and (e.owner_id = app.current_user_id() or (e.owner_id is null and app.has_role('admin'))))",
+          "withCheck": "exists (select 1 from exercise e where e.id = exercise_id\n    and (e.owner_id = app.current_user_id() or (e.owner_id is null and app.has_role('admin'))))"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.exercise_favorite": {
+      "name": "exercise_favorite",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "exercise_id": {
+          "name": "exercise_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "exercise_favorite_exercise_id_index": {
+          "name": "exercise_favorite_exercise_id_index",
+          "columns": [
+            {
+              "expression": "exercise_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "exercise_favorite_user_id_user_id_fk": {
+          "name": "exercise_favorite_user_id_user_id_fk",
+          "tableFrom": "exercise_favorite",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "exercise_favorite_exercise_id_exercise_id_fk": {
+          "name": "exercise_favorite_exercise_id_exercise_id_fk",
+          "tableFrom": "exercise_favorite",
+          "columnsFrom": [
+            "exercise_id"
+          ],
+          "tableTo": "exercise",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {
+        "exercise_favorite_user_id_exercise_id_pk": {
+          "name": "exercise_favorite_user_id_exercise_id_pk",
+          "columns": [
+            "user_id",
+            "exercise_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "favorit_eigene": {
+          "name": "favorit_eigene",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "user_id = app.current_user_id()",
+          "withCheck": "user_id = app.current_user_id() and exists (select 1 from exercise e where e.id = exercise_id)"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.exercise_media": {
+      "name": "exercise_media",
+      "schema": "",
+      "columns": {
+        "exercise_id": {
+          "name": "exercise_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "media_id": {
+          "name": "media_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "is_main": {
+          "name": "is_main",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {
+        "exercise_media_media_id_index": {
+          "name": "exercise_media_media_id_index",
+          "columns": [
+            {
+              "expression": "media_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "exercise_media_exercise_id_exercise_id_fk": {
+          "name": "exercise_media_exercise_id_exercise_id_fk",
+          "tableFrom": "exercise_media",
+          "columnsFrom": [
+            "exercise_id"
+          ],
+          "tableTo": "exercise",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "exercise_media_media_id_media_id_fk": {
+          "name": "exercise_media_media_id_media_id_fk",
+          "tableFrom": "exercise_media",
+          "columnsFrom": [
+            "media_id"
+          ],
+          "tableTo": "media",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {
+        "exercise_media_exercise_id_media_id_pk": {
+          "name": "exercise_media_exercise_id_media_id_pk",
+          "columns": [
+            "exercise_id",
+            "media_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "uebung_medien_lesen": {
+          "name": "uebung_medien_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "exists (select 1 from exercise e where e.id = exercise_id)"
+        },
+        "uebung_medien_schreiben": {
+          "name": "uebung_medien_schreiben",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "exists (select 1 from exercise e where e.id = exercise_id\n    and (e.owner_id = app.current_user_id() or (e.owner_id is null and app.has_role('admin'))))",
+          "withCheck": "exists (select 1 from exercise e where e.id = exercise_id\n    and (e.owner_id = app.current_user_id() or (e.owner_id is null and app.has_role('admin'))))"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.exercise_muscle": {
+      "name": "exercise_muscle",
+      "schema": "",
+      "columns": {
+        "exercise_id": {
+          "name": "exercise_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "muscle_id": {
+          "name": "muscle_id",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "muscle_role",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "exercise_muscle_exercise_id_exercise_id_fk": {
+          "name": "exercise_muscle_exercise_id_exercise_id_fk",
+          "tableFrom": "exercise_muscle",
+          "columnsFrom": [
+            "exercise_id"
+          ],
+          "tableTo": "exercise",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "exercise_muscle_muscle_id_muscle_id_fk": {
+          "name": "exercise_muscle_muscle_id_muscle_id_fk",
+          "tableFrom": "exercise_muscle",
+          "columnsFrom": [
+            "muscle_id"
+          ],
+          "tableTo": "muscle",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "exercise_muscle_exercise_id_muscle_id_pk": {
+          "name": "exercise_muscle_exercise_id_muscle_id_pk",
+          "columns": [
+            "exercise_id",
+            "muscle_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "uebung_muskel_lesen": {
+          "name": "uebung_muskel_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "exists (select 1 from exercise e where e.id = exercise_id)"
+        },
+        "uebung_muskel_schreiben": {
+          "name": "uebung_muskel_schreiben",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "exists (select 1 from exercise e where e.id = exercise_id\n    and (e.owner_id = app.current_user_id() or (e.owner_id is null and app.has_role('admin'))))",
+          "withCheck": "exists (select 1 from exercise e where e.id = exercise_id\n    and (e.owner_id = app.current_user_id() or (e.owner_id is null and app.has_role('admin'))))"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.exercise_translation": {
+      "name": "exercise_translation",
+      "schema": "",
+      "columns": {
+        "exercise_id": {
+          "name": "exercise_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "locale": {
+          "name": "locale",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "instructions": {
+          "name": "instructions",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "license": {
+          "name": "license",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "license_author": {
+          "name": "license_author",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "exercise_translation_name_idx": {
+          "name": "exercise_translation_name_idx",
+          "columns": [
+            {
+              "expression": "to_tsvector('simple', \"name\")",
+              "isExpression": true,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "gin",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "exercise_translation_exercise_id_exercise_id_fk": {
+          "name": "exercise_translation_exercise_id_exercise_id_fk",
+          "tableFrom": "exercise_translation",
+          "columnsFrom": [
+            "exercise_id"
+          ],
+          "tableTo": "exercise",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {
+        "exercise_translation_exercise_id_locale_pk": {
+          "name": "exercise_translation_exercise_id_locale_pk",
+          "columns": [
+            "exercise_id",
+            "locale"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "uebersetzung_lesen": {
+          "name": "uebersetzung_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "exists (select 1 from exercise e where e.id = exercise_id)"
+        },
+        "uebersetzung_schreiben": {
+          "name": "uebersetzung_schreiben",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "exists (select 1 from exercise e where e.id = exercise_id\n    and (e.owner_id = app.current_user_id() or (e.owner_id is null and app.has_role('admin'))))",
+          "withCheck": "exists (select 1 from exercise e where e.id = exercise_id\n    and (e.owner_id = app.current_user_id() or (e.owner_id is null and app.has_role('admin'))))"
+        }
+      },
+      "checkConstraints": {
+        "uebersetzung_sprache": {
+          "name": "uebersetzung_sprache",
+          "value": "locale in ('de', 'en')"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.muscle": {
+      "name": "muscle",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "smallint",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name_de": {
+          "name": "name_de",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name_latin": {
+          "name": "name_latin",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "is_front": {
+          "name": "is_front",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "muscle_key_unique": {
+          "name": "muscle_key_unique",
+          "columns": [
+            "key"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "muskel_lesen": {
+          "name": "muskel_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "app.current_user_id() is not null"
+        },
+        "muskel_admin": {
+          "name": "muskel_admin",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "app.has_role('admin')",
+          "withCheck": "app.has_role('admin')"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.media": {
+      "name": "media",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mime": {
+          "name": "mime",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bytes": {
+          "name": "bytes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "width": {
+          "name": "width",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "height": {
+          "name": "height",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sha256": {
+          "name": "sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "visibility": {
+          "name": "visibility",
+          "type": "media_visibility",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'private'"
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_ref": {
+          "name": "source_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "license": {
+          "name": "license",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "license_author": {
+          "name": "license_author",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "license_url": {
+          "name": "license_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ai_generated": {
+          "name": "ai_generated",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "media_owner_id_user_id_fk": {
+          "name": "media_owner_id_user_id_fk",
+          "tableFrom": "media",
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "tableTo": "user",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "media_source_sourceRef_unique": {
+          "name": "media_source_sourceRef_unique",
+          "columns": [
+            "source",
+            "source_ref"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "medien_lesen": {
+          "name": "medien_lesen",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "api"
+          ],
+          "using": "visibility = 'public' or owner_id = app.current_user_id()\n        or app.has_role('admin')"
+        },
+        "medien_admin": {
+          "name": "medien_admin",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "api"
+          ],
+          "using": "app.has_role('admin')",
+          "withCheck": "app.has_role('admin')"
+        }
+      },
+      "checkConstraints": {
+        "media_typ": {
+          "name": "media_typ",
+          "value": "mime = 'image/webp'"
+        },
+        "media_quelle": {
+          "name": "media_quelle",
+          "value": "source in ('wger', 'admin', 'user')"
+        }
+      },
+      "isRLSEnabled": true
+    }
+  },
+  "enums": {
+    "public.role_name": {
+      "name": "role_name",
+      "schema": "public",
+      "values": [
+        "admin",
+        "trainer"
+      ]
+    },
+    "public.follow_status": {
+      "name": "follow_status",
+      "schema": "public",
+      "values": [
+        "pending",
+        "accepted"
+      ]
+    },
+    "public.moderation_status": {
+      "name": "moderation_status",
+      "schema": "public",
+      "values": [
+        "visible",
+        "hidden"
+      ]
+    },
+    "public.record_type": {
+      "name": "record_type",
+      "schema": "public",
+      "values": [
+        "heaviest_weight",
+        "best_e1rm",
+        "most_reps",
+        "best_set_volume",
+        "best_workout_volume"
+      ]
+    },
+    "public.report_status": {
+      "name": "report_status",
+      "schema": "public",
+      "values": [
+        "open",
+        "resolved",
+        "dismissed"
+      ]
+    },
+    "public.report_target": {
+      "name": "report_target",
+      "schema": "public",
+      "values": [
+        "workout",
+        "comment",
+        "user"
+      ]
+    },
+    "public.unit_system": {
+      "name": "unit_system",
+      "schema": "public",
+      "values": [
+        "metric",
+        "imperial"
+      ]
+    },
+    "public.consent_purpose": {
+      "name": "consent_purpose",
+      "schema": "public",
+      "values": [
+        "terms",
+        "privacy",
+        "health_data",
+        "trainer_sharing"
+      ]
+    },
+    "public.link_status": {
+      "name": "link_status",
+      "schema": "public",
+      "values": [
+        "requested",
+        "active",
+        "declined",
+        "ended"
+      ]
+    },
+    "public.set_type": {
+      "name": "set_type",
+      "schema": "public",
+      "values": [
+        "warmup",
+        "normal",
+        "drop",
+        "failure"
+      ]
+    },
+    "public.visibility": {
+      "name": "visibility",
+      "schema": "public",
+      "values": [
+        "public",
+        "followers",
+        "private"
+      ]
+    },
+    "public.exercise_source": {
+      "name": "exercise_source",
+      "schema": "public",
+      "values": [
+        "wger",
+        "admin",
+        "user"
+      ]
+    },
+    "public.exercise_status": {
+      "name": "exercise_status",
+      "schema": "public",
+      "values": [
+        "active",
+        "hidden"
+      ]
+    },
+    "public.muscle_role": {
+      "name": "muscle_role",
+      "schema": "public",
+      "values": [
+        "primary",
+        "secondary"
+      ]
+    },
+    "public.media_visibility": {
+      "name": "media_visibility",
+      "schema": "public",
+      "values": [
+        "public",
+        "private"
+      ]
+    }
+  },
+  "schemas": {},
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
