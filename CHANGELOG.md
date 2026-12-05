@@ -6,6 +6,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- Konten, deren E-Mail-Adresse nie bestätigt wurde, werden nach 7 Tagen gelöscht (#120)
 - Release-Vorbereitung für App Store und Google Play: EAS-Profile, Privacy-Manifest, Store-Texte und Datenschutz-Angaben, Store-Screenshots per Werkzeug, Seite /konto-loeschen/, Skript zum Löschen auf Anfrage, Release-Runbook und Go-Live-Checkliste (#111)
 - Workflow Website live liefert auf Wunsch die Web-App unter /app mit aus (#111)
 - Moderation: Begründung beim Ausblenden und Sperren, Mail an betroffene und meldende Person nach dem Digital Services Act (#115)
