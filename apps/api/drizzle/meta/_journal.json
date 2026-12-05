@@ -239,6 +239,13 @@
       "when": 1796453903017,
       "tag": "0033_widerruf_uhr",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796485519290,
+      "tag": "0034_muskelgruppen",
+      "breakpoints": true
     }
   ]
 }

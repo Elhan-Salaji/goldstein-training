@@ -30,6 +30,8 @@ export const exerciseListQuerySchema = z.strictObject({
   /** Teil des Namens, deutsch oder englisch. */
   q: z.string().trim().max(100).optional(),
   muscle: queryId.optional(),
+  /** Muskelgruppe der primären Muskeln (#142). */
+  group: queryId.optional(),
   equipment: queryId.optional(),
   category: queryId.optional(),
   /** own: nur eigene, global: nur gemeinsame, sonst beide. */
@@ -199,7 +201,11 @@ export const typeMetricSchema = z.object({
 export type TypeMetric = z.infer<typeof typeMetricSchema>;
 
 export const masterDataSchema = z.object({
-  muscles: z.array(namedSchema.extend({ nameLatin: z.string(), isFront: z.boolean() })),
+  /** In Anzeigereihenfolge (#142). */
+  muscleGroups: z.array(namedSchema.extend({ key: z.string() })),
+  muscles: z.array(
+    namedSchema.extend({ nameLatin: z.string(), isFront: z.boolean(), groupId: z.number().int() }),
+  ),
   equipment: z.array(namedSchema),
   categories: z.array(namedSchema),
   /** Welche Werte ein Satz je Übungstyp hat, in Anzeigereihenfolge (ADR 0012). */

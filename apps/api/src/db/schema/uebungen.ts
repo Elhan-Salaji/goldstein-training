@@ -34,6 +34,22 @@ const masterDataPolicies = (name: string) => [
   pgPolicy(`${name}_admin`, { for: 'all', to: 'api', using: isAdmin, withCheck: isAdmin }),
 ];
 
+/**
+ * Muskelgruppen für die Übungsliste und die Statistik (#142). Jeder Muskel
+ * gehört zu genau einer Gruppe, eine Übung zu den Gruppen ihrer primären Muskeln.
+ */
+export const muscleGroup = pgTable(
+  'muscle_group',
+  {
+    id: smallint().primaryKey(),
+    key: text().notNull().unique(),
+    nameDe: text().notNull(),
+    /** Reihenfolge in Filter und Statistik. */
+    position: smallint().notNull(),
+  },
+  () => masterDataPolicies('muskelgruppe'),
+).enableRLS();
+
 export const muscle = pgTable(
   'muscle',
   {
@@ -42,6 +58,9 @@ export const muscle = pgTable(
     nameDe: text().notNull(),
     nameLatin: text().notNull(),
     isFront: boolean().notNull(),
+    groupId: smallint()
+      .notNull()
+      .references(() => muscleGroup.id),
   },
   () => masterDataPolicies('muskel'),
 ).enableRLS();

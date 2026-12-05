@@ -17,6 +17,8 @@ interface Json {
   id?: unknown;
   total?: number;
   items?: Json[];
+  key?: unknown;
+  muscleGroups?: Json[];
   muscles?: Json[];
   equipment?: Json[];
   categories?: Json[];
@@ -123,10 +125,19 @@ describe.skipIf(!hasDatabase)('Übungs-API', () => {
       expect(await hits('equipment=8')).toBe(1);
       expect(await hits('category=11')).toBe(1);
       expect(await hits('category=10')).toBe(0);
+      // Die Gruppe zählt nur über primäre Muskeln: Brust ja, Trizeps (sekundär) nicht (#142).
+      expect(await hits('group=1')).toBe(1);
+      expect(await hits('group=4')).toBe(0);
     });
 
     it('lehnt ungültige Parameter ab', async () => {
-      for (const query of ['limit=1000', 'muscle=abc', 'scope=fremde', 'unbekannt=1']) {
+      for (const query of [
+        'limit=1000',
+        'muscle=abc',
+        'group=abc',
+        'scope=fremde',
+        'unbekannt=1',
+      ]) {
         expect((await call('anna', 'GET', `/exercises?${query}`)).statusCode).toBe(400);
       }
       expect((await call('anna', 'GET', '/exercises/123')).statusCode).toBe(400);
@@ -315,7 +326,23 @@ describe.skipIf(!hasDatabase)('Übungs-API', () => {
   it('liefert Stammdaten', async () => {
     const body = (await call('anna', 'GET', '/master-data')).json() as Json;
     expect(body.muscles).toEqual(
-      expect.arrayContaining([expect.objectContaining({ id: 4, isFront: true })]),
+      expect.arrayContaining([expect.objectContaining({ id: 4, isFront: true, groupId: 1 })]),
+    );
+    // Muskelgruppen in Anzeigereihenfolge und Muskeln, die wger nicht kennt (#142).
+    expect(body.muscleGroups?.map((group) => group.key)).toEqual([
+      'chest',
+      'back',
+      'shoulders',
+      'arms',
+      'core',
+      'legs',
+      'glutes',
+    ]);
+    expect(body.muscles).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 101, name: 'Unterarme', groupId: 4 }),
+        expect.objectContaining({ id: 105, name: 'Hintere Schulter', groupId: 3 }),
+      ]),
     );
     expect((body.equipment as Json[]).length).toBeGreaterThan(0);
     expect((body.categories as Json[]).length).toBeGreaterThan(0);

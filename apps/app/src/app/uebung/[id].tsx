@@ -359,10 +359,18 @@ function GuideTab({ exercise }: { exercise: ExerciseDetail }) {
       ) : (
         <Body>{exercise.instructions}</Body>
       )}
-      {exercise.secondaryMuscles.length > 0 && (
-        <Body muted>
-          Hilfsmuskeln: {exercise.secondaryMuscles.map((muscle) => muscle.name).join(', ')}
-        </Body>
+      {(exercise.primaryMuscles.length > 0 || exercise.secondaryMuscles.length > 0) && (
+        <View style={{ gap: 4 }}>
+          <Label>Muskeln</Label>
+          {exercise.primaryMuscles.length > 0 && (
+            <Body>Primär: {exercise.primaryMuscles.map((muscle) => muscle.name).join(', ')}</Body>
+          )}
+          {exercise.secondaryMuscles.length > 0 && (
+            <Body muted>
+              Sekundär: {exercise.secondaryMuscles.map((muscle) => muscle.name).join(', ')}
+            </Body>
+          )}
+        </View>
       )}
       {exercise.license !== null && (
         <View style={{ gap: 4 }}>

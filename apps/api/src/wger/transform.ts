@@ -36,22 +36,26 @@ export const EQUIPMENT: Record<number, { key: string; nameDe: string }> = {
   12: { key: 'cable_machine', nameDe: 'Kabelzug' },
 };
 
-export const MUSCLES: Record<number, { key: string; nameDe: string }> = {
-  1: { key: 'biceps', nameDe: 'Bizeps' },
-  2: { key: 'front_delts', nameDe: 'Vordere Schulter' },
-  3: { key: 'serratus', nameDe: 'Sägemuskel' },
-  4: { key: 'chest', nameDe: 'Brust' },
-  5: { key: 'triceps', nameDe: 'Trizeps' },
-  6: { key: 'abs', nameDe: 'Gerader Bauchmuskel' },
-  7: { key: 'calves', nameDe: 'Waden' },
-  8: { key: 'glutes', nameDe: 'Gesäß' },
-  9: { key: 'traps', nameDe: 'Trapezmuskel' },
-  10: { key: 'quads', nameDe: 'Oberschenkel vorne' },
-  11: { key: 'hamstrings', nameDe: 'Oberschenkel hinten' },
-  12: { key: 'lats', nameDe: 'Breiter Rückenmuskel' },
-  13: { key: 'brachialis', nameDe: 'Oberarmmuskel' },
-  14: { key: 'obliques', nameDe: 'Schräge Bauchmuskeln' },
-  15: { key: 'soleus', nameDe: 'Schollenmuskel' },
+/**
+ * Muskeln aus wger mit deutschem Namen und Gruppe. Die IDs der Gruppen stehen in
+ * Migration 0034: 1 Brust, 2 Rücken, 3 Schultern, 4 Arme, 5 Bauch, 6 Beine, 7 Gesäß.
+ */
+export const MUSCLES: Record<number, { key: string; nameDe: string; groupId: number }> = {
+  1: { key: 'biceps', nameDe: 'Bizeps', groupId: 4 },
+  2: { key: 'front_delts', nameDe: 'Vordere Schulter', groupId: 3 },
+  3: { key: 'serratus', nameDe: 'Sägemuskel', groupId: 1 },
+  4: { key: 'chest', nameDe: 'Brust', groupId: 1 },
+  5: { key: 'triceps', nameDe: 'Trizeps', groupId: 4 },
+  6: { key: 'abs', nameDe: 'Gerader Bauchmuskel', groupId: 5 },
+  7: { key: 'calves', nameDe: 'Waden', groupId: 6 },
+  8: { key: 'glutes', nameDe: 'Gesäß', groupId: 7 },
+  9: { key: 'traps', nameDe: 'Trapezmuskel', groupId: 2 },
+  10: { key: 'quads', nameDe: 'Oberschenkel vorne', groupId: 6 },
+  11: { key: 'hamstrings', nameDe: 'Oberschenkel hinten', groupId: 6 },
+  12: { key: 'lats', nameDe: 'Breiter Rückenmuskel', groupId: 2 },
+  13: { key: 'brachialis', nameDe: 'Oberarmmuskel', groupId: 4 },
+  14: { key: 'obliques', nameDe: 'Schräge Bauchmuskeln', groupId: 5 },
+  15: { key: 'soleus', nameDe: 'Schollenmuskel', groupId: 6 },
 };
 
 export interface WgerLicense {

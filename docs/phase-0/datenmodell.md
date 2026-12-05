@@ -36,6 +36,7 @@ PostgreSQL. Entwurf für Phase 2, Spaltennamen können sich bei der Umsetzung no
 | `exercise_muscle(exercise_id, muscle_id, role)`                                                                                      | `primary`, `secondary`                                                                        |
 | `exercise_media(exercise_id, media_id, kind, position)`                                                                              | Bild, GIF, Video                                                                              |
 | `muscle`, `equipment`, `category`                                                                                                    | Stammdaten mit Übersetzungen                                                                  |
+| `muscle_group(id, key, name_de, position)`, `muscle.group_id`                                                                        | Muskelgruppen für Filter und Statistik, jeder Muskel gehört zu genau einer (#142)             |
 
 ### Messgrößen (erweiterbar)
 
