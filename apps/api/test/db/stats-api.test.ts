@@ -19,6 +19,12 @@ interface Overview {
   weeks: { weekStart: string; workouts: number }[];
   muscles: { muscleId: number; sets: number }[];
 }
+interface MonthStats {
+  totals: { workouts: number; durationSeconds: number; volumeKg: number; completedSets: number };
+  previous: { workouts: number; durationSeconds: number; volumeKg: number; completedSets: number };
+  muscleGroups: { groupId: number; name: string; sets: number }[];
+  muscles: { muscleId: number; groupId: number; sets: number }[];
+}
 interface ExerciseStats {
   records: { type: string; value: number }[];
   series: { heaviestWeightKg: number; bestE1rmKg: number; maxReps: number; volumeKg: number }[];
@@ -39,7 +45,7 @@ describe.skipIf(!hasDatabase)('Statistik-API', () => {
   let app: FastifyInstance;
   let bench: string;
   const mailer = new MemoryMailer();
-  const cookies = { anna: '', ben: '' };
+  const cookies = { anna: '', ben: '', carla: '' };
 
   const call = (
     who: keyof typeof cookies,
@@ -55,11 +61,15 @@ describe.skipIf(!hasDatabase)('Statistik-API', () => {
     });
 
   /** Legt ein abgeschlossenes Workout mit einer Stunde Dauer an. */
-  const logWorkout = async (start: Date, sets: [number, number, string?][]) => {
+  const logWorkout = async (
+    start: Date,
+    sets: [number, number, string?][],
+    who: keyof typeof cookies = 'anna',
+  ) => {
     const startedAt = start.toISOString();
-    const started = await call('anna', 'POST', '/workouts', { startedAt });
+    const started = await call(who, 'POST', '/workouts', { startedAt });
     const id = (started.json() as { id: string }).id;
-    const saved = await call('anna', 'PUT', `/workouts/${id}`, {
+    const saved = await call(who, 'PUT', `/workouts/${id}`, {
       name: 'Push',
       startedAt,
       exercises: [
@@ -74,7 +84,7 @@ describe.skipIf(!hasDatabase)('Statistik-API', () => {
       ],
     });
     expect(saved.statusCode).toBe(200);
-    const finished = await call('anna', 'POST', `/workouts/${id}/finish`, {
+    const finished = await call(who, 'POST', `/workouts/${id}/finish`, {
       endedAt: new Date(start.getTime() + 3_600_000).toISOString(),
     });
     expect(finished.statusCode).toBe(200);
@@ -108,6 +118,7 @@ describe.skipIf(!hasDatabase)('Statistik-API', () => {
     await app.ready();
     cookies.anna = (await signUpAndIn(app, mailer, 'anna@example.org')).cookie;
     cookies.ben = (await signUpAndIn(app, mailer, 'ben@example.org')).cookie;
+    cookies.carla = (await signUpAndIn(app, mailer, 'carla@example.org')).cookie;
 
     await logWorkout(daysAgo(60), [
       [40, 10, 'warmup'],
@@ -145,6 +156,59 @@ describe.skipIf(!hasDatabase)('Statistik-API', () => {
     const month = (await call('anna', 'GET', '/stats/overview?range=1m')).json() as Overview;
     expect(month).toMatchObject({ workouts: 1, completedSets: 2, volumeKg: 680 });
     expect((await call('anna', 'GET', '/stats/overview?range=5j')).statusCode).toBe(400);
+  });
+
+  it('Monatsüberblick: Berliner Monatsgrenzen, Vormonat, Muskelgruppen (#144)', async () => {
+    // 23:30 Uhr am 31. März (Sommerzeit, UTC+2) zählt zum März, 00:30 Uhr am 1. April zum April.
+    await logWorkout(new Date('2025-03-31T21:30:00Z'), [[60, 10]], 'carla');
+    await logWorkout(
+      new Date('2025-03-31T22:30:00Z'),
+      [
+        [70, 8],
+        [40, 10, 'warmup'],
+      ],
+      'carla',
+    );
+    await logWorkout(
+      new Date('2025-04-10T08:00:00Z'),
+      [
+        [75, 6],
+        [75, 6],
+      ],
+      'carla',
+    );
+    const april = (await call('carla', 'GET', '/stats/month?month=2025-04')).json() as MonthStats;
+    expect(april.totals).toEqual({
+      workouts: 2,
+      durationSeconds: 7200,
+      volumeKg: 1460,
+      completedSets: 3,
+    });
+    expect(april.previous).toEqual({
+      workouts: 1,
+      durationSeconds: 3600,
+      volumeKg: 600,
+      completedSets: 1,
+    });
+    // Bankdrücken: Brust primär (1 je Satz), Trizeps sekundär (0,5 je Satz).
+    expect(april.muscleGroups.map(({ name, sets }) => [name, sets])).toEqual([
+      ['Brust', 3],
+      ['Rücken', 0],
+      ['Schultern', 0],
+      ['Arme', 1.5],
+      ['Bauch', 0],
+      ['Beine', 0],
+      ['Gesäß', 0],
+    ]);
+    expect(april.muscles.map(({ muscleId, groupId, sets }) => [muscleId, groupId, sets])).toEqual([
+      [4, 1, 3],
+      [5, 4, 1.5],
+    ]);
+    // Anna sieht Carlas Monat nicht.
+    const fremd = (await call('anna', 'GET', '/stats/month?month=2025-04')).json() as MonthStats;
+    expect(fremd.totals.workouts).toBe(0);
+    expect((await call('carla', 'GET', '/stats/month?month=2025-13')).statusCode).toBe(400);
+    expect((await call('carla', 'GET', '/stats/month')).statusCode).toBe(400);
   });
 
   it('Übung: Bestwerte, Verlauf im Zeitraum, letzte Einheiten', async () => {

@@ -3,7 +3,14 @@
  * Workouts. Werte pro Workout liefert @gt/domain, Summen über viele Workouts
  * rechnet die Datenbank.
  */
-import type { ExerciseStats, MilestoneProgressItem, OverviewStats, StatRange } from '@gt/contracts';
+import type {
+  ExerciseStats,
+  MilestoneProgressItem,
+  MonthStats,
+  MonthTotals,
+  OverviewStats,
+  StatRange,
+} from '@gt/contracts';
 import {
   bestOfWorkout,
   weeklyStreak,
@@ -130,6 +137,107 @@ async function streakOf(tx: Transaction, userId: string): Promise<number> {
     days.rows.map((row) => row.day),
     todayInBerlin(),
   );
+}
+
+/** Erster Tag des Monats und des Folgemonats, z. B. 2026-11 → 2026-11-01, 2026-12-01. */
+function monthBounds(month: string): { from: string; to: string } {
+  const [year = 1970, number = 1] = month.split('-').map(Number);
+  const next =
+    number === 12
+      ? `${String(year + 1)}-01`
+      : `${String(year)}-${String(number + 1).padStart(2, '0')}`;
+  return { from: `${month}-01`, to: `${next}-01` };
+}
+
+function previousMonth(month: string): string {
+  const [year = 1970, number = 1] = month.split('-').map(Number);
+  return number === 1
+    ? `${String(year - 1)}-12`
+    : `${String(year)}-${String(number - 1).padStart(2, '0')}`;
+}
+
+/** Abgeschlossene Workouts eines Monats, Grenzen in Berliner Zeit. */
+const inMonth = (userId: string, month: string) => {
+  const { from, to } = monthBounds(month);
+  return sql`w.user_id = ${userId}::uuid and w.ended_at is not null and w.deleted_at is null
+    and w.started_at >= (${from}::timestamp at time zone ${TIME_ZONE})
+    and w.started_at < (${to}::timestamp at time zone ${TIME_ZONE})`;
+};
+
+const countingSet = sql`we.deleted_at is null and s.deleted_at is null
+  and s.completed_at is not null and s.set_type <> 'warmup'`;
+
+async function monthTotals(tx: Transaction, userId: string, month: string): Promise<MonthTotals> {
+  const finished = inMonth(userId, month);
+  const [workouts] = (
+    await tx.execute<{ n: string; seconds: string | null }>(sql`
+      select count(*) as n, sum(extract(epoch from w.ended_at - w.started_at))::bigint as seconds
+      from workout w where ${finished}`)
+  ).rows;
+  const [sets] = (
+    await tx.execute<{ sets: string; kg: string | null }>(sql`
+      select count(*) as sets,
+             sum(s.weight_kg * s.reps) filter (where s.weight_kg > 0 and s.reps > 0) as kg
+      from workout_set s
+      join workout_exercise we on we.id = s.workout_exercise_id
+      join workout w on w.id = we.workout_id
+      where ${finished} and ${countingSet}`)
+  ).rows;
+  return {
+    workouts: Number(workouts?.n ?? 0),
+    durationSeconds: Number(workouts?.seconds ?? 0),
+    volumeKg: Math.round(Number(sets?.kg ?? 0) * 10) / 10,
+    completedSets: Number(sets?.sets ?? 0),
+  };
+}
+
+/** Monatsüberblick (#144) für den angemeldeten Nutzer. */
+export async function monthStats(
+  tx: Transaction,
+  userId: string,
+  month: string,
+): Promise<MonthStats> {
+  const muscles = await tx.execute<{
+    muscle_id: number;
+    group_id: number;
+    name: string;
+    sets: string;
+  }>(sql`
+    select m.id as muscle_id, m.group_id, m.name_de as name,
+           sum(case em.role when 'primary' then 1 else 0.5 end) as sets
+    from workout_set s
+    join workout_exercise we on we.id = s.workout_exercise_id
+    join workout w on w.id = we.workout_id
+    join exercise_muscle em on em.exercise_id = we.exercise_id
+    join muscle m on m.id = em.muscle_id
+    where ${inMonth(userId, month)} and ${countingSet}
+    group by m.id, m.group_id, m.name_de
+    order by sets desc, m.name_de`);
+  const groups = await tx.execute<{ id: number; name: string }>(sql`
+    select id, name_de as name from muscle_group order by position, id`);
+  const perGroup = new Map<number, number>();
+  for (const row of muscles.rows) {
+    perGroup.set(
+      Number(row.group_id),
+      (perGroup.get(Number(row.group_id)) ?? 0) + Number(row.sets),
+    );
+  }
+  return {
+    month,
+    totals: await monthTotals(tx, userId, month),
+    previous: await monthTotals(tx, userId, previousMonth(month)),
+    muscleGroups: groups.rows.map((row) => ({
+      groupId: Number(row.id),
+      name: row.name,
+      sets: perGroup.get(Number(row.id)) ?? 0,
+    })),
+    muscles: muscles.rows.map((row) => ({
+      muscleId: Number(row.muscle_id),
+      groupId: Number(row.group_id),
+      name: row.name,
+      sets: Number(row.sets),
+    })),
+  };
 }
 
 /** userId: der Nutzer selbst oder ein Kunde des angemeldeten Trainers (RLS prüft). */

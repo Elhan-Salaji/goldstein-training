@@ -136,6 +136,8 @@ export const exerciseSummarySchema = z.object({
   own: z.boolean(),
   category: namedSchema.nullable(),
   primaryMuscles: z.array(namedSchema),
+  /** Für die Muskelstatistik offline (#144): sekundär zählt ein halber Satz. */
+  secondaryMuscles: z.array(namedSchema),
   equipment: z.array(namedSchema),
   /** Pfad des Vorschaubilds relativ zur API, z. B. /media/<id>/thumb. */
   thumbnail: z.string().nullable(),
@@ -171,7 +173,6 @@ export type ExerciseImage = z.infer<typeof exerciseImageSchema>;
 
 export const exerciseDetailSchema = exerciseSummarySchema.extend({
   instructions: z.string(),
-  secondaryMuscles: z.array(namedSchema),
   translations: z.array(
     z.object({
       locale: z.enum(['de', 'en']),

@@ -8,9 +8,23 @@ import { colors, ErrorText } from '../ui/components.tsx';
 import { Icon } from '../ui/icons.tsx';
 import { formatMonth, monthGrid, shiftMonth } from './calendar.ts';
 
-export function MonthCalendar({ refreshKey }: { refreshKey: number }) {
+export function MonthCalendar({
+  refreshKey,
+  month: shown,
+  onMonthChange,
+}: {
+  refreshKey: number;
+  /** Von außen gesteuert, z. B. damit der Monatsüberblick mitblättert (#144). */
+  month?: string;
+  onMonthChange?: (month: string) => void;
+}) {
   const today = berlinDay(new Date());
-  const [month, setMonth] = useState(today.slice(0, 7));
+  const [own, setOwn] = useState(today.slice(0, 7));
+  const month = shown ?? own;
+  const setMonth = (next: string) => {
+    setOwn(next);
+    onMonthChange?.(next);
+  };
   const [days, setDays] = useState<Map<string, number>>(new Map());
   const [error, setError] = useState('');
 

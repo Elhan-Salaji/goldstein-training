@@ -69,6 +69,42 @@ export const overviewStatsSchema = z.object({
 });
 export type OverviewStats = z.infer<typeof overviewStatsSchema>;
 
+/** Monat als JJJJ-MM in Berliner Zeit (#144). */
+export const monthStatsQuerySchema = z.strictObject({
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Monat als JJJJ-MM.'),
+});
+
+const monthTotalsSchema = z.object({
+  workouts: z.number().int(),
+  durationSeconds: z.number().int(),
+  volumeKg: z.number(),
+  /** Abgehakte Sätze ohne Aufwärmsätze. */
+  completedSets: z.number().int(),
+});
+export type MonthTotals = z.infer<typeof monthTotalsSchema>;
+
+/** Monatsüberblick (#144): Summen, Vormonat zum Vergleich, Sätze pro Muskelgruppe und Muskel. */
+export const monthStatsSchema = z.object({
+  month: z.string(),
+  totals: monthTotalsSchema,
+  /** Der ganze Vormonat. */
+  previous: monthTotalsSchema,
+  /** Alle Gruppen in Anzeigereihenfolge, auch ohne Sätze. Primär zählt 1, sekundär 0,5. */
+  muscleGroups: z.array(
+    z.object({ groupId: z.number().int(), name: z.string(), sets: z.number() }),
+  ),
+  /** Nur trainierte Muskeln, meiste Sätze zuerst. */
+  muscles: z.array(
+    z.object({
+      muscleId: z.number().int(),
+      groupId: z.number().int(),
+      name: z.string(),
+      sets: z.number(),
+    }),
+  ),
+});
+export type MonthStats = z.infer<typeof monthStatsSchema>;
+
 export const milestoneProgressSchema = z.object({
   id,
   key: z.string(),

@@ -53,6 +53,8 @@ import {
   calendarQuerySchema,
   exerciseStatsSchema,
   milestoneProgressSchema,
+  monthStatsQuerySchema,
+  monthStatsSchema,
   overviewStatsSchema,
   statRangeQuerySchema,
   calendarSchema,
@@ -733,6 +735,16 @@ export function buildOpenApiDocument(): JsonSchema {
           parameters: parameters(statRangeQuerySchema, 'query'),
           responses: {
             200: { description: 'Übersicht', ...json(overviewStatsSchema, 'output') },
+            ...errors(400, 401),
+          },
+        },
+      },
+      '/stats/month': {
+        get: {
+          summary: 'Monatsüberblick: Summen, Vormonat, Sätze pro Muskelgruppe und Muskel',
+          parameters: parameters(monthStatsQuerySchema, 'query'),
+          responses: {
+            200: { description: 'Monatsüberblick', ...json(monthStatsSchema, 'output') },
             ...errors(400, 401),
           },
         },

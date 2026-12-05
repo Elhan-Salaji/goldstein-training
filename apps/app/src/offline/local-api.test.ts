@@ -23,6 +23,7 @@ const bankSummary = {
   own: false,
   category: null,
   primaryMuscles: [{ id: 4, name: 'Brust' }],
+  secondaryMuscles: [{ id: 5, name: 'Trizeps' }],
   equipment: [],
   thumbnail: null,
   favorite: false,
