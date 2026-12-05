@@ -117,6 +117,15 @@ export const workoutDetailSchema = z.object({
 });
 export type WorkoutDetail = z.infer<typeof workoutDetailSchema>;
 
+export const previousSetsQuerySchema = z.strictObject({ exerciseId: id });
+
+/** Sätze einer Übung aus dem letzten abgeschlossenen Workout vor diesem, z. B. für eine neu hinzugefügte Übung (#141). */
+export const previousSetsSchema = z.object({
+  exerciseId: id,
+  sets: z.array(previousSetSchema),
+});
+export type PreviousSets = z.infer<typeof previousSetsSchema>;
+
 export const workoutSummarySchema = z.object({
   id,
   name: z.string(),
