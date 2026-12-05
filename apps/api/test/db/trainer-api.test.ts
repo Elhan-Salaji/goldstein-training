@@ -23,6 +23,9 @@ interface Json {
   fields?: { field: string; message: string }[];
   assignedByTrainer?: boolean;
   workouts?: number;
+  startedAt?: string;
+  totals?: { workouts: number; completedSets: number };
+  muscleGroups?: { name: string; sets: number }[];
   body?: string;
   trainerName?: string;
 }
@@ -175,6 +178,18 @@ describe.skipIf(!hasDatabase)('Trainer-API', () => {
     expect((await call('fremd', 'GET', `/trainer/clients/${ids.kunde}/workouts`)).statusCode).toBe(
       404,
     );
+    // Monatsüberblick des Kunden (#155), Monat des Workouts in Berliner Zeit.
+    const month = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: 'Europe/Berlin',
+      year: 'numeric',
+      month: '2-digit',
+    }).format(new Date(list[0]?.startedAt ?? ''));
+    const monthUrl = `/trainer/clients/${ids.kunde}/stats/month?month=${month}`;
+    const overview = (await call('trainer', 'GET', monthUrl)).json() as Json;
+    expect(overview.totals).toMatchObject({ workouts: 1, completedSets: 1 });
+    expect(overview.muscleGroups?.find((group) => group.name === 'Brust')?.sets).toBe(1);
+    expect((await call('fremd', 'GET', monthUrl)).statusCode).toBe(404);
+    expect((await call('trainer', 'GET', `${monthUrl}x`)).statusCode).toBe(400);
     // Der Kunde selbst ist kein Trainer.
     expect(
       (await call('kunde', 'GET', `/trainer/clients/${ids.trainer}/workouts`)).statusCode,

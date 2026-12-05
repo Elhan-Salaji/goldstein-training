@@ -26,6 +26,7 @@ import {
   exerciseIdParamsSchema as idParamsSchema,
   feedbackInputSchema,
   linkIdParamsSchema,
+  monthStatsQuerySchema,
   routineInputSchema,
   statRangeQuerySchema,
   trainerRequestSchema,
@@ -53,7 +54,7 @@ import {
   listRoutines,
   replaceRoutine,
 } from '../training/routines.ts';
-import { overviewStats } from '../training/stats.ts';
+import { monthStats, overviewStats } from '../training/stats.ts';
 import { getWorkout, listWorkouts } from '../training/workouts.ts';
 import { fieldErrors, parseOr400 } from './validation.ts';
 
@@ -177,6 +178,16 @@ export function trainerRoutes(app: FastifyInstance, { db }: TrainerRouteOptions)
     if (params === undefined || query === undefined) return reply;
     const stats = await forClient(request, params.clientId, (tx) =>
       overviewStats(tx, query.range, params.clientId),
+    );
+    return stats ?? reply.code(404).send(NOT_FOUND);
+  });
+
+  app.get('/trainer/clients/:clientId/stats/month', trainer, async (request, reply) => {
+    const params = parseOr400(clientParamsSchema, request.params, reply);
+    const query = params && parseOr400(monthStatsQuerySchema, request.query, reply);
+    if (params === undefined || query === undefined) return reply;
+    const stats = await forClient(request, params.clientId, (tx) =>
+      monthStats(tx, params.clientId, query.month),
     );
     return stats ?? reply.code(404).send(NOT_FOUND);
   });
