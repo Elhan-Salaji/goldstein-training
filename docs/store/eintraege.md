@@ -33,11 +33,12 @@ TRAINIEREN
 • Workouts mit Sätzen, Gewichten, Wiederholungen und Zeiten eintragen, mit Pausentimer
 • Werte vom letzten Mal stehen schon da
 • Routinen mit Ordnern und Supersätzen anlegen und mit einem Tipp starten
-• Über 900 Übungen mit Beschreibung, dazu eigene Übungen und Favoriten
+• Über 900 Übungen mit Beschreibung, nach Muskelgruppen sortiert, dazu eigene Übungen und Favoriten
 • Funktioniert auch ohne Internet, die App gleicht später ab
 
 FORTSCHRITT
 • Persönliche Rekorde, sobald du sie aufstellst
+• Monatsüberblick: wie oft du jede Muskelgruppe trainiert hast, im Vergleich zum Vormonat
 • Statistiken zu Volumen, Muskeln und Trainingstagen
 • Kalender und Meilensteine
 
