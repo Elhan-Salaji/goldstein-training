@@ -30,6 +30,7 @@ import {
   media,
   metricDefinition,
   muscle,
+  muscleGroup,
 } from '../db/schema/index.ts';
 
 export const mediaPath = (id: string, variant: 'full' | 'thumb') => `/media/${id}/${variant}`;
@@ -167,6 +168,12 @@ export async function listExercises(
   if (query.muscle !== undefined) {
     conditions.push(sql`exists (select 1 from ${exerciseMuscle} m
       where m.exercise_id = ${exercise.id} and m.muscle_id = ${query.muscle})`);
+  }
+  if (query.group !== undefined) {
+    conditions.push(sql`exists (select 1 from ${exerciseMuscle} m
+      join ${muscle} on ${muscle.id} = m.muscle_id
+      where m.exercise_id = ${exercise.id} and m.role = 'primary'
+        and ${muscle.groupId} = ${query.group})`);
   }
   if (query.equipment !== undefined) {
     conditions.push(sql`exists (select 1 from ${exerciseEquipment} g
@@ -411,13 +418,18 @@ export async function deleteOwnExercise(
 }
 
 export async function loadMasterData(tx: Transaction): Promise<MasterData> {
-  const [muscles, gear, categories] = [
+  const [muscleGroups, muscles, gear, categories] = [
+    await tx
+      .select({ id: muscleGroup.id, key: muscleGroup.key, name: muscleGroup.nameDe })
+      .from(muscleGroup)
+      .orderBy(asc(muscleGroup.position), asc(muscleGroup.id)),
     await tx
       .select({
         id: muscle.id,
         name: muscle.nameDe,
         nameLatin: muscle.nameLatin,
         isFront: muscle.isFront,
+        groupId: muscle.groupId,
       })
       .from(muscle)
       .orderBy(asc(muscle.nameDe)),
@@ -456,7 +468,7 @@ export async function loadMasterData(tx: Transaction): Promise<MasterData> {
         max,
       })),
   }));
-  return { muscles, equipment: gear, categories, exerciseTypes };
+  return { muscleGroups, muscles, equipment: gear, categories, exerciseTypes };
 }
 
 export interface ExerciseLabel {
