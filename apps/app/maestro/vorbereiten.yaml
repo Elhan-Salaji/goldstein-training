@@ -9,5 +9,5 @@ appId: de.goldsteinpt.training
 - extendedWaitUntil:
     visible: 'Bankdrücken LH'
     timeout: 15000
-- hideKeyboard
-- tapOn: 'Start(, tab.*)?'
+# Fertig: Die Liste liegt jetzt im Zwischenspeicher. Kein hideKeyboard, das tippt unter iOS
+# mitten in die Liste und öffnet eine Übung. Der nächste Ablauf startet die App ohnehin neu.
