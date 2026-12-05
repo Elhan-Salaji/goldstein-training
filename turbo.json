@@ -4,7 +4,7 @@
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**"],
-      "env": ["EXPO_PUBLIC_API_URL"]
+      "env": ["EXPO_PUBLIC_API_URL", "PUBLIC_CONTACT_ENDPOINT"]
     },
     "lint": {
       "dependsOn": ["^build"]

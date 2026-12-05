@@ -35,6 +35,10 @@ AddCharset utf-8 .xml .txt
   # Feed unter der alten Adresse ausliefern
   RewriteRule ^feed/?$ /feed.xml [L]
 
+  # Kontaktformular (#108): Übergang per PHP, bis der API-Server läuft
+  RewriteRule ^kontakt/?$ kontakt.php [L]
+  RewriteRule ^kontakt/challenge/?$ kontakt.php?aktion=challenge [L,QSA]
+
   # WordPress-Endpunkte gibt es nicht mehr
   RewriteRule ^(wp-admin|wp-includes|wp-json)(/.*)?$ - [G,L]
   RewriteRule ^(wp-login|xmlrpc|wp-cron|wp-signup|wp-trackback)\.php$ - [G,L]
