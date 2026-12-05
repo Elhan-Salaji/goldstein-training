@@ -5,6 +5,8 @@ import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { MonthCalendar } from '../../history/MonthCalendar.tsx';
 import { api, errorText } from '../../lib/api.ts';
+import { berlinDay } from '../../lib/format.ts';
+import { MonthReport } from '../../stats/MonthReport.tsx';
 import { Body, Button, ErrorText, Heading, Loading, Screen } from '../../ui/components.tsx';
 import { WorkoutRow } from '../../workout/WorkoutRow.tsx';
 
@@ -15,6 +17,7 @@ export default function HistoryTab() {
   const [more, setMore] = useState(false);
   const [error, setError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
+  const [month, setMonth] = useState(() => berlinDay(new Date()).slice(0, 7));
 
   const load = useCallback(async (before: string | null) => {
     const params = new URLSearchParams({ limit: String(PAGE) });
@@ -36,7 +39,8 @@ export default function HistoryTab() {
   return (
     <Screen>
       <Heading>Verlauf</Heading>
-      <MonthCalendar refreshKey={refreshKey} />
+      <MonthCalendar refreshKey={refreshKey} month={month} onMonthChange={setMonth} />
+      <MonthReport month={month} refreshKey={refreshKey} />
       <ErrorText>{error}</ErrorText>
       {list === null ? (
         error === '' && <Loading />

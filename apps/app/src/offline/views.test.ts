@@ -5,6 +5,7 @@ import {
   calendarOf,
   listWorkouts,
   type Lookup,
+  monthOffline,
   overviewOffline,
   previousSetsOf,
   routineDetail,
@@ -134,5 +135,48 @@ describe('Ansichten aus dem lokalen Speicher', () => {
       muscles: [],
     });
     expect(stats.weeks.map((week) => week.weekStart)).toEqual(['2026-11-16', '2026-11-23']);
+  });
+});
+
+describe('Monatsüberblick ohne Netz (#144)', () => {
+  const master = {
+    muscleGroups: [
+      { id: 1, key: 'chest', name: 'Brust' },
+      { id: 4, key: 'arms', name: 'Arme' },
+    ],
+    muscles: [
+      { id: 4, name: 'Brust', nameLatin: 'Pectoralis major', isFront: true, groupId: 1 },
+      { id: 5, name: 'Trizeps', nameLatin: 'Triceps brachii', isFront: false, groupId: 4 },
+    ],
+  };
+  const muscles = (id: string) => (id === 'bank' ? { primary: [4], secondary: [5] } : undefined);
+  // 31.10. 23:30 Uhr Berliner Zeit (UTC+1) gehört zum Oktober, 00:30 Uhr am 1.11. zum November.
+  const october = workout('w0', '2026-10-31T22:30:00Z', [50]);
+  const november = workout('w00', '2026-10-31T23:30:00Z', [60]);
+
+  it('Summen ohne Aufwärmsätze, Vormonat, Muskelgruppen wie auf dem Server', () => {
+    const stats = monthOffline([october, november, ...all], '2026-11', muscles, master);
+    expect(stats.totals).toEqual({
+      workouts: 3,
+      durationSeconds: 0,
+      volumeKg: 1512.5,
+      completedSets: 4,
+    });
+    expect(stats.previous).toMatchObject({ workouts: 1, completedSets: 1, volumeKg: 250 });
+    expect(stats.muscleGroups).toEqual([
+      { groupId: 1, name: 'Brust', sets: 4 },
+      { groupId: 4, name: 'Arme', sets: 2 },
+    ]);
+    expect(stats.muscles.map(({ muscleId, sets }) => [muscleId, sets])).toEqual([
+      [4, 4],
+      [5, 2],
+    ]);
+  });
+
+  it('ohne Stammdaten: Summen ja, Muskeln nein', () => {
+    const stats = monthOffline(all, '2026-11', muscles, null);
+    expect(stats.totals.workouts).toBe(2);
+    expect(stats.muscleGroups).toEqual([]);
+    expect(stats.muscles).toEqual([]);
   });
 });

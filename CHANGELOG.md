@@ -6,6 +6,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- Monatsüberblick im Verlauf: Workouts, Zeit, Volumen und Sätze im Vergleich zum Vormonat, Sätze pro Muskelgruppe mit Aufklappen bis zum Muskel. Blättert mit dem Kalender, funktioniert offline (#144)
 - Eigene Übung anlegen, angelehnt an Hevy: Name, Equipment, primärer Muskel, weitere Muskeln nach Gruppen, Übungstyp. Im Reiter Übungen und direkt beim Hinzufügen zu Workout und Routine, eigene Übungen lassen sich bearbeiten und löschen (#143)
 - Muskelgruppen: Übungsliste mit Filter nach Gruppe (auch offline), die Übungsseite zeigt primäre und sekundäre Muskeln. Sieben Muskeln ergänzt, die wger nicht kennt (#142)
 - Pausentimer unter Android: Hinweis „Pünktlich erinnern“ für das Recht „Wecker & Erinnerungen“, ohne kam die Mitteilung zum Pausenende bis zu 90 Sekunden zu spät (#122)

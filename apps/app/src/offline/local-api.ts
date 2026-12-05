@@ -30,6 +30,7 @@ import {
   calendarOf,
   type ExerciseInfo,
   listWorkouts,
+  monthOffline,
   overviewOffline,
   previousSetsOf,
   routineDetail,
@@ -136,6 +137,9 @@ export function createLocalApi({
         own: item.own,
         category: item.category,
         primaryMuscles: item.primaryMuscles,
+        // Ältere Antworten kennen das Feld noch nicht.
+        secondaryMuscles:
+          (item.secondaryMuscles as ExerciseSummary['secondaryMuscles'] | undefined) ?? [],
         equipment: item.equipment,
         thumbnail: item.thumbnail,
         favorite: item.favorite,
@@ -464,6 +468,28 @@ export function createLocalApi({
       return networkFirst(method, path, async () =>
         overviewOffline(await workouts(), range, now()),
       );
+    }
+    if (first === 'stats' && second === 'month') {
+      return networkFirst(method, path, async () => {
+        const summaries = await store.listCached<ExerciseSummary>('exercise:');
+        const byId = new Map(summaries.map((entry) => [entry.id, entry]));
+        return monthOffline(
+          await workouts(),
+          query.get('month') ?? berlinDay(now()).slice(0, 7),
+          (exerciseId) => {
+            const entry = byId.get(exerciseId);
+            if (entry === undefined) return undefined;
+            return {
+              primary: entry.primaryMuscles.map((muscle) => muscle.id),
+              // Ältere Einträge im Zwischenspeicher kennen das Feld noch nicht.
+              secondary: (
+                (entry.secondaryMuscles as ExerciseSummary['secondaryMuscles'] | undefined) ?? []
+              ).map((muscle) => muscle.id),
+            };
+          },
+          await store.getCached<MasterData>('master-data'),
+        );
+      });
     }
     if (first === 'stats' && second === 'exercises' && third !== undefined) {
       return networkFirst(method, path, () => exerciseStatsOffline(third));
