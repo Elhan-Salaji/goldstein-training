@@ -73,9 +73,19 @@ export const reportListQuerySchema = z.strictObject({
  * dismiss: nichts zu tun. hide: Kommentar ausblenden (nur bei Kommentaren).
  * ban: Konto der gemeldeten Person sperren.
  */
-export const reportDecisionSchema = z.strictObject({
-  decision: z.enum(['dismiss', 'hide', 'ban']),
-});
+export const reportDecisionSchema = z
+  .strictObject({
+    decision: z.enum(['dismiss', 'hide', 'ban']),
+    /**
+     * Begründung für die betroffene Person, geht per Mail an sie (Art. 17 DSA, #115).
+     * Pflicht beim Ausblenden und Sperren.
+     */
+    reason: z.string().trim().max(1000).optional(),
+  })
+  .refine((input) => input.decision === 'dismiss' || (input.reason ?? '') !== '', {
+    message: 'Bitte begründe die Entscheidung. Die betroffene Person bekommt den Text per E-Mail.',
+    path: ['reason'],
+  });
 
 // --- Antworten ----------------------------------------------------------------
 

@@ -425,11 +425,38 @@ describe.skipIf(!hasDatabase)('Community-API', () => {
       ]);
     });
 
-    it('Kommentar ausblenden: nur der Autor sieht ihn noch', async () => {
-      const decided = await call('admin', 'POST', `/admin/reports/${commentReport}/decision`, {
+    it('Ausblenden und Sperren brauchen eine Begründung (#115)', async () => {
+      const missing = await call('admin', 'POST', `/admin/reports/${commentReport}/decision`, {
         decision: 'hide',
       });
+      expect(missing.statusCode).toBe(400);
+      expect((missing.json() as Json).fields?.map((field) => field.field)).toEqual(['reason']);
+    });
+
+    it('Admins sehen nur die Konten, die an einer Meldung beteiligt sind (#115)', async () => {
+      const visible = await asUser(t.api.db, ids.admin, (tx) =>
+        tx.execute<{ id: string }>(sql`SELECT id FROM "user"`),
+      );
+      expect(visible.rows.map((row) => row.id).sort()).toEqual(
+        [ids.admin, ids.anna, ids.dora].sort(),
+      );
+    });
+
+    it('Kommentar ausblenden: nur der Autor sieht ihn noch', async () => {
+      const before = mailer.sent.length;
+      const decided = await call('admin', 'POST', `/admin/reports/${commentReport}/decision`, {
+        decision: 'hide',
+        reason: 'Werbung für fremde Angebote',
+      });
       expect(decided.statusCode).toBe(204);
+      // Begründung an Dora, Ergebnis an Anna, die gemeldet hat (DSA Art. 16 und 17).
+      const mails = mailer.sent.slice(before);
+      expect(mails.map((mail) => mail.to).sort()).toEqual(['anna@example.org', 'dora@example.org']);
+      expect(mailer.lastTo('dora@example.org')?.text).toContain(
+        'Begründung: Werbung für fremde Angebote',
+      );
+      expect(mailer.lastTo('dora@example.org')?.text).toContain('„Spam!!“');
+      expect(mailer.lastTo('anna@example.org')?.subject).toBe('Deine Meldung wurde geprüft');
       const forCara = (
         await call('cara', 'GET', `/workouts/${workouts.annaPublic}/comments`)
       ).json() as { id: string }[];
@@ -463,8 +490,10 @@ describe.skipIf(!hasDatabase)('Community-API', () => {
       );
       const banned = await call('admin', 'POST', `/admin/reports/${reported.id ?? ''}/decision`, {
         decision: 'ban',
+        reason: 'Wiederholt Spam',
       });
       expect(banned.statusCode).toBe(204);
+      expect(mailer.lastTo('dora@example.org')?.subject).toBe('Dein Konto wurde gesperrt');
       expect((await call('dora', 'GET', '/me')).statusCode).toBe(401);
       const signIn = await app.inject({
         method: 'POST',
