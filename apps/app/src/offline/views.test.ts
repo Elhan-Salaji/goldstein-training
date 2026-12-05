@@ -6,6 +6,7 @@ import {
   listWorkouts,
   type Lookup,
   overviewOffline,
+  previousSetsOf,
   routineDetail,
   routineSummary,
   workoutDetail,
@@ -85,6 +86,15 @@ describe('Ansichten aus dem lokalen Speicher', () => {
       { setType: 'normal', metrics: { weight_kg: 82.5, reps: 5 } },
     ]);
     expect(detail.records).toEqual([]);
+  });
+
+  it('„Letztes Mal“ für eine einzelne Übung wie im Detail (#141)', () => {
+    expect(previousSetsOf(open, all, 'bank')).toEqual(
+      workoutDetail(open, all, lookup).exercises[0]?.previousSets,
+    );
+    expect(previousSetsOf(open, all, 'fremd')).toEqual([]);
+    // Das erste Workout hat kein früheres.
+    expect(previousSetsOf(w1, all, 'bank')).toEqual([]);
   });
 
   it('Rekorde wie auf dem Server: neues Gewicht zählt, Gleichstand nicht', () => {
