@@ -15,6 +15,7 @@ import {
   Chip,
   colors,
   ErrorText,
+  Field,
   Heading,
   Loading,
   Screen,
@@ -43,7 +44,10 @@ const who = (person: Report['reporter']) =>
 export default function ReportsScreen() {
   const [status, setStatus] = useState<Status>('open');
   const [list, setList] = useState<Report[] | null>(null);
-  const [confirmBan, setConfirmBan] = useState<Report | null>(null);
+  // Ausblenden und Sperren brauchen eine Begründung, sie geht per Mail an die
+  // betroffene Person (#115, Digital Services Act).
+  const [pending, setPending] = useState<{ report: Report; decision: 'hide' | 'ban' } | null>(null);
+  const [reason, setReason] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
 
@@ -58,12 +62,16 @@ export default function ReportsScreen() {
     });
   }, [load]);
 
-  const decide = (report: Report, decision: 'dismiss' | 'hide' | 'ban') => {
+  const decide = (report: Report, decision: 'dismiss' | 'hide' | 'ban', why = '') => {
     setBusy(`${report.id}:${decision}`);
     setError('');
-    network('POST', `/admin/reports/${report.id}/decision`, { decision })
+    network(
+      'POST',
+      `/admin/reports/${report.id}/decision`,
+      decision === 'dismiss' ? { decision } : { decision, reason: why },
+    )
       .then(async () => {
-        setConfirmBan(null);
+        setPending(null);
         await load();
       })
       .catch((caught: unknown) => {
@@ -108,26 +116,38 @@ export default function ReportsScreen() {
         ))}
       </View>
       <ErrorText>{error}</ErrorText>
-      {confirmBan !== null && (
+      {pending !== null && (
         <View style={styles.confirm}>
           <Body>
-            {who(confirmBan.targetUser)} sperren? Alle Sitzungen enden sofort, eine neue Anmeldung
-            ist nicht möglich. Die Sperre lässt sich unter „Sperren“ wieder aufheben.
+            {pending.decision === 'ban'
+              ? `${who(pending.report.targetUser)} sperren? Alle Sitzungen enden sofort, eine neue Anmeldung ist nicht möglich. Die Sperre lässt sich unter „Sperren“ wieder aufheben.`
+              : 'Kommentar ausblenden? Andere sehen ihn danach nicht mehr, nur die Person, die ihn geschrieben hat.'}
+          </Body>
+          <Field
+            label="Begründung"
+            value={reason}
+            onChangeText={setReason}
+            multiline
+            maxLength={1000}
+          />
+          <Body muted>
+            Die Begründung geht per E-Mail an die betroffene Person. Nenne den Verstoß gegen die
+            Community-Regeln, keine Daten der meldenden Person.
           </Body>
           <View style={styles.actions}>
             <Button
-              label="Konto sperren"
+              label={pending.decision === 'ban' ? 'Konto sperren' : 'Kommentar ausblenden'}
               variant="danger"
-              busy={busy === `${confirmBan.id}:ban`}
+              busy={busy === `${pending.report.id}:${pending.decision}`}
               onPress={() => {
-                decide(confirmBan, 'ban');
+                decide(pending.report, pending.decision, reason.trim());
               }}
             />
             <Button
               label="Abbrechen"
               variant="secondary"
               onPress={() => {
-                setConfirmBan(null);
+                setPending(null);
               }}
             />
           </View>
@@ -165,9 +185,9 @@ export default function ReportsScreen() {
                   <Button
                     label="Ausblenden"
                     accessibilityLabel={`Kommentar „${report.preview}“ ausblenden`}
-                    busy={busy === `${report.id}:hide`}
                     onPress={() => {
-                      decide(report, 'hide');
+                      setReason(report.reason);
+                      setPending({ report, decision: 'hide' });
                     }}
                   />
                 )}
@@ -177,7 +197,8 @@ export default function ReportsScreen() {
                     variant="danger"
                     accessibilityLabel={`${who(report.targetUser)} sperren`}
                     onPress={() => {
-                      setConfirmBan(report);
+                      setReason(report.reason);
+                      setPending({ report, decision: 'ban' });
                     }}
                   />
                 )}

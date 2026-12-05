@@ -45,6 +45,20 @@ export async function confirmedAccount(name: string): Promise<Account> {
   return account;
 }
 
+/** Betreffzeilen aller Mails an eine Adresse, wartet kurz auf mindestens `count` Stück. */
+export async function mailSubjects(email: string, count = 1): Promise<string[]> {
+  let subjects: string[] = [];
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const search = (await (
+      await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)
+    ).json()) as { messages?: { Subject: string }[] };
+    subjects = (search.messages ?? []).map((message) => message.Subject);
+    if (subjects.length >= count) return subjects;
+    await sleep(250);
+  }
+  return subjects;
+}
+
 async function confirmationLink(email: string): Promise<string> {
   for (let attempt = 0; attempt < 40; attempt += 1) {
     const search = (await (

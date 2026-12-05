@@ -7,6 +7,7 @@ import {
   confirmedAccount,
   enableTwoFactor,
   grantRole,
+  mailSubjects,
   signIn,
   visible,
 } from './helpers.ts';
@@ -76,7 +77,14 @@ test('Moderation: Kommentar ausblenden, Konto sperren und Sperre aufheben', asyn
   await visible(
     adaPage.getByRole('button', { name: 'Kommentar „Kauf billige Proteine!“ ausblenden' }),
   ).click();
+  // Begründung geht per Mail an Sam (#115), vorausgefüllt mit dem Text der Meldung.
+  const reason = visible(adaPage.getByLabel('Begründung'));
+  await expect(reason).toHaveValue('Spam oder Werbung');
+  await reason.fill('Werbung für fremde Angebote');
+  await visible(adaPage.getByRole('button', { name: 'Kommentar ausblenden', exact: true })).click();
   await expect(visible(adaPage.getByText('Keine Meldungen.'))).toBeVisible();
+  expect(await mailSubjects(sam.email, 2)).toContain('Dein Kommentar wurde ausgeblendet');
+  expect(await mailSubjects(rita.email, 2)).toContain('Deine Meldung wurde geprüft');
   const forRita = await call<{ id: string }[]>(ritaPage, 'GET', `/workouts/${started.id}/comments`);
   expect(forRita).toEqual([]);
 
