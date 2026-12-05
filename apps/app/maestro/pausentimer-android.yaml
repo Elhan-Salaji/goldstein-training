@@ -1,0 +1,36 @@
+# Nur Android (#122): Hinweis im Pausentimer, Recht „Wecker & Erinnerungen“
+# erteilen. Ab Android 14 haben neue Apps dieses Recht nicht, die Mitteilung
+# „Pause vorbei“ kommt im Hintergrund dann bis zu drei Viertel der Pause zu spät.
+# Vorher zurücksetzen:
+#   adb shell appops set --uid de.goldsteinpt.training SCHEDULE_EXACT_ALARM default
+# Die Beschriftung der Systemseite hängt von der Sprache des Emulators ab.
+appId: de.goldsteinpt.training
+---
+- tapOn: '(?i).*leeres workout starten.*'
+- tapOn:
+    id: 'button:\+ Übung hinzufügen'
+- tapOn:
+    id: 'field:Übung suchen'
+- inputText: 'Bankdr'
+- tapOn: 'Bankdrücken LH.*'
+- tapOn: 'kg Satz 1 Bankdrücken LH'
+- inputText: '60'
+- tapOn: 'Wdh Satz 1 Bankdrücken LH'
+- inputText: '8'
+- tapOn: 'Satz 1 Bankdrücken LH erledigt'
+- extendedWaitUntil:
+    visible: 'Pünktlich erinnern'
+    timeout: 10000
+- takeScreenshot: p1-hinweis
+- tapOn:
+    id: 'button:Pünktlich erinnern'
+- tapOn: '(Allow setting alarms and reminders|.*Wecker.*(erlauben|zulassen).*|(Erlauben|Zulassen).*Wecker.*)'
+- back
+- extendedWaitUntil:
+    notVisible: 'Pünktlich erinnern'
+    timeout: 10000
+- tapOn: 'FERTIG'
+- extendedWaitUntil:
+    visible: 'WORKOUT GESCHAFFT'
+    timeout: 15000
+- back

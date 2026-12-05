@@ -2,8 +2,8 @@
 # Datenexport über das Teilen-Menü. Voraussetzung: angemeldet (anmelden.yaml).
 appId: de.goldsteinpt.training
 ---
-- tapOn:
-    id: 'button:Leeres Workout starten'
+# Knopf ohne Routine, Link „Oder leeres Workout starten“, sobald es eine gibt.
+- tapOn: '(?i).*leeres workout starten.*'
 - tapOn:
     id: 'button:\+ Übung hinzufügen'
 - tapOn:
