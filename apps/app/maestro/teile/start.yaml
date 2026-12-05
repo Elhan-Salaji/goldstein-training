@@ -1,0 +1,10 @@
+# Startet die App und wartet auf die Startseite (#137). So hängt kein Ablauf
+# davon ab, wo der vorige aufgehört hat. Unter iOS liegt die App nach jedem
+# Lauf im Hintergrund, weil Maestro seinen Treiber in den Vordergrund holt.
+appId: de.goldsteinpt.training
+---
+- launchApp
+- runFlow: link.yaml
+- extendedWaitUntil:
+    visible: 'HALLO .*'
+    timeout: 60000

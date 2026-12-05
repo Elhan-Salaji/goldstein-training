@@ -3,11 +3,7 @@
 appId: de.goldsteinpt.training
 ---
 - stopApp
-- launchApp
-- openLink: ${DEV_LINK || 'de.goldsteinpt.training://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081'}
-- extendedWaitUntil:
-    visible: 'HALLO .*'
-    timeout: 60000
+- runFlow: teile/start.yaml
 - tapOn: 'Profil(, tab.*)?'
 - tapOn: 'Konto.*Datenexport.*'
 - tapOn:

@@ -2,6 +2,7 @@
 # Nach einem Neustart muss die Anmeldung kommen.
 appId: de.goldsteinpt.training
 ---
+- runFlow: teile/start.yaml
 - tapOn: 'Profil(, tab.*)?'
 - tapOn: 'Konto.*Datenexport.*'
 - tapOn:
@@ -11,7 +12,7 @@ appId: de.goldsteinpt.training
     timeout: 20000
 - stopApp
 - launchApp
-- openLink: ${DEV_LINK || 'de.goldsteinpt.training://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081'}
+- runFlow: teile/link.yaml
 - extendedWaitUntil:
     visible: 'Neu hier? Konto anlegen'
     timeout: 60000

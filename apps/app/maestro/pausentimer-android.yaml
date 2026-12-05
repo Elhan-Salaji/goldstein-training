@@ -6,6 +6,7 @@
 # Die Beschriftung der Systemseite hängt von der Sprache des Emulators ab.
 appId: de.goldsteinpt.training
 ---
+- runFlow: teile/start.yaml
 - tapOn: '(?i).*leeres workout starten.*'
 - tapOn:
     id: 'button:\+ Übung hinzufügen'

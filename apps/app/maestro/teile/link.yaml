@@ -1,0 +1,10 @@
+# Nur im Entwicklungs-Build: Link zum Metro-Server öffnen. Der Release-Build
+# (-e RELEASE=1) bringt das JavaScript mit, und iOS würde beim Link mit eigenem
+# Schema nachfragen, was Maestro nicht beantworten kann.
+appId: de.goldsteinpt.training
+---
+- runFlow:
+    when:
+      true: ${!RELEASE}
+    commands:
+      - openLink: ${DEV_LINK || 'de.goldsteinpt.training://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081'}
