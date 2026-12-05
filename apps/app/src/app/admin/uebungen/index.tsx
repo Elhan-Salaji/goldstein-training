@@ -1,6 +1,6 @@
 import type { ExerciseList, ExerciseSummary } from '@gt/contracts';
 import { Link, router } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { TYPE_LABELS } from '../../../exercises/exercise-form.ts';
 import { api, API_URL, errorText } from '../../../lib/api.ts';
@@ -33,8 +33,12 @@ export default function ExerciseListScreen() {
   const [list, setList] = useState<ExerciseList | null>(null);
   const [error, setError] = useState('');
 
+  // Nummer der neuesten Abfrage: Antworten älterer Suchen kommen manchmal später an (#165).
+  const latest = useRef(0);
   const load = useCallback(
     async (offset: number) => {
+      latest.current += 1;
+      const mine = latest.current;
       const params = new URLSearchParams({
         scope: 'global',
         status,
@@ -43,6 +47,7 @@ export default function ExerciseListScreen() {
       });
       if (query.trim() !== '') params.set('q', query.trim());
       const page = await api<ExerciseList>('GET', `/exercises?${params.toString()}`);
+      if (mine !== latest.current) return;
       setList((previous) =>
         offset === 0 || previous === null
           ? page

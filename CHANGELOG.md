@@ -77,6 +77,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Behoben
 
+- App: Späte Antworten überschreiben keine neueren mehr. Nach schnellem Blättern zeigte der Monatsüberblick sonst den falschen Monat, betroffen waren auch Kalender, Statistik-Zeitraum und Übungssuche (#165)
 - Widerruf einer Einwilligung scheitert nicht mehr, wenn die Uhr des Servers zurückspringt (#132)
 - Ausgeblendete Kommentare sah die Eigentümerin des Workouts noch; jetzt nur noch ihr Autor
 - Eigene Übungen erschienen in geteilten Workouts (Community, Trainer-Bereich) ohne Namen
