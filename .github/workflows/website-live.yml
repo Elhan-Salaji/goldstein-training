@@ -6,6 +6,11 @@ name: Website live
 # Konfiguration fürs Kontaktformular.
 on:
   workflow_dispatch:
+    inputs:
+      mit_app:
+        description: 'Web-App unter /app mit ausliefern und Menüpunkt APP zeigen (erst, wenn api.goldsteinpt.de läuft)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -41,7 +46,19 @@ jobs:
         env:
           # Übergang per PHP bei Hostinger, bis der API-Server läuft (#108).
           PUBLIC_CONTACT_ENDPOINT: /kontakt
+          PUBLIC_APP_LIVE: ${{ inputs.mit_app }}
         run: pnpm exec turbo run build --filter=@gt/website...
+
+      # Web-App unter /app (#111). Der Export bringt seine eigene .htaccess mit
+      # CSP mit; check-csp.mts prüft sie beim Bauen.
+      - name: Web-App bauen
+        if: inputs.mit_app
+        env:
+          EXPO_PUBLIC_API_URL: https://api.goldsteinpt.de
+          EXPO_PUBLIC_WEB_URL: https://goldsteinpt.de/app
+        run: |
+          pnpm exec turbo run build --filter=@gt/app
+          cp -R apps/app/dist apps/website/dist/app
 
       - name: Hochladen
         env:
@@ -75,3 +92,10 @@ jobs:
 
       - name: Auf dem Server prüfen
         run: tools/staging/pruefen.sh https://goldsteinpt.de
+
+      - name: Web-App prüfen
+        if: inputs.mit_app
+        run: |
+          test "$(curl -s -o /dev/null -w '%{http_code}' https://goldsteinpt.de/app/)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' https://goldsteinpt.de/app/anmelden)" = 200
+          curl -sI https://goldsteinpt.de/app/ | grep -i '^content-security-policy:.*api.goldsteinpt.de'
