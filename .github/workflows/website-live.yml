@@ -1,0 +1,77 @@
+name: Website live
+
+# Lädt die Website nach goldsteinpt.de. Nur von Hand und nur von main. Die
+# Umgebung "production" verlangt eine Freigabe, die Secrets liegen nur dort.
+# Vorher docs/runbooks/website-live.md: Sicherung, WordPress verschieben,
+# Konfiguration fürs Kontaktformular.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-live
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Website auf goldsteinpt.de
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://goldsteinpt.de/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Abhängigkeiten installieren
+        run: pnpm install --frozen-lockfile
+
+      - name: Website bauen
+        env:
+          # Übergang per PHP bei Hostinger, bis der API-Server läuft (#108).
+          PUBLIC_CONTACT_ENDPOINT: /kontakt
+        run: pnpm exec turbo run build --filter=@gt/website...
+
+      - name: Hochladen
+        env:
+          SSH_KEY: ${{ secrets.LIVE_SSH_KEY }}
+          SSH_HOST: ${{ secrets.LIVE_SSH_HOST }}
+          SSH_USER: ${{ secrets.LIVE_SSH_USER }}
+          KNOWN_HOSTS: ${{ secrets.LIVE_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          install -m 600 /dev/null ~/.ssh/deploy
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh_cmd="ssh -p 65002 -i $HOME/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes"
+          ziel=domains/goldsteinpt.de/public_html
+
+          # Schutz: Solange das WordPress im Webroot liegt, würde --delete es
+          # löschen. Es muss vorher von Hand verschoben werden (Runbook).
+          stand="$($ssh_cmd "$SSH_USER@$SSH_HOST" "if test -e $ziel/wp-config.php; then echo wordpress; elif test -r goldstein-kontakt/config.php; then echo bereit; else echo ohne-konfiguration; fi")"
+          case "$stand" in
+            bereit) ;;
+            wordpress) echo "::error::Im Webroot liegt noch das WordPress. Erst Runbook-Schritt 3 ausführen."; exit 1 ;;
+            *) echo "::error::~/goldstein-kontakt/config.php fehlt. Erst Runbook-Schritt 2 ausführen."; exit 1 ;;
+          esac
+
+          # Was gelöscht würde, steht im Log, bevor etwas passiert.
+          rsync -rlptzn --delete --itemize-changes --exclude=.well-known/ --exclude=staging/ \
+            -e "$ssh_cmd" apps/website/dist/ "$SSH_USER@$SSH_HOST:$ziel/" | grep '^\*deleting' || true
+          rsync -rlptz --delete --exclude=.well-known/ --exclude=staging/ --chmod=D755,F644 \
+            -e "$ssh_cmd" apps/website/dist/ "$SSH_USER@$SSH_HOST:$ziel/"
+          rm -f ~/.ssh/deploy
+
+      - name: Auf dem Server prüfen
+        run: tools/staging/pruefen.sh https://goldsteinpt.de

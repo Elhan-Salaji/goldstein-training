@@ -38,9 +38,23 @@ pruefe 'HSTS' 'max-age=31536000' "$(header "$BASE/" strict-transport-security)"
 pruefe 'X-Frame-Options' 'DENY' "$(header "$BASE/" x-frame-options)"
 pruefe 'nosniff' 'nosniff' "$(header "$BASE/" x-content-type-options)"
 
+# Kontaktformular (#108): PHP läuft, Weiterleitung ohne 301, JSON statt Quelltext.
+# Live muss der Versand eingerichtet sein, auf Staging reicht 503.
+kontakt="$(status "$BASE/kontakt/challenge")"
+if [[ "$HOST" == 'goldsteinpt.de' || "$kontakt" == 200 ]]; then
+  pruefe 'Kontakt: Rätsel' 200 "$kontakt"
+else
+  pruefe 'Kontakt: ohne Konfiguration abgeschaltet' 503 "$kontakt"
+fi
+pruefe 'Kontakt: JSON' 'application/json; charset=utf-8' \
+  "$(curl -s -o /dev/null -w '%{content_type}' "$BASE/kontakt/challenge")"
+pruefe 'Kontakt: POST ohne Umleitung' 1 \
+  "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' "$BASE/kontakt" | grep -c '^\(400\|503\)$' || true)"
+pruefe 'Kontakt: kein PHP-Quelltext' 0 "$(curl -s "$BASE/kontakt.php" | grep -c '<?php' || true)"
+
 if [[ "$HOST" != 'goldsteinpt.de' ]]; then
   pruefe 'Staging nicht indexierbar' 'noindex, nofollow' "$(header "$BASE/" x-robots-tag)"
-  pruefe 'robots.txt sperrt alles' 'Disallow: /' "$(curl -s "$BASE/robots.txt" | grep -m1 '^Disallow')"
+  pruefe 'robots.txt sperrt alles' 'Disallow: /' "$(grep -m1 '^Disallow' <<<"$(curl -s "$BASE/robots.txt")" || true)"
 fi
 
 exit "$fehler"
