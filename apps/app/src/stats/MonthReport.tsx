@@ -31,13 +31,20 @@ export function MonthReport({
   const [error, setError] = useState('');
 
   useEffect(() => {
+    // Kommt die Antwort für einen vorher gewählten Monat erst danach, gilt sie nicht mehr (#165).
+    let current = true;
     setStats(null);
     setError('');
     api<MonthStats>('GET', `${path}?month=${month}`)
-      .then(setStats)
+      .then((loaded) => {
+        if (current) setStats(loaded);
+      })
       .catch((caught: unknown) => {
-        setError(errorText(caught));
+        if (current) setError(errorText(caught));
       });
+    return () => {
+      current = false;
+    };
   }, [path, month, refreshKey]);
 
   return (

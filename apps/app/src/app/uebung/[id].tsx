@@ -77,11 +77,18 @@ export default function ExerciseScreen() {
   );
 
   useEffect(() => {
+    // Späte Antworten für einen anderen Zeitraum verwerfen (#165).
+    let current = true;
     api<ExerciseStats>('GET', `/stats/exercises/${id}?range=${range}`)
-      .then(setStats)
+      .then((loaded) => {
+        if (current) setStats(loaded);
+      })
       .catch((caught: unknown) => {
-        setError(errorText(caught));
+        if (current) setError(errorText(caught));
       });
+    return () => {
+      current = false;
+    };
   }, [id, range]);
 
   if (exercise === null) {
