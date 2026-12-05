@@ -8,7 +8,15 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { api, errorText } from '../lib/api.ts';
 import { countLabel, formatKg, formatNumber, formatShortDay } from '../lib/format.ts';
-import { Body, colors, ErrorText, Label, Loading, SectionTitle } from '../ui/components.tsx';
+import {
+  Body,
+  colors,
+  corner,
+  ErrorText,
+  Label,
+  Loading,
+  SectionTitle,
+} from '../ui/components.tsx';
 import { formatHours, topMuscles, weekBars } from './overview.ts';
 
 const RANGES: [StatRange, string][] = [
@@ -148,6 +156,7 @@ const styles = StyleSheet.create({
   range: {
     borderWidth: 1,
     borderColor: '#747474',
+    borderRadius: corner.pill,
     height: 32,
     paddingHorizontal: 12,
     justifyContent: 'center',

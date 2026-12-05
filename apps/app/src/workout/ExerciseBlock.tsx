@@ -7,7 +7,7 @@ import type { Bests, Candidate, SetType } from '@gt/domain';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { formatRecordValue, RECORD_SHORT } from '../lib/records.ts';
-import { colors, ErrorText, Label } from '../ui/components.tsx';
+import { colors, corner, ErrorText, Label } from '../ui/components.tsx';
 import { Icon } from '../ui/icons.tsx';
 import { ExerciseThumb } from '../exercises/ExerciseSearch.tsx';
 import {
@@ -324,6 +324,7 @@ const styles = StyleSheet.create({
   cellDone: { borderColor: 'transparent', backgroundColor: 'transparent' },
   check: {
     height: 40,
+    borderRadius: corner.check,
     borderWidth: 1,
     borderColor: '#747474',
     alignItems: 'center',
@@ -342,6 +343,7 @@ const styles = StyleSheet.create({
   chip: {
     borderWidth: 1,
     borderColor: '#747474',
+    borderRadius: corner.pill,
     height: 30,
     paddingHorizontal: 10,
     justifyContent: 'center',
@@ -353,6 +355,7 @@ const styles = StyleSheet.create({
   previewText: { color: colors.accent, fontSize: 13, flex: 1 },
   addSet: {
     backgroundColor: colors.surface,
+    borderRadius: corner.button,
     height: 40,
     alignItems: 'center',
     justifyContent: 'center',

@@ -1,6 +1,6 @@
 /**
  * Grundbausteine im Stil von goldsteinpt.de: dunkler Grund, Gold als Akzent,
- * eckige Buttons in Großbuchstaben.
+ * abgerundete Buttons in Großbuchstaben.
  */
 import { palette } from '@gt/design-tokens';
 import { type Href, Link } from 'expo-router';
@@ -26,6 +26,9 @@ export const colors = {
   border: palette.graphite,
   danger: '#ff6b6b',
 };
+
+/** Eckenradien: Buttons abgerundet, Haken und Abzeichen etwas weniger, Chips als Pille (#139). */
+export const corner = { button: 10, check: 8, badge: 6, pill: 999 } as const;
 
 export function Screen({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   return (
@@ -251,6 +254,7 @@ const styles = StyleSheet.create({
   error: { color: colors.danger, fontSize: 14 },
   button: {
     backgroundColor: colors.accent,
+    borderRadius: corner.button,
     paddingVertical: 14,
     paddingHorizontal: 28,
     alignItems: 'center',
@@ -301,6 +305,7 @@ const styles = StyleSheet.create({
   chip: {
     borderWidth: 1,
     borderColor: colors.border,
+    borderRadius: corner.pill,
     paddingVertical: 6,
     paddingHorizontal: 10,
   },
