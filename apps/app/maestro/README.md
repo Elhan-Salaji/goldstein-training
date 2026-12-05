@@ -14,6 +14,8 @@ maestro test maestro/native-funktionen.yaml # Mitteilung erlauben, Workout als B
 maestro test maestro/export.yaml          # Neustart mit Sitzung, Datenexport ins Teilen-Menü
 maestro test -e TRAINER_EMAIL=… maestro/mein-trainer.yaml # Trainer anfragen und zurückziehen (lokales Trainerkonto)
 maestro test maestro/routinen-ordner.yaml # Ordner anlegen, verschieben, kopieren, löschen
+maestro test maestro/uebung-erstellen.yaml # eigene Übung mit Muskeln anlegen, prüfen, löschen
+maestro test maestro/monatsueberblick.yaml # Monatsüberblick im Verlauf, einen Monat zurück
 maestro test maestro/pausentimer-android.yaml # nur Android: Hinweis „Pünktlich erinnern“ im Pausentimer
 maestro test maestro/abmelden.yaml        # Abmelden, nach Neustart wieder Anmeldung
 ```

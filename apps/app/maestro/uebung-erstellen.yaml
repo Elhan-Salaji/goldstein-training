@@ -1,0 +1,51 @@
+# Eigene Übung (#143): anlegen mit primärem und weiterem Muskel, auf der
+# Übungsseite prüfen, wieder löschen. Die Muskeln ab ID 101 legt Migration
+# 0034 an, es gibt sie also auf jedem Server, auch ohne wger-Import.
+appId: de.goldsteinpt.training
+---
+- runFlow: teile/start.yaml
+- tapOn: 'Übungen(, tab.*)?'
+- tapOn:
+    id: 'button:Übung erstellen'
+- tapOn:
+    id: 'field:Übungsname'
+- inputText: 'Maestro Seitheben'
+# Die Eingabetaste schließt die Tastatur. Sonst verdeckt sie unter iOS später den Speichern-Button.
+- pressKey: Enter
+- tapOn: 'Primärer Muskel.*'
+- scrollUntilVisible:
+    element: 'Seitliche Schulter'
+    direction: DOWN
+- tapOn: 'Seitliche Schulter'
+- tapOn: 'Weitere Muskeln.*'
+# Der primäre Muskel steht hier ausgegraut mit „(primär)“.
+- scrollUntilVisible:
+    element: 'Hintere Schulter'
+    direction: DOWN
+- assertVisible: 'Seitliche Schulter \(primär\)'
+- tapOn: 'Hintere Schulter'
+- tapOn:
+    id: 'button:Fertig'
+- assertVisible: 'Weitere Muskeln: Hintere Schulter'
+- scrollUntilVisible:
+    element:
+      id: 'button:Übung speichern'
+    direction: DOWN
+- tapOn:
+    id: 'button:Übung speichern'
+- extendedWaitUntil:
+    visible: '(?i)maestro seitheben'
+    timeout: 15000
+- tapOn: '(?i)anleitung'
+- scrollUntilVisible:
+    element: 'Primär: Seitliche Schulter'
+    direction: DOWN
+- assertVisible: 'Sekundär: Hintere Schulter'
+# Aufräumen über das „…“-Menü, mit Rückfrage.
+- tapOn: 'Optionen für die Übung'
+- tapOn: 'Löschen'
+- tapOn: 'Übung löschen'
+- extendedWaitUntil:
+    visible:
+      id: 'button:Übung erstellen'
+    timeout: 15000

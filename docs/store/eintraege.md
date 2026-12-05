@@ -124,7 +124,7 @@ am Ende der Pause pünktlich kommt.
 
 ## Screenshots
 
-Werkzeug: `tools/e2e/store/screenshots.spec.ts`. Es legt zwei Beispielkonten mit vier Wochen Training, Routinen und einem Community-Beitrag an und fotografiert sieben Screens aus der Web-App: Start, laufendes Workout, Verlauf, Statistik, Übung mit Fortschritt, Community, Routinen.
+Werkzeug: `tools/e2e/store/screenshots.spec.ts`. Es legt zwei Beispielkonten mit vier Wochen Training, Routinen und einem Community-Beitrag an und fotografiert acht Screens aus der Web-App: Start, laufendes Workout, Verlauf, Statistik, Übung mit Fortschritt, Community, Routinen, Monatsüberblick mit Muskelgruppen.
 
 ```sh
 docker run -d --rm --name gt-e2e-pg -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1:5433:5432 postgres:19-alpine
