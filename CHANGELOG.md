@@ -57,6 +57,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- Website: Buttons abgerundet wie in der App (Token `button.radius`, 10 px), Abweichung Nr. 18 gegenüber der alten Seite (#153)
 - App: Eine Übung, die erst im laufenden Workout dazukommt, zeigt sofort „Letztes Mal“ und die grauen Werte im Feld. Wer einen Satz mit leerem Feld abhakt, übernimmt die grauen Werte, wie bei Hevy (#141)
 - App: Mehrzeilige Felder wie die Notiz einer Routine sind leer eine Zeile hoch und wachsen mit dem Text bis 200 px, danach scrollen sie (#140)
 - App: Buttons, Satz-Haken und Rekord-Abzeichen abgerundet, Chips als Pillen. Die Radien stehen an einer Stelle (`corner` in `ui/components.tsx`) (#139)
