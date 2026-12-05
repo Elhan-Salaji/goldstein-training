@@ -30,11 +30,17 @@ export interface NavItem {
   href: string;
 }
 
+/**
+ * Erst auf true setzen, wenn die Web-App unter /app/ ausgeliefert wird und
+ * der API-Server läuft. Bis dahin fehlt der Menüpunkt APP (#108).
+ */
+export const APP_LIVE = false;
+
 /** Hauptmenü in der Reihenfolge von WordPress. APP ist die freigegebene Ergänzung. */
 export const mainNav: readonly NavItem[] = [
   { label: 'HOME', href: '/' },
   { label: 'ÜBER MICH', href: '/uber-mich/' },
   { label: 'ANGEBOT', href: '/mein-angebot/' },
   { label: 'BLOG', href: '/blog/' },
-  { label: 'APP', href: '/app/' },
+  ...(APP_LIVE ? [{ label: 'APP', href: '/app/' }] : []),
 ];

@@ -45,6 +45,10 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Website bauen
+        env:
+          # Übergang per PHP (#108). Ohne Konfiguration auf dem Server meldet
+          # das Formular, dass der Versand nicht möglich ist.
+          PUBLIC_CONTACT_ENDPOINT: /kontakt
         run: pnpm exec turbo run build --filter=@gt/website...
 
       # Gleicher Build wie für live, nur Suchmaschinen werden ausgesperrt.

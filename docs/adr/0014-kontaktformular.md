@@ -30,3 +30,14 @@ Das Erstgespräch- und das Paket-Formular sollen genauso funktionieren wie heute
 
 - **Cloudflare Turnstile, hCaptcha, reCAPTCHA:** Drittanbieter, Einwilligung nötig.
 - **PHP-Mailer auf Hostinger:** zweite Sprache und zweite Angriffsfläche.
+
+## Nachtrag (05.12.2026): Übergang per PHP
+
+Die Website soll so schnell wie möglich live gehen, noch bevor der Hetzner-Server bestellt ist. Bis dahin nimmt ein PHP-Skript bei Hostinger (`apps/website/public/kontakt.php`) die Anfragen an. Die Website spricht es unter denselben Pfaden an wie später die API (`/kontakt/challenge`, `/kontakt`).
+
+- Gleiche Regeln wie die API: Felder wie `contactRequestSchema`, Honeypot, ALTCHA v2 (SHA-256, `cost` 300, Ablauf nach 10 Minuten, jede Lösung einmal), 5 Anfragen pro Stunde und 30 Rätsel pro Minute je IP.
+- Versand mit PHP `mail()` über Hostinger, Betreff und Text Base64-kodiert, damit keine Eingabe in die Kopfzeilen gelangt.
+- Gespeichert werden nur Zeitstempel fürs Rate-Limit (IP nur als HMAC) und Prüfsummen benutzter Rätsel. Die Konfiguration mit dem Geheimnis liegt im Home-Verzeichnis außerhalb des Webroots, ohne sie antwortet das Skript mit 503 und das Formular verweist aufs Telefon.
+- Tests mit PHP 8.2 (wie Hostinger) in `apps/website/test/kontakt-php.test.ts`, darunter Rätsel aus altcha-lib, damit beide Seiten zusammenpassen.
+
+Damit gilt für die Übergangszeit, was oben unter „Verworfen“ steht: eine zweite Sprache und eine zweite Angriffsfläche. Das nehmen wir für einen früheren Start in Kauf. Sobald die API läuft, wird das Skript gelöscht (Runbook `docs/runbooks/website-live.md`).

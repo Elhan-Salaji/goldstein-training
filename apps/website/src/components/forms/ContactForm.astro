@@ -2,9 +2,11 @@
 /**
  * Anfrageformular wie Avada Forms auf der Live-Seite (Erstgespräch auf der
  * Startseite, Paket auf /mein-angebot/). Pflichtfelder prüft der Browser wie
- * live, danach das gemeinsame Schema aus @gt/contracts. Der Versand an die API
- * folgt in Phase 2 (ADR 0014): Ohne PUBLIC_CONTACT_ENDPOINT wird nichts gesendet
- * und ein deutlicher Hinweis erscheint.
+ * live, danach das gemeinsame Schema aus @gt/contracts. Gesendet wird an
+ * PUBLIC_CONTACT_ENDPOINT (ADR 0014): bis zum API-Server /kontakt auf Hostinger
+ * (public/kontakt.php), danach die API. Ohne Endpunkt, oder wenn der Server
+ * mit 503 meldet, dass der Versand nicht eingerichtet ist, erscheint ein
+ * Hinweis mit der Telefonnummer.
  * Meldungen wie live zwischen Button und Einwilligung: Rahmen 1px, 25px
  * Innenabstand, Text in Großbuchstaben zentriert mit Symbol, Schließen-Kreuz.
  *
@@ -26,7 +28,7 @@ interface Props {
 const { id, withGoal = false } = Astro.props;
 
 const goals = TRAINING_GOALS;
-const disabledText = `Der Versand ist auf dieser Vorschau noch abgeschaltet. Bitte ruf uns an: ${site.phoneDisplay}.`;
+const disabledText = `Der Versand ist gerade nicht möglich. Bitte ruf uns an: ${site.phoneDisplay}.`;
 const consentText =
   'Ich stimme der Verarbeitung meiner personenbezogenen Daten zum Zweck der Reservierung zu. Weitere Informationen findest du in unserer Datenschutzerklärung.';
 ---
@@ -125,9 +127,13 @@ const consentText =
   import { contactRequestSchema, deriveKeySha } from '@gt/contracts';
   import { type Challenge, solveChallenge } from 'altcha-lib';
 
+  /** Der Server meldet mit 503, dass der Versand nicht eingerichtet ist. */
+  class NotConfigured extends Error {}
+
   /** Spamschutz ohne Drittanbieter (ADR 0014): Rätsel holen und im Browser lösen. */
   async function proofOfWork(base: string) {
     const response = await fetch(`${base}/challenge`);
+    if (response.status === 503) throw new NotConfigured();
     if (!response.ok) throw new Error('Rätsel nicht verfügbar');
     const challenge = (await response.json()) as Challenge;
     const solution = await solveChallenge({ challenge, deriveKey: deriveKeySha });
@@ -203,10 +209,10 @@ const consentText =
           }),
         )
         .then((response) => {
-          show(response.ok ? 'success' : 'error');
+          show(response.ok ? 'success' : response.status === 503 ? 'disabled' : 'error');
           if (response.ok) form.reset();
         })
-        .catch(() => show('error'))
+        .catch((error: unknown) => show(error instanceof NotConfigured ? 'disabled' : 'error'))
         .finally(() => {
           if (submit) submit.disabled = false;
         });
