@@ -41,7 +41,7 @@ Ab hier zeigt goldsteinpt.de einen Fehler, bis Schritt 4 durch ist. Zeitbedarf e
 
 ## 4. Deploy
 
-1. GitHub → Actions → Website live → Run workflow (Branch `main`).
+1. GitHub → Actions → Website live → Run workflow (Branch `main`). Eingabe `mit_app` beim ersten Mal **aus** lassen. Erst wenn api.goldsteinpt.de läuft ([server.md](server.md)), den Workflow mit `mit_app` an wiederholen: Dann kommt die Web-App unter /app dazu und der Menüpunkt APP erscheint.
 2. Die Umgebung `production` fragt nach der Freigabe. Im Log stehen vor dem Hochladen die Dateien, die gelöscht würden. Erwartet: keine.
 3. Der Workflow prüft danach Statuscodes, Weiterleitungen, Header und das Kontaktformular (`tools/staging/pruefen.sh https://goldsteinpt.de`).
 
