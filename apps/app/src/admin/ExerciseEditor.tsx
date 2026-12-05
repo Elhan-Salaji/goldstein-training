@@ -9,6 +9,7 @@ import {
   cycleMuscle,
   type ExerciseForm,
   muscleRole,
+  muscleSections,
   toggleEquipment,
   TYPE_LABELS,
 } from '../exercises/exercise-form.ts';
@@ -97,20 +98,27 @@ export function ExerciseEditor({ form, onChange, masterData, errors }: Props) {
         hint="Ein Klick: primär (gold). Zweiter Klick: sekundär (Rahmen). Dritter Klick: entfernt."
         error={errorFor(errors, 'primaryMuscles') ?? errorFor(errors, 'secondaryMuscles')}
       >
-        {masterData.muscles.map((muscle) => {
-          const role = muscleRole(form, muscle.id);
-          return (
-            <Chip
-              key={muscle.id}
-              label={role === 'secondary' ? `${muscle.name} (sekundär)` : muscle.name}
-              selected={role !== null}
-              tone={role === 'secondary' ? 'muted' : 'accent'}
-              onPress={() => {
-                onChange(cycleMuscle(form, muscle.id));
-              }}
-            />
-          );
-        })}
+        {muscleSections(masterData).map((section) => (
+          <View key={section.key} style={styles.group}>
+            <Text style={styles.groupTitle}>{section.title}</Text>
+            <View style={styles.chips}>
+              {section.muscles.map((muscle) => {
+                const role = muscleRole(form, muscle.id);
+                return (
+                  <Chip
+                    key={muscle.id}
+                    label={role === 'secondary' ? `${muscle.name} (sekundär)` : muscle.name}
+                    selected={role !== null}
+                    tone={role === 'secondary' ? 'muted' : 'accent'}
+                    onPress={() => {
+                      onChange(cycleMuscle(form, muscle.id));
+                    }}
+                  />
+                );
+              })}
+            </View>
+          </View>
+        ))}
       </Section>
 
       <Section title="Geräte" error={errorFor(errors, 'equipment')}>
@@ -151,6 +159,8 @@ function Section({
 }
 
 const styles = StyleSheet.create({
+  group: { width: '100%', gap: 6 },
+  groupTitle: { color: colors.muted, fontSize: 12, textTransform: 'uppercase', letterSpacing: 1.4 },
   editor: { gap: 20 },
   section: { gap: 8 },
   sectionTitle: {
