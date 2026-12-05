@@ -218,6 +218,13 @@
       "when": 1796437499531,
       "tag": "0030_admin_meldungen_kontakt",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796445672799,
+      "tag": "0031_aufraeumen_unbestaetigt",
+      "breakpoints": true
     }
   ]
 }
