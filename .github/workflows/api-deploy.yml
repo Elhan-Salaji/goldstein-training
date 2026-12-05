@@ -1,0 +1,73 @@
+name: API deploy
+
+# Baut das API-Image, prüft es und startet es auf dem Hetzner-Server (#109,
+# ADR 0016). Das Image geht per SSH auf den Server, eine Registry gibt es
+# nicht. Nur von Hand und nur von main; die Umgebung "production-api"
+# verlangt eine Freigabe, die Secrets liegen nur dort.
+# Einrichtung und Betrieb: docs/runbooks/server.md
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-deploy
+  cancel-in-progress: false
+
+env:
+  TRIVY_IMAGE: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+
+jobs:
+  deploy:
+    name: API auf den Server
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment:
+      name: production-api
+      url: https://api.goldsteinpt.de/health
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Image bauen
+        run: docker build -f apps/api/Dockerfile -t "goldstein-api:$GITHUB_SHA" .
+
+      - name: Lücken im Image (Trivy)
+        run: >
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock:ro "$TRIVY_IMAGE"
+          image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed
+          --exit-code 1 --no-progress "goldstein-api:$GITHUB_SHA"
+
+      - name: Auf den Server bringen und starten
+        env:
+          SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SSH_HOST: ${{ secrets.SERVER_SSH_HOST }}
+          KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          install -m 600 /dev/null ~/.ssh/deploy
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh_cmd=(ssh -i "$HOME/.ssh/deploy" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes)
+          ziel="deploy@$SSH_HOST"
+
+          docker save "goldstein-api:$GITHUB_SHA" | gzip | "${ssh_cmd[@]}" "$ziel" 'gunzip | docker load'
+          # Dateien aus dem Repo. Die Geheimnisse (*.env, ssh/) bleiben auf dem Server.
+          rsync -rt --chmod=D750,F640 -e "${ssh_cmd[*]}" \
+            infra/server/compose.yaml infra/server/Caddyfile "$ziel:/srv/goldstein/"
+          rsync -rt --chmod=D750,F750 -e "${ssh_cmd[*]}" \
+            infra/server/deploy.sh infra/server/einrichten.sh "$ziel:/srv/goldstein/"
+          rsync -rt --delete --chmod=D750,F750 -e "${ssh_cmd[*]}" \
+            infra/server/sicherung/ "$ziel:/srv/goldstein/sicherung/"
+          rsync -rt --delete --chmod=D750,F640 -e "${ssh_cmd[*]}" \
+            infra/server/systemd/ "$ziel:/srv/goldstein/systemd/"
+          "${ssh_cmd[@]}" "$ziel" "/srv/goldstein/deploy.sh goldstein-api:$GITHUB_SHA"
+          rm -f ~/.ssh/deploy
+
+      - name: Von außen prüfen
+        run: >
+          curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors
+          https://api.goldsteinpt.de/health
