@@ -1,7 +1,7 @@
 /**
- * Speicherfristen aus der Datenschutzerklärung (#110): app.aufraeumen löscht
- * alte Rate-Limit-Zähler, abgelaufene Sitzungen und Codes sowie Audit-Einträge
- * nach einem Jahr. Frische Einträge bleiben.
+ * Speicherfristen aus der Datenschutzerklärung (#110, #120): app.aufraeumen
+ * löscht alte Rate-Limit-Zähler, abgelaufene Sitzungen und Codes, Audit-Einträge
+ * nach einem Jahr und nie bestätigte Konten nach 7 Tagen. Frische Einträge bleiben.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cleanUp } from '../../src/maintenance.ts';
@@ -39,6 +39,20 @@ describe.skipIf(!hasDatabase)('Aufräumen nach den Speicherfristen', () => {
       `INSERT INTO verification (identifier, value, expires_at) VALUES
          ('alt', 'x', now() - interval '2 days'), ('neu', 'y', now() + interval '1 hour')`,
     );
+    // Konten: nur das alte, unbestätigte ohne Sitzung darf weg.
+    const konten = await t.admin.query<{ id: string; email: string }>(
+      `INSERT INTO "user" (name, email, email_verified, created_at) VALUES
+         ('Nie bestätigt', 'nie@example.org', false, now() - interval '8 days'),
+         ('Gerade registriert', 'neu@example.org', false, now() - interval '1 day'),
+         ('Bestätigt', 'aktiv@example.org', true, now() - interval '30 days'),
+         ('Mit Sitzung', 'sitzung@example.org', false, now() - interval '8 days')
+       RETURNING id, email`,
+    );
+    const mitSitzung = konten.rows.find((row) => row.email === 'sitzung@example.org')?.id;
+    await t.admin.query(
+      `INSERT INTO session (token, user_id, expires_at) VALUES ('laeuft', $1, now() + interval '7 days')`,
+      [mitSitzung],
+    );
     await t.admin.query(
       `INSERT INTO audit_log (action, at) VALUES
          ('alt', now() - interval '13 months'), ('neu', now() - interval '11 months')`,
@@ -52,9 +66,15 @@ describe.skipIf(!hasDatabase)('Aufräumen nach den Speicherfristen', () => {
   it('die Rolle api löscht nur, was abgelaufen ist', async () => {
     await cleanUp(t.api.db);
     expect(await keys('rate_limit', 'key')).toEqual(['neu']);
-    expect(await keys('session', 'token')).toEqual(['gerade-abgelaufen', 'neu']);
+    expect(await keys('session', 'token')).toEqual(['gerade-abgelaufen', 'laeuft', 'neu']);
     expect(await keys('verification', 'identifier')).toEqual(['neu']);
     expect(await keys('audit_log', 'action')).toEqual(['neu']);
+    expect(await keys('"user"', 'email')).toEqual([
+      'aktiv@example.org',
+      'alt@example.org',
+      'neu@example.org',
+      'sitzung@example.org',
+    ]);
   });
 
   it('direkt darf die Rolle api weiterhin nichts davon löschen', async () => {

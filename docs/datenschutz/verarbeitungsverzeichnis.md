@@ -41,7 +41,7 @@ Nach Art. 30 Abs. 1 DSGVO. Internes Dokument, nicht zur Veröffentlichung. Stand
 - **Daten:** Name, E-Mail, Passwort-Hash, 2FA-Geheimnis (verschlüsselt), Sitzungen mit IP-Adresse und User-Agent, Rate-Limit-Zähler mit IP-Adresse, Protokoll mit pseudonymisierter IP (HMAC)
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b, Sicherheit lit. f und Art. 32
 - **Empfänger:** Hetzner (Server), Hostinger (Mailversand), Pwned Passwords von Have I Been Pwned (nur die ersten fünf Zeichen des SHA-1-Hashes, kein Personenbezug)
-- **Löschung:** Konto bei Kontolöschung sofort. Sitzungen einen Tag nach Ablauf, Rate-Limit nach einem Tag, Protokoll nach einem Jahr (`app.aufraeumen`, stündlich)
+- **Löschung:** Konto bei Kontolöschung sofort, nie bestätigte Konten nach 7 Tagen. Sitzungen einen Tag nach Ablauf, Rate-Limit nach einem Tag, Protokoll nach einem Jahr (`app.aufraeumen`, stündlich)
 
 ### 4. Trainingsdaten
 
