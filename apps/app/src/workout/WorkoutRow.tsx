@@ -3,7 +3,7 @@ import type { WorkoutSummary } from '@gt/contracts';
 import { type Href, router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { berlinDay, countLabel, formatKg, formatMinutes, formatShortDay } from '../lib/format.ts';
-import { colors } from '../ui/components.tsx';
+import { colors, corner } from '../ui/components.tsx';
 
 export function WorkoutRow({
   workout,
@@ -51,6 +51,9 @@ const styles = StyleSheet.create({
   meta: { color: colors.muted, fontSize: 13 },
   badge: {
     backgroundColor: colors.accent,
+    borderRadius: corner.badge,
+    // Text rundet unter iOS nur mit overflow hidden ab.
+    overflow: 'hidden',
     color: colors.background,
     fontSize: 11,
     fontWeight: '700',

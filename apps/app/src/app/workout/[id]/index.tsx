@@ -18,7 +18,7 @@ import { ExercisePicker } from '../../../exercises/ExercisePicker.tsx';
 import { api, errorText } from '../../../lib/api.ts';
 import { formatClock, formatKg, formatNumber } from '../../../lib/format.ts';
 import { metricsByType } from '../../../lib/master-data.ts';
-import { Button, colors, ErrorText, Loading } from '../../../ui/components.tsx';
+import { Button, colors, corner, ErrorText, Loading } from '../../../ui/components.tsx';
 import { Icon } from '../../../ui/icons.tsx';
 import {
   addSet,
@@ -486,6 +486,7 @@ const styles = StyleSheet.create({
   meta: { color: colors.muted, fontSize: 13 },
   finish: {
     backgroundColor: colors.accent,
+    borderRadius: corner.button,
     height: 40,
     paddingHorizontal: 14,
     justifyContent: 'center',

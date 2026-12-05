@@ -21,6 +21,7 @@ import {
   Body,
   Button,
   colors,
+  corner,
   ErrorText,
   Heading,
   Label,
@@ -292,6 +293,9 @@ const styles = StyleSheet.create({
   meta: { color: colors.muted, fontSize: 13 },
   badge: {
     backgroundColor: colors.accent,
+    borderRadius: corner.badge,
+    // Text rundet unter iOS nur mit overflow hidden ab.
+    overflow: 'hidden',
     color: colors.background,
     fontSize: 11,
     fontWeight: '700',

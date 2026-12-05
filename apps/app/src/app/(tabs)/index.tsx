@@ -28,6 +28,7 @@ import {
 import {
   Button,
   colors,
+  corner,
   ErrorText,
   Label,
   Loading,
@@ -334,6 +335,7 @@ const styles = StyleSheet.create({
   iconButton: {
     width: 52,
     height: 52,
+    borderRadius: corner.button,
     borderWidth: 1,
     borderColor: '#747474',
     alignItems: 'center',
