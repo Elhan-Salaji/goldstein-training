@@ -65,6 +65,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Behoben
 
+- Widerruf einer Einwilligung scheitert nicht mehr, wenn die Uhr des Servers zurückspringt (#132)
 - Ausgeblendete Kommentare sah die Eigentümerin des Workouts noch; jetzt nur noch ihr Autor
 - Eigene Übungen erschienen in geteilten Workouts (Community, Trainer-Bereich) ohne Namen
 - „Workout abschließen“ direkt nach dem Start schlug fehl, wenn die Uhr der Datenbank leicht vorging
