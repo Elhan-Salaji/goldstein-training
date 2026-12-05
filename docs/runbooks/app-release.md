@@ -6,14 +6,14 @@ Voraussetzungen: api.goldsteinpt.de läuft ([server.md](server.md)), die Rechtst
 
 ## Was schon im Repo steht
 
-| Was                          | Wo                                                                     |
-| ---------------------------- | ---------------------------------------------------------------------- |
-| App-Name, Bundle-ID, Version | `apps/app/app.json` (`de.goldsteinpt.training`, Version 1.0.0)         |
-| Build-Profile                | `apps/app/eas.json`: `vorschau` (interne Tests), `production` (Stores) |
-| API-Adresse im Build         | `EXPO_PUBLIC_API_URL=https://api.goldsteinpt.de` in beiden Profilen    |
-| iOS-Privacy-Manifest         | `app.json` → `ios.privacyManifests`, kein Tracking                     |
-| Android-Berechtigungen       | `app.json` → `android.blockedPermissions` (keine Biometrie, kein Push) |
-| Konto löschen im Web         | https://goldsteinpt.de/konto-loeschen/, Skript `konto-loeschen`        |
+| Was                          | Wo                                                                                                                                                         |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App-Name, Bundle-ID, Version | `apps/app/app.json` (`de.goldsteinpt.training`, Version 1.0.0)                                                                                             |
+| Build-Profile                | `apps/app/eas.json`: `vorschau` (interne Tests), `production` (Stores)                                                                                     |
+| API-Adresse im Build         | `EXPO_PUBLIC_API_URL=https://api.goldsteinpt.de` in beiden Profilen                                                                                        |
+| iOS-Privacy-Manifest         | `app.json` → `ios.privacyManifests`, kein Tracking                                                                                                         |
+| Android-Berechtigungen       | `app.json` → `android.blockedPermissions` (keine Biometrie, kein Push, kein Speicher), `android.permissions` („Wecker & Erinnerungen“ für den Pausentimer) |
+| Konto löschen im Web         | https://goldsteinpt.de/konto-loeschen/, Skript `konto-loeschen`                                                                                            |
 
 Build-Nummern zählt EAS selbst hoch (`appVersionSource: remote`). Für ein Update nur `version` in `app.json` erhöhen.
 
@@ -59,10 +59,21 @@ Zum Ausprobieren auf eigenen Geräten ohne Store: Profil `vorschau` (Android als
 3. Ein privates Google-Konto (ohne D-U-N-S) muss vor der Veröffentlichung 14 Tage lang mit mindestens 12 Testern im geschlossenen Test laufen. Mit Organisationskonto entfällt das.
 4. Prüfen: Registrieren, Mail bestätigen, Workout offline eintragen und später synchronisieren, Konto löschen, Links zu Datenschutz und Nutzungsbedingungen.
 
+Vorher lokal: Release-Build auf dem Android-Emulator mit den Maestro-Abläufen, siehe [apps/app/maestro/README.md](../../apps/app/maestro/README.md). Stand 1.0.0 (Dezember 2026) laufen alle Abläufe durch (#122).
+
 ## Einreichen
 
 - iOS: In App Store Connect die Version anlegen, Screenshots (6,9 Zoll) und Texte eintragen, Build auswählen, Hinweise für die Prüfung mit dem Testkonto, „Zur Prüfung einreichen“. Prüfung meist 1 bis 3 Tage.
 - Android: Im Produktions-Track einen Release mit demselben Build erstellen, Store-Eintrag und Screenshots ausfüllen, zur Prüfung senden. Bei neuen Konten oft mehrere Tage.
+
+**„Wecker & Erinnerungen“ bei Google Play:** Die App erklärt `SCHEDULE_EXACT_ALARM`. Ab Android 14 erteilt der Nutzer es selbst, über den Hinweis „Pünktlich erinnern“ im Pausentimer. Eine Erklärung in der Play Console sehen die Richtlinien nur für `USE_EXACT_ALARM` vor (Stand Dezember 2026), das die App nicht nutzt. Fragt die Konsole trotzdem, diese Begründung eintragen:
+
+```
+Der Nutzer startet mit dem Abhaken eines Satzes einen Pausentimer. Am Ende
+der Pause erinnert eine Mitteilung daran, weiterzutrainieren. Das Recht
+erteilt der Nutzer selbst in den Systemeinstellungen. Ohne funktioniert die
+App weiter, die Mitteilung kommt dann verspätet.
+```
 
 Nach der Freigabe veröffentlichen. Auf Wunsch in Stufen: Apple „Phasenweise Veröffentlichung“, Google gestaffelter Rollout.
 

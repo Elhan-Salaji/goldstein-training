@@ -16,7 +16,17 @@ appId: de.goldsteinpt.training
 - extendedWaitUntil:
     visible: 'Maestro Ordnertest'
     timeout: 15000
-- tapOn: 'Routinen.*'
+# Zurück zur Liste: iOS über die beschriftete Kopfzeile, Android über die Zurück-Taste.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: 'Routinen.*'
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
 - tapOn:
     id: 'button:Neuer Ordner'
 - tapOn:
