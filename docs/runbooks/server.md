@@ -31,7 +31,9 @@ Der erste bekommt eine Passphrase und ist für Elhan. Der zweite ist für GitHub
 3. Firewall in der Hetzner-Konsole anlegen und zuweisen: eingehend nur TCP 22, 80, 443, UDP 443 und ICMP.
 4. Storage Box BX11 bestellen, in den Einstellungen SSH-Support und externe Erreichbarkeit einschalten.
 
-Falls Hetzner ausverkauft ist und es netcup wird: Dort gibt es kein Feld für cloud-init. Debian 13 installieren, die Benutzer und Dateien aus `cloud-init.yaml` von Hand anlegen und `/usr/local/sbin/goldstein-grundeinrichtung` ausführen. Der VPS 500 ARM ist ein ARM-Server, dann im Workflow `api-deploy.yml` `runs-on: ubuntu-24.04-arm` setzen, damit das Image passt.
+Ist der CX23 ausverkauft, geht der gleich große ARM-Server CAX11. Für jeden ARM-Server (CAX11, netcup VPS 500 ARM) in GitHub unter Settings → Secrets and variables → Actions → Variables die Variable `API_RUNNER` mit dem Wert `ubuntu-24.04-arm` anlegen. Dann baut der Deploy das Image für ARM, am Code ändert sich nichts. Preise und Größen: [kosten.md](../phase-0/kosten.md).
+
+Falls es netcup wird: Dort gibt es kein Feld für cloud-init. Debian 13 installieren, die Benutzer und Dateien aus `cloud-init.yaml` von Hand anlegen und `/usr/local/sbin/goldstein-grundeinrichtung` ausführen. Standort Nürnberg wählen, nicht Manassas (USA).
 
 ### 3. Erste Anmeldung
 

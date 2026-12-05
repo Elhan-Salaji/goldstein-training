@@ -6,16 +6,16 @@ Stand 05.12.2026. Alles im Repo ist fertig und getestet. Offen sind nur Konten, 
 
 Kostet Geld oder schließt Verträge. Erst nach Furkans Freigabe.
 
-| #   | Schritt                                                                                 | Wer | Kosten (Stand 05.12.2026)  |
-| --- | --------------------------------------------------------------------------------------- | --- | -------------------------- |
-| A1  | D-U-N-S-Nummer beantragen (für Firmenkonten bei Apple und Google)                       | F   | kostenlos                  |
-| A2  | Apple Developer Program als Organisation                                                | F   | 99 USD pro Jahr            |
-| A3  | Google Play Console als Organisation                                                    | F   | 25 USD einmalig            |
-| A4  | Hetzner-Konto, Cloud-Server CX23 mit Backups, Storage Box BX11 ([server.md](server.md)) | F   | ca. 10,29 € netto im Monat |
-| A5  | Verträge zur Auftragsverarbeitung bei Hostinger (hPanel) und Hetzner (Konsole)          | F   | kostenlos                  |
-| A6  | Expo-Konto oder -Organisation ([app-release.md](app-release.md))                        | E   | kostenlos                  |
-| A7  | Postfächer in hPanel: `noreply@goldsteinpt.de` (Mails der App), `review@goldsteinpt.de` | E   | im Hostinger-Paket         |
-| A8  | Authenticator-App auf Furkans Handy (für Admin- und Trainer-Zugang)                     | F   | kostenlos                  |
+| #   | Schritt                                                                                                                                                 | Wer | Kosten (Stand 05.12.2026)  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | -------------------------- |
+| A1  | D-U-N-S-Nummer beantragen (für Firmenkonten bei Apple und Google)                                                                                       | F   | kostenlos                  |
+| A2  | Apple Developer Program als Organisation                                                                                                                | F   | 99 USD pro Jahr            |
+| A3  | Google Play Console als Organisation                                                                                                                    | F   | 25 USD einmalig            |
+| A4  | Hetzner-Konto, Cloud-Server CX23 (oder CAX11) mit Backups, Storage Box BX11 ([server.md](server.md), Alternativen in [kosten.md](../phase-0/kosten.md)) | F   | ca. 10,29 € netto im Monat |
+| A5  | Verträge zur Auftragsverarbeitung bei Hostinger (hPanel) und Hetzner (Konsole)                                                                          | F   | kostenlos                  |
+| A6  | Expo-Konto oder -Organisation ([app-release.md](app-release.md))                                                                                        | E   | kostenlos                  |
+| A7  | Postfächer in hPanel: `noreply@goldsteinpt.de` (Mails der App), `review@goldsteinpt.de`                                                                 | E   | im Hostinger-Paket         |
+| A8  | Authenticator-App auf Furkans Handy (für Admin- und Trainer-Zugang)                                                                                     | F   | kostenlos                  |
 
 ## B. Website live
 

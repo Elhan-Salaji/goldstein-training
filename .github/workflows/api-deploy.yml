@@ -22,7 +22,10 @@ jobs:
   deploy:
     name: API auf den Server
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    # Das Image entsteht für die Architektur des Runners. Für einen ARM-Server
+    # (Hetzner CAX, netcup ARM) die Repository-Variable API_RUNNER auf
+    # ubuntu-24.04-arm setzen (docs/phase-0/kosten.md).
+    runs-on: ${{ vars.API_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 30
     environment:
       name: production-api

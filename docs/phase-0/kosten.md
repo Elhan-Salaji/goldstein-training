@@ -17,23 +17,57 @@ Alle Preise netto ohne Gewähr, Stand Dezember 2026. Hetzner hat 2026 zweimal di
 
 **Entscheidung:** Option 1b. Sie ist die günstigste Variante, die alle Sicherheitsanforderungen erfüllt, und hält die App-Daten bei einem deutschen Anbieter. Der Preis dafür ist eigener Serverbetrieb. Updates, Härtung und Backups laufen automatisiert, Runbooks beschreiben jeden Handgriff.
 
+## Server für die API (Stand 05.12.2026)
+
+Die günstigen Typen mit 4 GB sind bei Hetzner zeitweise ausverkauft. Dann zeigt die Bestellseite nur die deutlich teurere CPX-Reihe. Preise von Anbieter- und Vergleichsseiten, vor der Bestellung im Warenkorb prüfen.
+
+| Server                       | Leistung             | Preis im Monat                                | Laufzeit                    | Einschätzung                                       |
+| ---------------------------- | -------------------- | --------------------------------------------- | --------------------------- | -------------------------------------------------- |
+| **Hetzner CX23**             | 2 vCPU (Intel), 4 GB | 5,49 € + 0,50 € IPv4 netto, **7,13 € brutto** | monatlich kündbar           | erste Wahl                                         |
+| **Hetzner CAX11**            | 2 vCPU (ARM), 4 GB   | 5,99 € + 0,50 € IPv4 netto, ca. 7,72 € brutto | monatlich kündbar           | gleichwertig, Variable `API_RUNNER` setzen         |
+| **netcup VPS 500 ARM G12.5** | 2 vCore (ARM), 4 GB  | ca. 7,03 € brutto                             | 24 Monate                   | Ausweiche, Standort Nürnberg (nicht Manassas, USA) |
+| Hostinger KVM 1              | 1 vCPU, 4 GB         | ca. 5,49 €, danach ca. 11,99 €                | 24 Monate im Voraus bezahlt | über vier Jahre am teuersten                       |
+| Hetzner CPX12                | 1 vCPU, 2 GB         | ca. 14 € brutto                               | monatlich kündbar           | zu teuer für die Leistung                          |
+| Hetzner CPX22                | 2 vCPU, 4 GB         | ca. 23 € brutto                               | monatlich kündbar           | zu teuer für die Leistung                          |
+
+Ein ARM-Server braucht keine Änderung am Code: Repository-Variable `API_RUNNER=ubuntu-24.04-arm` setzen, dann baut der Deploy-Workflow das Image für ARM. Die CI prüft das Image auf beiden Architekturen.
+
+### Speicherbedarf (gemessen am 05.12.2026)
+
+Gemessen mit dem Server-Stack aus `infra/server` (Caddy, API, PostgreSQL) auf einem lokalen Nachbau:
+
+| Situation                                                   | Speicher der Container |
+| ----------------------------------------------------------- | ---------------------- |
+| Ruhezustand                                                 | ca. 190 MB             |
+| 5.000 Anfragen, etwa 50 pro Sekunde                         | ca. 440 MB             |
+| einmaliger Import der Übungsbilder (zusätzlich, kurzzeitig) | ca. 320 MB             |
+
+Dazu kommen Betriebssystem und Docker mit etwa 250 bis 300 MB. 1 GB ist zu knapp: Treffen Sicherung, Deploy und Last zusammen, beendet Linux Datenbank oder API. Unter 2 GB nicht gehen, 4 GB sind die richtige Größe. Engpass ist der Speicher, nicht die Rechenleistung.
+
 ## Laufende Kosten
 
-| Posten                                                                   | 100 Nutzer      | 1.000 Nutzer    | 10.000 Nutzer   |
-| ------------------------------------------------------------------------ | --------------- | --------------- | --------------- |
-| Hostinger Premium inkl. Domain und Mail                                  | bereits bezahlt | bereits bezahlt | bereits bezahlt |
-| Hetzner Cloud inkl. IPv4 (CX23: 2 vCPU, 4 GB; ab 10k CX33: 4 vCPU, 8 GB) | ca. 6 €         | ca. 6 €         | ca. 9 €         |
-| Hetzner-Backups (20 % des Serverpreises)                                 | ca. 1,20 €      | ca. 1,20 €      | ca. 1,80 €      |
-| Hetzner Storage Box (verschlüsselte Offsite-Backups)                     | ca. 3,20 €      | ca. 3,20 €      | ca. 3,20 €      |
-| Volume für Medien                                                        | 0 €             | ca. 1 €         | ca. 5 €         |
-| **Summe netto**                                                          | **ca. 10 €**    | **ca. 11 €**    | **ca. 19 €**    |
-| **Summe brutto**                                                         | **ca. 12 €**    | **ca. 13 €**    | **ca. 23 €**    |
+| Posten                                                | im Monat, netto                   | im Monat, brutto |
+| ----------------------------------------------------- | --------------------------------- | ---------------- |
+| Hostinger Premium mit Website, Domain und Mail        | bezahlt bis zum Vertragsende 2027 |                  |
+| Server Hetzner CX23 inkl. IPv4                        | 5,99 €                            | 7,13 €           |
+| Hetzner-Backups des Servers (20 %)                    | 1,10 €                            | 1,31 €           |
+| Hetzner Storage Box BX11 (verschlüsselte Sicherungen) | 3,20 €                            | 3,81 €           |
+| **Summe**                                             | **10,29 €**                       | **12,25 €**      |
 
-Dazu ab Phase 6: Apple Developer Program 99 $ pro Jahr, Google Play 25 $ einmalig. Expo-Builds (EAS Free) und Expo Push bleiben bei dieser Größe kostenlos. Bis zum Livegang kostet der Betrieb 0 €: Alles läuft lokal in Docker, die CI ist für öffentliche Repositories frei.
+Dazu: Apple Developer Program 99 USD pro Jahr, Google Play 25 USD einmalig. Expo (EAS, kostenloser Plan) reicht für einige Builds im Monat. Wächst die App über einige tausend aktive Nutzer, kommt ein größerer Server dazu (Preis dann prüfen).
 
-Annahmen für 10.000 Nutzer: etwa 30 % aktiv, drei Workouts pro Woche mit je 20 Sätzen. Das ergibt rund 10 Millionen Satz-Zeilen pro Jahr, ungefähr 3 bis 5 GB Datenbank. Ein CX33 trägt das. Wächst die Last darüber, kommt ein zweiter Server nur für Postgres dazu (ca. 7 €).
+Annahmen für 10.000 Nutzer: etwa 30 % aktiv, drei Workouts pro Woche mit je 20 Sätzen. Das ergibt rund 10 Millionen Satz-Zeilen pro Jahr, ungefähr 3 bis 5 GB Datenbank. Ein Server mit 4 vCPU und 8 GB trägt das.
 
-Wenn der Hostinger-Tarif ausläuft und die Verlängerung teuer wird (laut Vergleichsseiten ca. 11 $/Monat), kann die statische Website auf den Hetzner-Server umziehen. Die E-Mail bräuchte dann einen anderen Anbieter.
+### Nach dem Hostinger-Vertrag (2027)
+
+Die Verlängerung von Hostinger Premium kostet laut Vergleichsseiten etwa 11 USD im Monat. Günstiger: Website, Mail und Domain zum Anbieter des App-Servers umziehen (Issue #119).
+
+| Anbieter | Produkt                                         | Preis im Monat (brutto, vor Bestellung prüfen) |
+| -------- | ----------------------------------------------- | ---------------------------------------------- |
+| netcup   | Webhosting 1000: .de-Domain, bis 100 Postfächer | ca. 2,17 bis 2,69 €                            |
+| Hetzner  | kleinstes Webhosting mit Postfächern und Domain | ca. 1,90 €                                     |
+
+Die Website kann dort im Webhosting oder auf dem App-Server liegen. Das PHP-Skript für das Kontaktformular läuft in beiden Webhostings.
 
 ## Dependency-Track
 
@@ -59,4 +93,6 @@ Auf dem Mac sind 22 GB frei. Gebraucht werden etwa:
 | Docker-Images und Volumes (Postgres, Dependency-Track, ZAP) | 10 bis 15 GB |
 | node_modules, Caches                                        | 5 GB         |
 
-Stand nach dem Aufräumen am 02.12.2026: 59 GB frei. Docker läuft über Colima (Docker Desktop ist deinstalliert). Phase 4 startet nur mit iOS (Simulator und Xcode). Android Studio und Emulator kommen dazu, sobald ein Android-Testgerät da ist. Der Code bleibt trotzdem für beide Plattformen geschrieben, Expo baut Android ohne Änderungen. Xcode ist noch nicht installiert.
+Stand nach dem Aufräumen am 02.12.2026: 59 GB frei. Docker läuft über Colima (Docker Desktop ist deinstalliert).
+
+Stand 05.12.2026: Xcode ist installiert, aber ohne die Simulator-App. iOS-Simulatoren laufen nur ohne Fenster (simctl, Maestro). Für Android gibt es die Kommandozeilen-Werkzeuge mit Emulator (AVD `goldstein`). Release-Builds für iOS prüft TestFlight.
