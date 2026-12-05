@@ -7,7 +7,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { errorText, network } from '../../../../lib/api.ts';
-import { countLabel } from '../../../../lib/format.ts';
+import { berlinDay, countLabel } from '../../../../lib/format.ts';
+import { MonthReport } from '../../../../stats/MonthReport.tsx';
 import { StatsView } from '../../../../stats/StatsView.tsx';
 import { activeClient, type ClientLink } from '../../../../trainer/links.ts';
 import {
@@ -31,6 +32,7 @@ export default function ClientScreen() {
   const [link, setLink] = useState<ClientLink | null | undefined>(undefined);
   const [routines, setRoutines] = useState<RoutineSummary[]>([]);
   const [workouts, setWorkouts] = useState<WorkoutSummary[]>([]);
+  const [month, setMonth] = useState(() => berlinDay(new Date()).slice(0, 7));
   const [more, setMore] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [error, setError] = useState('');
@@ -95,6 +97,13 @@ export default function ClientScreen() {
         <Heading>{link.partner.name}</Heading>
         <Body muted>{link.partner.email}</Body>
       </View>
+
+      <MonthReport
+        month={month}
+        refreshKey={0}
+        path={`${base}/stats/month`}
+        onMonthChange={setMonth}
+      />
 
       <View style={{ gap: 12 }}>
         <SectionTitle>Statistik</SectionTitle>
