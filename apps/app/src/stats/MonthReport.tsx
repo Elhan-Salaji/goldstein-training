@@ -11,7 +11,7 @@ import { api, errorText } from '../lib/api.ts';
 import { berlinDay, formatKg, formatNumber } from '../lib/format.ts';
 import { Body, colors, ErrorText, Label, Loading, SectionTitle } from '../ui/components.tsx';
 import { Icon } from '../ui/icons.tsx';
-import { deltaText, musclesOfGroup } from './month.ts';
+import { deltaText, isRunningMonth, musclesOfGroup } from './month.ts';
 import { formatHours } from './overview.ts';
 
 export function MonthReport({
@@ -53,7 +53,14 @@ export function MonthReport({
       ) : stats.totals.workouts === 0 ? (
         <Body muted>In diesem Monat gibt es noch keine abgeschlossenen Workouts.</Body>
       ) : (
-        <MonthBody stats={stats} />
+        <>
+          {isRunningMonth(month, new Date()) && (
+            <Text style={styles.small}>
+              Der Monat läuft noch, verglichen wird mit dem ganzen Vormonat.
+            </Text>
+          )}
+          <MonthBody stats={stats} />
+        </>
       )}
     </View>
   );

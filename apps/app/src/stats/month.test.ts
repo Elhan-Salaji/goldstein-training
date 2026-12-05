@@ -1,7 +1,7 @@
 import type { MonthStats } from '@gt/contracts';
 import { describe, expect, it } from 'vitest';
 import { formatKg, formatNumber } from '../lib/format.ts';
-import { deltaText, musclesOfGroup } from './month.ts';
+import { deltaText, isRunningMonth, musclesOfGroup } from './month.ts';
 import { formatHours } from './overview.ts';
 
 describe('Monatsüberblick (#144)', () => {
@@ -28,5 +28,14 @@ describe('Monatsüberblick (#144)', () => {
     };
     expect(musclesOfGroup(stats, 1).map((muscle) => muscle.name)).toEqual(['Brust', 'Sägemuskel']);
     expect(musclesOfGroup(stats, 7)).toEqual([]);
+  });
+});
+
+describe('Laufender Monat (#161)', () => {
+  it('in Berliner Zeit, auch kurz nach Mitternacht am Monatsersten', () => {
+    expect(isRunningMonth('2026-12', new Date('2026-12-05T12:00:00Z'))).toBe(true);
+    expect(isRunningMonth('2026-11', new Date('2026-12-05T12:00:00Z'))).toBe(false);
+    // 30.11. 23:30 UTC ist in Berlin schon der 1. Dezember.
+    expect(isRunningMonth('2026-12', new Date('2026-11-30T23:30:00Z'))).toBe(true);
   });
 });
