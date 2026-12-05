@@ -1,0 +1,153 @@
+# Produktion auf dem Hetzner-Server (#109, ADR 0016). Liegt dort in /srv/goldstein,
+# der Deploy-Workflow kopiert diese Datei und das Caddyfile bei jedem Deploy.
+# Geheimnisse stehen nur auf dem Server: .env, api.env, werkzeug.env (einrichten.sh).
+#
+#   docker compose up -d                                    starten
+#   docker compose run --rm werkzeug node scripts/db-setup.ts   Rollen und Migrationen
+#
+# Nach außen offen sind nur 80 und 443 von Caddy. Die Datenbank hängt in einem
+# internen Netz ohne Internet.
+name: goldstein
+
+services:
+  caddy:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      API_DOMAIN: ${API_DOMAIN:-api.goldsteinpt.de}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    logging: &logging
+      driver: local
+      options:
+        max-size: 10m
+        max-file: '5'
+    networks:
+      - web
+
+  api:
+    image: ${API_IMAGE:?API_IMAGE in .env setzen}
+    env_file:
+      - api.env
+    environment:
+      # Caddy steht davor und setzt X-Forwarded-For.
+      TRUST_PROXY_HOPS: '1'
+    volumes:
+      - media:/data/media
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+    networks:
+      - web
+      - db
+
+  postgres:
+    image: postgres:19.0-alpine3.23@sha256:40ad7e457013448b5522c6c5d30dccb8248959c41adc0e56c1785be4293bbd67
+    environment:
+      POSTGRES_DB: goldstein
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD in .env setzen}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      # Ablage für den nächtlichen Dump (sicherung/sichern.sh)
+      - sicherung:/sicherung
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d goldstein']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    shm_size: 256mb
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+    networks:
+      - db
+
+  # Einmalige Aufgaben mit dem API-Image: Rollen und Migrationen (bei jedem
+  # Deploy), Übungen und Bilder aus wger (einmal), Rollen vergeben.
+  werkzeug:
+    image: ${API_IMAGE:?API_IMAGE in .env setzen}
+    profiles:
+      - werkzeug
+    env_file:
+      - werkzeug.env
+    volumes:
+      - media:/data/media
+    depends_on:
+      postgres:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      # web nur für den Abruf von wger.de
+      - web
+      - db
+
+  # Sicherung mit restic auf die Hetzner Storage Box (sicherung/sichern.sh).
+  # Läuft als root, weil es die Dateien von postgres und node lesen muss.
+  restic:
+    image: restic/restic:0.20.0@sha256:93999df80d4ac6cb148e82d2ef1fe6a81996f17ff535e772723538211b31555a
+    profiles:
+      - sicherung
+    hostname: goldstein
+    env_file:
+      - sicherung.env
+    volumes:
+      - sicherung:/daten/datenbank:ro
+      - media:/daten/medien:ro
+      # Konfiguration mit den Geheimnissen (BETTER_AUTH_SECRET verschlüsselt
+      # die 2FA-Geheimnisse). Ohne sie wäre die Datenbank allein wertlos.
+      - .:/daten/konfiguration:ro
+      # Schlüssel und known_hosts für die Storage Box
+      - ./ssh:/schluessel:ro
+      - restic-cache:/root/.cache/restic
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - web
+
+networks:
+  web: {}
+  db:
+    internal: true
+
+volumes:
+  caddy-data:
+  caddy-config:
+  media:
+  postgres-data:
+  restic-cache:
+  sicherung:

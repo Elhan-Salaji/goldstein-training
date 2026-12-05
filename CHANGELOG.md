@@ -6,6 +6,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- Server für die API vorbereitet: Docker-Image, Compose mit Caddy und PostgreSQL, cloud-init, nächtliche verschlüsselte Sicherung mit monatlicher Wiederherstellungsprobe, Deploy-Workflow mit Freigabe und Probelauf in der CI (#109)
 - Kontaktformulare ohne eigenen Server: Übergang per PHP bei Hostinger mit denselben Schutzmaßnahmen wie die API (#108)
 - Workflow und Runbook für den Live-Deploy der Website, nur von `main` und mit Freigabe (#108)
 - Web-App unter /app/: Weiterleitung für die Einzelseite und eigene CSP ohne 'unsafe-inline', geprüft beim Build

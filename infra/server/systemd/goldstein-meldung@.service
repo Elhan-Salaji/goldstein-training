@@ -1,0 +1,8 @@
+[Unit]
+Description=Goldstein: Mail, weil %i fehlgeschlagen ist
+
+[Service]
+Type=oneshot
+User=deploy
+WorkingDirectory=/srv/goldstein
+ExecStart=/srv/goldstein/sicherung/melden.sh %i

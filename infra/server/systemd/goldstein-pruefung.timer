@@ -1,0 +1,9 @@
+[Unit]
+Description=Goldstein: Wiederherstellung am ersten Sonntag im Monat probieren
+
+[Timer]
+OnCalendar=Sun *-*-01..07 05:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

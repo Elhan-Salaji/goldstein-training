@@ -17,5 +17,6 @@
 | [0013](0013-uploads.md)           | Sichere Datei-Uploads                                   | Vorgeschlagen |
 | [0014](0014-kontaktformular.md)   | Kontaktformular ohne Drittanbieter                      | Vorgeschlagen |
 | [0015](0015-cookie-banner.md)     | Eigener Cookie-Banner                                   | Vorgeschlagen |
+| [0016](0016-server-betrieb.md)    | Betrieb des API-Servers                                 | Vorgeschlagen |
 
 Aufbau jeder Entscheidung: Kontext, Entscheidung, Konsequenzen, verworfene Alternativen. Ändert sich eine Entscheidung, bekommt sie den Status „Ersetzt durch …“ und eine neue Nummer.
