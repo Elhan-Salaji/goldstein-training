@@ -196,7 +196,8 @@ export const button = {
   text: color.buttonText,
   paddingBlock: '17px',
   paddingInline: '40px',
-  radius: '0px',
+  /** Auf der alten Seite eckig. Abgerundet auf Furkans Wunsch, wie in der App (#139, #153). */
+  radius: '10px',
   borderWidth: '0px',
   typography: typography.label,
 } as const;

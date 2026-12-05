@@ -206,6 +206,7 @@ Jeder Punkt braucht eine Freigabe. Der Regressionstest nimmt genau diese Stellen
 | 15  | Cookie-Auswahl ändern                               | Complianz-Reiter „Berechtigungen verwalten“ ist ausgeblendet, die Auswahl lässt sich nicht mehr ändern | Link „Cookie-Einstellungen“ im Footer unter Impressum und Datenschutz                                   | Elhan ja, Furkan offen                      |
 | 16  | Anrede                                              | gemischt: Cookie-Texte duzen, Formulare, Blog und Datenschutz siezen                                   | überall „du“ (der KI-Hinweis oben in der Datenschutzerklärung bleibt, er richtet sich an den Betreiber) | Elhan ja, Furkan offen                      |
 | 17  | Telefonnummer (Header, Hero, CTA, Footer, WhatsApp) | `015565896413` / `+4915565896413`, im Footer `+491556589641`                                           | `01767466069` / `+491767466069`, wie schon im Impressum                                                 | freigegeben (Furkan über Elhan, 05.12.2026) |
+| 18  | Orange Buttons (auch Absenden in Formularen)        | eckig                                                                                                  | abgerundet, 10 px wie in der App                                                                        | freigegeben (Furkan über Elhan, 05.12.2026) |
 
 ## Rechtlich auffällig
 
