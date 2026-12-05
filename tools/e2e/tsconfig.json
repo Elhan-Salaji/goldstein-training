@@ -5,5 +5,5 @@
     "allowImportingTsExtensions": true,
     "lib": ["ES2024", "DOM"]
   },
-  "include": ["scripts", "src", "tests", "*.ts"]
+  "include": ["scripts", "src", "tests", "store", "*.ts"]
 }

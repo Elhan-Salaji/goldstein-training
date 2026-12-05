@@ -33,6 +33,11 @@ export MEDIA_DIR
 
 mkdir -p reports
 pnpm --filter @gt/api db:setup
+# Für die Store-Screenshots (#111): Übungen und Bilder aus wger.
+if [[ "${WGER:-}" == 1 ]]; then
+  pnpm --filter @gt/api wger:import
+  pnpm --filter @gt/api wger:images
+fi
 pnpm --filter @gt/api start > reports/e2e-api.log 2>&1 &
 api_pid=$!
 pnpm --filter @gt/app build
@@ -52,4 +57,5 @@ wait_for() {
 wait_for http://localhost:3000/health
 wait_for http://localhost:8081/app/
 
-pnpm --filter @gt/e2e test:e2e
+# Weitere Argumente gehen an Playwright, z. B. --config playwright.store.config.ts
+pnpm --filter @gt/e2e test:e2e "$@"

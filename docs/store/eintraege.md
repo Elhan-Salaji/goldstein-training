@@ -121,4 +121,12 @@ Benachrichtigungen nur lokal für den Pausentimer.
 
 ## Screenshots
 
-Folgt mit einem Werkzeug, das die Bilder aus der Web-App mit Beispieldaten erzeugt (#111).
+Werkzeug: `tools/e2e/store/screenshots.spec.ts`. Es legt zwei Beispielkonten mit vier Wochen Training, Routinen und einem Community-Beitrag an und fotografiert sieben Screens aus der Web-App: Start, laufendes Workout, Verlauf, Statistik, Übung mit Fortschritt, Community, Routinen.
+
+```sh
+docker run -d --rm --name gt-e2e-pg -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1:5433:5432 postgres:19-alpine
+WGER=1 DATABASE_ADMIN_URL=postgres://postgres@127.0.0.1:5433/postgres tools/e2e/scripts/ci.sh --config playwright.store.config.ts
+docker stop gt-e2e-pg
+```
+
+Mailpit aus `infra/compose` muss laufen, Ports 3000 und 8081 frei. Ergebnis unter `reports/store/`: `iphone-6-9/` mit 1320 × 2868 (App Store, 6,9 Zoll) und `android/` mit 1080 × 1920 (Google Play). Erzeugt am 05.12.2026 und geprüft. Nach Änderungen an der Oberfläche einfach neu erzeugen.
