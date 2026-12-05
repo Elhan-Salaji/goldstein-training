@@ -42,7 +42,7 @@ Die Endpunkte beschreibt http://127.0.0.1:3000/openapi.json (OpenAPI 3.1). Die B
 
 ### App lokal
 
-Die App (`apps/app`, Expo) hat vier Reiter: Start (Heute dran, Woche, Rekord, letzte Workouts), Verlauf mit Kalender, Übungen und Profil. Dazu Workout-Logging mit Pausentimer und Rekord-Vorschau, Zusammenfassung mit teilbarem Bild, Routinen-Editor, Übungsdetail mit Diagramm, Statistiken, Meilensteine, das eigene Konto (Registrierung, Passwort zurücksetzen, Export, Löschen, Körpermaße) und den Admin-Bereich (Übungen, Meilensteine). Admins brauchen eine bestätigte E-Mail-Adresse, die Rolle `admin` und Zwei-Faktor-Anmeldung. Die 2FA richtet die App beim ersten Anmelden selbst ein.
+Die App (`apps/app`, Expo) hat fünf Reiter: Start (Heute dran, Woche, Rekord, letzte Workouts), Verlauf mit Kalender und Monatsüberblick (Sätze pro Muskelgruppe), Community, Übungen (Suche, Filter nach Muskelgruppe, eigene Übungen anlegen) und Profil. Dazu Workout-Logging mit Pausentimer, Werten vom letzten Mal und Rekord-Vorschau, Zusammenfassung mit teilbarem Bild, Routinen-Editor, Übungsdetail mit Diagramm, Statistiken, Meilensteine, das eigene Konto (Registrierung, Passwort zurücksetzen, Export, Löschen, Körpermaße), den Trainerbereich (Anfragen, Kunden mit Monatsüberblick und Statistik, Routinen zuweisen, Feedback) und den Admin-Bereich (Übungen, Meilensteine, Funktionen, Meldungen, Sperren). Admins brauchen eine bestätigte E-Mail-Adresse, die Rolle `admin` und Zwei-Faktor-Anmeldung. Die 2FA richtet die App beim ersten Anmelden selbst ein.
 
 ```sh
 pnpm --filter @gt/api wger:import                         # Übungen aus wger
