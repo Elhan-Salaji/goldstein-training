@@ -6,6 +6,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- Muskelgruppen: Übungsliste mit Filter nach Gruppe (auch offline), die Übungsseite zeigt primäre und sekundäre Muskeln. Sieben Muskeln ergänzt, die wger nicht kennt (#142)
 - Pausentimer unter Android: Hinweis „Pünktlich erinnern“ für das Recht „Wecker & Erinnerungen“, ohne kam die Mitteilung zum Pausenende bis zu 90 Sekunden zu spät (#122)
 - Anleitung für den Release-Build auf dem Android-Emulator, Maestro-Abläufe laufen auch unter Android (#122)
 - Anleitung für den Release-Build auf dem iOS-Simulator. Die Maestro-Abläufe starten die App selbst und laufen mit `-e RELEASE=1` gegen Release-Builds (#137)

@@ -155,6 +155,30 @@ describe('Lokale API', () => {
     expect(routine.exercises[0]?.name).toBe('Bankdrücken LH');
   });
 
+  it('Übungen offline nach Muskelgruppe der primären Muskeln filtern (#142)', async () => {
+    const { store, call, state } = setup(true);
+    await call<ExerciseList>('GET', '/exercises');
+    await store.setCached('master-data', {
+      muscleGroups: [
+        { id: 1, key: 'chest', name: 'Brust' },
+        { id: 4, key: 'arms', name: 'Arme' },
+      ],
+      muscles: [
+        { id: 4, name: 'Brust', nameLatin: 'Pectoralis major', isFront: true, groupId: 1 },
+        { id: 5, name: 'Trizeps', nameLatin: 'Triceps brachii', isFront: false, groupId: 4 },
+      ],
+      equipment: [],
+      categories: [],
+      exerciseTypes: [],
+    });
+    state.online = false;
+    const names = async (query: string) =>
+      (await call<ExerciseList>('GET', `/exercises?${query}`)).items.map((entry) => entry.name);
+    expect(await names('group=1')).toEqual(['Bankdrücken LH']);
+    expect(await names('group=4')).toEqual([]);
+    expect(await names('group=1&q=bank')).toEqual(['Bankdrücken LH']);
+  });
+
   it('Statistik: online vom Server, offline lokal berechnet', async () => {
     const { call, state } = setup(true);
     expect(await call('GET', '/stats/overview?range=1m')).toEqual({ fromNetwork: true });

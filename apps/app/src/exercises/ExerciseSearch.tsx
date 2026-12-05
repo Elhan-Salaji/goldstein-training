@@ -2,11 +2,12 @@
  * Übungssuche mit Vorschaubild. Wird im Reiter „Übungen“ und beim Hinzufügen
  * von Übungen zu Workout und Routine verwendet.
  */
-import type { ExerciseList, ExerciseSummary } from '@gt/contracts';
+import type { ExerciseList, ExerciseSummary, MasterData } from '@gt/contracts';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api, API_URL, errorText } from '../lib/api.ts';
-import { Body, Button, colors, ErrorText, Field, Loading } from '../ui/components.tsx';
+import { masterData } from '../lib/master-data.ts';
+import { Body, Button, Chip, colors, ErrorText, Field, Loading } from '../ui/components.tsx';
 import { Icon } from '../ui/icons.tsx';
 
 const PAGE = 30;
@@ -23,14 +24,27 @@ export function ExerciseSearch({
   scope?: 'all' | 'global';
 }) {
   const [query, setQuery] = useState('');
+  const [group, setGroup] = useState<number | null>(null);
+  const [groups, setGroups] = useState<MasterData['muscleGroups']>([]);
   const [list, setList] = useState<ExerciseList | null>(null);
   const [error, setError] = useState('');
+  useEffect(() => {
+    masterData()
+      .then((data) => {
+        // Ein Zwischenspeicher von vor #142 kennt noch keine Gruppen.
+        setGroups((data.muscleGroups as MasterData['muscleGroups'] | undefined) ?? []);
+      })
+      .catch(() => {
+        // Ohne Stammdaten gibt es nur keinen Filter nach Muskelgruppe.
+      });
+  }, []);
 
   const load = useCallback(
     async (offset: number) => {
       const params = new URLSearchParams({ limit: String(PAGE), offset: String(offset) });
       if (scope !== 'all') params.set('scope', scope);
       if (query.trim() !== '') params.set('q', query.trim());
+      if (group !== null) params.set('group', String(group));
       const page = await api<ExerciseList>('GET', `/exercises?${params.toString()}`);
       setList((previous) =>
         offset === 0 || previous === null
@@ -38,7 +52,7 @@ export function ExerciseSearch({
           : { total: page.total, items: [...previous.items, ...page.items] },
       );
     },
-    [query, scope],
+    [query, scope, group],
   );
 
   useEffect(() => {
@@ -64,6 +78,34 @@ export function ExerciseSearch({
         autoCapitalize="none"
         autoCorrect={false}
       />
+      {groups.length > 0 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          aria-label="Muskelgruppe"
+          // Sonst wächst die Leiste in die Höhe, solange die Liste lädt.
+          style={styles.groupBar}
+          contentContainerStyle={styles.groups}
+        >
+          <Chip
+            label="Alle"
+            selected={group === null}
+            onPress={() => {
+              setGroup(null);
+            }}
+          />
+          {groups.map((entry) => (
+            <Chip
+              key={entry.id}
+              label={entry.name}
+              selected={group === entry.id}
+              onPress={() => {
+                setGroup(group === entry.id ? null : entry.id);
+              }}
+            />
+          ))}
+        </ScrollView>
+      )}
       <ErrorText>{error}</ErrorText>
       {list === null ? (
         error === '' && <Loading />
@@ -167,6 +209,8 @@ function ExerciseRow({
 }
 
 const styles = StyleSheet.create({
+  groupBar: { flexGrow: 0 },
+  groups: { gap: 8, paddingRight: 8, alignItems: 'center' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

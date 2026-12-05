@@ -109,6 +109,20 @@ export function createLocalApi({
     return (id: string) => byId.get(id);
   };
 
+  /**
+   * Filter nach Muskelgruppe wie online: Eine Übung gehört zu den Gruppen ihrer
+   * primären Muskeln (#142). Die Zuordnung steht in den zwischengespeicherten Stammdaten.
+   */
+  const groupFilter = async (
+    group: string | null,
+  ): Promise<(entry: ExerciseSummary) => boolean> => {
+    if (group === null) return () => true;
+    const master = await store.getCached<MasterData>('master-data');
+    const groupOf = new Map((master?.muscles ?? []).map((muscle) => [muscle.id, muscle.groupId]));
+    return (entry) =>
+      entry.primaryMuscles.some((muscle) => groupOf.get(muscle.id) === Number(group));
+  };
+
   /** Nur die Felder der Liste: Details (Anleitung, Bilder) brauchen offline zu viel Platz. */
   const remember = async (items: ExerciseSummary[]) => {
     for (const item of items) {
@@ -466,8 +480,10 @@ export function createLocalApi({
         path,
         async () => {
           const q = (query.get('q') ?? '').toLocaleLowerCase('de');
+          const inGroup = await groupFilter(query.get('group'));
           const items = (await store.listCached<ExerciseSummary>('exercise:'))
             .filter((entry) => entry.name.toLocaleLowerCase('de').includes(q))
+            .filter(inGroup)
             .filter((entry) => query.get('favorites') !== 'true' || entry.favorite === true)
             // Wie online: Favoriten zuerst. Ältere Einträge kennen das Feld noch nicht.
             .sort(
