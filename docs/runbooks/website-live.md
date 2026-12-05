@@ -52,6 +52,15 @@ Ab hier zeigt goldsteinpt.de einen Fehler, bis Schritt 4 durch ist. Zeitbedarf e
 3. Google Search Console: Sitemap `https://goldsteinpt.de/sitemap_index.xml` neu einreichen.
 4. Die alte Telefonnummer steht danach nirgends mehr.
 
+## Nach vier Wochen: WordPress aufräumen
+
+Läuft die neue Website vier Wochen ohne Probleme, braucht es das alte WordPress nicht mehr. Seine Datenbank enthält die Anfragen aus den Avada-Formularen mit Namen, Telefonnummern und IP-Adressen. Ohne Zweck dürfen sie nicht liegen bleiben (Art. 5 Abs. 1 lit. e DSGVO).
+
+1. Furkan entscheidet, ob er alte Anfragen noch braucht. Wenn ja, exportiert er sie und legt sie zu seinen Kundenunterlagen.
+2. Mit seinem OK: in hPanel die WordPress-Datenbank löschen, den Ordner `~/wordpress-alt-<Datum>` löschen und die heruntergeladenen Sicherungen vernichten.
+
+Ab dann gibt es keinen Weg zurück zum WordPress mehr.
+
 ## Zurück zum WordPress
 
 ```sh
