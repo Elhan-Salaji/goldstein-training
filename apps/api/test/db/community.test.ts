@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { asUser, type Transaction } from '../../src/db/client.ts';
 import {
@@ -295,7 +295,11 @@ describe.skipIf(!hasDatabase)('Community', () => {
         ]),
       );
       const rows = await as(FREMD)((tx) =>
-        tx.select({ key: milestoneDefinition.key }).from(milestoneDefinition),
+        tx
+          .select({ key: milestoneDefinition.key })
+          .from(milestoneDefinition)
+          // Nur die eigenen, der Grundstock aus Migration 0032 kommt dazu.
+          .where(inArray(milestoneDefinition.key, ['erstes', 'alt'])),
       );
       expect(rows).toEqual([{ key: 'erstes' }]);
     });
