@@ -1,0 +1,17 @@
+# Nur, was das API-Image braucht (apps/api/Dockerfile). Alles andere bleibt draußen,
+# vor allem .env-Dateien und lokale Daten.
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!apps/api/package.json
+!apps/api/src/
+!apps/api/scripts/
+!apps/api/drizzle/
+!packages/contracts/package.json
+!packages/contracts/src/
+!packages/domain/package.json
+!packages/domain/src/
+!packages/config-typescript/package.json
+**/*.test.ts
+**/node_modules

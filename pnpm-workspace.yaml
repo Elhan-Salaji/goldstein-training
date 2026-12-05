@@ -27,6 +27,10 @@ overrides:
 trustPolicy: no-downgrade
 # Transitive Abhängigkeiten nur aus der Registry, nicht aus Git oder Tarball-URLs.
 blockExoticSubdeps: true
+# Jede Anwendung löst Peer-Abhängigkeiten für sich auf. Sonst teilt sich die
+# API Pakete wie better-auth mit der App und bekommt React Native mit ins
+# Server-Image (#109).
+dedupePeerDependents: false
 # Install-Skripte von Abhängigkeiten nur nach ausdrücklicher Freigabe.
 strictDepBuilds: true
 allowBuilds:

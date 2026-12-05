@@ -1,0 +1,165 @@
+# Server für die API
+
+Ein Hetzner-Cloud-Server mit Debian 13 trägt die API unter https://api.goldsteinpt.de. Website und Web-App bleiben statisch bei Hostinger. Hintergrund: [ADR 0016](../adr/0016-server-betrieb.md).
+
+```
+Internet ─► 80/443 ─► Caddy (TLS) ─► API (Node) ─► PostgreSQL (internes Netz)
+                                        │
+                                   Medien-Volume
+Nachts: Dump + Medien + Konfiguration ─► restic ─► Hetzner Storage Box
+```
+
+Alle Dateien liegen auf dem Server in `/srv/goldstein`. Aus dem Repo kommen `compose.yaml`, `Caddyfile`, `deploy.sh`, `einrichten.sh`, `sicherung/` und `systemd/`; der Deploy-Workflow kopiert sie jedes Mal neu. Nur auf dem Server liegen `.env`, `api.env`, `werkzeug.env`, `sicherung.env` und `ssh/`.
+
+## Einmalige Einrichtung
+
+Erst nach Freigabe von Kosten und Bestellung durch Elhan und Furkan.
+
+### 1. Schlüssel auf dem Mac
+
+```sh
+ssh-keygen -t ed25519 -C elhan-goldstein-server -f ~/.ssh/goldstein_server
+ssh-keygen -t ed25519 -N "" -C goldstein-server-deploy -f ~/.ssh/goldstein_server_deploy
+```
+
+Der erste bekommt eine Passphrase und ist für Elhan. Der zweite ist für GitHub Actions.
+
+### 2. Bestellung bei Hetzner
+
+1. Cloud-Server: Typ CX23 (2 vCPU, 4 GB, x86), Standort Nürnberg oder Falkenstein, Image Debian 13, IPv4 und IPv6, Backups an.
+2. Unter „Cloud config“ den Inhalt von `infra/server/cloud-init.yaml` einfügen, vorher die beiden Platzhalter durch die Inhalte von `~/.ssh/goldstein_server.pub` und `~/.ssh/goldstein_server_deploy.pub` ersetzen.
+3. Firewall in der Hetzner-Konsole anlegen und zuweisen: eingehend nur TCP 22, 80, 443, UDP 443 und ICMP.
+4. Storage Box BX11 bestellen, in den Einstellungen SSH-Support und externe Erreichbarkeit einschalten.
+
+Falls Hetzner ausverkauft ist und es netcup wird: Dort gibt es kein Feld für cloud-init. Debian 13 installieren, die Benutzer und Dateien aus `cloud-init.yaml` von Hand anlegen und `/usr/local/sbin/goldstein-grundeinrichtung` ausführen. Der VPS 500 ARM ist ein ARM-Server, dann im Workflow `api-deploy.yml` `runs-on: ubuntu-24.04-arm` setzen, damit das Image passt.
+
+### 3. Erste Anmeldung
+
+```sh
+ssh -i ~/.ssh/goldstein_server elhan@<IP>
+cloud-init status --wait        # erwartet: status: done
+sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+```
+
+Den Fingerabdruck mit dem vergleichen, den SSH bei der ersten Verbindung angezeigt hat.
+
+### 4. DNS
+
+Bei Hostinger in der DNS-Zone von goldsteinpt.de zwei neue Einträge anlegen, vorher die Zone als Screenshot sichern. Bestehende Einträge bleiben unverändert.
+
+| Typ  | Name | Ziel             | TTL  |
+| ---- | ---- | ---------------- | ---- |
+| A    | api  | IPv4 des Servers | 3600 |
+| AAAA | api  | IPv6 des Servers | 3600 |
+
+### 5. Geheimnisse anlegen
+
+`einrichten.sh` vom Mac auf den Server kopieren und dort als `deploy` ausführen:
+
+```sh
+scp -i ~/.ssh/goldstein_server_deploy infra/server/einrichten.sh deploy@<IP>:/srv/goldstein/
+ssh -i ~/.ssh/goldstein_server_deploy deploy@<IP>
+cd /srv/goldstein && ./einrichten.sh
+```
+
+Danach von Hand ergänzen:
+
+- `api.env`: `SMTP_URL` mit dem Passwort des Postfachs noreply@goldsteinpt.de (in hPanel anlegen). Sonderzeichen URL-kodieren, kein Leerzeichen im Passwort.
+- `sicherung.env`: `STORAGEBOX` (Benutzer und Host aus der Hetzner-Konsole) und `ALARM_AN` (Elhans Adresse).
+- `RESTIC_PASSWORD` aus `sicherung.env` in den Passwort-Manager übernehmen. Ohne dieses Passwort lässt sich keine Sicherung lesen.
+
+### 6. Zugang zur Storage Box
+
+Als `deploy` in `/srv/goldstein`:
+
+```sh
+ssh-keygen -t ed25519 -N "" -C goldstein-sicherung -f ssh/storagebox
+cat ssh/storagebox.pub | ssh -p 23 <u…>@<u…>.your-storagebox.de install-ssh-key
+ssh-keyscan -p 23 <u…>.your-storagebox.de > ssh/known_hosts
+```
+
+`install-ssh-key` fragt einmal nach dem Passwort der Storage Box. Die Fingerabdrücke in `ssh/known_hosts` mit denen in der Hetzner-Dokumentation zur Storage Box vergleichen.
+
+### 7. GitHub
+
+1. Umgebung `production-api` anlegen: nur Branch `main`, Freigabe durch Elhan.
+2. Secrets in dieser Umgebung:
+   - `SERVER_SSH_KEY`: Inhalt von `~/.ssh/goldstein_server_deploy`
+   - `SERVER_SSH_HOST`: IPv4 des Servers
+   - `SERVER_KNOWN_HOSTS`: Ausgabe von `ssh-keyscan -t ed25519 <IP>`, Fingerabdruck wie in Schritt 3 geprüft
+
+### 8. Erster Deploy und Daten
+
+1. GitHub → Actions → API deploy → Run workflow.
+2. Übungen und Bilder aus wger, einmalig:
+   ```sh
+   cd /srv/goldstein
+   docker compose run --rm werkzeug node scripts/wger-import.ts
+   docker compose run --rm werkzeug node scripts/wger-images.ts
+   ```
+3. Furkan registriert sich in der App, bestätigt die Mail und richtet 2FA ein. Dann:
+   ```sh
+   docker compose run --rm werkzeug node scripts/role.ts grant <Furkans Adresse> admin
+   docker compose run --rm werkzeug node scripts/role.ts grant <Furkans Adresse> trainer
+   ```
+
+### 9. Sicherung einschalten und testen
+
+```sh
+sudo install -m 644 /srv/goldstein/systemd/* /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now goldstein-sicherung.timer goldstein-pruefung.timer
+sudo systemctl start goldstein-sicherung.service   # erste Sicherung, legt das Repo an
+sudo systemctl start goldstein-pruefung.service    # Wiederherstellung probieren
+sudo systemctl start goldstein-meldung@test.service  # Alarm-Mail kommt bei ALARM_AN an
+journalctl -u goldstein-sicherung -u goldstein-pruefung -n 50
+```
+
+## Betrieb
+
+| Aufgabe                     | Befehl (in `/srv/goldstein`)                                               |
+| --------------------------- | -------------------------------------------------------------------------- |
+| Status                      | `docker compose ps`                                                        |
+| Logs der API                | `docker compose logs -f --tail 100 api`                                    |
+| Neue Version                | GitHub → Actions → API deploy                                              |
+| Zurück zur vorigen Version  | `docker image ls goldstein-api`, dann `./deploy.sh goldstein-api:<commit>` |
+| Neustart eines Dienstes     | `docker compose restart api`                                               |
+| Sicherung von Hand          | `sicherung/sichern.sh`                                                     |
+| Wiederherstellung probieren | `sicherung/pruefen.sh`                                                     |
+| Letzte Sicherungen          | `source sicherung/gemeinsam.sh && restic snapshots`                        |
+
+Updates von Debian und Docker spielt der Server selbst ein und startet bei Bedarf um 04:30 neu. Die Container starten danach von allein. Sicherung um 03:15, Probe der Wiederherstellung am ersten Sonntag im Monat um 05:00. Schlägt eins davon fehl, kommt eine Mail an `ALARM_AN`.
+
+Migrationen laufen nur vorwärts. Ein Zurück auf eine ältere Version klappt nur, wenn deren Code zum aktuellen Schema passt. Im Zweifel die Datenbank aus der Sicherung vor dem Deploy zurückholen.
+
+## Wiederherstellung nach einem Totalausfall
+
+1. Neuen Server wie in Schritt 2 und 3 anlegen, DNS auf die neue IP ändern.
+2. Als `deploy` einen neuen Schlüssel für die Storage Box anlegen und eintragen (Schritt 6). Dann die Konfiguration holen:
+   ```sh
+   cd /srv/goldstein
+   export RESTIC_PASSWORD='<aus dem Passwort-Manager>'
+   docker run --rm -e RESTIC_PASSWORD -v "$PWD/ssh:/schluessel:ro" -v "$PWD:/ziel" \
+     restic/restic:0.20.0 -r sftp:storagebox:goldstein \
+     -o sftp.command="ssh -i /schluessel/storagebox -p 23 -o UserKnownHostsFile=/schluessel/known_hosts <u…>@<u…>.your-storagebox.de -s sftp" \
+     restore latest --host goldstein --include /daten/konfiguration --target /ziel/wiederhergestellt
+   cp -p wiederhergestellt/daten/konfiguration/{.env,api.env,werkzeug.env,sicherung.env} .
+   ```
+3. Workflow „API deploy“ einmal laufen lassen. Er legt eine leere Datenbank an und startet alles.
+4. Daten zurückspielen:
+   ```sh
+   docker compose stop api caddy
+   source sicherung/gemeinsam.sh
+   restic dump --host goldstein latest /daten/datenbank/rollen.sql | docker compose exec -T postgres psql -U postgres -q
+   docker compose exec -T postgres dropdb -U postgres goldstein
+   restic dump --host goldstein latest /daten/datenbank/goldstein.dump \
+     | docker compose exec -T postgres pg_restore -U postgres --create -d postgres
+   restic restore latest --host goldstein --include /daten/medien --target /tmp/medien
+   ```
+   Die Medien aus `/tmp/medien/daten/medien` ins Volume kopieren (`docker compose cp`), danach `docker compose up -d`.
+
+## Restrisiko
+
+- Ein Server, eine Datenbank. Fällt der Server aus, ist die App bis zur Wiederherstellung offline. Verlust höchstens die Daten seit der letzten Nacht.
+- Der Deploy-Schlüssel darf Docker steuern und ist damit faktisch root auf dem Server. Er liegt nur in der GitHub-Umgebung `production-api`, die nur `main` nutzen darf und eine Freigabe verlangt.
+- SSH ist aus dem Internet erreichbar, aber nur mit Schlüssel und nur für zwei Benutzer.

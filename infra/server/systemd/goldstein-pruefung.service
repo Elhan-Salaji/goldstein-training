@@ -1,0 +1,11 @@
+[Unit]
+Description=Goldstein: Wiederherstellung der letzten Sicherung probieren
+Wants=network-online.target
+After=docker.service network-online.target goldstein-sicherung.service
+OnFailure=goldstein-meldung@%n.service
+
+[Service]
+Type=oneshot
+User=deploy
+WorkingDirectory=/srv/goldstein
+ExecStart=/srv/goldstein/sicherung/pruefen.sh

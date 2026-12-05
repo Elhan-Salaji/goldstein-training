@@ -1,0 +1,20 @@
+# TLS-Zertifikat holt Caddy selbst bei Let's Encrypt, sobald der DNS-Eintrag
+# für die Domain auf den Server zeigt. Sicherheits-Header setzt die API (helmet).
+{
+	# Keine Admin-Schnittstelle. Änderungen am Caddyfile: docker compose restart caddy
+	admin off
+}
+
+{$API_DOMAIN} {
+	# Bilder bis 10 MB (IMAGE_MAX_BYTES) plus Formular-Rahmen.
+	request_body {
+		max_size 12MB
+	}
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	# Ohne log-Block schreibt Caddy keine Zugriffsprotokolle, also keine IP-Adressen.
+	reverse_proxy api:3000
+}

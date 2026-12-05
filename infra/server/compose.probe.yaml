@@ -1,0 +1,16 @@
+# Probelauf ohne echte Domain und ohne Hostinger, in der CI und lokal (#109):
+# Caddy nur auf 127.0.0.1:8443 mit eigener Test-CA, Mails gehen an Mailpit.
+#
+#   COMPOSE_FILE=compose.yaml:compose.probe.yaml API_DOMAIN=localhost ...
+#   Ablauf wie im Workflow .github/workflows/api-image.yml
+services:
+  caddy:
+    ports: !override
+      - '127.0.0.1:8443:443'
+
+  mailpit:
+    image: axllent/mailpit:v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+    ports:
+      - '127.0.0.1:8026:8025'
+    networks:
+      - web
