@@ -6,7 +6,16 @@
 import type { Ban, Report, ReportInput } from '@gt/contracts';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import type { Transaction } from '../db/client.ts';
-import { auditLog, profile, report, userBan, workout, workoutComment } from '../db/schema/index.ts';
+import {
+  auditLog,
+  profile,
+  report,
+  user,
+  userBan,
+  workout,
+  workoutComment,
+} from '../db/schema/index.ts';
+import type { Contact, DecisionFacts } from './notices.ts';
 import { people, personOf } from './people.ts';
 
 const audit = (
@@ -146,7 +155,8 @@ export async function listReports(tx: Transaction, status: Report['status']): Pr
   });
 }
 
-export type DecisionResult = { done: true } | { missing: true } | { notAllowed: string };
+export type DecisionResult =
+  { done: true; facts: DecisionFacts } | { missing: true } | { notAllowed: string };
 
 /** Entscheidung zu einer offenen Meldung. */
 export async function decideReport(
@@ -154,15 +164,22 @@ export async function decideReport(
   admin: string,
   id: string,
   decision: 'dismiss' | 'hide' | 'ban',
+  reason = '',
 ): Promise<DecisionResult> {
   const [row] = await tx.select().from(report).where(eq(report.id, id));
   if (row === undefined) return { missing: true };
   if (row.status !== 'open') return { notAllowed: 'Die Meldung ist schon bearbeitet.' };
+  let commentBody: string | undefined;
 
   if (decision === 'hide') {
     if (row.targetType !== 'comment') {
       return { notAllowed: 'Ausblenden geht nur bei Kommentaren.' };
     }
+    const [comment] = await tx
+      .select({ body: workoutComment.body })
+      .from(workoutComment)
+      .where(eq(workoutComment.id, row.targetId));
+    commentBody = comment?.body;
     await tx
       .update(workoutComment)
       .set({ moderationStatus: 'hidden' })
@@ -174,7 +191,8 @@ export async function decideReport(
     if (row.targetUserId === admin) return { notAllowed: 'Du kannst dich nicht selbst sperren.' };
     await tx
       .insert(userBan)
-      .values({ userId: row.targetUserId, bannedBy: admin, reason: row.reason })
+      // Die Begründung des Admins, nicht der Text der Meldung: Sie geht an die Person (#115).
+      .values({ userId: row.targetUserId, bannedBy: admin, reason })
       .onConflictDoNothing();
     await audit(tx, admin, 'user.ban', 'user', row.targetUserId, { report: id });
   }
@@ -187,7 +205,31 @@ export async function decideReport(
     })
     .where(eq(report.id, id));
   await audit(tx, admin, `report.${decision}`, 'report', id);
-  return { done: true };
+
+  const ids = [row.reporterId, row.targetUserId].filter((value) => value !== null);
+  const contacts = new Map<string, Contact>(
+    (
+      await tx
+        .select({ id: user.id, name: user.name, email: user.email })
+        .from(user)
+        .where(inArray(user.id, ids))
+    ).map((found) => [found.id, { name: found.name, email: found.email }]),
+  );
+  return {
+    done: true,
+    facts: {
+      decision,
+      reason,
+      targetType: row.targetType,
+      reportedAt: row.createdAt,
+      reporter: contacts.get(row.reporterId) ?? null,
+      affected:
+        decision === 'dismiss' || row.targetUserId === null
+          ? null
+          : (contacts.get(row.targetUserId) ?? null),
+      ...(commentBody === undefined ? {} : { commentBody }),
+    },
+  };
 }
 
 export async function listBans(tx: Transaction): Promise<Ban[]> {

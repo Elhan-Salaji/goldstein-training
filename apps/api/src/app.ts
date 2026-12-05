@@ -132,7 +132,11 @@ export async function buildApp({ config, logger, services }: AppOptions): Promis
       adminMilestoneRoutes(app, { db: services.db });
       syncRoutes(app, { db: services.db });
       trainerRoutes(app, { db: services.db });
-      communityRoutes(app, { db: services.db });
+      communityRoutes(app, {
+        db: services.db,
+        mailer: services.mailer,
+        replyTo: config.CONTACT_TO,
+      });
     }
     if (services.db !== undefined && services.storage !== undefined) {
       mediaRoutes(app, { db: services.db, storage: services.storage });

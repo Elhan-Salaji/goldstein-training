@@ -65,6 +65,14 @@ export const user = pgTable(
           and ((l.trainer_id = ${currentUserId} and l.client_id = "user".id)
             or (l.client_id = ${currentUserId} and l.trainer_id = "user".id)))`,
     }),
+    // Admins sehen Name und E-Mail der Personen, die an einer Meldung beteiligt
+    // sind, für die Mails nach der Entscheidung (#115, Digital Services Act).
+    pgPolicy('api_admin_meldungen', {
+      for: 'select',
+      to: 'api',
+      using: sql`${isAdmin} and exists (select 1 from report r
+        where r.reporter_id = "user".id or r.target_user_id = "user".id)`,
+    }),
   ],
 ).enableRLS();
 

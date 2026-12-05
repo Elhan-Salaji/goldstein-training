@@ -65,10 +65,15 @@ import {
   unlike,
   workoutsOf,
 } from '../community/workouts.ts';
+import { moderationMails } from '../community/notices.ts';
+import type { Mailer } from '../mail.ts';
 import { fieldErrors, parseOr400, pgErrorCode, PG_FOREIGN_KEY_VIOLATION } from './validation.ts';
 
 export interface CommunityRouteOptions {
   db: Database;
+  mailer: Mailer;
+  /** Antworten auf Mails der Moderation (info@goldsteinpt.de). */
+  replyTo: string;
 }
 
 const PG_UNIQUE_VIOLATION = '23505';
@@ -80,7 +85,10 @@ const userId = (request: FastifyRequest): string => {
   return request.currentUser.id;
 };
 
-export function communityRoutes(app: FastifyInstance, { db }: CommunityRouteOptions): void {
+export function communityRoutes(
+  app: FastifyInstance,
+  { db, mailer, replyTo }: CommunityRouteOptions,
+): void {
   const signedIn = { preHandler: app.requireUser() };
   const admin = { preHandler: app.requireUser({ role: 'admin' }) };
   const limited = (max: number, timeWindow: string) => ({
@@ -331,9 +339,17 @@ export function communityRoutes(app: FastifyInstance, { db }: CommunityRouteOpti
     const input = params && parseOr400(reportDecisionSchema, request.body, reply);
     if (params === undefined || input === undefined) return reply;
     const me = userId(request);
-    const result = await asUser(db, me, (tx) => decideReport(tx, me, params.id, input.decision));
+    const result = await asUser(db, me, (tx) =>
+      decideReport(tx, me, params.id, input.decision, input.reason ?? ''),
+    );
     if ('missing' in result) return reply.code(404).send(NOT_FOUND);
     if ('notAllowed' in result) return reply.code(409).send({ error: result.notAllowed });
+    // Erst nach dem Speichern. Scheitert eine Mail, bleibt die Entscheidung bestehen.
+    for (const mail of moderationMails(result.facts, replyTo)) {
+      await mailer.send(mail).catch((error: unknown) => {
+        request.log.error({ err: error }, 'Mail zur Moderation nicht zugestellt');
+      });
+    }
     return reply.code(204).send();
   });
 

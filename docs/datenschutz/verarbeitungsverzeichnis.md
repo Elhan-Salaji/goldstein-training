@@ -84,7 +84,7 @@ Nach Art. 30 Abs. 1 DSGVO. Internes Dokument, nicht zur Veröffentlichung. Stand
 
 - **Zweck:** Meldungen bearbeiten, Pflichten nach dem Digital Services Act
 - **Betroffene:** meldende und gemeldete Personen
-- **Daten:** Meldung mit Grund, gemeldeter Inhalt, Entscheidung, Sperren mit Begründung, Protokoll der Admin-Aktionen
+- **Daten:** Meldung mit Grund, gemeldeter Inhalt, Entscheidung, Sperren mit Begründung, Protokoll der Admin-Aktionen, Name und E-Mail der Beteiligten für die Benachrichtigung (Art. 16 Abs. 5 und Art. 17 DSA)
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. c (DSA) und lit. f
 - **Empfänger:** Admins
 - **Löschung:** mit dem Konto der meldenden oder gemeldeten Person, Protokoll nach einem Jahr
