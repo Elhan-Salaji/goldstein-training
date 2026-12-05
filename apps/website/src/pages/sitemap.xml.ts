@@ -16,6 +16,8 @@ const PAGES = [
   '/impressum/',
   '/datenschutzerklarung/',
   '/cookie-richtlinie/',
+  // Neu für die App (#110), gibt es live noch nicht.
+  '/nutzungsbedingungen/',
 ];
 
 export const GET: APIRoute = async () => {

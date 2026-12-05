@@ -43,7 +43,8 @@ describe.skipIf(!hasDatabase)('Rollen und Row Level Security', () => {
 
   it('mit angemeldetem Nutzer sieht die API die Feature-Flags', async () => {
     const rows = await asUser(t.api.db, NUTZER_A, (tx) => tx.select().from(featureFlag));
-    expect(rows.map((row) => row.key)).toEqual(['test']);
+    // koerpermasse kommt aus der Migration 0028 (#110).
+    expect(rows.map((row) => row.key).sort()).toEqual(['koerpermasse', 'test']);
   });
 
   it('die API kann Feature-Flags nicht schreiben', async () => {

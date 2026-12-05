@@ -5,6 +5,9 @@
  * GET /openapi.json
  */
 import {
+  featureFlagInputSchema,
+  featureFlagSchema,
+  featureKeyParamsSchema,
   commentInputSchema,
   commentSchema,
   communityWorkoutSchema,
@@ -802,11 +805,12 @@ export function buildOpenApiDocument(): JsonSchema {
           },
         },
         post: {
-          summary: 'Körpermaß speichern (nur mit Einwilligung health_data)',
+          summary:
+            'Körpermaß speichern (nur mit Einwilligung health_data und eingeschalteten Körpermaßen)',
           requestBody: { required: true, ...json(bodyMeasurementInputSchema, 'input') },
           responses: {
             201: { description: 'Gespeichert', ...json(bodyMeasurementSchema, 'output') },
-            ...errors(400, 401, 403),
+            ...errors(400, 401, 403, 404),
           },
         },
       },
@@ -831,6 +835,26 @@ export function buildOpenApiDocument(): JsonSchema {
           responses: {
             201: { description: 'Meilenstein', ...json(adminMilestoneSchema, 'output') },
             ...errors(400, 401, 403),
+          },
+        },
+      },
+      '/admin/features': {
+        get: {
+          summary: 'Schalter für Funktionen (Admin, 2FA)',
+          responses: {
+            200: { description: 'Schalter', ...json(z.array(featureFlagSchema), 'output') },
+            ...errors(401, 403),
+          },
+        },
+      },
+      '/admin/features/{key}': {
+        put: {
+          summary: 'Funktion ein- oder ausschalten (Admin, 2FA, Audit-Log)',
+          parameters: parameters(featureKeyParamsSchema, 'path'),
+          requestBody: { required: true, ...json(featureFlagInputSchema, 'input') },
+          responses: {
+            200: { description: 'Schalter', ...json(featureFlagSchema, 'output') },
+            ...errors(400, 401, 403, 404),
           },
         },
       },

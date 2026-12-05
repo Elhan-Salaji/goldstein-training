@@ -1,0 +1,28 @@
+/**
+ * Stündliches Aufräumen alter Daten mit IP-Adressen und Codes (#110). Was
+ * genau gelöscht wird, steht in der Migration 0029 (app.aufraeumen).
+ */
+import { sql } from 'drizzle-orm';
+import type { FastifyBaseLogger } from 'fastify';
+import type { Database } from './db/client.ts';
+
+const EINE_STUNDE = 60 * 60 * 1000;
+
+export async function cleanUp(db: Database): Promise<void> {
+  await db.execute(sql`SELECT app.aufraeumen()`);
+}
+
+/** Startet sofort und dann stündlich. Gibt eine Funktion zum Anhalten zurück. */
+export function startMaintenance(db: Database, log: FastifyBaseLogger): () => void {
+  const run = () => {
+    cleanUp(db).catch((error: unknown) => {
+      log.error({ err: error }, 'Aufräumen fehlgeschlagen');
+    });
+  };
+  run();
+  const timer = setInterval(run, EINE_STUNDE);
+  timer.unref();
+  return () => {
+    clearInterval(timer);
+  };
+}

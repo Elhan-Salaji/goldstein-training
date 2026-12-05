@@ -25,6 +25,7 @@ import { workoutRoutes } from './routes/workouts.ts';
 import { statsRoutes } from './routes/stats.ts';
 import { accountRoutes } from './routes/account.ts';
 import { bodyRoutes } from './routes/body.ts';
+import { featureRoutes } from './routes/features.ts';
 import { adminMilestoneRoutes } from './routes/admin-milestones.ts';
 import { openApiRoutes } from './routes/openapi.ts';
 import { syncRoutes } from './routes/sync.ts';
@@ -55,6 +56,14 @@ export async function buildApp({ config, logger, services }: AppOptions): Promis
       redact: {
         paths: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
         censor: '[entfernt]',
+      },
+      // Keine IP-Adressen und keine Query-Strings (Codes in Bestätigungslinks)
+      // im Log, nur Methode und Pfad (#110).
+      serializers: {
+        req: (request: { method: string; url: string }) => ({
+          method: request.method,
+          url: request.url.split('?', 1)[0] ?? '',
+        }),
       },
     },
     // Nur so viele Proxys wie angegeben dürfen X-Forwarded-For setzen.
@@ -119,6 +128,7 @@ export async function buildApp({ config, logger, services }: AppOptions): Promis
       statsRoutes(app, { db: services.db });
       accountRoutes(app, { db: services.db });
       bodyRoutes(app, { db: services.db });
+      featureRoutes(app, { db: services.db });
       adminMilestoneRoutes(app, { db: services.db });
       syncRoutes(app, { db: services.db });
       trainerRoutes(app, { db: services.db });

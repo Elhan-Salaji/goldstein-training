@@ -61,6 +61,8 @@ describe.skipIf(!hasDatabase)('Körpermaße mit Einwilligung', () => {
     const auth = createAuth({ config, db: t.auth.db, mailer, rateLimit: false });
     app = await buildApp({ config, logger: false, services: { db: t.api.db, auth, mailer } });
     await app.ready();
+    // Zum Start ist der Schalter aus (#110), hier geht es um die Funktion selbst.
+    await t.admin.query(`UPDATE feature_flag SET enabled = true WHERE key = 'koerpermasse'`);
     Object.assign(anna, await signUpAndIn(app, mailer, 'anna@example.org'));
     Object.assign(ben, await signUpAndIn(app, mailer, 'ben@example.org'));
   });

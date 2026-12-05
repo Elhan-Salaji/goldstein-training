@@ -1,0 +1,13 @@
+---
+/** Nutzungsbedingungen der App (#110). Text in src/content/legal/nutzungsbedingungen.html, Stand im README dort. */
+import LegalText from '../components/LegalText.astro';
+import html from '../content/legal/nutzungsbedingungen.html?raw';
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Nutzungsbedingungen"
+  description="Nutzungsbedingungen der App Goldstein Training von Goldstein Personal Training, Stuttgart."
+>
+  <LegalText html={html} />
+</BaseLayout>

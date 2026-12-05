@@ -8,6 +8,10 @@
  * - DELETE            /consents/:purpose        widerrufen; health_data löscht alle Körpermaße
  * - GET/POST          /body-measurements
  * - DELETE            /body-measurements/:id
+ *
+ * Ist der Schalter "koerpermasse" aus (#110), lehnt die API neue Einwilligungen
+ * für Gesundheitsdaten und neue Werte mit 404 ab. Ansehen, Löschen und Widerruf
+ * bleiben immer möglich, damit niemand an seinen Daten vorbeikommt.
  */
 import {
   bodyMeasurementInputSchema,
@@ -27,6 +31,7 @@ import {
   revokeConsent,
 } from '../body/body.ts';
 import { asUser, type Database } from '../db/client.ts';
+import { FEATURE_OFF, featureEnabled } from '../features/flags.ts';
 import { parseOr400 } from './validation.ts';
 
 export interface BodyRouteOptions {
@@ -55,6 +60,10 @@ export function bodyRoutes(app: FastifyInstance, { db }: BodyRouteOptions): void
     const input = parseOr400(consentInputSchema, request.body, reply);
     if (input === undefined) return reply;
     const me = userId(request);
+    // Bisher gibt es nur die Einwilligung health_data, sie gehört zu den Körpermaßen.
+    if (!(await asUser(db, me, (tx) => featureEnabled(tx, 'koerpermasse')))) {
+      return reply.code(404).send(FEATURE_OFF);
+    }
     return reply
       .code(201)
       .send(await asUser(db, me, (tx) => grantConsent(tx, me, input.purpose, input.version)));
@@ -79,6 +88,9 @@ export function bodyRoutes(app: FastifyInstance, { db }: BodyRouteOptions): void
     const input = parseOr400(bodyMeasurementInputSchema, request.body, reply);
     if (input === undefined) return reply;
     const me = userId(request);
+    if (!(await asUser(db, me, (tx) => featureEnabled(tx, 'koerpermasse')))) {
+      return reply.code(404).send(FEATURE_OFF);
+    }
     const saved = await asUser(db, me, (tx) => addMeasurement(tx, me, input));
     return saved === null ? reply.code(403).send(NO_CONSENT) : reply.code(201).send(saved);
   });
