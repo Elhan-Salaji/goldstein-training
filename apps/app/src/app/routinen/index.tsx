@@ -177,7 +177,11 @@ export default function RoutineListScreen() {
       {list === null ? (
         error === '' && <Loading />
       ) : list.length === 0 && folders.length === 0 ? (
-        <Body muted>Du hast noch keine Routine.</Body>
+        <Body muted>
+          Eine Routine ist ein fester Trainingsplan mit Übungen und Sätzen, zum Beispiel
+          „Oberkörper“ oder „Beine“. Leg eine an und starte sie danach mit einem Tipp. Die Werte vom
+          letzten Mal stehen dann schon da.
+        </Body>
       ) : (
         groupRoutines(list, folders).map(({ folder, routines }) => (
           <View key={folder?.id ?? 'ohne-ordner'}>
