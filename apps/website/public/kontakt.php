@@ -83,41 +83,59 @@ function konfiguration(): array
     return $config;
 }
 
-/** Zeitstempel je Schlüssel in einer Datei, mit Sperre gegen gleichzeitige Zugriffe. */
+/** Höchstzahl der Einträge je Datei, wie CappedMap in der API. */
+const MAX_EINTRAEGE = 10000;
+
+/**
+ * Liest eine JSON-Datei im Datenordner, lässt $aendern den Inhalt anpassen und
+ * schreibt ihn zurück. Die Sperre hält bis zum Schreiben, so zählen auch
+ * gleichzeitige Anfragen richtig. Die Dateinamen stehen fest im Code.
+ */
+function mit_daten(array $config, string $name, callable $aendern): bool
+{
+    $datei = fopen($config['data_dir'] . '/' . $name . '.json', 'c+');
+    if ($datei === false || !flock($datei, LOCK_EX)) {
+        error_log('Kontaktformular: Datendatei nicht verfügbar');
+        antwort(500, ['error' => MELDUNG['fehler']]);
+    }
+    try {
+        $daten = json_decode((string) stream_get_contents($datei), true);
+        [$daten, $ergebnis] = $aendern(is_array($daten) ? $daten : []);
+        if (count($daten) > MAX_EINTRAEGE) {
+            $daten = array_slice($daten, -MAX_EINTRAEGE, null, true);
+        }
+        ftruncate($datei, 0);
+        rewind($datei);
+        fwrite($datei, (string) json_encode($daten));
+        fflush($datei);
+        return $ergebnis;
+    } finally {
+        flock($datei, LOCK_UN);
+        fclose($datei);
+    }
+}
+
+/** Zeitstempel je IP im Zeitfenster. Die IP steht nur als HMAC auf der Platte. */
 function erlaubt(array $config, string $art, int $max, int $fenster): bool
 {
     $grenze = $config['limits'][$art] ?? [$max, $fenster];
     [$max, $fenster] = [(int) $grenze[0], (int) $grenze[1]];
-    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
-    // Keine IP im Klartext auf der Platte.
-    $schluessel = hash_hmac('sha256', $art . '|' . $ip, $config['secret']);
-    $ordner = $config['data_dir'] . '/limits';
-    if (!is_dir($ordner)) {
-        mkdir($ordner, 0700, true);
-    }
-    // Der Name ist ein HMAC in Hex (nur 0-9a-f), die IP selbst kommt nicht hinein.
-    // nosemgrep: php.lang.security.injection.tainted-filename.tainted-filename
-    $datei = fopen($ordner . '/' . $schluessel, 'c+');
-    if ($datei === false) {
-        return false;
-    }
-    flock($datei, LOCK_EX);
+    $wer = hash_hmac('sha256', (string) ($_SERVER['REMOTE_ADDR'] ?? ''), $config['secret']);
     $jetzt = time();
-    $liste = json_decode((string) stream_get_contents($datei), true);
-    $liste = array_values(array_filter(
-        is_array($liste) ? $liste : [],
-        static fn ($zeit) => is_int($zeit) && $zeit > $jetzt - $fenster,
-    ));
-    $ok = count($liste) < $max;
-    if ($ok) {
-        $liste[] = $jetzt;
-    }
-    ftruncate($datei, 0);
-    rewind($datei);
-    fwrite($datei, json_encode($liste));
-    flock($datei, LOCK_UN);
-    fclose($datei);
-    return $ok;
+    $aktuell = static fn (mixed $zeit): bool => is_int($zeit) && $zeit > $jetzt - $fenster;
+    return mit_daten($config, $art === 'post' ? 'limits-post' : 'limits-challenge', static function (array $alle) use ($wer, $jetzt, $max, $aktuell): array {
+        foreach ($alle as $schluessel => $zeiten) {
+            $alle[$schluessel] = array_values(array_filter(is_array($zeiten) ? $zeiten : [], $aktuell));
+            if ($alle[$schluessel] === []) {
+                unset($alle[$schluessel]);
+            }
+        }
+        $ok = count($alle[$wer] ?? []) < $max;
+        if ($ok) {
+            $alle[$wer][] = $jetzt;
+        }
+        return [$alle, $ok];
+    });
 }
 
 /** Wie sortKeys in altcha-lib: Objekte mit sortierten Schlüsseln. */
@@ -205,26 +223,17 @@ function raetsel_geloest(mixed $altcha, string $secret): ?string
 /** Eine Lösung gilt nur einmal, gemerkt bis zum Ablauf des Rätsels. */
 function erstmals_benutzt(array $config, string $sig): bool
 {
-    $ordner = $config['data_dir'] . '/benutzt';
-    if (!is_dir($ordner)) {
-        mkdir($ordner, 0700, true);
-    }
-    // Ab und zu aufräumen: abgelaufene Einträge brauchen wir nicht mehr.
-    if (random_int(1, 20) === 1) {
-        foreach (glob($ordner . '/*') ?: [] as $alt) {
-            if (filemtime($alt) < time() - RAETSEL_GUELTIG) {
-                // Nur Einträge aus glob() im eigenen Ordner, keine Eingabe.
-                // nosemgrep: php.lang.security.unlink-use.unlink-use
-                unlink($alt);
-            }
+    $schluessel = hash('sha256', $sig);
+    $jetzt = time();
+    return mit_daten($config, 'benutzt', static function (array $benutzt) use ($schluessel, $jetzt): array {
+        // Abgelaufene Rätsel lehnt die Prüfung ohnehin ab, sie müssen nicht bleiben.
+        $benutzt = array_filter($benutzt, static fn (mixed $zeit): bool => is_int($zeit) && $zeit > $jetzt - RAETSEL_GUELTIG);
+        if (isset($benutzt[$schluessel])) {
+            return [$benutzt, false];
         }
-    }
-    $datei = @fopen($ordner . '/' . hash('sha256', $sig), 'x');
-    if ($datei === false) {
-        return false;
-    }
-    fclose($datei);
-    return true;
+        $benutzt[$schluessel] = $jetzt;
+        return [$benutzt, true];
+    });
 }
 
 /** Felder wie contactRequestSchema in @gt/contracts. */
