@@ -20,7 +20,7 @@ maestro test maestro/abmelden.yaml        # Abmelden, nach Neustart wieder Anmel
 
 Android: Mit `--device emulator-5554` und `-e DEV_LINK='goldsteintraining://expo-development-client/?url=http%3A%2F%2F10.0.2.2%3A8081'` laufen dieselben Abläufe. Der Emulator erreicht den Rechner unter 10.0.2.2, die App nutzt das in der Entwicklung von selbst. `adb reverse` ist nicht nötig, Maestro startet den ADB-Server ohnehin neu.
 
-Liegt von einem abgebrochenen Lauf noch ein offenes Workout auf dem Server, setzen die Abläufe es fort. Dann das Workout zuerst in der App verwerfen.
+Jeder Ablauf startet die App selbst und wartet auf die Startseite (`teile/start.yaml`), er hängt also nicht davon ab, wo der vorige aufgehört hat. Die Reihenfolge oben zählt trotzdem für die Daten: `vorbereiten` legt die Übung in den Zwischenspeicher, die der Offline-Ablauf braucht. Liegt von einem abgebrochenen Lauf noch ein offenes Workout vor, setzen die Abläufe es fort. Dann das Workout zuerst in der App verwerfen.
 
 ## Release-Build auf dem Android-Emulator
 
@@ -34,10 +34,24 @@ sed -i '' 's/<application /<application android:usesCleartextTraffic="true" /' a
 adb install -r android/app/build/outputs/apk/release/app-release.apk
 ```
 
-Die Abläufe dann mit `-e DEV_LINK='goldsteintraining://'` starten. Der Release-Build schickt bei der Anmeldung Links auf `https://goldsteinpt.de` mit, die lokale API muss diese Herkunft kennen: in `apps/api` mit `WEB_ORIGINS=<Wert aus .env>,https://goldsteinpt.de pnpm dev` starten. Auf dem Server steht sie ohnehin.
+Die Abläufe dann mit `-e RELEASE=1` starten, dann öffnen sie keinen Link zum Metro-Server. Der Release-Build schickt bei der Anmeldung Links auf `https://goldsteinpt.de` mit, die lokale API muss diese Herkunft kennen: in `apps/api` mit `WEB_ORIGINS=<Wert aus .env>,https://goldsteinpt.de pnpm dev` starten. Auf dem Server steht sie ohnehin.
 
 Für `pausentimer-android.yaml` das Recht vorher zurücksetzen: `adb shell appops set --uid de.goldsteinpt.training SCHEDULE_EXACT_ALARM default`. Ab Android 14 haben neue Apps es nicht. Ohne kommt „Pause vorbei“ im Hintergrund bis zu drei Viertel der Pause zu spät (bei 120 Sekunden gemessen: 90 Sekunden), mit dem Recht pünktlich.
 
 Berechtigungen des fertigen APK zeigt `aapt dump permissions app-release.apk` (aus den Android-Build-Tools). Stand 1.0.0: Internet, Netzwerkstatus, Vibration, Wach-Halten, Start nach Neustart (geplante Mitteilungen), Mitteilungen, „Wecker & Erinnerungen“ und die Badge-Rechte einiger Launcher aus expo-notifications. Kein Speicher, keine Kamera, kein Standort, kein Push.
+
+## Release-Build auf dem iOS-Simulator
+
+Wie unter Android, aber ohne Anpassung: HTTP zur lokalen API erlaubt iOS über `NSAllowsLocalNetworking` (#137).
+
+```sh
+CI=1 pnpm exec expo prebuild --platform ios --clean
+cd ios && EXPO_PUBLIC_API_URL=http://localhost:3000 xcodebuild -workspace GoldsteinTraining.xcworkspace \
+  -scheme GoldsteinTraining -configuration Release -sdk iphonesimulator \
+  -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath build/release build
+xcrun simctl install booted build/release/Build/Products/Release-iphonesimulator/GoldsteinTraining.app
+```
+
+Abläufe mit `-e RELEASE=1` und `--device <Simulator-ID>`. Im Release-Build gibt es keinen Dev-Client. Ein Link mit eigenem Schema löst unter iOS die Systemfrage „In … öffnen?“ aus, die Maestro nicht beantworten kann, deshalb der Schalter. Bleibt eine Frage nach Mitteilungen unbeantwortet, zeigt iOS sie beim nächsten Start wieder, auch nach einer Neuinstallation. Dann mit einem frischen Testgerät weitermachen: `xcrun simctl create gt-test "iPhone 17"`, nach dem Test `xcrun simctl delete gt-test`.
 
 Kennungen: Knöpfe haben `button:<Beschriftung>`, Felder `field:<Label>`. Maestro liest `id` als regulären Ausdruck, ein `+` braucht deshalb `\+`.

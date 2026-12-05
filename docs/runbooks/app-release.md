@@ -57,9 +57,9 @@ Zum Ausprobieren auf eigenen Geräten ohne Store: Profil `vorschau` (Android als
 1. iOS: Build mit `eas submit --platform ios` hochladen. In App Store Connect unter TestFlight interne Tester per E-Mail einladen (bis zu 100, ohne Prüfung).
 2. Android: Den ersten Build lädt Google nur von Hand an: `.aab` aus der EAS-Build-Seite herunterladen, in der Play Console unter Testen → Interner Test → Release erstellen. Tester per E-Mail-Liste einladen. Spätere Builds gehen mit `eas submit --platform android` (braucht einen Dienstkonto-Schlüssel der Play Console, siehe Expo-Doku).
 3. Ein privates Google-Konto (ohne D-U-N-S) muss vor der Veröffentlichung 14 Tage lang mit mindestens 12 Testern im geschlossenen Test laufen. Mit Organisationskonto entfällt das.
-4. Prüfen: Registrieren, Mail bestätigen, Workout offline eintragen und später synchronisieren, Konto löschen, Links zu Datenschutz und Nutzungsbedingungen.
+4. Prüfen: Registrieren, Mail bestätigen, App schließen und neu öffnen (bleibt angemeldet), Workout offline eintragen und später synchronisieren, Konto löschen, Links zu Datenschutz und Nutzungsbedingungen.
 
-Vorher lokal: Release-Build auf dem Android-Emulator mit den Maestro-Abläufen, siehe [apps/app/maestro/README.md](../../apps/app/maestro/README.md). Stand 1.0.0 (Dezember 2026) laufen alle Abläufe durch (#122).
+Vorher lokal: Release-Builds auf dem Android-Emulator und dem iOS-Simulator mit den Maestro-Abläufen (`-e RELEASE=1`), siehe [apps/app/maestro/README.md](../../apps/app/maestro/README.md). Stand 1.0.0 (Dezember 2026) laufen alle Abläufe auf beiden durch (#122, #137).
 
 ## Einreichen
 

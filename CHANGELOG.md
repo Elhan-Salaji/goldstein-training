@@ -8,6 +8,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 - Pausentimer unter Android: Hinweis „Pünktlich erinnern“ für das Recht „Wecker & Erinnerungen“, ohne kam die Mitteilung zum Pausenende bis zu 90 Sekunden zu spät (#122)
 - Anleitung für den Release-Build auf dem Android-Emulator, Maestro-Abläufe laufen auch unter Android (#122)
+- Anleitung für den Release-Build auf dem iOS-Simulator. Die Maestro-Abläufe starten die App selbst und laufen mit `-e RELEASE=1` gegen Release-Builds (#137)
 - Grundstock von 13 Meilensteinen für neue Server: Anzahl Workouts, Wochen in Folge, Gesamtvolumen (#123)
 - Konten, deren E-Mail-Adresse nie bestätigt wurde, werden nach 7 Tagen gelöscht (#120)
 - Strukturierte Daten für Google auf der Startseite: Kontakt, Anschrift, Einzugsgebiet Stuttgart, Leistungen (#121)
