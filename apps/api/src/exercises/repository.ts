@@ -182,8 +182,14 @@ export async function listExercises(
 
   const rows = await baseSelect(tx)
     .where(where)
-    // Favoriten zuerst, dann nach Name.
-    .orderBy(desc(summaryColumns.favorite), sql`lower(${displayName})`, asc(exercise.id))
+    // Favoriten zuerst, dann Übungen mit deutschem Namen (#123): Ohne das
+    // beginnt die Liste mit englischen Namen und Ziffern aus wger. Dann nach Name.
+    .orderBy(
+      desc(summaryColumns.favorite),
+      sql`${de.name} is null`,
+      sql`lower(${displayName})`,
+      asc(exercise.id),
+    )
     .limit(query.limit)
     .offset(query.offset);
   const [counted] = await tx

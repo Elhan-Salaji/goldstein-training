@@ -91,6 +91,8 @@ describe.skipIf(!hasDatabase)('Statistik-API', () => {
     await importExercises(t.migrator.db, [item]);
     const { rows } = await t.admin.query<{ id: string }>(`SELECT id FROM exercise`);
     bench = rows[0]?.id ?? '';
+    // Eigene Meilensteine statt des Grundstocks aus Migration 0032.
+    await t.admin.query('DELETE FROM milestone_definition');
     await t.admin.query(
       `INSERT INTO milestone_definition (key, name, rule, active) VALUES
          ('zehn-workouts', '10 Workouts', '{"metric":"workout_count","threshold":10}', true),
