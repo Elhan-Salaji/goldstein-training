@@ -2,7 +2,7 @@
 
 Fitness-App für iOS, Android und Web sowie Neubau der Website [goldsteinpt.de](https://goldsteinpt.de) für Goldstein Personal Training in Stuttgart. Ein Konto gilt für App und Website.
 
-Der Aufbau läuft in Phasen. Aktuell steht Phase 0.5: Repository, CI und Sicherheits-Pipeline. Feature-Code gibt es noch keinen.
+Website, App und API sind gebaut und getestet. Für den Start fehlen der Server für die API und die Konten bei Apple und Google. Die Schritte stehen in der [Go-Live-Checkliste](docs/runbooks/go-live.md).
 
 ## Voraussetzungen
 
@@ -119,29 +119,38 @@ Mit laufender API und laufendem Export (`node tools/e2e/scripts/serve.ts`) reich
 apps/            Website (Astro), App (Expo), API (Fastify)
   website/             Neubau von goldsteinpt.de
   app/                 App für iOS, Android und Web (Expo), Web unter /app
-  api/                 API mit Fastify
+  api/                 API mit Fastify, Drizzle und PostgreSQL
 packages/        geteilte Pakete
+  contracts/           Zod-Schemas für API und App, daraus die OpenAPI-Beschreibung
+  domain/              Trainingslogik: 1RM, Rekorde, Volumen, Serien, Meilensteine
+  design-tokens/       Farben, Schriften und Abstände von goldsteinpt.de
   config-eslint/       ESLint-Regeln
   config-typescript/   TypeScript-Basis
 infra/           Docker Compose und Server-Konfiguration
   compose/             lokaler Stack für die API (PostgreSQL, Mailpit)
+  server/              API-Server: Caddy, API, PostgreSQL, Sicherung, cloud-init
   dependency-track/    lokale Schwachstellen-Überwachung
 tools/           Hilfsskripte
   e2e/                 Ende-zu-Ende-Tests der App (Playwright)
-docs/            Analyse, ADRs, Runbooks
+  visual-regression/   Bildvergleich Live gegen Neubau
+  staging/             Prüfung von staging.goldsteinpt.de nach dem Deploy
+  dependency-track/    Einrichtung und SBOM-Import
+docs/            Analyse, ADRs, Runbooks, Store-Texte, Verarbeitungsverzeichnis
 ```
 
 ## Architektur
 
-Website und Web-App liegen als statische Dateien bei Hostinger. Die API läuft auf einem eigenen Server bei Hetzner mit PostgreSQL und Row Level Security. Die App für iOS, Android und Web entsteht mit Expo aus einer Codebasis. Begründungen und Alternativen stehen in den Architekturentscheidungen.
+Website und Web-App liegen als statische Dateien bei Hostinger. Die API läuft auf einem eigenen Server in Deutschland (Docker mit Caddy, PostgreSQL mit Row Level Security, ADR 0016). Die App für iOS, Android und Web entsteht mit Expo aus einer Codebasis. Begründungen und Alternativen stehen in den Architekturentscheidungen.
 
-| Dokument                                | Inhalt                                                                     |
-| --------------------------------------- | -------------------------------------------------------------------------- |
-| [docs/adr/](docs/adr/README.md)         | Architekturentscheidungen                                                  |
-| [docs/phase-0/](docs/phase-0/README.md) | Analyse der Live-Seite, Kosten, Datenmodell, Bedrohungsmodell, Datenschutz |
-| [docs/runbooks/](docs/runbooks/)        | Betrieb, z. B. Dependency-Track                                            |
-| [SECURITY.md](SECURITY.md)              | Meldeweg, Prüfungen, ASVS- und MASVS-Stand                                 |
-| [CHANGELOG.md](CHANGELOG.md)            | Änderungen                                                                 |
+| Dokument                                                          | Inhalt                                                                                     |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [docs/adr/](docs/adr/README.md)                                   | Architekturentscheidungen                                                                  |
+| [docs/phase-0/](docs/phase-0/README.md)                           | Analyse der Live-Seite, Kosten, Datenmodell, Bedrohungsmodell, Datenschutz                 |
+| [docs/runbooks/](docs/runbooks/)                                  | Go-Live, Server, Website live, Staging, App-Release, Umzug von Hostinger, Dependency-Track |
+| [docs/store/](docs/store/eintraege.md)                            | Texte und Datenschutz-Angaben für App Store und Google Play                                |
+| [docs/datenschutz/](docs/datenschutz/verarbeitungsverzeichnis.md) | Verzeichnis der Verarbeitungstätigkeiten                                                   |
+| [SECURITY.md](SECURITY.md)                                        | Meldeweg, Prüfungen, ASVS- und MASVS-Stand                                                 |
+| [CHANGELOG.md](CHANGELOG.md)                                      | Änderungen                                                                                 |
 
 ## Arbeitsweise
 
@@ -152,7 +161,10 @@ Website und Web-App liegen als statische Dateien bei Hostinger. Die API läuft a
 
 ## Deployment
 
-Noch keins. Website und Staging kommen in Phase 1, die API in Phase 2.
+- **Staging:** Jeder Push auf `main`, der die Website ändert, geht nach staging.goldsteinpt.de (Workflow „Staging“, [Runbook](docs/runbooks/staging.md)).
+- **Website:** Workflow „Website live“, nur von `main` und mit Freigabe, auf Wunsch mit der Web-App unter `/app` ([Runbook](docs/runbooks/website-live.md)).
+- **API:** Workflow „API deploy“ spielt das geprüfte Image nach Freigabe auf den Server ([Runbook](docs/runbooks/server.md)).
+- **App:** Builds und Einreichung über EAS ([Runbook](docs/runbooks/app-release.md)).
 
 ## Lizenz
 
