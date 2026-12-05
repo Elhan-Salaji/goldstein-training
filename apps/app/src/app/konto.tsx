@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { download } from '../account/download.ts';
 import { api, errorText } from '../lib/api.ts';
 import { hasFeature } from '../lib/features.ts';
+import { LEGAL_URLS } from '../lib/legal.ts';
 import { useSession } from '../lib/session.tsx';
 import {
   Body,
@@ -56,6 +57,11 @@ export default function Account() {
       {me.roles.includes('trainer') && <TextLink href="/trainer">Zum Trainer-Bereich</TextLink>}
       {me.roles.includes('admin') && <TextLink href="/admin/uebungen">Zum Admin-Bereich</TextLink>}
       {hasFeature(me, 'koerpermasse') && <TextLink href="/koerpermasse">Körpermaße</TextLink>}
+
+      <Heading>Rechtliches</Heading>
+      <TextLink href={LEGAL_URLS.datenschutz}>Datenschutzerklärung</TextLink>
+      <TextLink href={LEGAL_URLS.nutzungsbedingungen}>Nutzungsbedingungen</TextLink>
+      <TextLink href={LEGAL_URLS.impressum}>Impressum</TextLink>
 
       <Heading>Deine Daten</Heading>
       <Body muted>

@@ -2,10 +2,8 @@ import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { appUrl, currentLocation, emailProblem, passwordProblem } from '../account/forms.ts';
 import { api, errorText } from '../lib/api.ts';
+import { LEGAL_URLS } from '../lib/legal.ts';
 import { Body, Button, ErrorText, Field, Heading, Screen, TextLink } from '../ui/components.tsx';
-
-/** Datenschutzerklärung der Website. Die Fassung für die App prüft vorher ein Anwalt. */
-const PRIVACY_URL = 'https://goldsteinpt.de/datenschutzerklarung/';
 
 export default function SignUp() {
   const [name, setName] = useState('');
@@ -83,11 +81,14 @@ export default function SignUp() {
             autoComplete="new-password"
             onSubmitEditing={submit}
           />
+          <Body muted>Ein langer Satz ist sicherer als ein kurzes Wort mit Sonderzeichen.</Body>
           <Body muted>
-            Ein langer Satz ist sicherer als ein kurzes Wort mit Sonderzeichen. Mit der
-            Registrierung bestätigst du, die Datenschutzerklärung gelesen zu haben.
+            Mit der Registrierung bestätigst du, dass du mindestens 16 Jahre alt bist, und
+            akzeptierst die Nutzungsbedingungen. Wie wir mit deinen Daten umgehen, steht in der
+            Datenschutzerklärung.
           </Body>
-          <TextLink href={PRIVACY_URL}>Datenschutzerklärung lesen</TextLink>
+          <TextLink href={LEGAL_URLS.nutzungsbedingungen}>Nutzungsbedingungen lesen</TextLink>
+          <TextLink href={LEGAL_URLS.datenschutz}>Datenschutzerklärung lesen</TextLink>
           <ErrorText>{error}</ErrorText>
           <Button label="Konto anlegen" onPress={submit} busy={busy} />
           <TextLink href="/anmelden">Ich habe schon ein Konto</TextLink>
