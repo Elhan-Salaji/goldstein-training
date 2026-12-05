@@ -95,6 +95,8 @@ function erlaubt(array $config, string $art, int $max, int $fenster): bool
     if (!is_dir($ordner)) {
         mkdir($ordner, 0700, true);
     }
+    // Der Name ist ein HMAC in Hex (nur 0-9a-f), die IP selbst kommt nicht hinein.
+    // nosemgrep: php.lang.security.injection.tainted-filename.tainted-filename
     $datei = fopen($ordner . '/' . $schluessel, 'c+');
     if ($datei === false) {
         return false;
@@ -211,6 +213,8 @@ function erstmals_benutzt(array $config, string $sig): bool
     if (random_int(1, 20) === 1) {
         foreach (glob($ordner . '/*') ?: [] as $alt) {
             if (filemtime($alt) < time() - RAETSEL_GUELTIG) {
+                // Nur Einträge aus glob() im eigenen Ordner, keine Eingabe.
+                // nosemgrep: php.lang.security.unlink-use.unlink-use
                 unlink($alt);
             }
         }
