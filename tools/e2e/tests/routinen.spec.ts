@@ -82,8 +82,9 @@ test('Notizfeld ist leer eine Zeile hoch und wächst mit dem Text (#140)', async
   expect(single).toBeGreaterThan(0);
   expect(await height()).toBeCloseTo(single, 0);
 
+  // Drei Zeilen sind gut zwei Zeilenhöhen mehr. Unter Linux sind Zeilen etwas niedriger als unter macOS.
   await notes.fill('Zeile eins\nZeile zwei\nZeile drei');
-  await expect.poll(height).toBeGreaterThan(single + 30);
+  await expect.poll(height).toBeGreaterThan(single + 20);
 
   // Zurück auf eine Zeile, wenn der Text wieder weg ist.
   await notes.fill('');
