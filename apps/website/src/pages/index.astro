@@ -12,6 +12,8 @@ import Intro from '../components/home/Intro.astro';
 import Locations from '../components/home/Locations.astro';
 import Quote from '../components/home/Quote.astro';
 import Services from '../components/home/Services.astro';
+import StructuredData from '../components/StructuredData.astro';
+import { localBusiness } from '../data/structured-data.ts';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 // ENTWURF: Meta-Beschreibung (Abweichung Nr. 2), Freigabe durch Furkan offen.
@@ -20,6 +22,7 @@ const description =
 ---
 
 <BaseLayout title="START" description={description}>
+  <StructuredData slot="head" data={localBusiness()} />
   <Hero />
   <Intro />
   <SectionArrow color="surface" />
