@@ -17,18 +17,21 @@ export default function SearchScreen() {
       setFound(null);
       return undefined;
     }
-    // Erst suchen, wenn das Tippen kurz pausiert.
+    // Erst suchen, wenn das Tippen kurz pausiert. Antworten älterer Suchen verwerfen (#165).
+    let current = true;
     const timer = setTimeout(() => {
       network<Person[]>('GET', `/profiles?q=${encodeURIComponent(q)}`)
         .then((list) => {
+          if (!current) return;
           setFound(list);
           setError('');
         })
         .catch((caught: unknown) => {
-          setError(errorText(caught));
+          if (current) setError(errorText(caught));
         });
     }, 250);
     return () => {
+      current = false;
       clearTimeout(timer);
     };
   }, [query]);
