@@ -116,7 +116,9 @@ Passwort: (nur im Feld der Store-Konsole, nie im Repo)
 Die Community hat Melden (Profil, Workout, Kommentar), Blockieren und eine
 Moderation durch Admins. Konto löschen: Profil > Konto > Konto löschen.
 Die App nutzt keine Kamera, keinen Standort und keine Kontakte.
-Benachrichtigungen nur lokal für den Pausentimer.
+Benachrichtigungen nur lokal für den Pausentimer. Unter Android kann der
+Nutzer im Pausentimer „Wecker & Erinnerungen“ erlauben, damit die Mitteilung
+am Ende der Pause pünktlich kommt.
 ```
 
 ## Screenshots

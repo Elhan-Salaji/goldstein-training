@@ -6,6 +6,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- Pausentimer unter Android: Hinweis „Pünktlich erinnern“ für das Recht „Wecker & Erinnerungen“, ohne kam die Mitteilung zum Pausenende bis zu 90 Sekunden zu spät (#122)
+- Anleitung für den Release-Build auf dem Android-Emulator, Maestro-Abläufe laufen auch unter Android (#122)
 - Grundstock von 13 Meilensteinen für neue Server: Anzahl Workouts, Wochen in Folge, Gesamtvolumen (#123)
 - Konten, deren E-Mail-Adresse nie bestätigt wurde, werden nach 7 Tagen gelöscht (#120)
 - Strukturierte Daten für Google auf der Startseite: Kontakt, Anschrift, Einzugsgebiet Stuttgart, Leistungen (#121)
@@ -51,6 +53,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- Android-Build ohne Speicherrechte, die App braucht sie nicht (#122)
 - Übungsliste: Übungen mit deutschem Namen vor rein englischen, dunkle Kachel statt weißem Kasten ohne Bild (#123)
 - Meilensteine bei gleichem Fortschritt nach Art und kleinstem Ziel sortiert, neue Nutzer sehen zuerst „Erstes Workout“ (#123)
 - Leere Zustände bei Routinen und Verlauf erklären, was dort hinkommt (#123)
