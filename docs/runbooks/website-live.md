@@ -2,7 +2,7 @@
 
 Die neue Website ersetzt das WordPress auf goldsteinpt.de. Sie läuft auf demselben Hostinger-Paket, DNS und Mail bleiben unverändert. Bis der API-Server läuft, schickt ein kleines PHP-Skript (`apps/website/public/kontakt.php`) die Kontaktanfragen per Mail an info@goldsteinpt.de.
 
-Voraussetzungen: Furkan hat die Website auf Staging freigegeben, der Menüpunkt APP ist ausgeblendet (`APP_LIVE = false` in `apps/website/src/data/site.ts`), Elhan hat dem Termin zugestimmt.
+Voraussetzungen: Furkan hat die Website und die Rechtstexte (`apps/website/src/content/legal/README.md`) auf Staging freigegeben, der Menüpunkt APP ist ausgeblendet (`APP_LIVE = false` in `apps/website/src/data/site.ts`), Elhan hat dem Termin zugestimmt.
 
 ## 1. Sicherung
 

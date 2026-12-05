@@ -6,6 +6,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- Schalter für Funktionen im Admin-Bereich, Körpermaße zum Start aus (#110)
+- Rechtstexte für Website und App: Impressum, Datenschutzerklärung, Nutzungsbedingungen, Cookie-Richtlinie, Verzeichnis der Verarbeitungstätigkeiten (#110)
+- Speicherfristen werden stündlich durchgesetzt: Sitzungen, Rate-Limit-Zähler, Codes, Audit-Log (#110)
 - Kontaktformulare ohne eigenen Server: Übergang per PHP bei Hostinger mit denselben Schutzmaßnahmen wie die API (#108)
 - Workflow und Runbook für den Live-Deploy der Website, nur von `main` und mit Freigabe (#108)
 - Web-App unter /app/: Weiterleitung für die Einzelseite und eigene CSP ohne 'unsafe-inline', geprüft beim Build
@@ -41,6 +44,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- API-Log ohne IP-Adressen und ohne Query-Strings (#110)
+- Registrierung nennt Mindestalter 16 und verlinkt Nutzungsbedingungen, Konto verlinkt alle Rechtstexte (#110)
 - Menüpunkt APP bleibt ausgeblendet, bis die Web-App und der API-Server laufen (#108)
 - Kontaktformular verweist aufs Telefon, wenn der Server den Versand nicht anbietet (#108)
 - Website: aktuelle Telefonnummer 01767466069 in Header, Buttons, Footer und WhatsApp (vorher 015565896413)
