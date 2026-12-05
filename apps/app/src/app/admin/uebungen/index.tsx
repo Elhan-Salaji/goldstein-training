@@ -2,7 +2,7 @@ import type { ExerciseList, ExerciseSummary } from '@gt/contracts';
 import { Link, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { TYPE_LABELS } from '../../../admin/exercise-form.ts';
+import { TYPE_LABELS } from '../../../exercises/exercise-form.ts';
 import { api, API_URL, errorText } from '../../../lib/api.ts';
 import { useSession } from '../../../lib/session.tsx';
 import {

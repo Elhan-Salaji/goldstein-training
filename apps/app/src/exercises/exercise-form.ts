@@ -3,6 +3,7 @@
  * React, damit es sich direkt testen lässt.
  */
 import type { ExerciseDetail } from '@gt/contracts';
+import type { FieldError } from '../lib/errors.ts';
 
 export type ExerciseType = ExerciseDetail['exerciseType'];
 export type MuscleRole = 'primary' | 'secondary';
@@ -73,6 +74,38 @@ export function cycleMuscle(form: ExerciseForm, id: number): ExerciseForm {
   if (current === null) primaryMuscles.push(id);
   if (current === 'primary') secondaryMuscles.push(id);
   return { ...form, primaryMuscles, secondaryMuscles };
+}
+
+/** Eigene Übung: genau ein primärer Muskel (#143). Er fällt aus den weiteren Muskeln heraus. */
+export function setPrimaryMuscle(form: ExerciseForm, id: number): ExerciseForm {
+  return {
+    ...form,
+    primaryMuscles: [id],
+    secondaryMuscles: form.secondaryMuscles.filter((entry) => entry !== id),
+  };
+}
+
+/** Weitere Muskeln an- und abwählen. Der primäre Muskel lässt sich hier nicht wählen. */
+export function toggleSecondaryMuscle(form: ExerciseForm, id: number): ExerciseForm {
+  if (form.primaryMuscles.includes(id)) return form;
+  return {
+    ...form,
+    secondaryMuscles: form.secondaryMuscles.includes(id)
+      ? form.secondaryMuscles.filter((entry) => entry !== id)
+      : [...form.secondaryMuscles, id],
+  };
+}
+
+/** Was einer eigenen Übung vor dem Speichern fehlt (#143). Die Felder heißen wie in der API. */
+export function ownExerciseProblems(form: ExerciseForm): FieldError[] {
+  const problems: FieldError[] = [];
+  if (form.nameDe.trim() === '') {
+    problems.push({ field: 'translations.de.name', message: 'Bitte gib der Übung einen Namen.' });
+  }
+  if (form.primaryMuscles.length === 0) {
+    problems.push({ field: 'primaryMuscles', message: 'Bitte wähle den primären Muskel.' });
+  }
+  return problems;
 }
 
 export function toggleEquipment(form: ExerciseForm, id: number): ExerciseForm {

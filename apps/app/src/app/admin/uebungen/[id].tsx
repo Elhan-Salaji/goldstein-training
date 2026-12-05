@@ -3,7 +3,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { ExerciseEditor } from '../../../admin/ExerciseEditor.tsx';
-import { type ExerciseForm, fromDetail, toUpdatePayload } from '../../../admin/exercise-form.ts';
+import {
+  type ExerciseForm,
+  fromDetail,
+  toUpdatePayload,
+} from '../../../exercises/exercise-form.ts';
 import { api, API_URL, ApiError, errorText, type FieldError } from '../../../lib/api.ts';
 import {
   Body,

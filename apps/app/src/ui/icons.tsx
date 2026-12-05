@@ -14,6 +14,7 @@ export type IconName =
   | 'trophy'
   | 'check'
   | 'back'
+  | 'forward'
   | 'down'
   | 'more'
   | 'star'
@@ -48,6 +49,7 @@ const SHAPES: Record<IconName, React.ReactNode> = {
   ),
   check: <Path d="M5 12l5 5 9-10" />,
   back: <Path d="M15 5l-7 7 7 7" />,
+  forward: <Path d="M9 5l7 7-7 7" />,
   down: <Path d="M6 9l6 6 6-6" />,
   more: (
     <>
