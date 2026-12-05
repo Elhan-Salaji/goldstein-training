@@ -54,6 +54,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- App: Buttons, Satz-Haken und Rekord-Abzeichen abgerundet, Chips als Pillen. Die Radien stehen an einer Stelle (`corner` in `ui/components.tsx`) (#139)
 - Android-Build ohne Speicherrechte, die App braucht sie nicht (#122)
 - Übungsliste: Übungen mit deutschem Namen vor rein englischen, dunkle Kachel statt weißem Kasten ohne Bild (#123)
 - Meilensteine bei gleichem Fortschritt nach Art und kleinstem Ziel sortiert, neue Nutzer sehen zuerst „Erstes Workout“ (#123)

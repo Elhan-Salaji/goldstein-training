@@ -25,6 +25,7 @@ import {
   Body,
   Button,
   colors,
+  corner,
   ErrorText,
   Label,
   Loading,
@@ -480,6 +481,7 @@ const styles = StyleSheet.create({
   range: {
     borderWidth: 1,
     borderColor: '#747474',
+    borderRadius: corner.pill,
     height: 30,
     paddingHorizontal: 8,
     justifyContent: 'center',

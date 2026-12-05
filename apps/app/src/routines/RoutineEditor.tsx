@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useState } from 'react';
 import { ExercisePicker } from '../exercises/ExercisePicker.tsx';
 import { ExerciseThumb } from '../exercises/ExerciseSearch.tsx';
-import { colors, ErrorText, Field, Label } from '../ui/components.tsx';
+import { colors, corner, ErrorText, Field, Label } from '../ui/components.tsx';
 import { Icon } from '../ui/icons.tsx';
 import { metricLabel, type MetricsByType } from '../workout/draft.ts';
 import {
@@ -365,6 +365,7 @@ const styles = StyleSheet.create({
   },
   addSet: {
     backgroundColor: colors.surface,
+    borderRadius: corner.button,
     height: 36,
     paddingHorizontal: 16,
     justifyContent: 'center',
@@ -376,6 +377,7 @@ const styles = StyleSheet.create({
   addExercise: {
     borderWidth: 1,
     borderColor: colors.accent,
+    borderRadius: corner.button,
     height: 48,
     alignItems: 'center',
     justifyContent: 'center',
