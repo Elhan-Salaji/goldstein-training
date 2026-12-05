@@ -14,7 +14,7 @@ Voraussetzungen: Furkan hat die Website auf Staging freigegeben, der Menüpunkt 
 Per SSH (Zugang wie in [staging.md](staging.md)):
 
 ```sh
-mkdir -m 700 -p ~/goldstein-kontakt/daten
+mkdir -m 700 ~/goldstein-kontakt ~/goldstein-kontakt/daten
 cd ~/goldstein-kontakt
 php -r '$c = ["secret" => bin2hex(random_bytes(32)), "to" => "info@goldsteinpt.de", "from" => "info@goldsteinpt.de", "data_dir" => getcwd() . "/daten"];
 file_put_contents("config.php", "<?php\nreturn " . var_export($c, true) . ";\n"); chmod("config.php", 0600);'
