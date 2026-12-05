@@ -16,6 +16,15 @@ export const site = {
   whatsappHref:
     'https://wa.me/+491767466069?text=Hallo%2C%20ich%20m%C3%B6chte%20Ihren%20Personal%20Training-Service%20in%20Anspruch%20nehmen.',
   instagramHref: 'https://www.instagram.com/goldstein.pt/',
+  /** Anschrift wie im Impressum, auch für die strukturierten Daten (#121). */
+  address: {
+    street: 'Balthasar-Neumann-Str. 67',
+    postalCode: '70437',
+    city: 'Stuttgart',
+    country: 'DE',
+  },
+  /** Für strukturierte Daten in internationaler Schreibweise. */
+  phoneE164: '+491767466069',
   logo: {
     src: '/wp-content/uploads/2025/12/gold-stein-pt-logo.png',
     width: 979,

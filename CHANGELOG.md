@@ -6,6 +6,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- Grundstock von 13 Meilensteinen für neue Server: Anzahl Workouts, Wochen in Folge, Gesamtvolumen (#123)
+- Konten, deren E-Mail-Adresse nie bestätigt wurde, werden nach 7 Tagen gelöscht (#120)
+- Strukturierte Daten für Google auf der Startseite: Kontakt, Anschrift, Einzugsgebiet Stuttgart, Leistungen (#121)
 - Release-Vorbereitung für App Store und Google Play: EAS-Profile, Privacy-Manifest, Store-Texte und Datenschutz-Angaben, Store-Screenshots per Werkzeug, Seite /konto-loeschen/, Skript zum Löschen auf Anfrage, Release-Runbook und Go-Live-Checkliste (#111)
 - Workflow Website live liefert auf Wunsch die Web-App unter /app mit aus (#111)
 - Moderation: Begründung beim Ausblenden und Sperren, Mail an betroffene und meldende Person nach dem Digital Services Act (#115)
@@ -48,6 +51,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- Übungsliste: Übungen mit deutschem Namen vor rein englischen, dunkle Kachel statt weißem Kasten ohne Bild (#123)
+- Meilensteine bei gleichem Fortschritt nach Art und kleinstem Ziel sortiert, neue Nutzer sehen zuerst „Erstes Workout“ (#123)
+- Leere Zustände bei Routinen und Verlauf erklären, was dort hinkommt (#123)
 - API-Log ohne IP-Adressen und ohne Query-Strings (#110)
 - Registrierung nennt Mindestalter 16 und verlinkt Nutzungsbedingungen, Konto verlinkt alle Rechtstexte (#110)
 - Menüpunkt APP bleibt ausgeblendet, bis die Web-App und der API-Server laufen (#108)
@@ -56,6 +62,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Behoben
 
+- Widerruf einer Einwilligung scheitert nicht mehr, wenn die Uhr des Servers zurückspringt (#132)
 - Ausgeblendete Kommentare sah die Eigentümerin des Workouts noch; jetzt nur noch ihr Autor
 - Eigene Übungen erschienen in geteilten Workouts (Community, Trainer-Bereich) ohne Namen
 - „Workout abschließen“ direkt nach dem Start schlug fehl, wenn die Uhr der Datenbank leicht vorging
