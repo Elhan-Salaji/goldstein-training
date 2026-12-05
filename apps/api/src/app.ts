@@ -57,6 +57,14 @@ export async function buildApp({ config, logger, services }: AppOptions): Promis
         paths: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
         censor: '[entfernt]',
       },
+      // Keine IP-Adressen und keine Query-Strings (Codes in Bestätigungslinks)
+      // im Log, nur Methode und Pfad (#110).
+      serializers: {
+        req: (request: { method: string; url: string }) => ({
+          method: request.method,
+          url: request.url.split('?', 1)[0] ?? '',
+        }),
+      },
     },
     // Nur so viele Proxys wie angegeben dürfen X-Forwarded-For setzen.
     trustProxy: (_address, hop) => hop < config.TRUST_PROXY_HOPS,

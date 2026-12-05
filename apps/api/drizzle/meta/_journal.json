@@ -204,6 +204,13 @@
       "when": 1796435608747,
       "tag": "0028_funktion_koerpermasse",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796436095885,
+      "tag": "0029_aufraeumen",
+      "breakpoints": true
     }
   ]
 }

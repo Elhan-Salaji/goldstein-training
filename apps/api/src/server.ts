@@ -4,6 +4,7 @@ import { createAuth } from './auth/auth.ts';
 import { loadConfig } from './config.ts';
 import { createDatabase } from './db/client.ts';
 import { createSmtpMailer } from './mail.ts';
+import { startMaintenance } from './maintenance.ts';
 import { FileStorage } from './media/storage.ts';
 
 const config = loadConfig();
@@ -20,8 +21,11 @@ const auth = createAuth({
 
 const app = await buildApp({ config, services: { db: api.db, auth, mailer, storage } });
 
+const stopMaintenance = startMaintenance(api.db, app.log);
+
 const shutdown = async (signal: string): Promise<void> => {
   app.log.info({ signal }, 'Fahre herunter');
+  stopMaintenance();
   await app.close();
   await Promise.all([api.pool.end(), authDb.pool.end()]);
   process.exit(0);
