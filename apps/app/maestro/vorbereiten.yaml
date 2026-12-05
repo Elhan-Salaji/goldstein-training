@@ -1,6 +1,7 @@
 # Online: eine Übung suchen, damit sie im Zwischenspeicher liegt (Name, Typ, Bild).
 appId: de.goldsteinpt.training
 ---
+- runFlow: teile/start.yaml
 - tapOn: 'Übungen(, tab.*)?'
 - tapOn:
     id: 'field:Übung suchen'

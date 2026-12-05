@@ -3,6 +3,7 @@
 # API, also auch ohne Netz.
 appId: de.goldsteinpt.training
 ---
+- runFlow: teile/start.yaml
 - tapOn: 'Profil(, tab.*)?'
 - tapOn: 'Routinen.*Deine Trainingspläne.*'
 - tapOn:

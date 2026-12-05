@@ -2,6 +2,7 @@
 # zwei Sätze, abschließen. Alles muss lokal funktionieren.
 appId: de.goldsteinpt.training
 ---
+- runFlow: teile/start.yaml
 # Läuft schon ein Workout (abgebrochener Lauf), geht es dort weiter.
 - runFlow:
     when:
