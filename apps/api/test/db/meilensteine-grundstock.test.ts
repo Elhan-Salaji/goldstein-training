@@ -67,8 +67,23 @@ describe.skipIf(!hasDatabase)('Grundstock an Meilensteinen', () => {
   });
 
   it('Nutzer sehen sie mit Fortschritt, das erste Workout löst „Erstes Workout“ aus', async () => {
+    // Ohne Fortschritt: gleiche Art zusammen, kleinstes Ziel zuerst.
     const list = (await call('GET', '/milestones')).json() as { key: string }[];
-    expect(list.map((entry) => entry.key)).toContain('serie-4-wochen');
+    expect(list.map((entry) => entry.key)).toEqual([
+      'erstes-workout',
+      'workouts-10',
+      'workouts-25',
+      'workouts-50',
+      'workouts-100',
+      'workouts-250',
+      'serie-4-wochen',
+      'serie-12-wochen',
+      'serie-26-wochen',
+      'serie-52-wochen',
+      'volumen-10-t',
+      'volumen-100-t',
+      'volumen-1000-t',
+    ]);
 
     const started = (await call('POST', '/workouts', {})).json() as {
       id: string;
