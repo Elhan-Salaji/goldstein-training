@@ -21,7 +21,9 @@ fi
 
 echo 'Hochladen'
 restic backup --host goldstein --tag nacht /daten
-echo 'Alte Stände aufräumen: 7 Tage, 5 Wochen, 12 Monate'
-restic forget --host goldstein --keep-daily 7 --keep-weekly 5 --keep-monthly 12 --prune
+# Gelöschte Konten verschwinden so nach spätestens drei Monaten auch aus den
+# Sicherungen (Speicherfrist in der Datenschutzerklärung).
+echo 'Alte Stände aufräumen: 7 Tage, 4 Wochen, 3 Monate'
+restic forget --host goldstein --keep-daily 7 --keep-weekly 4 --keep-monthly 3 --prune
 echo 'Stichprobe der Daten prüfen'
 restic check --read-data-subset=5%

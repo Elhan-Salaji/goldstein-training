@@ -1,7 +1,7 @@
 # Gemeinsame Teile von sichern.sh und pruefen.sh. Wird eingebunden, nicht ausgeführt.
 # shellcheck shell=bash
 
-cd "${GOLDSTEIN_DIR:-/srv/goldstein}"
+cd "${GOLDSTEIN_DIR:-/srv/goldstein}" || exit 1
 
 wert() { sed -n "s/^$1=//p" "$2" | tail -1; }
 
