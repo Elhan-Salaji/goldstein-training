@@ -33,14 +33,20 @@ export function StatsView({ path }: { path: string }) {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    // Späte Antworten für einen anderen Zeitraum verwerfen (#165).
+    let current = true;
     api<OverviewStats>('GET', `${path}?range=${range}`)
       .then((loaded) => {
+        if (!current) return;
         setStats(loaded);
         setError('');
       })
       .catch((caught: unknown) => {
-        setError(errorText(caught));
+        if (current) setError(errorText(caught));
       });
+    return () => {
+      current = false;
+    };
   }, [path, range]);
 
   return (

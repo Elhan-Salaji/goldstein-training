@@ -3,7 +3,7 @@
  * von Übungen zu Workout und Routine verwendet.
  */
 import type { ExerciseList, ExerciseSummary, MasterData } from '@gt/contracts';
-import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api, API_URL, errorText } from '../lib/api.ts';
 import { masterData } from '../lib/master-data.ts';
@@ -39,13 +39,18 @@ export function ExerciseSearch({
       });
   }, []);
 
+  // Nummer der neuesten Abfrage: Antworten älterer Suchen kommen manchmal später an (#165).
+  const latest = useRef(0);
   const load = useCallback(
     async (offset: number) => {
+      latest.current += 1;
+      const mine = latest.current;
       const params = new URLSearchParams({ limit: String(PAGE), offset: String(offset) });
       if (scope !== 'all') params.set('scope', scope);
       if (query.trim() !== '') params.set('q', query.trim());
       if (group !== null) params.set('group', String(group));
       const page = await api<ExerciseList>('GET', `/exercises?${params.toString()}`);
+      if (mine !== latest.current) return;
       setList((previous) =>
         offset === 0 || previous === null
           ? page

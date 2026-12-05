@@ -29,14 +29,20 @@ export function MonthCalendar({
   const [error, setError] = useState('');
 
   useEffect(() => {
+    // Späte Antworten für einen anderen Monat verwerfen (#165).
+    let current = true;
     api<Calendar>('GET', `/workouts/calendar?month=${month}`)
       .then((calendar) => {
+        if (!current) return;
         setDays(new Map(calendar.days.map((entry) => [entry.date, entry.workouts])));
         setError('');
       })
       .catch((caught: unknown) => {
-        setError(errorText(caught));
+        if (current) setError(errorText(caught));
       });
+    return () => {
+      current = false;
+    };
   }, [month, refreshKey]);
 
   const trained = [...days.values()].filter((count) => count > 0).length;
