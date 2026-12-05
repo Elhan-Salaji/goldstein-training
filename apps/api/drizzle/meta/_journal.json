@@ -232,6 +232,13 @@
       "when": 1796446898123,
       "tag": "0032_meilensteine_grundstock",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796453903017,
+      "tag": "0033_widerruf_uhr",
+      "breakpoints": true
     }
   ]
 }
