@@ -65,6 +65,8 @@ const imageUrl = new URL(image, site.url).toString();
       crossorigin
     />
     <link rel="alternate" type="application/rss+xml" title={`${site.name} » Feed`} href="/feed/" />
+    <!-- Seiten können hier Zusätzliches in den Kopf setzen, z. B. strukturierte Daten. -->
+    <slot name="head" />
   </head>
   <body>
     <Header />

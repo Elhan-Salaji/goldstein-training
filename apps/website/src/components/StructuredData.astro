@@ -1,0 +1,15 @@
+---
+/**
+ * JSON-LD für Suchmaschinen (#121). Ein Datenblock, kein ausführbares Skript:
+ * Die CSP der Website (script-src 'self') gilt dafür nicht.
+ */
+import { jsonLd } from '../data/structured-data.ts';
+
+interface Props {
+  data: unknown;
+}
+
+const { data } = Astro.props;
+---
+
+<script type="application/ld+json" is:inline set:html={jsonLd(data)} />
