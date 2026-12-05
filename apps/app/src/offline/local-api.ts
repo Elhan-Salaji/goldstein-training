@@ -31,6 +31,7 @@ import {
   type ExerciseInfo,
   listWorkouts,
   overviewOffline,
+  previousSetsOf,
   routineDetail,
   routineSummary,
   sortRoutines,
@@ -426,6 +427,11 @@ export function createLocalApi({
         return calendarOf(await workouts(), query.get('month') ?? berlinDay(now()).slice(0, 7));
       } else if (third === 'finish' && method === 'POST') {
         return finishWorkout(second);
+      } else if (third === 'previous-sets' && method === 'GET') {
+        const doc = await store.get('workout', second);
+        if (doc === null) throw NOT_FOUND;
+        const exerciseId = query.get('exerciseId') ?? '';
+        return { exerciseId, sets: previousSetsOf(doc, await workouts(), exerciseId) };
       } else if (third === undefined) {
         if (method === 'GET') {
           const doc = await store.get('workout', second);

@@ -2,8 +2,10 @@ import type { TypeMetric, WorkoutDetail } from '@gt/contracts';
 import { describe, expect, it } from 'vitest';
 import {
   addSet,
+  appendExercise,
   currentPosition,
   type Draft,
+  fillFromPrevious,
   finishedExercises,
   formatMetric,
   formatPrevious,
@@ -16,6 +18,7 @@ import {
   setProblem,
   toInput,
   updateSet,
+  withPreviousSets,
 } from './draft.ts';
 
 const kg: TypeMetric = {
@@ -186,5 +189,46 @@ describe('Workout', () => {
     });
     expect(preview.map((entry) => entry.type)).toEqual(['heaviest_weight', 'best_set_volume']);
     expect(recordPreview(exercise, 0, [kg, reps, rpe], {})).toEqual([]);
+  });
+});
+
+describe('Werte vom letzten Mal (#141)', () => {
+  const previous = { setType: 'normal' as const, metrics: { weight_kg: 62.5, reps: 8, rpe: 8 } };
+  const empty = { key: 's', setType: 'normal' as const, values: {}, completed: false };
+
+  it('füllt leere Pflichtfelder beim Abhaken, ausgefüllte bleiben', () => {
+    expect(fillFromPrevious(empty, previous, byType['weight_reps'] ?? []).values).toEqual({
+      weight_kg: '62,5',
+      reps: '8',
+    });
+    const typed = { ...empty, values: { weight_kg: '65', reps: '' } };
+    expect(fillFromPrevious(typed, previous, byType['weight_reps'] ?? []).values).toEqual({
+      weight_kg: '65',
+      reps: '8',
+    });
+  });
+
+  it('ohne Satz vom letzten Mal bleibt alles, wie es ist', () => {
+    expect(fillFromPrevious(empty, undefined, byType['weight_reps'] ?? [])).toBe(empty);
+    const full = { ...empty, values: { weight_kg: '70', reps: '6' } };
+    expect(fillFromPrevious(full, previous, byType['weight_reps'] ?? [])).toBe(full);
+  });
+
+  it('neu hinzugefügte Übung bekommt die Sätze nachträglich', () => {
+    const base = fromDetail(detail, byType);
+    const added = appendExercise(base, {
+      exerciseId: 'kniebeuge',
+      name: 'Kniebeuge',
+      exerciseType: 'weight_reps',
+      thumbnail: null,
+    });
+    expect(added.exercises[1]?.previousSets).toEqual([]);
+    const next = withPreviousSets(added, 'kniebeuge', [previous]);
+    expect(next.exercises[1]?.previousSets).toEqual([previous]);
+    // Bankdrücken hatte schon Werte, die bleiben.
+    expect(next.exercises[0]?.previousSets).toEqual(base.exercises[0]?.previousSets);
+    // Nichts zu tun: dasselbe Objekt, kein neues Rendern.
+    expect(withPreviousSets(next, 'kniebeuge', [previous])).toBe(next);
+    expect(withPreviousSets(added, 'kniebeuge', [])).toBe(added);
   });
 });
