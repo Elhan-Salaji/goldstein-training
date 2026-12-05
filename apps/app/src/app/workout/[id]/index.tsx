@@ -6,6 +6,7 @@
 import type {
   ExerciseStats,
   ExerciseSummary,
+  PreviousSets,
   WorkoutDetail,
   WorkoutFinishResult,
 } from '@gt/contracts';
@@ -26,6 +27,7 @@ import {
   currentPosition,
   DEFAULT_REST_SECONDS,
   type Draft,
+  fillFromPrevious,
   finishedExercises,
   fromDetail,
   liveVolume,
@@ -37,6 +39,7 @@ import {
   toInput,
   updateExercise,
   updateSet,
+  withPreviousSets,
 } from '../../../workout/draft.ts';
 import {
   allowExactRest,
@@ -214,10 +217,15 @@ export default function WorkoutScreen() {
 
   const toggle = (exerciseIndex: number, setIndex: number) => {
     const exercise = draft.exercises[exerciseIndex];
-    const set = exercise?.sets[setIndex];
-    if (exercise === undefined || set === undefined) return;
+    const original = exercise?.sets[setIndex];
+    if (exercise === undefined || original === undefined) return;
+    const metrics = byType[exercise.exerciseType] ?? [];
+    // Leere Felder übernehmen beim Abhaken die grauen Werte vom letzten Mal (#141).
+    const set = original.completed
+      ? original
+      : fillFromPrevious(original, exercise.previousSets[setIndex], metrics);
     if (!set.completed) {
-      const problem = setProblem(byType[exercise.exerciseType] ?? [], set);
+      const problem = setProblem(metrics, set);
       if (problem !== null) {
         setProblems({ ...problems, [set.key]: problem });
         return;
@@ -231,6 +239,7 @@ export default function WorkoutScreen() {
     change(
       updateSet(draft, { exercise: exerciseIndex, set: setIndex }, (entry) => ({
         ...entry,
+        values: set.values,
         completed: !entry.completed,
       })),
     );
@@ -273,6 +282,22 @@ export default function WorkoutScreen() {
         thumbnail: exercise.thumbnail,
       }),
     );
+    // Ohne diese Abfrage blieben „Letztes Mal“ und die grauen Werte leer (#141).
+    api<PreviousSets>(
+      'GET',
+      `/workouts/${id}/previous-sets?exerciseId=${encodeURIComponent(exercise.id)}`,
+    )
+      .then((previous) => {
+        const current = latest.current;
+        if (current === null) return;
+        const next = withPreviousSets(current, previous.exerciseId, previous.sets);
+        if (next === current) return;
+        latest.current = next;
+        setDraft(next);
+      })
+      .catch(() => {
+        // Ohne die Werte vom letzten Mal fehlen nur die Spalte und die Vorschläge.
+      });
   };
 
   const restLabel = formatClock(currentExercise?.restSeconds ?? DEFAULT_REST_SECONDS);

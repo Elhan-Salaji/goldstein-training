@@ -56,6 +56,8 @@ import {
   overviewStatsSchema,
   statRangeQuerySchema,
   calendarSchema,
+  previousSetsQuerySchema,
+  previousSetsSchema,
   workoutDetailSchema,
   workoutFinishResultSchema,
   workoutFinishSchema,
@@ -702,6 +704,16 @@ export function buildOpenApiDocument(): JsonSchema {
           summary: 'Workout löschen, Rekorde werden neu berechnet',
           parameters: idParam,
           responses: { 204: { description: 'Gelöscht' }, ...errors(400, 401, 404) },
+        },
+      },
+      '/workouts/{id}/previous-sets': {
+        get: {
+          summary: 'Sätze einer Übung aus dem letzten abgeschlossenen Workout vor diesem',
+          parameters: [...idParam, ...parameters(previousSetsQuerySchema, 'query')],
+          responses: {
+            200: { description: 'Sätze vom letzten Mal', ...json(previousSetsSchema, 'output') },
+            ...errors(400, 401, 404),
+          },
         },
       },
       '/workouts/{id}/finish': {

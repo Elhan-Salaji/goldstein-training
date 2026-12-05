@@ -53,3 +53,60 @@ test('Workout loggen: leer starten, Übung hinzufügen, Sätze abhaken, abschlie
   await expect(visible(page.getByText('Neuer Rekord', { exact: false }))).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('Neu hinzugefügte Übung zeigt die Werte vom letzten Mal, Abhaken übernimmt sie (#141)', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  const account = await confirmedAccount('Lea Letztesmal');
+  await signIn(page, account);
+  const exercise = await call<{ id: string; name: string }>(page, 'POST', '/exercises', {
+    translations: { de: { name: 'E2E Kreuzheben' } },
+    exerciseType: 'weight_reps',
+  });
+
+  // Erstes Workout gestern, über die API.
+  const startedAt = new Date(Date.now() - 86_400_000).toISOString();
+  const first = await call<{ id: string }>(page, 'POST', '/workouts', { startedAt });
+  await call(page, 'PUT', `/workouts/${first.id}`, {
+    name: 'Rücken',
+    notes: '',
+    startedAt,
+    endedAt: null,
+    exercises: [
+      {
+        exerciseId: exercise.id,
+        supersetGroup: null,
+        restSeconds: 90,
+        notes: '',
+        sets: [
+          { setType: 'normal', metrics: { weight_kg: 100, reps: 5 }, completed: true },
+          { setType: 'normal', metrics: { weight_kg: 105, reps: 3 }, completed: true },
+        ],
+      },
+    ],
+  });
+  await call(page, 'POST', `/workouts/${first.id}/finish`, {
+    endedAt: new Date(Date.parse(startedAt) + 3_600_000).toISOString(),
+  });
+
+  await page.goto('./');
+  await visible(page.getByRole('button', { name: 'Leeres Workout starten' })).click();
+  await visible(page.getByRole('button', { name: '+ Übung hinzufügen' })).click();
+  await visible(page.getByLabel('Übung suchen', { exact: true })).fill('E2E Kreuz');
+  await visible(page.getByRole('button', { name: /^E2E Kreuzheben/ })).click();
+
+  // Grau im Feld und in der Spalte „Letztes Mal“, ohne das Workout neu zu öffnen.
+  const weight = visible(page.getByLabel(`kg Satz 1 ${exercise.name}`, { exact: true }));
+  const reps = visible(page.getByLabel(`Wdh Satz 1 ${exercise.name}`, { exact: true }));
+  await expect(weight).toHaveAttribute('placeholder', '100');
+  await expect(reps).toHaveAttribute('placeholder', '5');
+  await expect(visible(page.getByText('100 × 5', { exact: true }))).toBeVisible();
+
+  // Abhaken mit leeren Feldern übernimmt die grauen Werte.
+  await visible(page.getByRole('checkbox', { name: `Satz 1 ${exercise.name} erledigt` })).click();
+  await expect(weight).toHaveValue('100');
+  await expect(reps).toHaveValue('5');
+  await expect(visible(page.getByText('Gespeichert'))).toBeVisible();
+  expect(errors).toEqual([]);
+});

@@ -11,6 +11,7 @@
 import {
   calendarQuerySchema,
   exerciseIdParamsSchema as idParamsSchema,
+  previousSetsQuerySchema,
   workoutFinishSchema,
   workoutInputSchema,
   workoutListQuerySchema,
@@ -24,6 +25,7 @@ import {
   checkWorkout,
   deleteWorkout,
   finishWorkout,
+  getPreviousSets,
   getWorkout,
   listWorkouts,
   replaceWorkout,
@@ -117,6 +119,17 @@ export function workoutRoutes(app: FastifyInstance, { db }: WorkoutRouteOptions)
     if (params === undefined) return reply;
     const me = userId(request);
     const found = await asUser(db, me, (tx) => getWorkout(tx, me, params.id));
+    return found ?? reply.code(404).send(NOT_FOUND);
+  });
+
+  app.get('/workouts/:id/previous-sets', signedIn, async (request, reply) => {
+    const params = parseOr400(idParamsSchema, request.params, reply);
+    const query = params && parseOr400(previousSetsQuerySchema, request.query, reply);
+    if (params === undefined || query === undefined) return reply;
+    const me = userId(request);
+    const found = await asUser(db, me, (tx) =>
+      getPreviousSets(tx, me, params.id, query.exerciseId),
+    );
     return found ?? reply.code(404).send(NOT_FOUND);
   });
 
