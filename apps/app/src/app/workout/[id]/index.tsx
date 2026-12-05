@@ -39,14 +39,17 @@ import {
   updateSet,
 } from '../../../workout/draft.ts';
 import {
+  allowExactRest,
+  hideExactRestHint,
   restOverFeedback,
   scheduleRestEnd,
   tapFeedback,
   useWorkoutAwake,
+  wantsExactRestHint,
 } from '../../../native/feedback';
 import { ExerciseBlock } from '../../../workout/ExerciseBlock.tsx';
 import { rememberFinish } from '../../../workout/finished.ts';
-import { type Rest, RestTimer } from '../../../workout/RestTimer.tsx';
+import { ExactRestHint, type Rest, RestTimer } from '../../../workout/RestTimer.tsx';
 import { useNow } from '../../../workout/useNow.ts';
 
 const SAVE_DELAY_MS = 700;
@@ -62,6 +65,8 @@ export default function WorkoutScreen() {
   const [bests, setBests] = useState<Record<string, Bests>>({});
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [rest, setRest] = useState<Rest | null>(null);
+  const [exactHint, setExactHint] = useState(false);
+  const [alarmRound, setAlarmRound] = useState(0);
   const [saveState, setSaveState] = useState<SaveState>('saved');
   const [error, setError] = useState('');
   const [picking, setPicking] = useState(false);
@@ -147,17 +152,33 @@ export default function WorkoutScreen() {
     if (restEndsAt === null) return;
     let cancel: (() => void) | null = null;
     let gone = false;
-    void scheduleRestEnd(Math.round((restEndsAt - Date.now()) / 1000), nextName.current).then(
-      (cancelNow) => {
+    void scheduleRestEnd(Math.round((restEndsAt - Date.now()) / 1000), nextName.current)
+      .then((cancelNow) => {
         if (gone) cancelNow();
         else cancel = cancelNow;
-      },
-    );
+        return wantsExactRestHint();
+      })
+      .then((wanted) => {
+        if (!gone) setExactHint(wanted);
+      });
     return () => {
       gone = true;
       cancel?.();
     };
-  }, [restEndsAt]);
+    // alarmRound plant die Mitteilung neu, sobald genaue Alarme erlaubt sind.
+  }, [restEndsAt, alarmRound]);
+
+  const allowExact = () => {
+    void allowExactRest().then((allowed) => {
+      if (!allowed) return;
+      setExactHint(false);
+      setAlarmRound((round) => round + 1);
+    });
+  };
+  const hideExact = () => {
+    setExactHint(false);
+    void hideExactRestHint();
+  };
 
   // Im Vordergrund: kurze Vibration, wenn die Pause abläuft.
   const restOver = restEndsAt !== null && now >= restEndsAt;
@@ -315,6 +336,7 @@ export default function WorkoutScreen() {
         />
       </View>
       {rest !== null && <RestTimer rest={rest} now={now} onChange={setRest} />}
+      {rest !== null && exactHint && <ExactRestHint onAllow={allowExact} onHide={hideExact} />}
 
       <ScrollView
         keyboardShouldPersistTaps="handled"

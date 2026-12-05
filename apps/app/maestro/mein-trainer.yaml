@@ -26,6 +26,16 @@ appId: de.goldsteinpt.training
 - extendedWaitUntil:
     visible: 'Trainer anfragen'
     timeout: 15000
-# Zurück über die Kopfzeile (back gibt es auf iOS nicht), damit der nächste Ablauf die Reiter findet.
-- tapOn: 'Goldstein Training.*'
+# Zurück, damit der nächste Ablauf die Reiter findet: iOS über die Kopfzeile
+# (back gibt es dort nicht), Android über die Zurück-Taste.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: 'Goldstein Training.*'
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
 - assertVisible: 'Mein Trainer.*'

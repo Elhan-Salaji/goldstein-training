@@ -39,6 +39,39 @@ export function RestTimer({
   );
 }
 
+/**
+ * Hinweis unter dem Timer, nur unter Android ohne „Wecker & Erinnerungen“
+ * (#122). Liegt die App im Hintergrund, kommt die Mitteilung zum Pausenende
+ * sonst womöglich deutlich zu spät.
+ */
+export function ExactRestHint({ onAllow, onHide }: { onAllow: () => void; onHide: () => void }) {
+  return (
+    <View style={styles.hint}>
+      <Text style={styles.hintText}>
+        Liegt die App im Hintergrund, kann die Mitteilung zum Pausenende verspätet kommen.
+      </Text>
+      <View style={styles.hintActions}>
+        <Pressable
+          role="button"
+          testID="button:Pünktlich erinnern"
+          onPress={onAllow}
+          style={styles.hintButton}
+        >
+          <Text style={styles.hintAllow}>Pünktlich erinnern</Text>
+        </Pressable>
+        <Pressable
+          role="button"
+          testID="button:Nicht mehr zeigen"
+          onPress={onHide}
+          style={styles.hintButton}
+        >
+          <Text style={styles.hintHide}>Nicht mehr zeigen</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
 function SmallButton({
   label,
   hint,
@@ -75,4 +108,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   smallText: { color: colors.muted, fontSize: 12 },
+  hint: { backgroundColor: colors.surface, paddingHorizontal: 16, paddingBottom: 6, gap: 2 },
+  hintText: { color: colors.muted, fontSize: 13, lineHeight: 18 },
+  hintActions: { flexDirection: 'row', gap: 24 },
+  hintButton: { minHeight: 40, justifyContent: 'center' },
+  hintAllow: { color: colors.accent, fontSize: 13, fontWeight: '700' },
+  hintHide: { color: colors.muted, fontSize: 13 },
 });
