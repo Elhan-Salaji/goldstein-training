@@ -24,7 +24,7 @@
     "@gt/domain": "workspace:*",
     "@node-rs/argon2": "2.2.2",
     "altcha-lib": "2.10.0",
-    "better-auth": "1.7.28",
+    "better-auth": "1.7.29",
     "drizzle-orm": "0.45.4",
     "fastify": "5.12.8",
     "nodemailer": "10.6.1",
