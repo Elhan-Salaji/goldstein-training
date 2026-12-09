@@ -59,6 +59,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- Grundeinrichtung des API-Servers als Skript statt cloud-init, läuft bei netcup und Hetzner gleich (#174)
 - Monatsüberblick: Im laufenden Monat steht dabei, dass mit dem ganzen Vormonat verglichen wird (#161)
 - Admin-Bereich: Muskeln im Übungseditor nach Gruppen geordnet wie in der Maske für eigene Übungen (#157)
 - Website: Buttons abgerundet wie in der App (Token `button.radius`, 10 px), Abweichung Nr. 18 gegenüber der alten Seite (#153)

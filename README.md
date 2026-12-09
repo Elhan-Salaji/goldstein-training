@@ -128,7 +128,7 @@ packages/        geteilte Pakete
   config-typescript/   TypeScript-Basis
 infra/           Docker Compose und Server-Konfiguration
   compose/             lokaler Stack für die API (PostgreSQL, Mailpit)
-  server/              API-Server: Caddy, API, PostgreSQL, Sicherung, cloud-init
+  server/              API-Server: Grundeinrichtung, Caddy, API, PostgreSQL, Sicherung
   dependency-track/    lokale Schwachstellen-Überwachung
 tools/           Hilfsskripte
   e2e/                 Ende-zu-Ende-Tests der App (Playwright)

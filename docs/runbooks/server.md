@@ -1,6 +1,6 @@
 # Server für die API
 
-Ein Hetzner-Cloud-Server mit Debian 13 trägt die API unter https://api.goldsteinpt.de. Website und Web-App bleiben statisch bei Hostinger. Hintergrund: [ADR 0016](../adr/0016-server-betrieb.md).
+Ein netcup-VPS mit Debian 13 (2 vCPU x86, 4 GB RAM, 64 GB, Standort Nürnberg) trägt die API unter https://api.goldsteinpt.de. Website und Web-App bleiben statisch bei Hostinger. Hintergrund: [ADR 0016](../adr/0016-server-betrieb.md).
 
 ```
 Internet ─► 80/443 ─► Caddy (TLS) ─► API (Node) ─► PostgreSQL (internes Netz)
@@ -24,26 +24,43 @@ ssh-keygen -t ed25519 -N "" -C goldstein-server-deploy -f ~/.ssh/goldstein_serve
 
 Der erste bekommt eine Passphrase und ist für Elhan. Der zweite ist für GitHub Actions.
 
-### 2. Bestellung bei Hetzner
+### 2. Server mit Debian 13
 
-1. Cloud-Server: Typ CX23 (2 vCPU, 4 GB, x86), Standort Nürnberg oder Falkenstein, Image Debian 13, IPv4 und IPv6, Backups an.
-2. Unter „Cloud config“ den Inhalt von `infra/server/cloud-init.yaml` einfügen, vorher die beiden Platzhalter durch die Inhalte von `~/.ssh/goldstein_server.pub` und `~/.ssh/goldstein_server_deploy.pub` ersetzen.
-3. Firewall in der Hetzner-Konsole anlegen und zuweisen: eingehend nur TCP 22, 80, 443, UDP 443 und ICMP.
-4. Storage Box BX11 bestellen, in den Einstellungen SSH-Support und externe Erreichbarkeit einschalten.
+**netcup** (bestellt, Standort Nürnberg, nicht Manassas in den USA), im SCP unter servercontrolpanel.de:
 
-Ist der CX23 ausverkauft, geht der gleich große ARM-Server CAX11. Für jeden ARM-Server (CAX11, netcup VPS 500 ARM) in GitHub unter Settings → Secrets and variables → Actions → Variables die Variable `API_RUNNER` mit dem Wert `ubuntu-24.04-arm` anlegen. Dann baut der Deploy das Image für ARM, am Code ändert sich nichts. Preise und Größen: [kosten.md](../phase-0/kosten.md).
+1. „SSH-Schlüssel“: Inhalt von `~/.ssh/goldstein_server.pub` hinterlegen.
+2. Server → „Medien“ → „Images“ → Debian 13 → Minimal. Große Partition wählen, die Auslieferung nutzt nur einen Teil der Platte. Zeitzone Europe/Berlin, den hinterlegten SSH-Schlüssel auswählen, installieren. Das löscht alles auf dem Server.
+3. Das Root-Passwort, das das SCP danach anzeigt, in den Passwort-Manager. Es dient nur der Konsole im SCP, falls SSH einmal nicht geht.
+4. IPv4 und IPv6 stehen in der Übersicht des Servers unter „Netzwerk“.
 
-Falls es netcup wird: Dort gibt es kein Feld für cloud-init. Debian 13 installieren, die Benutzer und Dateien aus `cloud-init.yaml` von Hand anlegen und `/usr/local/sbin/goldstein-grundeinrichtung` ausführen. Standort Nürnberg wählen, nicht Manassas (USA).
+**Hetzner** (Alternative): Cloud-Server CX23 (2 vCPU, 4 GB, x86), Standort Nürnberg oder Falkenstein, Image Debian 13, IPv4 und IPv6, Backups an, als SSH-Key `~/.ssh/goldstein_server.pub`. Firewall in der Hetzner-Konsole anlegen und zuweisen: eingehend nur TCP 22, 80, 443, UDP 443 und ICMP. Ist der CX23 ausverkauft, geht der gleich große ARM-Server CAX11.
 
-### 3. Erste Anmeldung
+Für jeden ARM-Server (Hetzner CAX, netcup ARM) in GitHub unter Settings → Secrets and variables → Actions → Variables die Variable `API_RUNNER` mit dem Wert `ubuntu-24.04-arm` anlegen. Dann baut der Deploy das Image für ARM, am Code ändert sich nichts. Preise und Größen: [kosten.md](../phase-0/kosten.md).
+
+Für die Sicherung eine Storage Box BX11 bei Hetzner bestellen, in den Einstellungen SSH-Support und externe Erreichbarkeit einschalten.
+
+### 3. Grundeinrichtung
+
+Vom Mac aus im Repo, `<IP>` ist die IPv4:
 
 ```sh
-ssh -i ~/.ssh/goldstein_server elhan@<IP>
-cloud-init status --wait        # erwartet: status: done
-sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+ssh-add --apple-use-keychain ~/.ssh/goldstein_server
+scp infra/server/grundeinrichtung.sh ~/.ssh/goldstein_server.pub ~/.ssh/goldstein_server_deploy.pub root@<IP>:
+ssh root@<IP> bash grundeinrichtung.sh goldstein_server.pub goldstein_server_deploy.pub
 ```
 
-Den Fingerabdruck mit dem vergleichen, den SSH bei der ersten Verbindung angezeigt hat.
+Das Skript bringt Debian auf den neuesten Stand und legt `elhan` (sudo) und `deploy` (Docker) an. Danach geht SSH nur noch mit Schlüssel und nur für diese beiden, root kommt nicht mehr herein. Dazu kommen Firewall, Docker, automatische Updates und `/srv/goldstein`. Ein zweiter Lauf schadet nicht.
+
+Am Ende zeigt das Skript den Fingerabdruck des Servers und ob ausgehende Mails zu smtp.hostinger.com:465 durchkommen. Kommen sie nicht durch, sperrt bei netcup die Firewall-Regel „netcup Mail block“ den Versand. Sie lässt sich im SCP unter „Firewall“ entfernen.
+
+Dann in einem neuen Fenster:
+
+```sh
+ssh elhan@<IP> sudo true
+ssh -i ~/.ssh/goldstein_server_deploy deploy@<IP> docker ps
+```
+
+Den Fingerabdruck, den SSH beim allerersten Verbinden angezeigt hat, über die Konsole im SCP gegenprüfen: dort als root mit dem Passwort aus dem Passwort-Manager anmelden und `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` eingeben. Nur so steht fest, dass die erste Verbindung beim eigenen Server ankam.
 
 ### 4. DNS
 

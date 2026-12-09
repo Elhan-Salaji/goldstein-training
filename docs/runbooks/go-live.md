@@ -31,7 +31,7 @@ Braucht keinen Server und kann sofort laufen. Runbook: [website-live.md](website
 
 Runbook: [server.md](server.md), Hintergrund in ADR 0016.
 
-1. Server mit `infra/server/cloud-init.yaml` anlegen, Hetzner-Firewall, erste Anmeldung.
+1. Debian 13 mit Elhans Schlüssel installieren, `infra/server/grundeinrichtung.sh` ausführen, Anmeldung als `elhan` und `deploy` prüfen.
 2. DNS bei Hostinger: A- und AAAA-Eintrag `api` auf den Server (vorher Zone sichern).
 3. `einrichten.sh`, SMTP-Passwort, Storage Box, restic-Passwort in den Passwort-Manager.
 4. GitHub-Umgebung `production-api` mit Secrets, Workflow **API deploy**.
