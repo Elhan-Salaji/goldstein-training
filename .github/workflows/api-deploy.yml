@@ -1,6 +1,6 @@
 name: API deploy
 
-# Baut das API-Image, prüft es und startet es auf dem Hetzner-Server (#109,
+# Baut das API-Image, prüft es und startet es auf dem API-Server (#109,
 # ADR 0016). Das Image geht per SSH auf den Server, eine Registry gibt es
 # nicht. Nur von Hand und nur von main; die Umgebung "production-api"
 # verlangt eine Freigabe, die Secrets liegen nur dort.
