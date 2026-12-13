@@ -8,10 +8,11 @@ Nach Art. 30 Abs. 1 DSGVO. Internes Dokument, nicht zur Veröffentlichung. Stand
 
 **Auftragsverarbeiter:**
 
-| Dienstleister                                 | Leistung                                    | Ort                                 | Vertrag (Art. 28)      |
-| --------------------------------------------- | ------------------------------------------- | ----------------------------------- | ---------------------- |
-| Hostinger International Ltd., Larnaka, Zypern | Website, Postfächer, Mailversand der App    | EU (Rechenzentrum in hPanel prüfen) | in hPanel abschließen  |
-| Hetzner Online GmbH, Gunzenhausen             | Server der App, Storage Box für Sicherungen | Deutschland                         | in der Hetzner-Konsole |
+| Dienstleister                                 | Leistung                                 | Ort                                 | Vertrag (Art. 28)      |
+| --------------------------------------------- | ---------------------------------------- | ----------------------------------- | ---------------------- |
+| Hostinger International Ltd., Larnaka, Zypern | Website, Postfächer, Mailversand der App | EU (Rechenzentrum in hPanel prüfen) | in hPanel abschließen  |
+| netcup GmbH, Karlsruhe                        | Server der App                           | Deutschland (Nürnberg)              | im netcup CCP          |
+| Hetzner Online GmbH, Gunzenhausen             | Storage Box für Sicherungen              | Deutschland                         | in der Hetzner-Konsole |
 
 ## Tätigkeiten
 
@@ -40,7 +41,7 @@ Nach Art. 30 Abs. 1 DSGVO. Internes Dokument, nicht zur Veröffentlichung. Stand
 - **Betroffene:** Nutzerinnen und Nutzer der App
 - **Daten:** Name, E-Mail, Passwort-Hash, 2FA-Geheimnis (verschlüsselt), Sitzungen mit IP-Adresse und User-Agent, Rate-Limit-Zähler mit IP-Adresse, Protokoll mit pseudonymisierter IP (HMAC)
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b, Sicherheit lit. f und Art. 32
-- **Empfänger:** Hetzner (Server), Hostinger (Mailversand), Pwned Passwords von Have I Been Pwned (nur die ersten fünf Zeichen des SHA-1-Hashes, kein Personenbezug)
+- **Empfänger:** netcup (Server), Hostinger (Mailversand), Pwned Passwords von Have I Been Pwned (nur die ersten fünf Zeichen des SHA-1-Hashes, kein Personenbezug)
 - **Löschung:** Konto bei Kontolöschung sofort, nie bestätigte Konten nach 7 Tagen. Sitzungen einen Tag nach Ablauf, Rate-Limit nach einem Tag, Protokoll nach einem Jahr (`app.aufraeumen`, stündlich)
 
 ### 4. Trainingsdaten
@@ -49,7 +50,7 @@ Nach Art. 30 Abs. 1 DSGVO. Internes Dokument, nicht zur Veröffentlichung. Stand
 - **Betroffene:** Nutzerinnen und Nutzer
 - **Daten:** Workouts, Sätze, Notizen (können Gesundheitsangaben enthalten), Routinen, eigene Übungen, Favoriten, Rekorde, Meilensteine
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b
-- **Empfänger:** Hetzner. Trainer nur nach Freigabe (Tätigkeit 6), Community nur nach Einstellung (Tätigkeit 7), Notizen nie
+- **Empfänger:** netcup. Trainer nur nach Freigabe (Tätigkeit 6), Community nur nach Einstellung (Tätigkeit 7), Notizen nie
 - **Löschung:** bei Kontolöschung sofort, in Sicherungen nach höchstens drei Monaten
 
 ### 5. Körpermaße
@@ -58,7 +59,7 @@ Nach Art. 30 Abs. 1 DSGVO. Internes Dokument, nicht zur Veröffentlichung. Stand
 - **Betroffene:** Nutzerinnen und Nutzer, die einwilligen
 - **Daten:** Körpergewicht, Körperfett, Umfänge (Gesundheitsdaten, Art. 9). Einwilligung mit Version und Zeitpunkt
 - **Rechtsgrundlage:** Art. 9 Abs. 2 lit. a
-- **Empfänger:** Hetzner, Trainer nur nach Freigabe
+- **Empfänger:** netcup, Trainer nur nach Freigabe
 - **Löschung:** beim Widerruf sofort, bei Kontolöschung sofort
 - **Stand:** zum Start abgeschaltet (Schalter `koerpermasse`, Migration 0028)
 
@@ -94,8 +95,8 @@ Nach Art. 30 Abs. 1 DSGVO. Internes Dokument, nicht zur Veröffentlichung. Stand
 - **Zweck:** Wiederherstellung nach Ausfall oder Fehler
 - **Daten:** alle Daten der App, Konfiguration des Servers
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f, Art. 32
-- **Empfänger:** Hetzner (Storage Box, verschlüsselt mit restic; Server-Backups)
-- **Löschung:** restic 7 tägliche, 4 wöchentliche, 3 monatliche Stände; Server-Backups 7 Tage
+- **Empfänger:** Hetzner (Storage Box, verschlüsselt mit restic)
+- **Löschung:** restic 7 tägliche, 4 wöchentliche, 3 monatliche Stände
 
 ## Technische und organisatorische Maßnahmen (Art. 32)
 
