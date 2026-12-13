@@ -58,15 +58,9 @@ jobs:
           ziel="deploy@$SSH_HOST"
 
           docker save "goldstein-api:$GITHUB_SHA" | gzip | "${ssh_cmd[@]}" "$ziel" 'gunzip | docker load'
-          # Dateien aus dem Repo. Die Geheimnisse (*.env, ssh/) bleiben auf dem Server.
-          rsync -rt --chmod=D750,F640 -e "${ssh_cmd[*]}" \
-            infra/server/compose.yaml infra/server/Caddyfile "$ziel:/srv/goldstein/"
-          rsync -rt --chmod=D750,F750 -e "${ssh_cmd[*]}" \
-            infra/server/deploy.sh infra/server/einrichten.sh "$ziel:/srv/goldstein/"
-          rsync -rt --delete --chmod=D750,F750 -e "${ssh_cmd[*]}" \
-            infra/server/sicherung/ "$ziel:/srv/goldstein/sicherung/"
-          rsync -rt --delete --chmod=D750,F640 -e "${ssh_cmd[*]}" \
-            infra/server/systemd/ "$ziel:/srv/goldstein/systemd/"
+          # Dateien aus dem Repo mit den Rechten aus uebertragen.sh, wie im
+          # Probelauf der CI. Die Geheimnisse (*.env, ssh/) bleiben auf dem Server.
+          RSYNC_RSH="${ssh_cmd[*]}" infra/server/uebertragen.sh "$ziel:/srv/goldstein/"
           "${ssh_cmd[@]}" "$ziel" "/srv/goldstein/deploy.sh goldstein-api:$GITHUB_SHA"
           rm -f ~/.ssh/deploy
 
