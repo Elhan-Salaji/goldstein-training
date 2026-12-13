@@ -3,7 +3,13 @@
  */
 import type { FeatureState } from '@gt/contracts';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
-import { pendingChanges, startOffline, stopOffline, syncNow } from '../offline/runtime';
+import {
+  pauseOffline,
+  pendingChanges,
+  startOffline,
+  stopOffline,
+  syncNow,
+} from '../offline/runtime';
 import { api, ApiError } from './api.ts';
 import { clearLastUser, clearSessionToken, lastUser, saveLastUser, sessionToken } from './token.ts';
 
@@ -38,7 +44,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       return loaded;
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        await stopOffline();
+        // Sitzung abgelaufen: Offline Eingetragenes bleibt auf dem Gerät und geht
+        // nach der nächsten Anmeldung mit demselben Konto raus (#184).
+        pauseOffline();
         await clearLastUser();
         setMe(null);
         return null;
@@ -61,6 +69,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await syncNow();
     const open = await pendingChanges();
     if (open > 0) {
+      // Die Sitzung ist schon abgelaufen, die API hat das Token verworfen. Dann
+      // zur Anmeldung, die Änderungen bleiben für dasselbe Konto auf dem Gerät.
+      if ((await sessionToken()) === null) {
+        pauseOffline();
+        await clearLastUser();
+        setMe(null);
+        return;
+      }
       throw new ApiError(
         0,
         `${String(open)} Änderungen sind noch nicht übertragen. Bitte mit Internet erneut abmelden.`,

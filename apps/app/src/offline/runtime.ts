@@ -12,4 +12,5 @@ export const onSync: (listener: Listener) => () => void = () => () => undefined;
 export const syncNow = (): Promise<SyncReport | null> => Promise.resolve(null);
 export const startOffline: (userId: string) => Promise<void> = () => Promise.resolve();
 export const pendingChanges = (): Promise<number> => Promise.resolve(0);
+export const pauseOffline = (): void => undefined;
 export const stopOffline = (): Promise<void> => Promise.resolve();

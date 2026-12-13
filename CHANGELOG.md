@@ -79,6 +79,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Behoben
 
+- App: Läuft die Sitzung ab, während offline Eingetragenes noch nicht übertragen ist, bleibt es auf dem Gerät und geht nach der nächsten Anmeldung mit demselben Konto raus. Vorher löschte die App es. Abmelden mit abgelaufener Sitzung führt jetzt zur Anmeldung (#184)
 - Erster Deploy auf den Server: Caddy kann das Caddyfile lesen, die API ist auch über IPv6 erreichbar, `deploy.sh` bricht ohne ältere Images nicht mehr ab. Der Probelauf in der CI überträgt die Dateien jetzt wie der Deploy und startet über `deploy.sh` (#176)
 - App: Späte Antworten überschreiben keine neueren mehr. Nach schnellem Blättern zeigte der Monatsüberblick sonst den falschen Monat, betroffen waren auch Kalender, Statistik-Zeitraum und Übungssuche (#165)
 - Widerruf einer Einwilligung scheitert nicht mehr, wenn die Uhr des Servers zurückspringt (#132)
