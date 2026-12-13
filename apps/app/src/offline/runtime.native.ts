@@ -118,12 +118,22 @@ export async function pendingChanges(): Promise<number> {
   return (await running.store.outbox(0, 1000)).length;
 }
 
-/** Beim Abmelden: Sync beenden und die lokalen Daten löschen. */
-export async function stopOffline(): Promise<void> {
+/**
+ * Sitzung abgelaufen oder widerrufen: Sync beenden, die lokalen Daten aber
+ * behalten (#184). Meldet sich derselbe Nutzer wieder an, überträgt die App
+ * die noch offenen Änderungen. Bei einem anderen Konto leert
+ * SqliteStore.open den Speicher.
+ */
+export function pauseOffline(): void {
   const current = running;
   running = null;
   setLocalHandler(null);
-  if (current === null) return;
-  current.stop();
-  await current.store.clear();
+  current?.stop();
+}
+
+/** Beim Abmelden: Sync beenden und die lokalen Daten löschen. */
+export async function stopOffline(): Promise<void> {
+  const current = running;
+  pauseOffline();
+  await current?.store.clear();
 }
