@@ -22,8 +22,8 @@ Entscheidung vom 05.12.2026: kein Anwalt, damit Website und App schnell starten.
    - Löscht er Anfragen ohne Vertrag nach spätestens sechs Monaten? (Datenschutzerklärung 3.3)
    - Nutzt er WhatsApp Business oder privates WhatsApp für Anfragen?
 3. Vor der Veröffentlichung prüfen:
-   - Anschriften von Hostinger und Hetzner gegen deren Impressum
+   - Anschriften von Hostinger, netcup und Hetzner gegen deren Impressum
    - Standort des Hostinger-Rechenzentrums in hPanel (EU erwartet)
-   - Verträge zur Auftragsverarbeitung mit Hostinger und Hetzner abgeschlossen
+   - Verträge zur Auftragsverarbeitung mit Hostinger, netcup (im CCP) und Hetzner abgeschlossen
    - Abschnitt 4.4 (Körpermaße) an die Entscheidung zum Start anpassen, solange der Schalter aus ist, stimmt „Sobald wir diese Funktion anbieten“
 4. Bei jeder Änderung an Datenflüssen (neuer Dienstleister, neue Funktion, Push-Nachrichten, Analyse) die Texte mitziehen. Verzeichnis der Verarbeitungstätigkeiten: `docs/datenschutz/verarbeitungsverzeichnis.md`.
