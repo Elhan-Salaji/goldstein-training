@@ -88,4 +88,5 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Sicherheit
 
+- `minimatch` auf 11.0.10 angehoben (GHSA-3924-r96c-gp9w, nur Entwicklungsabhängigkeit über ESLint) (#180)
 - `cross-spawn` auf 7.1.2 angehoben (GHSA-ghv9-86vm-4v8m)

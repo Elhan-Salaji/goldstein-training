@@ -10,9 +10,7 @@ packages:
 minimumReleaseAge: 10080
 # Ausnahmen nur für Sicherheitspatches, immer mit genauer Version und Advisory.
 # Eintrag entfernen, sobald die Version älter als sieben Tage ist.
-minimumReleaseAgeExclude:
-  # GHSA-ghv9-86vm-4v8m (kritisch), behoben ab 7.1.0. Eintragen am 02.12.2026.
-  - cross-spawn@7.1.2
+minimumReleaseAgeExclude: []
 
 overrides:
   cross-spawn@>=7.0.0 <7.1.0: 7.1.2
@@ -21,7 +19,8 @@ overrides:
   esbuild@<0.25.0: 0.25.12
   # @expo/fingerprint (expo 58) zieht minimatch 10 (GHSA ReDoS über globparts und
   # escape()). 11 hat dieselbe API mit CommonJS-Export, läuft nur beim Bauen.
-  minimatch@>=7.0.0 <11.0.8: 11.0.9
+  # 11.0.10 schließt dazu GHSA-3924-r96c-gp9w (#180).
+  minimatch@>=7.0.0 <11.0.10: 11.0.10
 # Keine Installation, wenn ein Paket weniger Vertrauensnachweise hat als vorher
 # (z. B. früher mit Provenance veröffentlicht, jetzt ohne).
 trustPolicy: no-downgrade
