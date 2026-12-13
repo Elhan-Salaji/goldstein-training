@@ -9,7 +9,7 @@ Internet ─► 80/443 ─► Caddy (TLS) ─► API (Node) ─► PostgreSQL (i
 Nachts: Dump + Medien + Konfiguration ─► restic ─► Hetzner Storage Box
 ```
 
-Alle Dateien liegen auf dem Server in `/srv/goldstein`. Aus dem Repo kommen `compose.yaml`, `Caddyfile`, `deploy.sh`, `einrichten.sh`, `sicherung/` und `systemd/`; der Deploy-Workflow kopiert sie jedes Mal neu. Nur auf dem Server liegen `.env`, `api.env`, `werkzeug.env`, `sicherung.env` und `ssh/`.
+Alle Dateien liegen auf dem Server in `/srv/goldstein`. Aus dem Repo kommen `compose.yaml`, `Caddyfile`, `deploy.sh`, `einrichten.sh`, `sicherung/` und `systemd/`; der Deploy-Workflow kopiert sie jedes Mal neu, mit den Rechten aus `uebertragen.sh`. Nur auf dem Server liegen `.env`, `api.env`, `werkzeug.env`, `sicherung.env` und `ssh/`.
 
 ## Einmalige Einrichtung
 
@@ -148,6 +148,8 @@ journalctl -u goldstein-sicherung -u goldstein-pruefung -n 50
 | Letzte Sicherungen          | `source sicherung/gemeinsam.sh && restic snapshots`                        |
 
 Updates von Debian und Docker spielt der Server selbst ein und startet bei Bedarf um 04:30 neu. Die Container starten danach von allein. Sicherung um 03:15, Probe der Wiederherstellung am ersten Sonntag im Monat um 05:00. Schlägt eins davon fehl, kommt eine Mail an `ALARM_AN`.
+
+Ändert ein Deploy die Netze in `compose.yaml`, baut Compose das Netz neu und verbindet die Container ohne ihre Dienstnamen. Caddy findet `api` dann nicht mehr und antwortet mit 502. Abhilfe in `/srv/goldstein`: `docker compose up -d --force-recreate`.
 
 Migrationen laufen nur vorwärts. Ein Zurück auf eine ältere Version klappt nur, wenn deren Code zum aktuellen Schema passt. Im Zweifel die Datenbank aus der Sicherung vor dem Deploy zurückholen.
 
