@@ -1,4 +1,4 @@
-# Produktion auf dem Hetzner-Server (#109, ADR 0016). Liegt dort in /srv/goldstein,
+# Produktion auf dem API-Server (#109, ADR 0016). Liegt dort in /srv/goldstein,
 # der Deploy-Workflow kopiert diese Datei und das Caddyfile bei jedem Deploy.
 # Geheimnisse stehen nur auf dem Server: .env, api.env, werkzeug.env (einrichten.sh).
 #
@@ -140,7 +140,11 @@ services:
       - web
 
 networks:
-  web: {}
+  # IPv6 im Netz selbst: Mit userland-proxy false (grundeinrichtung.sh) leitet
+  # Docker Port 443 nur dann über IPv6 weiter, wenn Caddy eine IPv6-Adresse hat.
+  # Das Subnetz (ULA) vergibt Docker selbst (#176).
+  web:
+    enable_ipv6: true
   db:
     internal: true
 

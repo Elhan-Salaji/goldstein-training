@@ -62,20 +62,25 @@ jobs:
           image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed
           --exit-code 1 --no-progress goldstein-api:ci
 
+      # Wie auf dem Server: Dateien mit den Rechten aus uebertragen.sh in einen
+      # eigenen Ordner, Start über deploy.sh mit nur einem Image (#176).
       - name: Probelauf des Server-Stacks
-        working-directory: infra/server
         env:
           COMPOSE_FILE: compose.yaml:compose.probe.yaml
           API_DOMAIN: localhost
           WEB_ORIGIN: http://localhost:8081
         run: |
+          probe="$RUNNER_TEMP/server"
+          mkdir -p "$probe"
+          infra/server/uebertragen.sh "$probe/"
+          cp infra/server/compose.probe.yaml "$probe/"
+          cd "$probe"
           ./einrichten.sh
-          sed -i 's|^API_IMAGE=.*|API_IMAGE=goldstein-api:ci|' .env
           sed -i 's|^SMTP_URL=.*|SMTP_URL=smtp://mailpit:1025|; s|^PUBLIC_API_URL=.*|PUBLIC_API_URL=https://localhost:8443|' api.env
           docker compose --profile sicherung --profile werkzeug config --quiet
-          docker compose up -d --wait postgres mailpit
-          docker compose run --rm werkzeug node scripts/db-setup.ts
-          docker compose up -d --wait
+          docker tag goldstein-api:ci "goldstein-api:$GITHUB_SHA"
+          docker rmi goldstein-api:ci
+          GOLDSTEIN_DIR="$probe" ./deploy.sh "goldstein-api:$GITHUB_SHA"
           curl --fail --silent --show-error --insecure --retry 10 --retry-delay 2 --retry-all-errors \
             https://localhost:8443/health
           echo
@@ -94,7 +99,8 @@ jobs:
 
       - name: Logs bei Fehler
         if: failure()
-        working-directory: infra/server
         env:
           COMPOSE_FILE: compose.yaml:compose.probe.yaml
-        run: docker compose logs --no-color --tail 100
+        run: |
+          cd "$RUNNER_TEMP/server"
+          docker compose logs --no-color --tail 100

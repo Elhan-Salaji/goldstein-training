@@ -25,7 +25,8 @@ docker compose run --rm werkzeug node scripts/db-setup.ts
 echo 'Starten'
 docker compose up -d --remove-orphans --wait
 
-# Die drei neuesten Images bleiben für ein Zurück, ältere fallen weg.
+# Die drei neuesten Images bleiben für ein Zurück, ältere fallen weg. Beim
+# ersten Deploy gibt es keine älteren, grep findet dann nichts (#176).
 docker image ls goldstein-api --format '{{.Repository}}:{{.Tag}}' |
-  grep -vx "$image" | tail -n +3 | xargs -r docker rmi
+  { grep -vx "$image" || true; } | tail -n +3 | xargs -r docker rmi
 echo 'Fertig.'
