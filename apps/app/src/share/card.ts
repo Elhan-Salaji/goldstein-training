@@ -4,9 +4,9 @@
  * (Schmerzen, Verletzungen). Körperdaten gehören nie dazu.
  */
 import type { WorkoutDetail } from '@gt/contracts';
-import { palette } from '@gt/design-tokens';
 import { berlinDay, countLabel, formatKg, formatLongDay, formatMinutes } from '../lib/format.ts';
 import { formatRecordValue, RECORD_SHORT } from '../lib/records.ts';
+import { color, font, radius, space, stroke } from '../ui/theme.ts';
 import { formatPrevious, fromDetail, liveVolume, type MetricsByType } from '../workout/draft.ts';
 
 export const CARD_WIDTH = 1080;
@@ -84,98 +84,135 @@ const escape = (text: string): string =>
 const fit = (text: string, max: number): string =>
   text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
 
-// Ohne Anführungszeichen: Die SVG-Vorschau in der App versteht keine maskierten.
-const FONT = 'Montserrat, Helvetica Neue, Arial, sans-serif';
-const BODY = 'Open Sans, Helvetica Neue, Arial, sans-serif';
+/** Das Bild ist dreimal so breit wie eine Telefonansicht; Maße aus dem Thema mal drei. */
+const SCALE = 3;
+const MARGIN = space[5] * SCALE;
+const GAP = space[2] * SCALE;
+const INSET = space[3] * SCALE;
+const CONTENT = CARD_WIDTH - 2 * MARGIN;
+const TILE_WIDTH = (CONTENT - GAP) / 2;
+const TILE_HEIGHT = 170;
+/** Sperrung der Versalzeilen wie bei den Overlines. */
+const TRACKING = 0.08;
 
 export function shareCardSvg(data: ShareData): string {
-  const { gold, carbon, graphite, white, silver } = palette;
   const parts: string[] = [];
+  // Ohne Gewicht: Es steckt im Familiennamen der Schrift.
+  // Ohne Anführungszeichen: Die SVG-Vorschau in der App versteht keine maskierten.
   const text = (
     x: number,
     y: number,
     content: string,
     {
       size,
-      color,
-      weight = 400,
-      family = BODY,
+      fill,
+      family = font.body,
       anchor = 'start',
       spacing = 0,
     }: {
       size: number;
-      color: string;
-      weight?: number;
+      fill: string;
       family?: string;
       anchor?: 'start' | 'middle' | 'end';
       spacing?: number;
     },
   ) =>
     parts.push(
-      `<text x="${String(x)}" y="${String(y)}" font-family="${escape(family)}" font-size="${String(size)}" font-weight="${String(weight)}" fill="${color}" text-anchor="${anchor}" letter-spacing="${String(spacing)}">${escape(content)}</text>`,
+      `<text x="${String(x)}" y="${String(y)}" font-family="${escape(family)}" font-size="${String(size)}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${String(spacing)}">${escape(content)}</text>`,
+    );
+  const rect = (
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    paint: { fill: string; stroke?: string; rounded?: boolean },
+  ) =>
+    parts.push(
+      `<rect x="${String(x)}" y="${String(y)}" width="${String(width)}" height="${String(height)}"` +
+        `${paint.rounded === true ? ` rx="${String(radius.lg * SCALE)}"` : ''} fill="${paint.fill}"` +
+        `${paint.stroke === undefined ? '' : ` stroke="${paint.stroke}" stroke-width="${String(stroke.thin * SCALE)}"`}/>`,
     );
 
+  rect(0, 0, CARD_WIDTH, CARD_HEIGHT, { fill: color.background });
+  rect(0, 0, CARD_WIDTH, 12, { fill: color.accent });
   parts.push(
-    `<rect width="${String(CARD_WIDTH)}" height="${String(CARD_HEIGHT)}" fill="${carbon}"/>`,
+    `<text x="${String(MARGIN)}" y="140" font-family="${escape(font.headingBold)}" font-size="44" letter-spacing="6"><tspan fill="${color.accent}">GOLD</tspan><tspan fill="${color.textPrimary}">STEIN</tspan></text>`,
   );
-  parts.push(`<rect x="0" y="0" width="${String(CARD_WIDTH)}" height="12" fill="${gold}"/>`);
-  parts.push(
-    `<text x="80" y="140" font-family="${escape(FONT)}" font-size="44" font-weight="700" letter-spacing="6"><tspan fill="${gold}">GOLD</tspan><tspan fill="${white}">STEIN</tspan></text>`,
-  );
-  text(80, 250, data.date.toUpperCase(), { size: 30, color: silver, family: FONT, spacing: 3 });
-  text(80, 340, fit(data.name.toUpperCase(), 24), {
-    size: 76,
-    color: white,
-    weight: 700,
-    family: FONT,
+  text(MARGIN, 250, data.date.toUpperCase(), {
+    size: 30,
+    fill: color.textSecondary,
+    family: font.headingSemiBold,
+    spacing: 30 * TRACKING,
+  });
+  text(MARGIN, 340, fit(data.name.toUpperCase(), 24), {
+    size: 72,
+    fill: color.textPrimary,
+    family: font.headingBold,
   });
 
   data.stats.forEach((stat, index) => {
-    const x = 80 + (index % 2) * 470;
-    const y = 420 + Math.floor(index / 2) * 190;
-    parts.push(
-      `<rect x="${String(x)}" y="${String(y)}" width="450" height="170" fill="${graphite}"/>`,
-    );
-    text(x + 36, y + 62, stat.label.toUpperCase(), {
-      size: 26,
-      color: silver,
-      family: FONT,
-      spacing: 3,
+    const x = MARGIN + (index % 2) * (TILE_WIDTH + GAP);
+    const y = 420 + Math.floor(index / 2) * (TILE_HEIGHT + GAP);
+    rect(x, y, TILE_WIDTH, TILE_HEIGHT, {
+      fill: color.surface1,
+      stroke: color.borderSubtle,
+      rounded: true,
     });
-    text(x + 36, y + 136, stat.value, {
+    text(x + INSET, y + 60, stat.label.toUpperCase(), {
+      size: 26,
+      fill: color.textMuted,
+      family: font.bodySemiBold,
+      spacing: 26 * TRACKING,
+    });
+    text(x + INSET, y + 134, stat.value, {
       size: 60,
-      color: stat.label === 'Rekorde' && stat.value !== '0' ? gold : white,
-      weight: 700,
-      family: FONT,
+      fill: color.textPrimary,
+      family: font.bodySemiBold,
     });
   });
 
   let y = 860;
   if (data.records.length > 0) {
-    parts.push(
-      `<rect x="80" y="${String(y - 50)}" width="920" height="${String(30 + data.records.length * 52)}" fill="none" stroke="${gold}" stroke-width="3"/>`,
-    );
+    rect(MARGIN, y - 50, CONTENT, 30 + data.records.length * 52, {
+      fill: 'none',
+      stroke: color.accent,
+      rounded: true,
+    });
     data.records.forEach((record, index) => {
-      text(116, y + index * 52, `★ ${fit(record, 44)}`, { size: 32, color: gold, weight: 700 });
+      const line = y + index * 52;
+      text(MARGIN + INSET, line, '★', { size: 32, fill: color.accent });
+      text(MARGIN + INSET + 44, line, fit(record, 44), {
+        size: 32,
+        fill: color.textPrimary,
+        family: font.bodySemiBold,
+      });
     });
     y += data.records.length * 52 + 70;
   }
   data.exercises.forEach((exercise) => {
     if (y > CARD_HEIGHT - 150) return;
-    text(80, y, fit(exercise.name, 34), { size: 32, color: white, weight: 700 });
-    text(1000, y, exercise.detail, { size: 28, color: silver, anchor: 'end' });
+    text(MARGIN, y, fit(exercise.name, 34), {
+      size: 32,
+      fill: color.textPrimary,
+      family: font.bodySemiBold,
+    });
+    text(CARD_WIDTH - MARGIN, y, exercise.detail, {
+      size: 28,
+      fill: color.textSecondary,
+      anchor: 'end',
+    });
     y += 56;
   });
   if (data.moreExercises > 0 && y <= CARD_HEIGHT - 150) {
-    text(80, y, `+ ${countLabel(data.moreExercises, 'weitere Übung', 'weitere Übungen')}`, {
+    text(MARGIN, y, `+ ${countLabel(data.moreExercises, 'weitere Übung', 'weitere Übungen')}`, {
       size: 28,
-      color: silver,
+      fill: color.textMuted,
     });
   }
   text(CARD_WIDTH / 2, CARD_HEIGHT - 60, 'goldsteinpt.de', {
     size: 28,
-    color: gold,
-    family: FONT,
+    fill: color.accent,
+    family: font.headingSemiBold,
     anchor: 'middle',
     spacing: 4,
   });

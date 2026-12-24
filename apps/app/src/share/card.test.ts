@@ -1,6 +1,8 @@
 import type { TypeMetric, WorkoutDetail } from '@gt/contracts';
 import { describe, expect, it } from 'vitest';
+import { color } from '../ui/theme.ts';
 import { shareCardSvg, shareData } from './card.ts';
+import { withFontFaces } from './card-fonts.ts';
 
 const kg: TypeMetric = {
   key: 'weight_kg',
@@ -89,5 +91,37 @@ describe('Teilbares Bild', () => {
     expect(
       svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350"'),
     ).toBe(true);
+  });
+
+  it('nimmt Grund und Schriften aus dem Thema', () => {
+    const svg = shareCardSvg(data);
+    expect(svg).toContain(`fill="${color.background}"`);
+    for (const family of [
+      'Montserrat_600SemiBold',
+      'Montserrat_700Bold',
+      'Inter_400Regular',
+      'Inter_600SemiBold',
+    ]) {
+      expect(svg).toContain(`font-family="${family}`);
+    }
+    expect(svg).not.toContain('Open Sans');
+    expect(svg).not.toContain('font-weight');
+  });
+});
+
+describe('Schriften im Bild', () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg"><text>A</text></svg>';
+
+  it('bettet die Schnitte als Daten ein', () => {
+    const out = withFontFaces(svg, [
+      { family: 'Inter_400Regular', data: 'data:font/ttf;base64,AA' },
+    ]);
+    expect(out).toContain(
+      '<svg xmlns="http://www.w3.org/2000/svg"><style>@font-face{font-family:Inter_400Regular;src:url(data:font/ttf;base64,AA)}</style><text>',
+    );
+  });
+
+  it('lässt das Bild ohne Schriften unverändert', () => {
+    expect(withFontFaces(svg, [])).toBe(svg);
   });
 });
