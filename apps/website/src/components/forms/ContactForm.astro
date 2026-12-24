@@ -7,13 +7,15 @@
  * (public/kontakt.php), danach die API. Ohne Endpunkt, oder wenn der Server
  * mit 503 meldet, dass der Versand nicht eingerichtet ist, erscheint ein
  * Hinweis mit der Telefonnummer.
- * Meldungen wie live zwischen Button und Einwilligung: Rahmen 1px, 25px
- * Innenabstand, Text in Großbuchstaben zentriert mit Symbol, Schließen-Kreuz.
- *
- * Abstände gemessen bei 1440 und 390px: Felder 15px oben und unten (Flex,
- * kein Zusammenfallen), Label-Bereich 34,8px, Eingabe 45px, Button 16px/30px.
+ * Reihenfolge: Felder, Einwilligung, Button, Meldung. Ohne JavaScript prüft der
+ * Browser die Pflichtfelder selbst; mit JavaScript steht der Fehlertext am Feld
+ * (contact-validation.ts) und der Fokus springt auf das erste fehlerhafte Feld.
  */
-import { faCircleCheck, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
+import {
+  faCircleCheck,
+  faCircleExclamation,
+  faTriangleExclamation,
+} from '@fortawesome/free-solid-svg-icons';
 import { CONTACT_MESSAGES, TRAINING_GOALS } from '@gt/contracts';
 import { site } from '../../data/site.ts';
 import Icon from '../Icon.astro';
@@ -29,62 +31,100 @@ const { id, withGoal = false } = Astro.props;
 
 const goals = TRAINING_GOALS;
 const disabledText = `Der Versand ist gerade nicht möglich. Bitte ruf uns an: ${site.phoneDisplay}.`;
-const consentText =
-  'Ich stimme der Verarbeitung meiner personenbezogenen Daten zum Zweck der Reservierung zu. Weitere Informationen findest du in unserer Datenschutzerklärung.';
+const errorId = (name: string) => `${id}-${name}-fehler`;
 ---
 
-<form class="contact-form" id={id} method="post" action="#" data-contact-form={id}>
+<form class="contact-form card" id={id} method="post" action="#" data-contact-form={id}>
+  <p class="contact-form__legend">* Pflichtfeld</p>
   <!-- Spamschutz: Menschen sehen dieses Feld nicht und lassen es leer. -->
   <div class="honeypot" aria-hidden="true">
     <label for={`${id}-website`}>Website</label>
     <input id={`${id}-website`} name="website" type="text" tabindex="-1" autocomplete="off" />
   </div>
   <div class="field">
-    <div class="field__label">
-      <label for={`${id}-name`}>
-        Name <abbr title="Pflichtfeld">*</abbr>
-      </label>
-    </div>
+    <label class="field__label" for={`${id}-name`}>
+      Name <abbr title="Pflichtfeld">*</abbr>
+    </label>
     <input id={`${id}-name`} name="name" type="text" autocomplete="name" required />
+    <p class="field__error" id={errorId('name')} data-error="name" hidden>
+      <Icon icon={faCircleExclamation} size="16px" />
+      <span></span>
+    </p>
   </div>
 
   <div class="field">
-    <div class="field__label">
-      <label for={`${id}-telefon`}>
-        Telefon <abbr title="Pflichtfeld">*</abbr>
-      </label>
-    </div>
+    <label class="field__label" for={`${id}-telefon`}>
+      Telefon <abbr title="Pflichtfeld">*</abbr>
+    </label>
     <input id={`${id}-telefon`} name="telefon" type="tel" autocomplete="tel" required />
+    <p class="field__error" id={errorId('telefon')} data-error="telefon" hidden>
+      <Icon icon={faCircleExclamation} size="16px" />
+      <span></span>
+    </p>
   </div>
 
   <div class="field">
-    <div class="field__label">
-      <label for={`${id}-email`}>Email</label>
-    </div>
+    <label class="field__label" for={`${id}-email`}>
+      Email <span class="field__optional">(freiwillig)</span>
+    </label>
     <input id={`${id}-email`} name="email" type="email" autocomplete="email" />
+    <p class="field__error" id={errorId('email')} data-error="email" hidden>
+      <Icon icon={faCircleExclamation} size="16px" />
+      <span></span>
+    </p>
   </div>
 
   {withGoal && (
     <div class="field">
-      <div class="field__label">
-        <label for={`${id}-ziel`}>
-          Trainingsziel <abbr title="Pflichtfeld">*</abbr>
-        </label>
+      <label class="field__label" for={`${id}-ziel`}>
+        Trainingsziel <abbr title="Pflichtfeld">*</abbr>
+      </label>
+      <div class="select">
+        <select id={`${id}-ziel`} name="trainingsziel" required>
+          <option value="" />
+          {goals.map((goal) => (
+            <option value={goal}>{goal}</option>
+          ))}
+        </select>
       </div>
-      <select id={`${id}-ziel`} name="trainingsziel" required>
-        <option value="" />
-        {goals.map((goal) => (
-          <option value={goal}>{goal}</option>
-        ))}
-      </select>
+      <p class="field__error" id={errorId('trainingsziel')} data-error="trainingsziel" hidden>
+        <Icon icon={faCircleExclamation} size="16px" />
+        <span></span>
+      </p>
     </div>
   )}
 
-  <div class="field field--submit">
-    <button type="submit" class:list={['submit', { 'submit--goal': withGoal }]}>
-      Jetzt starten!
-    </button>
+  <div class="field">
+    <div class="consent">
+      <span class="consent__box">
+        <input id={`${id}-einwilligung`} name="einwilligung" type="checkbox" required />
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <path
+            d="M3 8.5l3.5 3.5L13 4.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+          ></path>
+        </svg>
+      </span>
+      <label for={`${id}-einwilligung`}>
+        Ich stimme der Verarbeitung meiner personenbezogenen Daten zum Zweck der Reservierung zu.
+        Weitere Informationen findest du in unserer
+        <a href="/datenschutzerklarung/">Datenschutzerklärung</a>.{' '}
+        <abbr title="Pflichtfeld">*</abbr>
+      </label>
+    </div>
+    <p class="field__error" id={errorId('einwilligung')} data-error="einwilligung" hidden>
+      <Icon icon={faCircleExclamation} size="16px" />
+      <span></span>
+    </p>
   </div>
+
+  <button type="submit" class="gt-button gt-button--primary gt-button--block">
+    <span class="gt-spinner" data-spinner hidden></span>
+    <span data-submit-label>Jetzt starten!</span>
+  </button>
+  <p class="visually-hidden" role="status" data-sending></p>
 
   <div class="notices" aria-live="polite">
     <div class="alert" role="status" hidden data-alert="success">
@@ -115,17 +155,12 @@ const consentText =
       </button>
     </div>
   </div>
-  <div class="field field--consent">
-    <div class="consent">
-      <input id={`${id}-einwilligung`} name="einwilligung" type="checkbox" required />
-      <label for={`${id}-einwilligung`}>{consentText}</label>
-    </div>
-  </div>
 </form>
 
 <script>
-  import { contactRequestSchema, deriveKeySha } from '@gt/contracts';
+  import { deriveKeySha } from '@gt/contracts';
   import { type Challenge, solveChallenge } from 'altcha-lib';
+  import { CONTACT_FIELDS, checkRequest, type ContactField } from './contact-validation.ts';
 
   /** Der Server meldet mit 503, dass der Versand nicht eingerichtet ist. */
   class NotConfigured extends Error {}
@@ -157,35 +192,68 @@ const consentText =
       });
     }
 
-    // Eigene Fehlermeldung zurücksetzen, sobald sich das Feld ändert.
-    form.addEventListener('input', (event) => {
-      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) {
-        event.target.setCustomValidity('');
+    const control = (name: ContactField): HTMLInputElement | HTMLSelectElement | null => {
+      const element = form.elements.namedItem(name);
+      return element instanceof HTMLInputElement || element instanceof HTMLSelectElement
+        ? element
+        : null;
+    };
+
+    const setError = (name: ContactField, message: string): void => {
+      const field = control(name);
+      const error = form.querySelector<HTMLElement>(`[data-error="${name}"]`);
+      if (!field || !error) return;
+      const text = error.querySelector('span');
+      if (text) text.textContent = message;
+      error.hidden = message === '';
+      if (message === '') {
+        field.removeAttribute('aria-invalid');
+        field.removeAttribute('aria-describedby');
+      } else {
+        field.setAttribute('aria-invalid', 'true');
+        field.setAttribute('aria-describedby', error.id);
       }
+    };
+
+    // Die Meldungen des Browsers ersetzt der Text am Feld.
+    form.noValidate = true;
+
+    // Fehler zurücksetzen, sobald sich das Feld ändert.
+    form.addEventListener('input', (event) => {
+      const name = CONTACT_FIELDS.find((field) => control(field) === event.target);
+      if (name) setError(name, '');
     });
 
-    // "submit" kommt erst, wenn der Browser die Pflichtfelder geprüft hat.
+    let sending = false;
+    const setSending = (busy: boolean): void => {
+      sending = busy;
+      // aria-disabled statt disabled: Der Fokus bleibt auf dem Button.
+      submit?.setAttribute('aria-disabled', String(busy));
+      submit?.setAttribute('aria-busy', String(busy));
+      const spinner = form.querySelector<HTMLElement>('[data-spinner]');
+      const label = form.querySelector<HTMLElement>('[data-submit-label]');
+      const status = form.querySelector<HTMLElement>('[data-sending]');
+      if (spinner) spinner.hidden = !busy;
+      if (label) label.textContent = busy ? 'Wird gesendet …' : 'Jetzt starten!';
+      if (status) status.textContent = busy ? 'Wird gesendet …' : '';
+    };
+
     form.addEventListener('submit', (event) => {
       event.preventDefault();
+      if (sending) return;
       show('');
       const data = new FormData(form);
-      const goal = data.get('trainingsziel');
-      const result = contactRequestSchema.safeParse({
-        form: form.dataset['contactForm'],
-        name: data.get('name') ?? '',
-        telefon: data.get('telefon') ?? '',
-        email: data.get('email') ?? '',
-        trainingsziel: typeof goal === 'string' && goal !== '' ? goal : undefined,
-        einwilligung: data.get('einwilligung') === 'on',
-      });
-
-      if (!result.success) {
-        const issue = result.error.issues[0];
-        const field = form.elements.namedItem(String(issue?.path[0] ?? ''));
-        if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) {
-          field.setCustomValidity(issue?.message ?? '');
-          field.reportValidity();
-        }
+      const result = checkRequest(data, form.dataset['contactForm'] ?? '');
+      let first: HTMLElement | null = null;
+      for (const name of CONTACT_FIELDS) {
+        const field = control(name);
+        if (!field) continue;
+        const message = (result.success ? '' : result.errors[name]) || field.validationMessage;
+        setError(name, message);
+        if (message !== '') first ??= field;
+      }
+      if (first || !result.success) {
+        first?.focus();
         return;
       }
 
@@ -194,7 +262,7 @@ const consentText =
         return;
       }
 
-      if (submit) submit.disabled = true;
+      setSending(true);
       const honeypot = data.get('website');
       proofOfWork(endpoint)
         .then((altcha) =>
@@ -213,14 +281,27 @@ const consentText =
           if (response.ok) form.reset();
         })
         .catch((error: unknown) => show(error instanceof NotConfigured ? 'disabled' : 'error'))
-        .finally(() => {
-          if (submit) submit.disabled = false;
-        });
+        .finally(() => setSending(false));
     });
   }
 </script>
 
 <style>
+  .contact-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gt-theme-space-5);
+    max-width: var(--gt-theme-layout-form-width);
+    margin-inline: auto;
+    padding: var(--gt-theme-space-5);
+  }
+
+  @media (max-width: 800px) {
+    .contact-form {
+      padding: var(--gt-theme-space-4);
+    }
+  }
+
   /* Außerhalb des sichtbaren Bereichs, nimmt keinen Platz im Layout ein. */
   .honeypot {
     position: absolute;
@@ -230,68 +311,24 @@ const consentText =
     overflow: hidden;
   }
 
-  /* Meldungen wie Avada-Alerts, gemessen bei 1440px: 45px unter dem Button. */
-  .alert {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    margin-bottom: 20px;
-    padding: 25px;
-    border: 1px solid var(--gt-color-text);
-    color: var(--gt-color-text);
-    text-align: center;
-    text-transform: uppercase;
+  .contact-form__legend {
+    margin: 0;
+    color: var(--gt-theme-color-text-muted);
+    font-size: var(--gt-theme-type-caption-web-size);
+    line-height: var(--gt-theme-type-caption-web-line);
   }
 
-  .alert[hidden] {
-    display: none;
-  }
-
-  .alert__icon {
-    display: flex;
-    flex: none;
-  }
-
-  .alert__close {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 26px;
-    height: 26px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--gt-color-text);
-    font-family: Arial, Helvetica, sans-serif;
-    font-size: 15px;
-    font-weight: 700;
-    line-height: 25px;
-    cursor: pointer;
-  }
-
-  .alert__close:hover,
-  .alert__close:focus-visible {
-    color: var(--gt-color-heading);
-  }
-  .contact-form {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .field {
-    margin-block: 15px;
-  }
-
-  /* Label 15px Open Sans, Bereich bis zur Eingabe 34,8px wie live. */
   .field__label {
-    min-height: 34.8px;
+    display: block;
+    margin-bottom: var(--gt-theme-space-2);
+    font-size: var(--gt-theme-type-body-small-web-size);
+    font-weight: 600;
+    line-height: var(--gt-theme-type-body-small-web-line);
   }
 
-  .field__label label {
-    font-size: 15px;
-    line-height: normal;
+  .field__optional {
+    color: var(--gt-theme-color-text-muted);
+    font-weight: 400;
   }
 
   abbr {
@@ -304,97 +341,181 @@ const consentText =
   select {
     display: block;
     width: 100%;
-    height: var(--gt-input-height);
-    padding: 0 13px;
-    border: var(--gt-input-border-width) solid var(--gt-input-border-color);
-    border-radius: var(--gt-input-radius);
-    background: rgba(38, 42, 44, 0.5);
-    color: var(--gt-input-text);
-    font-family: var(--gt-font-body);
-    font-size: var(--gt-input-font-size);
+    height: var(--gt-theme-size-field);
+    padding: 0 var(--gt-theme-space-3);
+    border: var(--gt-theme-stroke-thin) solid var(--gt-theme-color-border-control);
+    border-radius: var(--gt-theme-radius-sm);
+    background: var(--gt-theme-color-background);
+    color: var(--gt-theme-color-text-primary);
+    font-family: var(--gt-theme-font-web-body);
+    font-size: var(--gt-theme-type-body-web-size);
     appearance: none;
   }
 
-  input:focus-visible,
-  select:focus-visible {
-    outline: 2px solid var(--gt-color-brand);
-    outline-offset: 0;
+  input:hover,
+  select:hover {
+    border-color: var(--gt-theme-color-text-muted);
   }
 
-  .submit {
-    width: 100%;
-    margin: 16px 0 30px;
-    padding: 17px 40px;
-    border: 0;
-    border-radius: var(--gt-button-radius);
-    background: var(--gt-button-background);
-    color: var(--gt-button-text);
-    font-family: var(--gt-font-heading);
-    font-size: 18px;
-    line-height: 1.2;
-    letter-spacing: 0.015em;
-    text-transform: uppercase;
-    cursor: pointer;
+  input:focus,
+  select:focus {
+    border: var(--gt-theme-stroke-strong) solid var(--gt-theme-color-accent);
   }
 
-  /*
-   * Live liegt die Checkbox absolut über dem linken Innenabstand des Labels.
-   * Das Label nutzt die volle Breite und bricht wie live um.
-   */
-  /* Im Paket-Formular hat der Button live 24px Abstand nach oben statt 16px. */
-  .submit--goal {
-    margin-top: 24px;
+  input[aria-invalid='true'],
+  select[aria-invalid='true'] {
+    border: var(--gt-theme-stroke-strong) solid var(--gt-theme-color-error);
+  }
+
+  /* Ohne Pfeil sähe die Auswahlliste wie ein Textfeld aus. */
+  .select {
+    position: relative;
+  }
+
+  .select select {
+    padding-right: var(--gt-theme-space-7);
+  }
+
+  .select::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: var(--gt-theme-space-4);
+    width: var(--gt-theme-space-2);
+    height: var(--gt-theme-space-2);
+    margin-top: calc(-1.5 * var(--gt-theme-space-1));
+    border-right: var(--gt-theme-stroke-strong) solid var(--gt-theme-color-text-primary);
+    border-bottom: var(--gt-theme-stroke-strong) solid var(--gt-theme-color-text-primary);
+    transform: rotate(45deg);
+    pointer-events: none;
+  }
+
+  .field__error {
+    display: flex;
+    align-items: center;
+    gap: var(--gt-theme-space-2);
+    margin: var(--gt-theme-space-2) 0 0;
+    color: var(--gt-theme-color-error);
+    font-size: var(--gt-theme-type-body-small-web-size);
+    line-height: var(--gt-theme-type-body-small-web-line);
+  }
+
+  .field__error[hidden] {
+    display: none;
+  }
+
+  .field__error :global(.icon) {
+    flex: none;
   }
 
   .consent {
-    position: relative;
     display: flex;
-    align-items: center;
-    margin-bottom: 7.5px;
+    gap: var(--gt-theme-space-3);
+    min-height: var(--gt-theme-size-target);
   }
 
-  /*
-   * Wie Avada: Die echte Checkbox ist unsichtbar, sichtbar ist ein 13px-Kästchen
-   * vor dem Label (1px Rand #25292b, 4px Radius). Angehakt: Gold.
-   */
-  .consent input {
+  .consent__box {
+    position: relative;
+    flex: none;
+    width: var(--gt-theme-size-checkbox);
+    height: var(--gt-theme-size-checkbox);
+    margin-top: var(--gt-theme-space-1);
+  }
+
+  .consent__box input {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border: var(--gt-theme-stroke-thin) solid var(--gt-theme-color-border-control);
+    border-radius: var(--gt-theme-radius-xs);
+    background: var(--gt-theme-color-background);
+    appearance: none;
+    cursor: pointer;
+  }
+
+  .consent__box input:checked {
+    border-color: var(--gt-theme-color-accent);
+    background: var(--gt-theme-color-accent);
+  }
+
+  .consent__box input[aria-invalid='true'] {
+    border: var(--gt-theme-stroke-strong) solid var(--gt-theme-color-error);
+  }
+
+  .consent__box svg {
     position: absolute;
-    left: 0;
-    top: 50%;
-    width: 14px;
-    height: 14px;
-    margin: -7px 0 0;
+    inset: 0;
+    margin: auto;
+    color: var(--gt-theme-color-on-accent);
     opacity: 0;
+    pointer-events: none;
+  }
+
+  .consent__box input:checked + svg {
+    opacity: 1;
   }
 
   .consent label {
-    position: relative;
-    width: 100%;
-    padding-left: 20.1px;
-    font-size: 15px;
-    line-height: 20px;
+    font-size: var(--gt-theme-type-body-small-web-size);
+    line-height: var(--gt-theme-type-body-small-web-line);
+    cursor: pointer;
   }
 
-  .consent label::before {
-    content: '';
+  /* Ohne sichtbare Meldung nimmt der Bereich keinen Abstand ein. */
+  .notices:not(:has(.alert:not([hidden]))) {
     position: absolute;
-    left: 0;
-    top: 50%;
-    width: 13px;
-    height: 13px;
-    margin-top: -6.5px;
-    border: 1px solid var(--gt-color-surface);
-    border-radius: 4px;
   }
 
-  .consent input:checked + label::before {
-    border-color: var(--gt-color-brand);
-    background: var(--gt-color-brand);
-    box-shadow: inset 0 0 0 2px var(--gt-color-background);
+  .alert {
+    display: flex;
+    align-items: center;
+    gap: var(--gt-theme-space-3);
+    padding: var(--gt-theme-space-3);
+    border: var(--gt-theme-stroke-thin) solid var(--status);
+    border-radius: var(--gt-theme-radius-sm);
+    background: var(--status-surface);
+    color: var(--gt-theme-color-text-primary);
   }
 
-  .consent input:focus-visible + label::before {
-    outline: 2px solid var(--gt-color-brand);
-    outline-offset: 2px;
+  .alert[hidden] {
+    display: none;
+  }
+
+  .alert[data-alert='success'] {
+    --status: var(--gt-theme-color-success);
+    --status-surface: var(--gt-theme-color-success-surface);
+  }
+
+  .alert[data-alert='error'],
+  .alert[data-alert='disabled'] {
+    --status: var(--gt-theme-color-error);
+    --status-surface: var(--gt-theme-color-error-surface);
+  }
+
+  .alert__icon {
+    display: flex;
+    flex: none;
+    color: var(--status);
+  }
+
+  .alert__text {
+    flex: 1;
+  }
+
+  .alert__close {
+    flex: none;
+    width: var(--gt-theme-size-target);
+    height: var(--gt-theme-size-target);
+    padding: 0;
+    border: 0;
+    border-radius: var(--gt-theme-radius-md);
+    background: none;
+    color: var(--gt-theme-color-text-primary);
+    font-size: var(--gt-theme-type-h2-web-size);
+    cursor: pointer;
+  }
+
+  .alert__close:hover {
+    background: var(--gt-theme-color-surface2);
   }
 </style>
