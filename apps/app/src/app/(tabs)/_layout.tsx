@@ -39,6 +39,8 @@ export default function TabLayout() {
           height: size.tabBar + insets.bottom,
           paddingBottom: insets.bottom,
         },
+        // Ohne Seitenabstand passt „Community“ auch auf 320 px.
+        tabBarItemStyle: { paddingHorizontal: 0 },
         tabBarActiveTintColor: color.accent,
         tabBarInactiveTintColor: color.textMuted,
         tabBarButton: (props) => <TabButton {...props} />,
