@@ -217,12 +217,13 @@ test('Verspätetes „Letztes Mal“ lässt Fokus und Eingabe im Feld', async ({
   await expect(weight).toBeFocused();
   await expect(weight).toHaveValue('77');
 
-  // Die Umbruchgrenze liegt bei 420 px: darunter unter dem Satz, ab dort in der Spalte.
-  await page.setViewportSize({ width: 412, height: 740 });
-  await expect(visible(page.getByText('Letztes Mal: 100 × 5'))).toBeVisible();
+  // Die Umbruchgrenze liegt bei 420 px: ab dort in der Spalte, darunter unter dem Satz.
+  // Erst 420: So wartet jede Prüfung auf einen Wechsel und nicht auf den alten Stand.
   await page.setViewportSize({ width: 420, height: 740 });
   await expect(page.getByText('Letztes Mal: 100 × 5')).toHaveCount(0);
   await expect(visible(page.getByText('100 × 5', { exact: true }))).toBeVisible();
+  await page.setViewportSize({ width: 412, height: 740 });
+  await expect(visible(page.getByText('Letztes Mal: 100 × 5'))).toBeVisible();
 });
 
 test('Rückfrage aus einem Menü bekommt den Fokus und gibt ihn zurück', async ({ page }) => {

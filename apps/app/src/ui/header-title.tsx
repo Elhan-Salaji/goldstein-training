@@ -7,7 +7,7 @@ import { color, type } from './theme.ts';
 
 export function HeaderTitle({ children }: { children: string }) {
   return (
-    <Text role="heading" aria-level={1} numberOfLines={1} style={styles.title}>
+    <Text role="heading" aria-level={1} numberOfLines={2} style={styles.title}>
       {children}
     </Text>
   );
@@ -15,8 +15,9 @@ export function HeaderTitle({ children }: { children: string }) {
 
 /** Die Seite hat eine eigene Überschrift, der Kopfzeilentitel sagt etwas anderes. */
 export const PLAIN_HEADER_TITLE = {
+  // Zwei Zeilen: Ein Nutzername mit 30 Zeichen wird sonst bei 320 px gekürzt.
   headerTitle: ({ children }: { children: string }) => (
-    <Text numberOfLines={1} style={styles.title}>
+    <Text numberOfLines={2} style={styles.title}>
       {children}
     </Text>
   ),

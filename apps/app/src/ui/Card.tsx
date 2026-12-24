@@ -4,7 +4,15 @@
  */
 import { type Href, Link } from 'expo-router';
 import { Children, Fragment, isValidElement, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { Icon } from './icons.tsx';
 import { pressState } from './states.ts';
 import { color, radius, size, space, stroke, type } from './theme.ts';
@@ -177,8 +185,12 @@ export function StatTile({
   value: string;
   comparison?: string;
 }) {
+  const { width } = useWindowDimensions();
+  // Passt ein langer Wert nicht in die halbe Zeile (320 px: „22.225 kg“), bekommt er die ganze,
+  // statt mitten in der Einheit umzubrechen. Gerechnet mit rund 13 px je Zeichen.
+  const wide = value.length * 13 > (width - 108) / 2;
   return (
-    <Card style={styles.tile}>
+    <Card style={[styles.tile, wide && styles.tileWide]}>
       <Text style={styles.overline}>{label}</Text>
       <Text style={styles.value}>{keepUnits(value)}</Text>
       {comparison !== undefined && <Text style={styles.comparison}>{comparison}</Text>}
@@ -216,6 +228,7 @@ const styles = StyleSheet.create({
   meta: { ...type.bodySmall, color: color.textMuted },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   tile: { flexGrow: 1, flexBasis: '45%', gap: space[1] },
+  tileWide: { flexBasis: '100%' },
   overline: { ...type.overline, color: color.textMuted },
   value: { ...type.dataLarge, color: color.textPrimary },
   comparison: { ...type.caption, color: color.textMuted },

@@ -36,7 +36,13 @@ test('„Fertig“ mit offenen Sätzen fragt nach', async ({ page }) => {
     notes: '',
     startedAt,
     endedAt: null,
-    exercises: [block(exercise.id, [set(true), set(false), set(false, 'warmup')])],
+    exercises: [
+      block(exercise.id, [
+        { setType: 'normal', metrics: { weight_kg: 222.25, reps: 100 }, completed: true },
+        set(false),
+        set(false, 'warmup'),
+      ]),
+    ],
   });
   await page.goto(`workout/${workout.id}`);
 
@@ -60,9 +66,39 @@ test('„Fertig“ mit offenen Sätzen fragt nach', async ({ page }) => {
     visible(page.getByRole('checkbox', { name: 'Satz 3 E2E Drücken erledigt, Aufwärmsatz' })),
   ).toBeVisible();
 
+  // Leertaste hakt ab, ohne zusätzlich die Liste zu rollen.
+  await page.setViewportSize({ width: 412, height: 500 });
+  const box = visible(page.getByRole('checkbox', { name: 'Satz 1 E2E Drücken erledigt' }));
+  await box.focus();
+  const scrolled = () =>
+    box.evaluate((node) => {
+      let parent = node.parentElement;
+      while (parent !== null && parent.scrollHeight <= parent.clientHeight) {
+        parent = parent.parentElement;
+      }
+      return parent?.scrollTop ?? -1;
+    });
+  const before = await scrolled();
+  expect(before).toBeGreaterThanOrEqual(0);
+  for (const checked of ['false', 'true']) {
+    await page.keyboard.press('Space');
+    await expect(box).toHaveAttribute('aria-checked', checked);
+    await page.waitForTimeout(300);
+    expect(await scrolled()).toBe(before);
+  }
+
   await finish.click();
   await visible(page.getByRole('button', { name: 'Trotzdem beenden' })).click();
   await expect(page).toHaveURL(/zusammenfassung$/);
+
+  // Bei 320 px bleiben Zahl und Einheit in einer Zeile.
+  await page.setViewportSize({ width: 320, height: 740 });
+  const volume = visible(page.getByText('22.225 kg', { exact: true }));
+  expect(
+    await volume.evaluate(
+      (node) => node.clientHeight / parseFloat(getComputedStyle(node).lineHeight),
+    ),
+  ).toBeLessThan(1.5);
   expect(errors).toEqual([]);
 });
 
