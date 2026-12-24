@@ -85,6 +85,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Behoben
 
+- App: Gewichte, Zeiten und Strecken sind auch bei 320 px vollständig lesbar („Letztes Mal“ steht dort unter der Zeile), lange Titel brechen um, jede Ansicht hat genau eine Hauptüberschrift (#209)
+- App: Screenreader bekommen Fehler, Rückfragen, Like-Zustand, Feed-Kennzahlen und Diagramme angesagt; die Anmeldung zeigt die Meldung zur E-Mail-Adresse deutsch, Lizenzlinks öffnen nur per https, und ältere Browser starten ohne den Fokusring-Zusatz statt leer zu bleiben (#209)
 - Website: Im Bild zur Neujahrsaktion steht „Reden ist Silber“ statt „Rede ist Silber“. Bild, Beitragstext, Frist und Schlagwort gelten für 2027, `/tag/2026/` leitet auf `/tag/2027/` weiter (#213)
 - Tests: Ein Lauf mit Datenbank bekommt keinen Turbo-Cache-Treffer mehr von einem Lauf ohne, bei dem die Datenbanktests übersprungen wurden (`DATABASE_ADMIN_URL` zählt jetzt zum Cache-Schlüssel)
 - App: Läuft die Sitzung ab, während offline Eingetragenes noch nicht übertragen ist, bleibt es auf dem Gerät und geht nach der nächsten Anmeldung mit demselben Konto raus. Vorher löschte die App es. Abmelden mit abgelaufener Sitzung führt jetzt zur Anmeldung (#184)
