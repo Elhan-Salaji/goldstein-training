@@ -22,6 +22,23 @@ const clipped = (page: Page) =>
       ),
   );
 
+/** Felder, deren Zahl in den Innenabstand ragt, also enger ist als vorgesehen. */
+const intoPadding = (page: Page) =>
+  page.evaluate(() => {
+    const context = document.createElement('canvas').getContext('2d');
+    if (context === null) return ['kein Canvas'];
+    return [...document.querySelectorAll('input')]
+      .filter((input) => input.checkVisibility() && input.value !== '')
+      .flatMap((input) => {
+        const style = getComputedStyle(input);
+        context.font = `${style.fontSize} ${style.fontFamily}`;
+        const text = context.measureText(input.value).width;
+        const box =
+          input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        return text > box ? [`${input.value}: ${String(text)} > ${String(box)}`] : [];
+      });
+  });
+
 test('Schmal: Satzfelder und Titel sind vollständig lesbar, Rückfrage mit Fokus', async ({
   page,
 }) => {
@@ -31,6 +48,10 @@ test('Schmal: Satzfelder und Titel sind vollständig lesbar, Rückfrage mit Foku
   const exercise = await call<{ id: string }>(page, 'POST', '/exercises', {
     translations: { de: { name: LONG_NAME } },
     exerciseType: 'weight_reps',
+  });
+  const hold = await call<{ id: string }>(page, 'POST', '/exercises', {
+    translations: { de: { name: 'E2E Halten' } },
+    exerciseType: 'duration',
   });
   const workout = await call<{ id: string }>(page, 'POST', '/workouts', {
     startedAt: new Date().toISOString(),
@@ -51,10 +72,18 @@ test('Schmal: Satzfelder und Titel sind vollständig lesbar, Rückfrage mit Foku
           { setType: 'warmup', metrics: {}, completed: false },
         ],
       },
+      {
+        exerciseId: hold.id,
+        supersetGroup: null,
+        restSeconds: 90,
+        notes: '',
+        sets: [{ setType: 'normal', metrics: {}, completed: false }],
+      },
     ],
   });
 
-  for (const width of [320, 360]) {
+  // 419 und 420: beide Seiten der Umbruchgrenze.
+  for (const width of [320, 360, 419, 420]) {
     await page.setViewportSize({ width, height: 740 });
     await page.goto(`workout/${workout.id}`);
     for (const set of [1, 2]) {
@@ -69,10 +98,24 @@ test('Schmal: Satzfelder und Titel sind vollständig lesbar, Rückfrage mit Foku
         await field.blur();
       }
     }
+    const time = visible(page.getByLabel('Zeit Satz 1 E2E Halten', { exact: true }));
+    await time.fill('1:59:59');
+    await time.blur();
     expect(await clipped(page)).toEqual([]);
+    expect(await intoPadding(page), String(width)).toEqual([]);
     const title = visible(page.getByRole('heading', { level: 1, name: LONG_NAME }));
     // Nichts abgeschnitten: Der Inhalt ist nicht höher als sein Kasten.
-    expect(await title.evaluate((node) => node.scrollHeight - node.clientHeight)).toBe(0);
+    expect(
+      await title.evaluate((node) => {
+        const style = getComputedStyle(node);
+        return {
+          zuHoch: node.scrollHeight - node.clientHeight,
+          zuBreit: node.scrollWidth - node.clientWidth,
+          einzeilig: style.whiteSpace === 'nowrap',
+          zeilenGrenze: style.getPropertyValue('-webkit-line-clamp'),
+        };
+      }),
+    ).toEqual({ zuHoch: 0, zuBreit: 0, einzeilig: false, zeilenGrenze: 'none' });
     await expect(headings(page)).toHaveCount(1);
   }
 
@@ -118,4 +161,79 @@ test('Anmeldung leer abgesendet: deutsche Meldung, genau eine Überschrift', asy
     await page.goto(path);
     await expect(headings(page), path).toHaveCount(1);
   }
+});
+
+test('Verspätetes „Letztes Mal“ lässt Fokus und Eingabe im Feld', async ({ page }) => {
+  const account = await confirmedAccount('Uta Unterbrochen');
+  await signIn(page, account);
+  const exercise = await call<{ id: string }>(page, 'POST', '/exercises', {
+    translations: { de: { name: 'E2E Rudern' } },
+    exerciseType: 'weight_reps',
+  });
+  const startedAt = new Date(Date.now() - 86_400_000).toISOString();
+  const earlier = await call<{ id: string }>(page, 'POST', '/workouts', { startedAt });
+  await call(page, 'PUT', `/workouts/${earlier.id}`, {
+    name: 'Rücken',
+    notes: '',
+    startedAt,
+    endedAt: null,
+    exercises: [
+      {
+        exerciseId: exercise.id,
+        supersetGroup: null,
+        restSeconds: 90,
+        notes: '',
+        sets: [{ setType: 'normal', metrics: { weight_kg: 100, reps: 5 }, completed: true }],
+      },
+    ],
+  });
+  await call(page, 'POST', `/workouts/${earlier.id}/finish`, {});
+
+  let deliver = () => {};
+  const delayed = new Promise<void>((resolve) => {
+    deliver = resolve;
+  });
+  await page.route('**/previous-sets?**', async (route) => {
+    await delayed;
+    await route.continue();
+  });
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto('./');
+  await visible(page.getByRole('button', { name: 'Leeres Workout starten' })).click();
+  await visible(page.getByRole('button', { name: '+ Übung hinzufügen' })).click();
+  await visible(page.getByLabel('Übung suchen', { exact: true })).fill('E2E Rudern');
+  await visible(page.getByRole('button', { name: /^E2E Rudern/ })).click();
+
+  const weight = visible(page.getByLabel('kg Satz 1 E2E Rudern', { exact: true }));
+  // Erst wenn die Übungsauswahl zu ist, sonst holt sie den Fokus zurück.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await weight.click();
+  await page.keyboard.type('77');
+  await expect(weight).toBeFocused();
+  await expect(weight).toHaveValue('77');
+  await expect(page.getByText('Letztes Mal: 100 × 5')).toHaveCount(0);
+  deliver();
+  await expect(visible(page.getByText('Letztes Mal: 100 × 5'))).toBeVisible();
+  await expect(weight).toBeFocused();
+  await expect(weight).toHaveValue('77');
+});
+
+test('Rückfrage aus einem Menü bekommt den Fokus und gibt ihn zurück', async ({ page }) => {
+  const account = await confirmedAccount('Olaf Ordner');
+  await signIn(page, account);
+  await call(page, 'POST', '/routine-folders', { name: 'Beine', position: 0 });
+  await page.goto('routinen');
+
+  const menu = visible(page.getByRole('button', { name: 'Ordner Beine: Aktionen' }));
+  // Mit der Tastatur: So hat der Menüknopf sicher den Fokus, den das Blatt zurückgeben will.
+  await menu.press('Enter');
+  // Erst das fertig eingeblendete Blatt hält den Fokus fest (role="dialog" kommt dann).
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await visible(page.getByRole('button', { name: 'Löschen' })).press('Enter');
+  const question = visible(page.getByText('Ordner „Beine“ löschen?', { exact: false }));
+  // Erst wenn das Blatt weg ist, zeigt sich, ob der Fokus auf der Rückfrage bleibt.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(question).toBeFocused();
+  await visible(page.getByRole('button', { name: 'Behalten' })).click();
+  await expect(menu).toBeFocused();
 });
