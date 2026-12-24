@@ -59,7 +59,7 @@ const imageUrl = new URL(image, site.url).toString();
     />
     <link
       rel="preload"
-      href="/fonts/open-sans-latin.woff2"
+      href="/fonts/inter-400-latin.woff2"
       as="font"
       type="font/woff2"
       crossorigin
@@ -69,12 +69,16 @@ const imageUrl = new URL(image, site.url).toString();
     <slot name="head" />
   </head>
   <body>
+    <a class="skip-link" href="#inhalt">
+      Zum Inhalt
+    </a>
+    <!-- Vor dem Header, damit der Hinweis in der Tab-Reihenfolge früh erreichbar ist. -->
+    <CookieBanner />
     <Header />
-    <main id="inhalt">
+    <main id="inhalt" tabindex="-1">
       <slot />
     </main>
     <Footer />
     <WhatsAppButton />
-    <CookieBanner />
   </body>
 </html>

@@ -1,94 +1,55 @@
 ---
-/**
- * Globales Avada-Element "footer-ust": goldenes Band vor dem Footer auf
- * Startseite, Über mich und Angebot. Der Hintergrund ist Gold mit 80 %
- * Deckkraft. Das Bild dumbells.jpg im Avada-Code fehlt live (HTTP 404) und
- * entfällt deshalb. Gemessen bei 1440px: 65/50px Abstand, Titel 36px mit
- * 10px Abstand, Text 18px/30px weiß.
- */
+/** Handlungsband vor der Fußzeile auf Startseite, Über mich und Angebot. */
 import { site } from '../data/site.ts';
 import Button from './Button.astro';
 import Container from './layout/Container.astro';
 ---
 
-<Container class="cta">
+<Container class="cta section section--surface">
   <div class="cta__row">
     <div class="cta__text">
-      <h2 class="cta__title rt rt-36">Erreiche deine Fitnessziele</h2>
+      <h2 class="cta__title">Erreiche deine Fitnessziele</h2>
       <p>
         Mit individuell abgestimmtem Training bringen wir dich Schritt für Schritt deinem Ziel
         näher.
       </p>
     </div>
-    <div class="cta__action">
-      <Button href={site.phoneHref} outline={60}>
-        TRITT HEUTE BEI!
-      </Button>
-    </div>
+    <Button href={site.phoneHref} class="cta__action">
+      TRITT HEUTE BEI!
+    </Button>
   </div>
 </Container>
 
 <style>
-  .cta {
-    padding-block: 65px 50px;
-    background-color: var(--gt-color-background);
-    background-image: linear-gradient(rgba(249, 162, 43, 0.8), rgba(249, 162, 43, 0.8));
-  }
-
-  /*
-   * Live: Zeile 104 % mit -2 %, Textspalte 75 % (Abstand links 2,56 %, rechts
-   * 3,84 %), Button-Spalte 25 % (links 3,84 %, rechts 7,68 %).
-   */
   .cta__row {
     display: flex;
     flex-wrap: wrap;
-    width: 104%;
-    margin-inline: -2%;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gt-theme-space-5) var(--gt-theme-space-7);
   }
 
   .cta__text {
-    width: calc(75% * (1 - 0.0256 - 0.0384));
-    margin-inline: calc(75% * 0.0256) calc(75% * 0.0384);
-  }
-
-  .cta__action {
-    width: calc(25% * (1 - 0.0384 - 0.0768));
-    margin: 12px calc(25% * 0.0768) 20px calc(25% * 0.0384);
+    flex: 1 1 420px;
+    min-width: 0;
+    max-width: 65ch;
   }
 
   .cta__title {
-    margin-bottom: 10px;
+    margin-bottom: var(--gt-theme-space-2);
   }
 
   .cta__text p {
-    color: var(--gt-color-heading);
-    font-size: 18px;
-    line-height: 30px;
-  }
-
-  @media (max-width: 1099px) {
-    .cta__text {
-      width: calc(100% * (1 - 0.0192 - 0.0288));
-      margin: 0 calc(100% * 0.0288) 10px calc(100% * 0.0192);
-    }
-
-    .cta__action {
-      order: 1;
-      width: calc(100% * (1 - 0.0096 - 0.0192));
-      margin: 0 calc(100% * 0.0192) 20px calc(100% * 0.0096);
-    }
+    margin: 0;
   }
 
   @media (max-width: 800px) {
-    /* Avada title_margin_mobile: 20px statt 10px. */
-    .cta__title {
-      margin-bottom: 20px;
+    .cta__text {
+      flex-basis: 100%;
     }
 
-    .cta__text,
-    .cta__action {
-      width: calc(100% * (1 - 0.0384));
-      margin-inline: calc(100% * 0.0192);
+    .cta__row :global(.cta__action) {
+      width: 100%;
     }
   }
 </style>

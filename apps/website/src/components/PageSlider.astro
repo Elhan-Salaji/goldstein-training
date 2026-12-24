@@ -76,7 +76,8 @@ const { title, caption, image } = Astro.props;
     .page-slider {
       aspect-ratio: auto;
       min-height: 50vw;
-      padding: 24px 30px 16px;
+      /* Titel unterhalb des Kopfbereichs. */
+      padding: var(--header-height) 30px 16px;
     }
 
     .page-slider__title {

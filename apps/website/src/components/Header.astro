@@ -1,72 +1,64 @@
 ---
 /**
- * Header wie das Avada-Layout "Global Header": liegt absolut über dem ersten
- * Abschnitt, drei Spalten (Logo, Menü, Telefon). Gemessen bei 1440, 834 und
- * 390px (docs/phase-1/messung-live.json).
+ * Kopfbereich: liegt über dem ersten Abschnitt. Logo, Menü, Telefon; bis 1099px
+ * klappt das Menü hinter einen Schalter. Auf Seiten mit Foto oben bekommt er
+ * einen Verlauf, sonst zeigt er den Seitengrund.
  */
 import { faBars, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { mainNav, site } from '../data/site.ts';
 import Button from './Button.astro';
 import Icon from './Icon.astro';
-import Column from './layout/Column.astro';
-import Container from './layout/Container.astro';
-import Row from './layout/Row.astro';
 
 const current = Astro.url.pathname;
 const isActive = (href: string) => (href === '/' ? current === '/' : current.startsWith(href));
+const onPhoto = ['/', '/uber-mich/', '/mein-angebot/', '/blog/'].includes(current);
 ---
 
-<header>
-  <Container as="div" fullWidth absolute class="site-header">
-    <Row>
-      <Column large={20} medium={24} small={40} flush center>
-        <a href="/" class="logo" aria-label="Goldstein Personal Training, zur Startseite">
-          <img
-            src={site.logo.src}
-            width={site.logo.width}
-            height={site.logo.height}
-            alt={site.logo.alt}
-            fetchpriority="high"
-          />
-        </a>
-      </Column>
+<header class:list={['site-header', { 'site-header--photo': onPhoto }]}>
+  <div class="site-header__inner">
+    <a href="/" class="logo" aria-label="Goldstein Personal Training, zur Startseite">
+      <img
+        src={site.logo.src}
+        width={site.logo.width}
+        height={site.logo.height}
+        alt={site.logo.alt}
+        fetchpriority="high"
+      />
+    </a>
 
-      <Column large={60} medium={12} small={60} flush center orderMedium={2}>
-        <nav class="menu" aria-label="Hauptmenü">
-          <button
-            type="button"
-            class="menu__toggle"
-            aria-expanded="false"
-            aria-controls="hauptmenu"
-            data-menu-toggle
-          >
-            <span class="visually-hidden">Menü</span>
-            <Icon icon={faBars} size="24px" class="menu__icon-open" />
-            <Icon icon={faXmark} size="24px" class="menu__icon-close" />
-          </button>
-          <ul id="hauptmenu" class="menu__list">
-            {mainNav.map((item) => (
-              <li>
-                <a
-                  href={item.href}
-                  class:list={['menu__link', { 'is-active': isActive(item.href) }]}
-                  aria-current={isActive(item.href) ? 'page' : undefined}
-                >
-                  {item.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </Column>
+    <nav class="menu" aria-label="Hauptmenü">
+      <button
+        type="button"
+        class="menu__toggle"
+        aria-expanded="false"
+        aria-controls="hauptmenu"
+        data-menu-toggle
+      >
+        <span class="visually-hidden">Menü</span>
+        <Icon icon={faBars} size="24px" class="menu__icon-open" />
+        <Icon icon={faXmark} size="24px" class="menu__icon-close" />
+      </button>
+      <ul id="hauptmenu" class="menu__list">
+        {mainNav.map((item) => (
+          <li>
+            <a
+              href={item.href}
+              class="menu__link"
+              aria-current={isActive(item.href) ? 'page' : undefined}
+            >
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
 
-      <Column large={20} medium={64} small={100} flush center orderMedium={1} hideOn={['small']}>
-        <div class="phone">
-          <Button href={site.phoneHref}>{site.phoneDisplay}</Button>
-        </div>
-      </Column>
-    </Row>
-  </Container>
+    <div class="phone">
+      <Button href={site.phoneHref} variant="secondary" size="small">
+        {site.phoneDisplay}
+      </Button>
+    </div>
+  </div>
 </header>
 
 <script>
@@ -92,35 +84,50 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
 
 <style>
   .site-header {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
     z-index: 2005;
-    padding: 32px 4%;
-    background: transparent;
+    padding: var(--gt-theme-space-4) var(--gt-theme-layout-gutter);
+  }
+
+  .site-header--photo {
+    background: linear-gradient(to bottom, var(--gt-theme-color-header-scrim), transparent);
+  }
+
+  .site-header__inner {
+    display: flex;
+    align-items: center;
+    gap: var(--gt-theme-space-4);
+    max-width: var(--gt-theme-layout-site-width);
+    min-height: var(--gt-theme-size-button);
+    margin-inline: auto;
   }
 
   .logo {
-    display: block;
+    flex: 0 1 210px;
   }
 
   .logo img {
     width: 100%;
   }
 
-  .phone {
+  .menu {
     display: flex;
-    justify-content: flex-end;
+    flex: 1;
+    justify-content: center;
   }
 
   .menu__toggle {
     display: none;
   }
 
-  /* Live ist die Menüzeile 64px hoch (Header 128px = 2 × 32px + 64px). */
   .menu__list {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-evenly;
-    min-height: 64px;
+    justify-content: center;
+    gap: var(--gt-theme-space-6);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -129,43 +136,49 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
   .menu__link {
     display: flex;
     align-items: center;
-    font-family: var(--gt-type-nav-font-family);
-    font-size: var(--gt-type-nav-font-size);
-    line-height: var(--gt-type-nav-line-height);
-    color: var(--gt-color-heading);
+    justify-content: center;
+    min-width: var(--gt-theme-size-target);
+    min-height: var(--gt-theme-size-target);
+    border-block: var(--gt-theme-stroke-strong) solid transparent;
+    color: var(--gt-theme-color-text-primary);
+    font-size: var(--gt-theme-type-body-small-web-size);
+    font-weight: 600;
+    line-height: var(--gt-theme-type-body-small-web-line);
+    text-decoration: none;
   }
 
-  .menu__link:hover,
-  .menu__link:focus-visible,
-  .menu__link.is-active {
-    color: var(--gt-color-brand);
+  .menu__link:hover {
+    border-bottom-color: var(--gt-theme-color-text-primary);
+    color: var(--gt-theme-color-text-primary);
   }
 
-  /* Ab 1099px: Menü klappt in einen Button, Liste über die volle Breite (Avada full-absolute). */
+  .menu__link[aria-current='page'] {
+    border-bottom-color: var(--gt-theme-color-accent);
+  }
+
   @media (max-width: 1099px) {
-    .site-header {
-      padding-block: 20px;
-    }
-
     .menu {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
+      flex: 0 0 auto;
+      margin-left: auto;
     }
 
     .menu__toggle {
-      display: block;
-      padding: 12px 20px;
-      border: 0;
-      background: transparent;
-      color: var(--gt-color-heading);
-      line-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: var(--gt-theme-size-target);
+      height: var(--gt-theme-size-target);
+      padding: 0;
+      border: var(--gt-theme-stroke-thin) solid var(--gt-theme-color-border-control);
+      border-radius: var(--gt-theme-radius-md);
+      background: var(--gt-theme-color-background);
+      color: var(--gt-theme-color-text-primary);
       cursor: pointer;
     }
 
-    /* Live ein Icon-Font-Zeichen mit 24px Breite. */
-    .menu__toggle .icon {
-      width: 24px;
+    .menu__toggle:hover {
+      border-color: var(--gt-theme-color-border-control-raised);
+      background: var(--gt-theme-color-surface2);
     }
 
     .menu__icon-close,
@@ -180,17 +193,15 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
     .menu__list {
       display: none;
       position: absolute;
-      left: 0;
-      right: 0;
-      min-height: 0;
-      /*
-       * Avada mobile_nav_trigger_bottom_margin: 48px unter dem Menü-Button.
-       * Die Liste startet als absolutes Flex-Kind auf Höhe des Buttons,
-       * deshalb Button-Höhe (48px) plus 48px.
-       */
-      transform: translateY(96px);
+      top: 100%;
+      right: var(--gt-theme-layout-gutter);
+      left: var(--gt-theme-layout-gutter);
       flex-direction: column;
-      align-items: stretch;
+      gap: 0;
+      overflow: hidden;
+      border: var(--gt-theme-stroke-thin) solid var(--gt-theme-color-border-control-raised);
+      border-radius: var(--gt-theme-radius-lg);
+      background: var(--gt-theme-color-surface2);
     }
 
     .menu__list.is-open {
@@ -198,13 +209,46 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
     }
 
     .menu__list li + li {
-      border-top: 1px solid transparent;
+      border-top: var(--gt-theme-stroke-thin) solid var(--gt-theme-color-divider-raised);
     }
 
     .menu__link {
-      height: 65px;
-      padding: 0 24px;
-      background: var(--gt-color-background);
+      justify-content: flex-start;
+      min-height: var(--gt-theme-size-row);
+      padding-inline: var(--gt-theme-space-4);
+      border: 0;
+      border-left: var(--gt-theme-stroke-accent-bar) solid transparent;
+    }
+
+    .menu__link:focus-visible {
+      outline-offset: calc(-1 * var(--gt-theme-focus-ring-offset));
+    }
+
+    .menu__link:hover {
+      background: var(--gt-theme-color-background);
+    }
+
+    .menu__link[aria-current='page'] {
+      border-left-color: var(--gt-theme-color-accent);
+    }
+  }
+
+  @media (max-width: 800px) {
+    .site-header {
+      padding-inline: var(--gt-theme-layout-gutter-mobile);
+    }
+
+    .logo {
+      flex-basis: 180px;
+    }
+
+    .phone {
+      display: none;
+    }
+
+    .menu__list {
+      right: var(--gt-theme-layout-gutter-mobile);
+      left: var(--gt-theme-layout-gutter-mobile);
     }
   }
 </style>

@@ -1,5 +1,8 @@
 ---
-/** Schwebender WhatsApp-Button unten rechts wie das Plugin "Click to Chat" auf der Live-Seite. */
+/**
+ * Schwebender WhatsApp-Button unten rechts. Er liegt unter dem Cookie-Hinweis
+ * und verschwindet, solange dieser offen ist.
+ */
 import { faWhatsapp } from '@fortawesome/free-brands-svg-icons';
 import { site } from '../data/site.ts';
 import Icon from './Icon.astro';
@@ -12,28 +15,27 @@ import Icon from './Icon.astro';
   rel="noopener noreferrer"
   aria-label="Per WhatsApp schreiben"
 >
-  <Icon icon={faWhatsapp} size="28px" />
+  <Icon icon={faWhatsapp} size="24px" />
 </a>
 
 <style>
   .whatsapp {
     position: fixed;
-    right: 10px;
-    bottom: 15px;
-    z-index: 99999999;
+    right: var(--gt-theme-space-4);
+    bottom: var(--gt-theme-space-4);
+    z-index: 2000;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 50px;
-    height: 50px;
+    width: var(--gt-theme-space-7);
+    height: var(--gt-theme-space-7);
+    border: var(--gt-theme-stroke-thin) solid var(--gt-theme-color-border-control-raised);
     border-radius: 50%;
-    background: #25d366;
-    color: #ffffff;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    background: var(--gt-theme-color-surface2);
+    color: var(--gt-theme-color-text-primary);
   }
 
-  .whatsapp:hover,
-  .whatsapp:focus-visible {
-    color: #ffffff;
+  :global(body:has(.cookie-banner:not([hidden]))) .whatsapp {
+    display: none;
   }
 </style>

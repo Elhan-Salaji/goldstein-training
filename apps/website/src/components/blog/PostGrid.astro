@@ -97,6 +97,11 @@ const { posts, spacing } = Astro.props;
       grid-template-columns: minmax(0, 1fr);
     }
 
+    /* Größer als der Außenabstand der Blogliste schöbe bei 320px die Seite auf. */
+    .post-grid--wide {
+      --gap-x: 20px;
+    }
+
     .post-card__body {
       padding: 24px 24px 8px;
     }

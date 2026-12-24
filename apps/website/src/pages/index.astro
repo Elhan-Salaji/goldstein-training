@@ -5,7 +5,6 @@
  * zeigt dort einen englischen Avada-Demotext. Freigabe durch Furkan offen.
  */
 import CtaBand from '../components/CtaBand.astro';
-import SectionArrow from '../components/SectionArrow.astro';
 import Consultation from '../components/home/Consultation.astro';
 import Hero from '../components/home/Hero.astro';
 import Intro from '../components/home/Intro.astro';
@@ -25,12 +24,9 @@ const description =
   <StructuredData slot="head" data={localBusiness()} />
   <Hero />
   <Intro />
-  <SectionArrow color="surface" />
   <Consultation />
   <Services />
-  <SectionArrow color="surface" />
   <Locations />
   <Quote />
-  <SectionArrow color="background" />
   <CtaBand />
 </BaseLayout>

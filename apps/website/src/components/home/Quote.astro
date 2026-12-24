@@ -1,30 +1,19 @@
 ---
-/**
- * Zitat vor Bildhintergrund (Avada Testimonial "clean", Parallax "up").
- * Gemessen bei 1440px: Spalte 66,67 % mittig, Text Open Sans 30px/50px mit
- * 2px Sperrung, Innenabstand 22,5px/27px, Autor 18px/36px mit 24px Abstand.
- */
-import Column from '../layout/Column.astro';
+/** Zitat vor Bildhintergrund. Die Abdunklung liegt auf der Bildebene, nicht auf dem Text. */
 import Container from '../layout/Container.astro';
-import Row from '../layout/Row.astro';
 ---
 
-<Container class="quote" as="section">
+<Container class="quote section" as="section">
   <div class="quote__bg" data-parallax aria-hidden="true"></div>
-  <Row justifyCenter>
-    <Column large={66.67} flush>
-      <figure class="quote__figure">
-        <blockquote class="quote__text">
-          <p>
-            “ Selbstdisziplin ist das, was die guten von den wirklich hervorragenden Unterscheidet ”
-          </p>
-        </blockquote>
-        <figcaption class="quote__author">
-          <strong>DAVID GOGGINS • QUOTE OF THE DAY</strong>
-        </figcaption>
-      </figure>
-    </Column>
-  </Row>
+  <figure class="quote__figure">
+    <blockquote class="quote__text">
+      <p>
+        “&nbsp;Selbstdisziplin ist das, was die guten von den wirklich hervorragenden
+        Unterscheidet&nbsp;”
+      </p>
+    </blockquote>
+    <figcaption class="quote__author">DAVID GOGGINS • QUOTE OF THE DAY</figcaption>
+  </figure>
 </Container>
 
 <script>
@@ -54,49 +43,46 @@ import Row from '../layout/Row.astro';
 <style>
   .quote {
     overflow: hidden;
-    padding-block: 170px 140px;
-    background-color: var(--gt-color-background);
   }
 
-  /* Wie Avada: Abschnittshöhe plus 30 % der Fensterhöhe (Parallax-Geschwindigkeit 0,3). */
+  /* Abschnittshöhe plus 30 % der Fensterhöhe (Parallax-Geschwindigkeit 0,3). */
   .quote__bg {
     position: absolute;
     inset: 0 0 auto;
     height: calc(100% + 30vh);
-    background-image: url('/wp-content/uploads/2025/12/pexels-victorfreitas-841130-scaled.jpg');
+    background-image:
+      linear-gradient(var(--gt-theme-color-photo-scrim), var(--gt-theme-color-photo-scrim)),
+      url('/wp-content/uploads/2025/12/pexels-victorfreitas-841130-scaled.jpg');
     background-position: center center;
     background-size: cover;
     will-change: transform;
   }
 
-  .quote :global(.awb-row) {
-    position: relative;
-  }
-
   .quote__figure {
-    margin: 0;
+    position: relative;
+    max-width: 40ch;
+    margin: 0 auto;
+    color: var(--gt-theme-color-text-primary);
+    font-size: var(--gt-theme-type-h2-web-size);
+    line-height: var(--gt-theme-type-h2-web-line);
+    text-align: center;
   }
 
   .quote__text {
     margin: 0;
-    padding: 22.5px 27px;
-    color: var(--gt-color-heading);
-    text-align: center;
-    letter-spacing: 2px;
-  }
-
-  .quote__text p {
-    margin: 0;
-    font-size: 30px;
-    line-height: 50px;
+    text-wrap: balance;
   }
 
   .quote__author {
-    margin-top: 24px;
-    color: var(--gt-color-heading);
-    font-size: 18px;
-    line-height: 36px;
-    letter-spacing: 2px;
-    text-align: center;
+    font-size: var(--gt-theme-type-body-small-web-size);
+    font-weight: 600;
+    line-height: var(--gt-theme-type-body-small-web-line);
+  }
+
+  @media (min-width: 801px) {
+    .quote__figure {
+      font-size: var(--gt-theme-type-h2-desktop-size);
+      line-height: var(--gt-theme-type-h2-desktop-line);
+    }
   }
 </style>

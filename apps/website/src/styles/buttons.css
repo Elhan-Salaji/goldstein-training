@@ -1,0 +1,131 @@
+/*
+ * Buttons für Links (Button.astro) und echte <button> (Formular, Cookie-Hinweis).
+ * --control-border setzen Flächen, die heller als surface1 sind.
+ */
+.gt-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gt-theme-space-2);
+  min-height: var(--gt-theme-size-button);
+  padding: var(--gt-theme-space-2) var(--gt-theme-space-4);
+  border: var(--gt-theme-stroke-thin) solid transparent;
+  border-radius: var(--gt-theme-radius-md);
+  background: transparent;
+  font-family: var(--gt-theme-type-button-family);
+  font-size: var(--gt-theme-type-button-web-size);
+  font-weight: var(--gt-theme-type-button-weight);
+  line-height: var(--gt-theme-type-button-web-line);
+  letter-spacing: var(--gt-theme-type-button-tracking-em);
+  text-align: center;
+  text-decoration: none;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.gt-button--small {
+  min-height: var(--gt-theme-size-button-compact);
+}
+
+.gt-button--block {
+  display: flex;
+  width: 100%;
+}
+
+.gt-button--primary {
+  background: var(--gt-theme-color-accent);
+  color: var(--gt-theme-color-on-accent);
+}
+
+.gt-button--primary:hover {
+  background: var(--gt-theme-color-accent-hover);
+  color: var(--gt-theme-color-on-accent);
+}
+
+.gt-button--primary:active {
+  background: var(--gt-theme-color-accent-pressed);
+}
+
+/* Zwischen weißem Ring und Gold liegt immer dunkler Grund, auch auf Fotos. */
+.gt-button--primary:focus-visible {
+  box-shadow: 0 0 0 var(--gt-theme-focus-ring-offset) var(--gt-theme-color-background);
+}
+
+.gt-button--secondary {
+  border-color: var(--control-border, var(--gt-theme-color-border-control));
+  color: var(--gt-theme-color-text-primary);
+}
+
+.gt-button--secondary:hover {
+  border-color: var(--gt-theme-color-accent);
+  background: var(--gt-theme-color-surface2);
+  color: var(--gt-theme-color-text-primary);
+}
+
+.gt-button--secondary:active {
+  background: var(--gt-theme-color-accent-surface);
+}
+
+.gt-button--danger {
+  border-color: var(--gt-theme-color-error);
+  color: var(--gt-theme-color-error);
+}
+
+.gt-button--danger:hover {
+  background: var(--gt-theme-color-error-surface);
+  color: var(--gt-theme-color-error);
+}
+
+.gt-button--danger:active {
+  transform: scale(0.98);
+}
+
+.gt-button--quiet {
+  color: var(--gt-theme-color-accent);
+  font-family: var(--gt-theme-font-web-body);
+  font-size: var(--gt-theme-type-body-small-web-size);
+  font-weight: 600;
+  letter-spacing: normal;
+  text-decoration: underline;
+  text-transform: none;
+}
+
+.gt-button--quiet:hover {
+  background: var(--gt-theme-color-surface2);
+  color: var(--gt-theme-color-accent);
+}
+
+.gt-button:is([disabled], [aria-disabled='true']):not([aria-busy='true']) {
+  border-color: var(--gt-theme-color-divider);
+  background: var(--gt-theme-color-surface2);
+  color: var(--gt-theme-color-text-muted);
+  cursor: not-allowed;
+}
+
+.gt-button[aria-busy='true'] {
+  cursor: progress;
+}
+
+.gt-button[hidden] {
+  display: none;
+}
+
+.gt-spinner {
+  flex: none;
+  width: var(--gt-theme-space-4);
+  height: var(--gt-theme-space-4);
+  border: var(--gt-theme-stroke-strong) solid currentcolor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: gt-spin 0.8s linear infinite;
+}
+
+.gt-spinner[hidden] {
+  display: none;
+}
+
+@keyframes gt-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

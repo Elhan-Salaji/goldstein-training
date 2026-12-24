@@ -16,10 +16,16 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  padding-inline: var(--gt-layout-full-width-padding);
+  padding-inline: var(--gt-theme-layout-gutter);
   background-repeat: no-repeat;
   background-position: center center;
   background-size: cover;
+}
+
+@media (max-width: 800px) {
+  .awb-container {
+    padding-inline: var(--gt-theme-layout-gutter-mobile);
+  }
 }
 
 .awb-container--absolute {
@@ -32,7 +38,7 @@
 /* Boxed: Inhalt auf Seitenbreite begrenzt (site_width 1170px). */
 .awb-inner {
   width: 100%;
-  max-width: var(--gt-layout-site-width);
+  max-width: var(--gt-theme-layout-site-width);
   margin-inline: auto;
 }
 
