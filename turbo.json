@@ -19,8 +19,7 @@
     },
     "test": {
       "dependsOn": ["^build"],
-      "outputs": ["coverage/**"],
-      "passThroughEnv": ["DATABASE_ADMIN_URL"]
+      "env": ["DATABASE_ADMIN_URL"]
     }
   }
 }
