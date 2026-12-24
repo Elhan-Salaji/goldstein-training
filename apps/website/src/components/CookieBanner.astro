@@ -42,9 +42,17 @@
     <a href="/cookie-richtlinie/">Cookie-Richtlinie</a>.
   </p>
 
-  <div class="cookie-banner__details" data-consent-details hidden>
+  <div
+    class="cookie-banner__details"
+    id="consent-details"
+    role="group"
+    aria-labelledby="consent-category"
+    tabindex="-1"
+    data-consent-details
+    hidden
+  >
     <p class="cookie-banner__category">
-      <strong>Funktional</strong>
+      <strong id="consent-category">Funktional</strong>
       <span>Immer aktiv</span>
     </p>
     <p class="cookie-banner__message">
@@ -73,7 +81,13 @@
     >
       Ablehnen
     </button>
-    <button class="gt-button gt-button--quiet gt-button--small" type="button" data-consent-toggle>
+    <button
+      class="gt-button gt-button--quiet gt-button--small"
+      type="button"
+      aria-controls="consent-details"
+      aria-expanded="false"
+      data-consent-toggle
+    >
       Einstellungen anzeigen
     </button>
     <button
@@ -122,6 +136,7 @@
     if (!details || !toggle || !saveButton) return;
     details.hidden = !open;
     toggle.hidden = open;
+    toggle.setAttribute('aria-expanded', String(open));
     saveButton.hidden = !open;
   };
 
@@ -151,7 +166,11 @@
         opener = null;
       });
     }
-    toggle?.addEventListener('click', () => showDetails(true));
+    toggle?.addEventListener('click', () => {
+      showDetails(true);
+      // Der Schalter verschwindet: Fokus auf die neuen Angaben, damit er nicht verloren geht.
+      details?.focus();
+    });
     for (const link of document.querySelectorAll<HTMLElement>('[data-consent-open]')) {
       link.hidden = false;
       link.addEventListener('click', () => {
@@ -242,6 +261,15 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--gt-theme-space-1) var(--gt-theme-space-4);
+  }
+
+  /* Abstand zu den Knöpfen außerhalb des Bereichs, damit sein Fokusring sie nicht schneidet. */
+  .cookie-banner__details {
+    margin-bottom: var(--gt-theme-space-3);
+  }
+
+  .cookie-banner__details .cookie-banner__links {
+    margin-bottom: 0;
   }
 
   .cookie-banner__buttons {
