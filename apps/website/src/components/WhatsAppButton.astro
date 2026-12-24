@@ -1,7 +1,6 @@
 ---
 /**
- * Schwebender WhatsApp-Button unten rechts. Er liegt unter dem Cookie-Hinweis
- * und verschwindet, solange dieser offen ist.
+ * Schwebender WhatsApp-Button unten rechts.
  */
 import { faWhatsapp } from '@fortawesome/free-brands-svg-icons';
 import { site } from '../data/site.ts';
@@ -28,7 +27,7 @@ import Icon from './Icon.astro';
       ...document.querySelectorAll<HTMLElement>(
         'a[href], button, input, select, textarea, summary',
       ),
-    ].filter((element) => element !== button && !element.closest('[data-consent-banner]'));
+    ].filter((element) => element !== button);
     let queued = false;
     const update = (): void => {
       queued = false;
@@ -45,7 +44,7 @@ import Icon from './Icon.astro';
     };
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
-    // Aufklappen, Fehlertexte und der Cookie-Hinweis verschieben Elemente ohne Scrollen.
+    // Aufklappen und Fehlertexte verschieben Elemente ohne Scrollen.
     new ResizeObserver(schedule).observe(document.body, { box: 'border-box' });
   }
 </script>
@@ -74,9 +73,5 @@ import Icon from './Icon.astro';
   .whatsapp:global([data-covering]:not(:focus-visible)) {
     opacity: 0;
     pointer-events: none;
-  }
-
-  :global(body:has(.cookie-banner:not([hidden]))) .whatsapp {
-    display: none;
   }
 </style>

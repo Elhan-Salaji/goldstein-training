@@ -164,7 +164,6 @@ const ANFRAGE = {
   name: 'Erika Muster',
   telefon: '+49 711 123456',
   email: 'erika@example.org',
-  einwilligung: true,
   website: '',
 };
 
@@ -202,6 +201,32 @@ describe('kontakt.php', { timeout: 60_000 }, () => {
     const text = decode(mail?.body ?? '');
     expect(text).toContain('Telefon: +49 711 123456');
     expect(text).not.toContain('Trainingsziel');
+  });
+
+  it('lehnt das gestrichene Trainingsziel mit der Meldung für ungültige Ziele ab', async () => {
+    const before = server.mails().length;
+    const response = await post(server, {
+      ...ANFRAGE,
+      form: 'paket',
+      trainingsziel: 'Schmerzreduktion',
+      altcha: await solved(server),
+    });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      fields: [{ field: 'trainingsziel', message: 'Bitte wähle ein Trainingsziel aus.' }],
+    });
+    expect(server.mails()).toHaveLength(before);
+  });
+
+  it('nimmt ein noch gesendetes Einwilligungsfeld an, ohne es zu mailen', async () => {
+    const response = await post(server, {
+      ...ANFRAGE,
+      einwilligung: false,
+      altcha: await solved(server),
+    });
+    expect(response.status).toBe(200);
+    const text = decode(server.mails().at(-1)?.body ?? '');
+    expect(text).not.toMatch(/einwillig|zugestimmt/i);
   });
 
   it('nimmt Rätsel aus altcha-lib mit demselben Geheimnis an', async () => {
@@ -281,7 +306,7 @@ describe('kontakt.php', { timeout: 60_000 }, () => {
       [{ telefon: 'ruf mich an' }, 'telefon'],
       [{ name: '   ' }, 'name'],
       [{ email: 'keine-mail' }, 'email'],
-      [{ einwilligung: 'ja' }, 'einwilligung'],
+      [{ form: 'paket', trainingsziel: 'Schmerzreduktion' }, 'trainingsziel'],
       [{ form: 'newsletter' }, 'form'],
     ];
     for (const [change, field] of cases) {

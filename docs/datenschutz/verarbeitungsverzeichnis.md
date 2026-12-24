@@ -1,6 +1,6 @@
 # Verzeichnis der Verarbeitungstätigkeiten
 
-Nach Art. 30 Abs. 1 DSGVO. Internes Dokument, nicht zur Veröffentlichung. Stand 05.12.2026, Entwurf zur Freigabe durch Furkan.
+Nach Art. 30 Abs. 1 DSGVO. Internes Dokument, nicht zur Veröffentlichung. Stand 24.12.2026, Entwurf zur Freigabe durch Furkan.
 
 **Verantwortlicher:** M. Furkan Altuntas, Goldstein Personal Training, Balthasar-Neumann-Str. 67, 70437 Stuttgart, info@goldsteinpt.de, +49 176 7466069.
 
@@ -10,9 +10,11 @@ Nach Art. 30 Abs. 1 DSGVO. Internes Dokument, nicht zur Veröffentlichung. Stand
 
 | Dienstleister                                 | Leistung                                 | Ort                                 | Vertrag (Art. 28)      |
 | --------------------------------------------- | ---------------------------------------- | ----------------------------------- | ---------------------- |
-| Hostinger International Ltd., Larnaka, Zypern | Website, Postfächer, Mailversand der App | EU (Rechenzentrum in hPanel prüfen) | in hPanel abschließen  |
-| netcup GmbH, Karlsruhe                        | Server der App                           | Deutschland (Nürnberg)              | im netcup CCP          |
-| Hetzner Online GmbH, Gunzenhausen             | Storage Box für Sicherungen              | Deutschland                         | in der Hetzner-Konsole |
+| Hostinger International Ltd., Larnaka, Zypern | Website, Postfächer, Mailversand der App | EU (Rechenzentrum in hPanel prüfen) | liegt vor (laut Kunde) |
+| netcup GmbH, Karlsruhe                        | Server der App                           | Deutschland (Nürnberg)              | liegt vor (laut Kunde) |
+| Hetzner Online GmbH, Gunzenhausen             | Storage Box für Sicherungen              | Deutschland                         | liegt vor (laut Kunde) |
+
+Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde.
 
 ## Tätigkeiten
 
@@ -23,17 +25,18 @@ Nach Art. 30 Abs. 1 DSGVO. Internes Dokument, nicht zur Veröffentlichung. Stand
 - **Daten:** IP-Adresse, Zeitpunkt, aufgerufene Adresse, Browser, Betriebssystem
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f
 - **Empfänger:** Hostinger
+- **Speicher im Browser:** keiner, die Website setzt keine Cookies und hat keinen Cookie-Banner
 - **Löschung:** Server-Protokolle nach den Fristen von Hostinger (in hPanel prüfen)
 
 ### 2. Anfragen
 
 - **Zweck:** Anfragen über Formulare, E-Mail, Telefon und WhatsApp beantworten, Angebote machen
 - **Betroffene:** Interessentinnen und Interessenten
-- **Daten:** Name, Telefon, E-Mail (freiwillig), Trainingsziel, Nachricht. Formulare zusätzlich: HMAC der IP-Adresse für das Rate-Limit
+- **Daten:** Name, Telefon, E-Mail (freiwillig), Trainingsziel, Nachricht. Formulare ohne Einwilligung, mit Hinweis auf die Datenschutzerklärung; zusätzlich: HMAC der IP-Adresse für das Rate-Limit
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b, für den Spamschutz lit. f
 - **Empfänger:** Hostinger (Postfach), bei WhatsApp die WhatsApp Ireland Ltd.
 - **Drittland:** USA nur bei WhatsApp (Data Privacy Framework)
-- **Löschung:** nach Erledigung, höchstens sechs Monate ohne Vertrag. Rate-Limit-Zähler nach einer Stunde
+- **Löschung:** nach Erledigung, höchstens sechs Monate ohne Vertrag. Rate-Limit-Zähler gelten eine Stunde und werden beim nächsten Absenden eines Formulars danach gelöscht
 
 ### 3. Konto und Anmeldung in der App
 

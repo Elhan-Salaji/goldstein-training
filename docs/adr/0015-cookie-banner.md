@@ -1,6 +1,10 @@
 # 0015: Eigener Cookie-Banner
 
-**Status:** Vorgeschlagen
+**Status:** Ersetzt (24.12.2026)
+
+## Neue Entscheidung (24.12.2026)
+
+Die Website hat keinen Cookie-Banner mehr, der Speicherwert `gt-consent` entfällt. Grund: Die Website setzt keine Cookies, nutzt keinen Web-Speicher und lädt nichts von Dritten, von einer Zustimmung hängt also nichts ab. Gespeichert würde nur die Antwort auf den Banner selbst. Kommt ein Dienst mit Einwilligungspflicht dazu, braucht es vorher eine neue Entscheidung. Der folgende Text beschreibt den früheren Stand.
 
 ## Kontext
 
