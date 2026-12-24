@@ -1,23 +1,17 @@
 /** Trainer-Bereich: offene Anfragen annehmen oder ablehnen, Kunden öffnen. */
 import type { TrainerLink } from '@gt/contracts';
-import { Link, router } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { errorText, network } from '../../lib/api.ts';
 import { berlinDay, formatShortDay } from '../../lib/format.ts';
 import { useSession } from '../../lib/session.tsx';
 import { TRAINER_SHARING_NOTE } from '../../trainer/copy.ts';
 import { type ClientLink, trainerView } from '../../trainer/links.ts';
-import {
-  Body,
-  Button,
-  colors,
-  ErrorText,
-  Heading,
-  Loading,
-  Screen,
-  SectionTitle,
-} from '../../ui/components.tsx';
+import { Card, CardList, ListRow } from '../../ui/Card.tsx';
+import { Body, Button, Heading, Loading, Row, Screen, Section } from '../../ui/components.tsx';
+import { EmptyState, LoadError } from '../../ui/feedback.tsx';
+import { color, type } from '../../ui/theme.ts';
 
 const day = (at: string) => formatShortDay(berlinDay(new Date(at)));
 
@@ -54,42 +48,49 @@ export default function TrainerStart() {
 
   return (
     <Screen wide>
-      <View style={styles.header}>
-        <Heading>Trainer-Bereich</Heading>
-        <View style={styles.actions}>
-          {me?.roles.includes('admin') === true && (
-            <Button
-              label="Admin-Bereich"
-              variant="secondary"
-              onPress={() => {
-                router.push('/admin/uebungen');
-              }}
-            />
-          )}
-          <Button label="Abmelden" variant="secondary" onPress={() => void signOut()} />
-        </View>
-      </View>
-      <ErrorText>{error}</ErrorText>
+      <Heading>Trainer-Bereich</Heading>
+      <Row>
+        {me?.roles.includes('admin') === true && (
+          <Button
+            label="Admin-Bereich"
+            variant="secondary"
+            onPress={() => {
+              router.push('/admin/uebungen');
+            }}
+          />
+        )}
+        <Button label="Abmelden" variant="secondary" onPress={() => void signOut()} />
+      </Row>
+      <LoadError
+        message={error}
+        onRetry={
+          links === null
+            ? () => {
+                setError('');
+                load().catch((caught: unknown) => {
+                  setError(errorText(caught));
+                });
+              }
+            : undefined
+        }
+      />
       {view === null ? (
         error === '' && <Loading />
       ) : (
         <>
-          <View style={{ gap: 8 }}>
-            <SectionTitle>Anfragen</SectionTitle>
+          <Section title="Anfragen">
             {view.requests.length === 0 ? (
-              <Body muted>Keine offenen Anfragen.</Body>
+              <EmptyState icon="community">Keine offenen Anfragen.</EmptyState>
             ) : (
               <>
                 <Body muted>{TRAINER_SHARING_NOTE}</Body>
                 {view.requests.map((link) => (
-                  <View key={link.id} style={styles.request}>
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Text style={styles.name}>{link.partner.name}</Text>
-                      <Text style={styles.meta}>
-                        {link.partner.email} · angefragt am {day(link.requestedAt)}
-                      </Text>
-                    </View>
-                    <View style={styles.actions}>
+                  <Card key={link.id}>
+                    <Text style={styles.name}>{link.partner.name}</Text>
+                    <Text style={styles.meta}>
+                      {link.partner.email} · angefragt am {day(link.requestedAt)}
+                    </Text>
+                    <Row>
                       <Button
                         label="Annehmen"
                         accessibilityLabel={`Anfrage von ${link.partner.name} annehmen`}
@@ -107,35 +108,35 @@ export default function TrainerStart() {
                           decide(link, 'decline');
                         }}
                       />
-                    </View>
-                  </View>
+                    </Row>
+                  </Card>
                 ))}
               </>
             )}
-          </View>
+          </Section>
 
-          <View style={{ gap: 8 }}>
-            <SectionTitle>Kunden</SectionTitle>
+          <Section title="Kunden">
             {view.clients.length === 0 ? (
-              <Body muted>
+              <EmptyState icon="profile">
                 Noch keine Kunden. Kunden fragen dich in der App über deine E-Mail-Adresse an.
-              </Body>
+              </EmptyState>
             ) : (
-              view.clients.map((link) => (
-                <Link key={link.id} href={`/trainer/kunde/${link.partner.id}`} asChild>
-                  <Pressable role="link" style={styles.row}>
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Text style={styles.name}>{link.partner.name}</Text>
-                      <Text style={styles.meta}>{link.partner.email}</Text>
-                    </View>
+              <CardList>
+                {view.clients.map((link) => (
+                  <ListRow
+                    key={link.id}
+                    href={`/trainer/kunde/${link.partner.id}`}
+                    title={link.partner.name}
+                    meta={link.partner.email}
+                  >
                     {link.decidedAt !== null && (
                       <Text style={styles.meta}>seit {day(link.decidedAt)}</Text>
                     )}
-                  </Pressable>
-                </Link>
-              ))
+                  </ListRow>
+                ))}
+              </CardList>
             )}
-          </View>
+          </Section>
         </>
       )}
     </Screen>
@@ -143,32 +144,6 @@ export default function TrainerStart() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 12,
-  },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  request: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 12,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: colors.accent,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  name: { color: colors.text, fontSize: 16, fontWeight: '700' },
-  meta: { color: colors.muted, fontSize: 13 },
+  name: { ...type.bodyStrong, color: color.textPrimary },
+  meta: { ...type.bodySmall, color: color.textMuted },
 });

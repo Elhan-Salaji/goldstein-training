@@ -1,13 +1,16 @@
 /** Routine bearbeiten, starten oder löschen. */
+import { useReturnFocus } from '../../ui/a11y.ts';
 import type { RoutineDetail } from '@gt/contracts';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
 import { api, ApiError, errorText, type FieldError } from '../../lib/api.ts';
 import { metricsByType } from '../../lib/master-data.ts';
 import { formProblems, fromRoutine, type RoutineForm, toInput } from '../../routines/form.ts';
 import { RoutineEditor } from '../../routines/RoutineEditor.tsx';
-import { Body, Button, colors, ErrorText, Loading, Screen } from '../../ui/components.tsx';
+import { Body, Button, Heading, Loading, Screen } from '../../ui/components.tsx';
+import { NO_HEADER_TITLE } from '../../ui/header-title.tsx';
+import { ConfirmPanel, LoadError, Notice } from '../../ui/feedback.tsx';
+import { useReveal } from '../../ui/reveal.ts';
 import type { MetricsByType } from '../../workout/draft.ts';
 import { startWorkout } from '../../workout/start.ts';
 
@@ -20,6 +23,8 @@ export default function EditRoutineScreen() {
   const [error, setError] = useState('');
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'starting'>('idle');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const trigger = useReturnFocus(confirmDelete);
+  const reveal = useReveal();
 
   useEffect(() => {
     Promise.all([api<RoutineDetail>('GET', `/routines/${id}`), metricsByType()])
@@ -34,7 +39,7 @@ export default function EditRoutineScreen() {
   }, [id]);
 
   if (form === null || byType === null) {
-    return <Screen>{error === '' ? <Loading /> : <ErrorText>{error}</ErrorText>}</Screen>;
+    return <Screen>{error === '' ? <Loading /> : <LoadError message={error} />}</Screen>;
   }
 
   const save = async (): Promise<boolean> => {
@@ -42,6 +47,7 @@ export default function EditRoutineScreen() {
     setFields(problems);
     if (problems.length > 0) {
       setError('Bitte prüfe die markierten Felder.');
+      reveal.request();
       return false;
     }
     setStatus('saving');
@@ -55,6 +61,7 @@ export default function EditRoutineScreen() {
     } catch (caught) {
       setError(errorText(caught));
       if (caught instanceof ApiError) setFields(caught.fields);
+      reveal.request();
       setStatus('idle');
       return false;
     }
@@ -82,8 +89,12 @@ export default function EditRoutineScreen() {
   };
 
   return (
-    <Screen>
-      <Stack.Screen options={{ title: form.name === '' ? 'Routine' : form.name }} />
+    <Screen reveal={reveal}>
+      <Stack.Screen
+        options={{ title: form.name === '' ? 'Routine' : form.name, ...NO_HEADER_TITLE }}
+      />
+      {/* Als Seitenüberschrift, die Kopfzeile würde lange Namen kürzen. */}
+      <Heading>{form.name === '' ? 'Routine' : form.name}</Heading>
       {fromTrainer && <Body muted>Diese Routine hat dein Trainer für dich angelegt.</Body>}
       <RoutineEditor
         form={form}
@@ -94,49 +105,41 @@ export default function EditRoutineScreen() {
           if (status === 'saved') setStatus('idle');
         }}
       />
-      <ErrorText>{error}</ErrorText>
-      {status === 'saved' && <Body muted>Gespeichert.</Body>}
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Button
-          label="Speichern"
-          variant="secondary"
-          busy={status === 'saving'}
-          onPress={() => void save()}
-        />
-        <Button
-          label="Speichern und starten"
-          stretch
-          busy={status === 'starting'}
-          onPress={() => void start()}
-        />
-      </View>
+      <LoadError message={error} />
+      {status === 'saved' && <Notice kind="success">Gespeichert.</Notice>}
+      <Button
+        label="Speichern und starten"
+        stretch
+        busy={status === 'starting'}
+        onPress={() => void start()}
+      />
+      <Button
+        label="Speichern"
+        variant="secondary"
+        stretch
+        compact
+        busy={status === 'saving'}
+        onPress={() => void save()}
+      />
       {confirmDelete ? (
-        <View style={{ gap: 10, backgroundColor: colors.surface, padding: 14 }}>
-          <Body muted>
-            Die Routine wird gelöscht. Deine bisherigen Workouts daraus bleiben im Verlauf.
-          </Body>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button label="Löschen" variant="danger" onPress={remove} />
-            <Button
-              label="Behalten"
-              variant="secondary"
-              onPress={() => {
-                setConfirmDelete(false);
-              }}
-            />
-          </View>
-        </View>
+        <ConfirmPanel
+          text="Die Routine wird gelöscht. Deine bisherigen Workouts daraus bleiben im Verlauf."
+          confirmLabel="Löschen"
+          cancelLabel="Behalten"
+          onConfirm={remove}
+          onCancel={() => {
+            setConfirmDelete(false);
+          }}
+        />
       ) : (
-        <Pressable
-          role="button"
+        <Button
+          ref={trigger}
+          label="Routine löschen"
+          variant="danger"
           onPress={() => {
             setConfirmDelete(true);
           }}
-        >
-          <Text style={{ color: colors.danger, fontSize: 14, paddingVertical: 8 }}>
-            Routine löschen
-          </Text>
-        </Pressable>
+        />
       )}
     </Screen>
   );

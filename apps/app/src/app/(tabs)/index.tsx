@@ -5,7 +5,8 @@
 import type { OverviewStats, RoutineSummary, WorkoutDetail, WorkoutSummary } from '@gt/contracts';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import LOGO from '../../../assets/splash-icon.png';
 import { api, errorText } from '../../lib/api.ts';
 import {
   berlinDay,
@@ -25,18 +26,20 @@ import {
   type TodayRoutine,
   trainedDays,
 } from '../../start/today.ts';
+import { Card, CardList, Divider } from '../../ui/Card.tsx';
 import {
   Button,
-  colors,
-  corner,
   ErrorText,
   Label,
   Loading,
   Screen,
-  SectionTitle,
+  Section,
   TextLink,
 } from '../../ui/components.tsx';
+import { IconButton } from '../../ui/controls.tsx';
+import { EmptyState } from '../../ui/feedback.tsx';
 import { Icon } from '../../ui/icons.tsx';
+import { color, radius, size, space, stroke, type } from '../../ui/theme.ts';
 import { startWorkout } from '../../workout/start.ts';
 import { WorkoutRow } from '../../workout/WorkoutRow.tsx';
 
@@ -113,12 +116,11 @@ export default function StartScreen() {
 
   return (
     <Screen>
-      <View style={styles.brandRow}>
-        <Text style={styles.brand}>
-          <Text style={{ color: colors.accent }}>GOLD</Text>STEIN
-        </Text>
+      <View style={styles.brand}>
+        <Image source={LOGO} style={styles.logo} resizeMode="contain" alt="Goldstein Training" />
+        <Divider />
       </View>
-      <View style={{ gap: 4 }}>
+      <View style={{ gap: space[1] }}>
         <Label>{formatLongDay(todayDay)}</Label>
         <Text role="heading" aria-level={1} style={styles.hello}>
           Hallo {firstName}
@@ -153,8 +155,8 @@ function TodayBlock({
   if (data.active !== null) {
     const workout = data.active;
     return (
-      <View style={styles.today}>
-        <Text style={styles.todayLabel}>Workout läuft</Text>
+      <Card variant="active">
+        <Label>Workout läuft</Label>
         <Text style={styles.todayTitle}>{workout.name}</Text>
         <Text style={styles.meta}>
           {countLabel(workout.exercises.length, 'Übung', 'Übungen')} · begonnen{' '}
@@ -167,14 +169,14 @@ function TodayBlock({
             router.push(`/workout/${workout.id}`);
           }}
         />
-      </View>
+      </Card>
     );
   }
 
   const today = data.today;
   return (
-    <View style={styles.today}>
-      <Text style={styles.todayLabel}>Heute dran</Text>
+    <Card>
+      <Label>Heute dran</Label>
       {today === null ? (
         <>
           <Text style={styles.todayTitle}>Freies Training</Text>
@@ -187,14 +189,15 @@ function TodayBlock({
               onStart(null);
             }}
           />
-          <Pressable
+          <Button
+            label="Oder eine Routine anlegen"
+            variant="quiet"
             role="link"
+            stretch
             onPress={() => {
               router.push('/routinen/neu');
             }}
-          >
-            <Text style={styles.link}>Oder eine Routine anlegen</Text>
-          </Pressable>
+          />
         </>
       ) : (
         <>
@@ -214,64 +217,68 @@ function TodayBlock({
                 onStart(today.routine.id);
               }}
             />
-            <Pressable
-              role="button"
-              aria-label="Andere Routine wählen"
+            <IconButton
+              icon="swap"
+              label="Andere Routine wählen"
+              bordered
               onPress={() => {
                 router.push('/routinen');
               }}
-              style={styles.iconButton}
-            >
-              <Icon name="swap" color={colors.text} size={20} />
-            </Pressable>
+            />
           </View>
-          <Pressable
-            role="button"
+          <Button
+            label="Oder leeres Workout starten"
+            variant="quiet"
+            stretch
             disabled={busy !== null}
             onPress={() => {
               onStart(null);
             }}
-          >
-            <Text style={styles.link}>Oder leeres Workout starten</Text>
-          </Pressable>
+          />
         </>
       )}
-    </View>
+    </Card>
   );
 }
 
 function WeekBlock({ data, todayDay }: { data: StartData; todayDay: string }) {
   const streak =
     data.streakWeeks > 0 ? ` · Serie ${countLabel(data.streakWeeks, 'Woche', 'Wochen')}` : '';
+  const trained = data.week
+    .filter((entry) => entry.trained)
+    .map((entry) => formatWeekday(entry.day));
+  const days = trained.length === 0 ? '' : `: ${trained.join(', ')}`;
   return (
-    <View style={{ gap: 10 }}>
+    <Card>
       <View style={styles.spread}>
         <Label>Diese Woche</Label>
-        <Text style={styles.accentSmall}>
+        <Text style={styles.stats}>
           {countLabel(data.weekWorkouts, 'Einheit', 'Einheiten')}
           {streak}
         </Text>
       </View>
       <View
         style={styles.week}
+        accessible
         role="img"
-        aria-label={`Trainiert an ${String(data.week.filter((day) => day.trained).length)} von 7 Tagen dieser Woche`}
+        aria-label={`Trainiert an ${String(trained.length)} von 7 Tagen dieser Woche${days}`}
       >
         {data.week.map((entry, index) => {
           const isToday = entry.day === todayDay;
           return (
             <View key={entry.day} style={styles.day}>
-              <View
-                style={[styles.bar, entry.trained && styles.barOn, isToday && styles.barToday]}
-              />
+              <View style={styles.barSlot}>
+                <View style={entry.trained ? styles.barOn : styles.barOff} />
+              </View>
               <Text style={[styles.dayName, isToday && styles.dayNameToday]}>
                 {WEEKDAY_SHORT[index]}
               </Text>
+              <View style={[styles.dot, isToday && styles.dotToday]} />
             </View>
           );
         })}
       </View>
-    </View>
+    </Card>
   );
 }
 
@@ -282,13 +289,13 @@ function RecordBlock({ record }: { record: LatestRecord }) {
       : formatSet(record.set.weightKg, record.set.reps);
   return (
     <View style={styles.record}>
-      <Icon name="trophy" color={colors.accent} size={30} strokeWidth={1.6} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <Label accent>Neuer Rekord · {formatWeekday(record.day)}</Label>
+      <Icon name="trophy" color={color.accent} size={32} strokeWidth={1.6} />
+      <View style={styles.recordText}>
+        <Label>Neuer Rekord · {formatWeekday(record.day)}</Label>
         <Text style={styles.strong}>
           {record.exerciseName}: {detail}
         </Text>
-        <Text style={styles.meta}>
+        <Text style={styles.recordMeta}>
           {RECORD_LABELS[record.type]} {formatRecordValue(record.type, record.value)}
         </Text>
       </View>
@@ -298,68 +305,57 @@ function RecordBlock({ record }: { record: LatestRecord }) {
 
 function RecentBlock({ recent }: { recent: WorkoutSummary[] }) {
   return (
-    <View style={{ gap: 8 }}>
-      <View style={styles.spread}>
-        <SectionTitle>Zuletzt</SectionTitle>
-        <TextLink href="/verlauf">Ganzer Verlauf</TextLink>
-      </View>
+    <Section title="Zuletzt" action={<TextLink href="/verlauf">Ganzer Verlauf</TextLink>}>
       {recent.length === 0 ? (
-        <Text style={styles.meta}>Hier stehen deine Workouts, sobald du eins abschließt.</Text>
+        <EmptyState icon="history">
+          Hier stehen deine Workouts, sobald du eins abschließt.
+        </EmptyState>
       ) : (
-        recent.map((workout) => <WorkoutRow key={workout.id} workout={workout} />)
+        <CardList>
+          {recent.map((workout) => (
+            <WorkoutRow key={workout.id} workout={workout} />
+          ))}
+        </CardList>
       )}
-    </View>
+    </Section>
   );
 }
 
 const styles = StyleSheet.create({
-  brandRow: {
-    borderBottomWidth: 1,
-    borderBottomColor: colors.surface,
-    paddingBottom: 12,
-    marginHorizontal: -16,
-    paddingHorizontal: 16,
-  },
-  brand: { color: colors.text, fontSize: 18, fontWeight: '700', letterSpacing: 1.4 },
-  hello: { color: colors.text, fontSize: 28, fontWeight: '700', textTransform: 'uppercase' },
-  today: { backgroundColor: colors.surface, padding: 16, paddingVertical: 18, gap: 10 },
-  todayLabel: { color: colors.accent, fontSize: 15, fontWeight: '300', letterSpacing: 1 },
-  todayTitle: {
-    color: colors.text,
-    fontSize: 24,
-    lineHeight: 27,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-  },
-  todayActions: { flexDirection: 'row', gap: 10, marginTop: 4 },
-  iconButton: {
-    width: 52,
-    height: 52,
-    borderRadius: corner.button,
-    borderWidth: 1,
-    borderColor: '#747474',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  link: { color: colors.accent, fontSize: 14, paddingVertical: 4 },
-  meta: { color: colors.muted, fontSize: 13 },
-  strong: { color: colors.text, fontSize: 15, fontWeight: '700' },
-  accentSmall: { color: colors.accent, fontSize: 13 },
-  spread: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  week: { flexDirection: 'row', gap: 6 },
-  day: { flex: 1, alignItems: 'center', gap: 6 },
-  bar: { alignSelf: 'stretch', height: 28, backgroundColor: colors.surface },
-  barOn: { backgroundColor: colors.accent },
-  barToday: { borderWidth: 2, borderColor: colors.text },
-  dayName: { color: colors.muted, fontSize: 12 },
-  dayNameToday: { color: colors.text, fontWeight: '700' },
-  record: {
-    borderWidth: 1,
-    borderColor: colors.accent,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+  brand: { gap: space[3], alignItems: 'stretch' },
+  // Seitenverhältnis des Logos 800 × 177.
+  logo: { width: 145, height: 32 },
+  hello: { ...type.h1, color: color.textPrimary },
+  todayTitle: { ...type.h2, color: color.textPrimary },
+  todayActions: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  meta: { ...type.bodySmall, color: color.textMuted },
+  strong: { ...type.bodyStrong, color: color.textPrimary },
+  stats: { ...type.caption, color: color.textMuted },
+  spread: {
     flexDirection: 'row',
-    gap: 14,
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: space[2],
+  },
+  week: { flexDirection: 'row', gap: space[2] },
+  day: { flex: 1, alignItems: 'center', gap: space[1] },
+  barSlot: { alignSelf: 'stretch', height: space[2], justifyContent: 'flex-end' },
+  barOn: { height: space[2], backgroundColor: color.accent },
+  barOff: { height: stroke.strong, backgroundColor: color.borderControl },
+  dayName: { ...type.caption, color: color.textMuted },
+  dayNameToday: { ...type.captionStrong, color: color.textPrimary },
+  dot: { width: space[1], height: space[1], borderRadius: radius.pill },
+  dotToday: { backgroundColor: color.textPrimary },
+  record: {
+    minHeight: size.row,
+    backgroundColor: color.accentSurface,
+    borderRadius: radius.sm,
+    padding: space[4],
+    flexDirection: 'row',
+    gap: space[3],
     alignItems: 'center',
   },
+  recordText: { flex: 1, gap: space[1] },
+  recordMeta: { ...type.bodySmall, color: color.textMuted },
 });

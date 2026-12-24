@@ -3,25 +3,19 @@
  * freigeben, Status sehen, Anfrage zurückziehen oder Verbindung beenden.
  * Beenden widerruft die Freigabe. Geht nur mit Netz.
  */
+import { useReturnFocus } from '../ui/a11y.ts';
+import { PLAIN_HEADER_TITLE } from '../ui/header-title.tsx';
 import { TRAINER_SHARING_CONSENT, type TrainerLink } from '@gt/contracts';
 import { Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
 import { emailProblem } from '../account/forms.ts';
 import { ApiError, errorText, type FieldError, network } from '../lib/api.ts';
 import { berlinDay, formatLongDay } from '../lib/format.ts';
 import { type ClientLink, currentTrainer } from '../trainer/links.ts';
-import {
-  Body,
-  Button,
-  colors,
-  ErrorText,
-  Field,
-  Heading,
-  Label,
-  Loading,
-  Screen,
-} from '../ui/components.tsx';
+import { Card, Divider } from '../ui/Card.tsx';
+import { Body, Button, Field, Heading, Label, Loading, Screen } from '../ui/components.tsx';
+import { ConfirmPanel, LoadError, Notice } from '../ui/feedback.tsx';
+import { useReveal } from '../ui/reveal.ts';
 
 const day = (at: string) => formatLongDay(berlinDay(new Date(at)));
 
@@ -30,14 +24,17 @@ export default function MyTrainerScreen() {
   const [email, setEmail] = useState('');
   const [fields, setFields] = useState<FieldError[]>([]);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const trigger = useReturnFocus(confirmEnd);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [offline, setOffline] = useState(false);
+  const reveal = useReveal();
 
   const fail = (caught: unknown) => {
     setError(errorText(caught));
     setOffline(caught instanceof ApiError && caught.status === 0);
     if (caught instanceof ApiError) setFields(caught.fields);
+    reveal.request();
   };
 
   const load = useCallback(async () => {
@@ -65,6 +62,7 @@ export default function MyTrainerScreen() {
     const problem = emailProblem(email);
     if (problem !== null) {
       setFields([{ field: 'trainerEmail', message: problem }]);
+      reveal.request();
       return;
     }
     run(async () => {
@@ -85,24 +83,28 @@ export default function MyTrainerScreen() {
     });
   };
 
-  const offlineHint = offline && (
-    <Body muted>Trainer anfragen und Verbindungen ändern geht nur mit Internetverbindung.</Body>
+  // Ohne Netz steht der Hinweis, was nicht geht, direkt bei der Meldung.
+  const problem = offline ? (
+    <Notice kind="offline">
+      {`${error} Trainer anfragen und Verbindungen ändern geht nur mit Internetverbindung.`}
+    </Notice>
+  ) : (
+    <LoadError message={error} />
   );
 
   if (current === undefined) {
     return (
       <Screen>
         <Stack.Screen options={{ title: 'Mein Trainer' }} />
-        {error === '' ? <Loading /> : <ErrorText>{error}</ErrorText>}
-        {offlineHint}
+        {error === '' ? <Loading /> : problem}
       </Screen>
     );
   }
 
   if (current === null) {
     return (
-      <Screen>
-        <Stack.Screen options={{ title: 'Mein Trainer' }} />
+      <Screen reveal={reveal}>
+        <Stack.Screen options={{ title: 'Mein Trainer', ...PLAIN_HEADER_TITLE }} />
         <Heading>Trainer anfragen</Heading>
         <Body muted>
           Gib die E-Mail-Adresse deines Trainers ein. Die Anfrage erscheint im Trainer-Bereich und
@@ -110,6 +112,7 @@ export default function MyTrainerScreen() {
         </Body>
         <Field
           label="E-Mail des Trainers"
+          required
           value={email}
           onChangeText={setEmail}
           inputMode="email"
@@ -117,12 +120,11 @@ export default function MyTrainerScreen() {
           autoComplete="email"
           error={fields.find((field) => field.field === 'trainerEmail')?.message}
         />
-        <View style={styles.consent}>
+        <Card>
           <Label>Freigabe</Label>
           <Body>{TRAINER_SHARING_CONSENT.text}</Body>
-        </View>
-        <ErrorText>{error}</ErrorText>
-        {offlineHint}
+        </Card>
+        {problem}
         <Button label="Anfragen und Daten freigeben" stretch busy={busy} onPress={request} />
       </Screen>
     );
@@ -131,50 +133,43 @@ export default function MyTrainerScreen() {
   const active = current.status === 'active';
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Mein Trainer' }} />
-      <View style={{ gap: 4 }}>
-        <Label accent>{active ? 'Verbunden' : 'Angefragt'}</Label>
+      <Stack.Screen options={{ title: 'Mein Trainer', ...PLAIN_HEADER_TITLE }} />
+      <Card>
+        <Label>{active ? 'Verbunden' : 'Angefragt'}</Label>
         <Heading>{current.partner.name}</Heading>
         <Body muted>{current.partner.email}</Body>
-      </View>
-      <Text style={styles.status}>
-        {active
-          ? `Seit ${day(current.decidedAt ?? current.requestedAt)} siehst du hier Routinen und Feedback deines Trainers.`
-          : `Angefragt am ${day(current.requestedAt)}. Sobald die Anfrage angenommen ist, sieht dein Trainer deine Daten.`}
-      </Text>
-      <View style={styles.consent}>
+        <Divider />
+        <Body>
+          {active
+            ? `Seit ${day(current.decidedAt ?? current.requestedAt)} siehst du hier Routinen und Feedback deines Trainers.`
+            : `Angefragt am ${day(current.requestedAt)}. Sobald die Anfrage angenommen ist, sieht dein Trainer deine Daten.`}
+        </Body>
+      </Card>
+      <Card>
         <Label>Deine Freigabe</Label>
         <Body>{TRAINER_SHARING_CONSENT.text}</Body>
-      </View>
-      <ErrorText>{error}</ErrorText>
-      {offlineHint}
+      </Card>
+      {problem}
       {confirmEnd ? (
-        <View style={styles.confirm}>
-          <Body>
-            {active
+        <ConfirmPanel
+          text={
+            active
               ? 'Damit widerrufst du die Freigabe. Dein Trainer sieht danach nichts mehr von dir. Zugewiesene Routinen bleiben bei dir.'
-              : 'Die Anfrage wird zurückgezogen und die Freigabe widerrufen.'}
-          </Body>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button
-              label={active ? 'Beenden' : 'Zurückziehen'}
-              variant="danger"
-              busy={busy}
-              onPress={() => {
-                end(current);
-              }}
-            />
-            <Button
-              label="Abbrechen"
-              variant="secondary"
-              onPress={() => {
-                setConfirmEnd(false);
-              }}
-            />
-          </View>
-        </View>
+              : 'Die Anfrage wird zurückgezogen und die Freigabe widerrufen.'
+          }
+          confirmLabel={active ? 'Beenden' : 'Zurückziehen'}
+          cancelLabel="Abbrechen"
+          busy={busy}
+          onConfirm={() => {
+            end(current);
+          }}
+          onCancel={() => {
+            setConfirmEnd(false);
+          }}
+        />
       ) : (
         <Button
+          ref={trigger}
           label={active ? 'Verbindung beenden …' : 'Anfrage zurückziehen …'}
           variant="danger"
           onPress={() => {
@@ -185,9 +180,3 @@ export default function MyTrainerScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  consent: { gap: 6, padding: 14, borderWidth: 1, borderColor: colors.border },
-  status: { color: colors.text, fontSize: 15, lineHeight: 22 },
-  confirm: { gap: 10, backgroundColor: colors.surface, padding: 14 },
-});

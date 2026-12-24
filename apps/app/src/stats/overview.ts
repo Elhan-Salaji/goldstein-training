@@ -1,6 +1,6 @@
 /** Aufbereitung von /stats/overview für Balken: Wochen lückenlos, Muskeln sortiert. */
 import type { OverviewStats, StatRange } from '@gt/contracts';
-import { addDays, berlinDay, weekOf } from '../lib/format.ts';
+import { addDays, berlinDay, formatShortDay, weekOf } from '../lib/format.ts';
 
 export const RANGE_WEEKS: Record<Exclude<StatRange, 'all'>, number> = {
   '1m': 5,
@@ -51,3 +51,9 @@ export function formatHours(seconds: number): string {
   if (hours === 0) return `${String(minutes)} min`;
   return `${String(hours)} h ${String(minutes % 60)} min`;
 }
+
+/** Das Balkendiagramm in Worten: jede Woche mit ihrem Wert. */
+export const weekDescription = (bars: readonly WeekBar[]): string =>
+  `Workouts pro Woche. ${bars
+    .map((bar) => `ab ${formatShortDay(bar.weekStart)}: ${String(bar.workouts)}`)
+    .join(', ')}`;

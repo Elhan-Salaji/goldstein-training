@@ -1,6 +1,6 @@
 import type { OverviewStats } from '@gt/contracts';
 import { describe, expect, it } from 'vitest';
-import { formatHours, topMuscles, weekBars } from './overview.ts';
+import { formatHours, topMuscles, weekBars, weekDescription } from './overview.ts';
 
 const stats: OverviewStats = {
   range: '1m',
@@ -40,5 +40,11 @@ describe('Statistik', () => {
     expect(topMuscles(stats).map((muscle) => muscle.name)).toEqual(['Brust', 'Trizeps']);
     expect(formatHours(stats.durationSeconds)).toBe('3 h 30 min');
     expect(formatHours(1500)).toBe('25 min');
+  });
+
+  it('nennt für das Diagramm jede Woche mit Wert', () => {
+    const description = weekDescription(weekBars(stats, new Date('2026-12-04T10:00:00Z')));
+    expect(description).toMatch(/^Workouts pro Woche\. ab /);
+    expect(description.match(/: \d+/g)).toEqual([': 0', ': 0', ': 1', ': 0', ': 2']);
   });
 });

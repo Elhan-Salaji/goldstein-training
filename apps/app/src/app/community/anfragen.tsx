@@ -5,8 +5,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { PersonRow } from '../../community/PersonRow.tsx';
 import { errorText, network } from '../../lib/api.ts';
+import { CardList } from '../../ui/Card.tsx';
 import { berlinDay, formatShortDay } from '../../lib/format.ts';
-import { Body, Button, ErrorText, Loading, Screen } from '../../ui/components.tsx';
+import { Button, Loading, Screen } from '../../ui/components.tsx';
+import { EmptyState, LoadError } from '../../ui/feedback.tsx';
 
 export default function RequestsScreen() {
   const [list, setList] = useState<FollowRequest[] | null>(null);
@@ -34,37 +36,51 @@ export default function RequestsScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: 'Folge-Anfragen' }} />
-      <ErrorText>{error}</ErrorText>
+      <LoadError
+        message={error}
+        onRetry={
+          list === null
+            ? () => {
+                setError('');
+                load().catch((caught: unknown) => {
+                  setError(errorText(caught));
+                });
+              }
+            : undefined
+        }
+      />
       {list === null ? (
         error === '' && <Loading />
       ) : list.length === 0 ? (
-        <Body muted>Keine offenen Anfragen.</Body>
+        <EmptyState icon="community">Keine offenen Anfragen.</EmptyState>
       ) : (
-        list.map((request) => (
-          <PersonRow
-            key={request.userId}
-            person={request}
-            meta={`angefragt am ${formatShortDay(berlinDay(new Date(request.requestedAt)))}`}
-          >
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Button
-                label="Annehmen"
-                accessibilityLabel={`Anfrage von ${request.displayName} annehmen`}
-                onPress={() => {
-                  decide(request.userId, 'accept');
-                }}
-              />
-              <Button
-                label="Ablehnen"
-                variant="secondary"
-                accessibilityLabel={`Anfrage von ${request.displayName} ablehnen`}
-                onPress={() => {
-                  decide(request.userId, 'decline');
-                }}
-              />
-            </View>
-          </PersonRow>
-        ))
+        <CardList>
+          {list.map((request) => (
+            <PersonRow
+              key={request.userId}
+              person={request}
+              meta={`angefragt am ${formatShortDay(berlinDay(new Date(request.requestedAt)))}`}
+            >
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Button
+                  label="Annehmen"
+                  accessibilityLabel={`Anfrage von ${request.displayName} annehmen`}
+                  onPress={() => {
+                    decide(request.userId, 'accept');
+                  }}
+                />
+                <Button
+                  label="Ablehnen"
+                  variant="secondary"
+                  accessibilityLabel={`Anfrage von ${request.displayName} ablehnen`}
+                  onPress={() => {
+                    decide(request.userId, 'decline');
+                  }}
+                />
+              </View>
+            </PersonRow>
+          ))}
+        </CardList>
       )}
     </Screen>
   );

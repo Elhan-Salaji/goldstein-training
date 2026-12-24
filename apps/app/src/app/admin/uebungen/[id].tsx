@@ -9,15 +9,11 @@ import {
   toUpdatePayload,
 } from '../../../exercises/exercise-form.ts';
 import { api, API_URL, ApiError, errorText, type FieldError } from '../../../lib/api.ts';
-import {
-  Body,
-  Button,
-  colors,
-  ErrorText,
-  Heading,
-  Loading,
-  Screen,
-} from '../../../ui/components.tsx';
+import { Card } from '../../../ui/Card.tsx';
+import { Body, Button, Heading, Loading, Row, Screen } from '../../../ui/components.tsx';
+import { Badge, LoadError, Notice } from '../../../ui/feedback.tsx';
+import { useReveal } from '../../../ui/reveal.ts';
+import { color, radius, space, type } from '../../../ui/theme.ts';
 
 export default function EditExercise() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -29,6 +25,7 @@ export default function EditExercise() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const reveal = useReveal();
 
   const show = (loaded: ExerciseDetail) => {
     setDetail(loaded);
@@ -63,6 +60,7 @@ export default function EditExercise() {
       .catch((caught: unknown) => {
         setError(errorText(caught));
         if (caught instanceof ApiError) setFields(caught.fields);
+        reveal.request();
       })
       .finally(() => {
         setBusy(false);
@@ -79,18 +77,19 @@ export default function EditExercise() {
     const check = adminExerciseUpdateSchema.safeParse(payload);
     if (!check.success) {
       setFields(check.error.issues.map((i) => ({ field: i.path.join('.'), message: i.message })));
+      reveal.request();
       return;
     }
     send(payload, 'Gespeichert.');
   };
 
   if (detail === null || masterData === null || form === null) {
-    return <Screen>{error === '' ? <Loading /> : <ErrorText>{error}</ErrorText>}</Screen>;
+    return <Screen>{error === '' ? <Loading /> : <LoadError message={error} />}</Screen>;
   }
 
   const hidden = detail.status === 'hidden';
   return (
-    <Screen wide>
+    <Screen wide reveal={reveal}>
       <Heading>{detail.name === '' ? 'Übung' : detail.name}</Heading>
       {detail.license !== null && (
         <Body muted>
@@ -102,9 +101,14 @@ export default function EditExercise() {
             ' Änderungen an Texten bleiben unter derselben Lizenz.'}
         </Body>
       )}
-      {hidden && <Body>Diese Übung ist ausgeblendet. Nutzer sehen sie nicht.</Body>}
+      {hidden && (
+        <Card>
+          <Badge tone="danger">ausgeblendet</Badge>
+          <Body>Diese Übung ist ausgeblendet. Nutzer sehen sie nicht.</Body>
+        </Card>
+      )}
       {detail.images.length > 0 && (
-        <View style={styles.images}>
+        <Card style={styles.images}>
           {detail.images.map((image) => (
             <View key={image.id} style={styles.image}>
               <Image
@@ -125,12 +129,12 @@ export default function EditExercise() {
               </Text>
             </View>
           ))}
-        </View>
+        </Card>
       )}
       <ExerciseEditor form={form} onChange={setForm} masterData={masterData} errors={fields} />
-      <ErrorText>{error}</ErrorText>
-      {notice !== '' && <Body>{notice}</Body>}
-      <View style={styles.actions}>
+      <LoadError message={error} />
+      {notice !== '' && <Notice kind="success">{notice}</Notice>}
+      <Row>
         <Button label="Speichern" onPress={save} busy={busy} />
         <Button
           label={hidden ? 'Einblenden' : 'Ausblenden'}
@@ -148,16 +152,20 @@ export default function EditExercise() {
           variant="secondary"
           onPress={() => router.navigate('/admin/uebungen')}
         />
-      </View>
+      </Row>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  images: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
-  image: { width: 200, gap: 6 },
-  // Weiß: Viele wger-Bilder sind Strichzeichnungen mit transparentem Hintergrund.
-  picture: { width: 200, height: 200, backgroundColor: '#ffffff' },
-  credit: { color: colors.muted, fontSize: 12 },
+  images: { flexDirection: 'row', flexWrap: 'wrap', gap: space[4] },
+  image: { width: 200, maxWidth: '100%', gap: space[2] },
+  // Heller Grund: Viele wger-Bilder sind Strichzeichnungen mit transparentem Hintergrund.
+  picture: {
+    width: '100%',
+    height: 200,
+    backgroundColor: color.imageBackdrop,
+    borderRadius: radius.sm,
+  },
+  credit: { ...type.caption, color: color.textMuted },
 });

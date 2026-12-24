@@ -5,7 +5,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { errorText, network } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.tsx';
-import { Body, Button, colors, ErrorText, Heading, Loading, Screen } from '../../ui/components.tsx';
+import { CardList } from '../../ui/Card.tsx';
+import { Body, Button, Heading, Loading, Row, Screen } from '../../ui/components.tsx';
+import { LoadError } from '../../ui/feedback.tsx';
+import { color, space, type } from '../../ui/theme.ts';
 
 export default function FeaturesScreen() {
   const { refresh } = useSession();
@@ -42,8 +45,8 @@ export default function FeaturesScreen() {
 
   return (
     <Screen wide>
-      <View style={styles.header}>
-        <Heading>Funktionen</Heading>
+      <Heading>Funktionen</Heading>
+      <Row>
         <Button
           label="Übungen"
           variant="secondary"
@@ -51,17 +54,31 @@ export default function FeaturesScreen() {
             router.push('/admin/uebungen');
           }}
         />
-      </View>
+      </Row>
       <Body muted>
         Abgeschaltete Funktionen verschwinden für alle aus der App. Wer schon Daten eingetragen hat,
         kann sie weiter ansehen und löschen.
       </Body>
-      <ErrorText>{error}</ErrorText>
-      {list === null
-        ? error === '' && <Loading />
-        : list.map((flag) => (
+      <LoadError
+        message={error}
+        onRetry={
+          list === null
+            ? () => {
+                setError('');
+                load().catch((caught: unknown) => {
+                  setError(errorText(caught));
+                });
+              }
+            : undefined
+        }
+      />
+      {list === null ? (
+        error === '' && <Loading />
+      ) : (
+        <CardList>
+          {list.map((flag) => (
             <View key={flag.key} style={styles.row}>
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={styles.text}>
                 <Text style={styles.name}>
                   {FEATURE_LABELS[flag.key]}: {flag.enabled ? 'an' : 'aus'}
                 </Text>
@@ -69,7 +86,7 @@ export default function FeaturesScreen() {
               </View>
               <Button
                 label={flag.enabled ? 'Ausschalten' : 'Einschalten'}
-                variant={flag.enabled ? 'secondary' : 'primary'}
+                variant="secondary"
                 busy={busy === flag.key}
                 onPress={() => {
                   toggle(flag);
@@ -77,26 +94,22 @@ export default function FeaturesScreen() {
               />
             </View>
           ))}
+        </CardList>
+      )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
   row: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 12,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.surface,
+    gap: space[3],
+    paddingVertical: space[3],
+    paddingHorizontal: space[4],
   },
-  name: { color: colors.text, fontSize: 16, fontWeight: '600' },
-  meta: { color: colors.muted, fontSize: 13 },
+  text: { flexGrow: 1, flexBasis: 200, gap: space[1] },
+  name: { ...type.bodyStrong, color: color.textPrimary },
+  meta: { ...type.bodySmall, color: color.textMuted },
 });

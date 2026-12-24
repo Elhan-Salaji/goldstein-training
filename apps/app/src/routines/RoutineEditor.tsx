@@ -3,12 +3,17 @@
  * Supersätzen. Speichern übernimmt der Screen (neu oder vorhanden).
  */
 import type { FieldError } from '../lib/api.ts';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useState } from 'react';
 import { ExercisePicker } from '../exercises/ExercisePicker.tsx';
 import { ExerciseThumb } from '../exercises/ExerciseSearch.tsx';
-import { colors, corner, ErrorText, Field, Label } from '../ui/components.tsx';
+import { Card, Divider } from '../ui/Card.tsx';
+import { Button, ErrorText, Field, Label } from '../ui/components.tsx';
+import { IconButton, SetCell } from '../ui/controls.tsx';
+import { EmptyState } from '../ui/feedback.tsx';
 import { Icon } from '../ui/icons.tsx';
+import { pressState } from '../ui/states.ts';
+import { color, radius, size, space, stroke, type } from '../ui/theme.ts';
 import { metricLabel, type MetricsByType } from '../workout/draft.ts';
 import {
   addExercise,
@@ -51,29 +56,34 @@ export function RoutineEditor({
   const errorFor = (field: string) => errors.find((error) => error.field === field)?.message;
 
   return (
-    <View style={{ gap: 18 }}>
-      <Field
-        label="Name"
-        value={form.name}
-        onChangeText={(name) => {
-          onChange({ ...form, name });
-        }}
-        placeholder="z. B. Oberkörper Push"
-        error={errorFor('name')}
-      />
-      <Field
-        label="Notiz (optional)"
-        value={form.notes}
-        onChangeText={(notes) => {
-          onChange({ ...form, notes });
-        }}
-        multiline
-      />
-      {form.exercises.length === 0 && (
-        <Text style={styles.meta}>Noch keine Übung. Füge unten die erste hinzu.</Text>
+    <View style={styles.editor}>
+      <Card style={styles.fields}>
+        <Field
+          label="Name"
+          required
+          value={form.name}
+          onChangeText={(name) => {
+            onChange({ ...form, name });
+          }}
+          placeholder="z. B. Oberkörper Push"
+          error={errorFor('name')}
+        />
+        <Field
+          label="Notiz (optional)"
+          value={form.notes}
+          onChangeText={(notes) => {
+            onChange({ ...form, notes });
+          }}
+          multiline
+        />
+      </Card>
+      {form.exercises.length === 0 ? (
+        <EmptyState icon="exercises">Noch keine Übung. Füge unten die erste hinzu.</EmptyState>
+      ) : (
+        <Text style={styles.legend}>A Aufwärmen · D Drop · V Versagen, antippen zum Wechseln</Text>
       )}
       {form.exercises.map((exercise, index) => (
-        <View key={exercise.key} style={{ gap: 10 }}>
+        <View key={exercise.key} style={styles.group}>
           <ExerciseCard
             exercise={exercise}
             index={index}
@@ -91,32 +101,30 @@ export function RoutineEditor({
             }}
           />
           {index < form.exercises.length - 1 && (
-            <Pressable
-              role="button"
+            <Button
+              label={
+                exercise.supersetGroup !== null &&
+                exercise.supersetGroup === form.exercises[index + 1]?.supersetGroup
+                  ? 'Supersatz trennen'
+                  : 'Mit nächster Übung als Supersatz verbinden'
+              }
+              variant="quiet"
+              stretch
               onPress={() => {
                 onChange(toggleSuperset(form, index));
               }}
-              style={styles.superset}
-            >
-              <Text style={styles.supersetText}>
-                {exercise.supersetGroup !== null &&
-                exercise.supersetGroup === form.exercises[index + 1]?.supersetGroup
-                  ? 'Supersatz trennen'
-                  : 'Mit nächster Übung als Supersatz verbinden'}
-              </Text>
-            </Pressable>
+            />
           )}
         </View>
       ))}
-      <Pressable
-        role="button"
+      <Button
+        label="+ Übung hinzufügen"
+        variant="secondary"
+        stretch
         onPress={() => {
           setPicking(true);
         }}
-        style={styles.addExercise}
-      >
-        <Text style={styles.addExerciseText}>+ Übung hinzufügen</Text>
-      </Pressable>
+      />
       <ExercisePicker
         visible={picking}
         scope={exerciseScope}
@@ -163,224 +171,229 @@ function ExerciseCard({
   let normal = 0;
 
   return (
-    <View
-      style={[styles.card, exercise.supersetGroup !== null && styles.cardSuperset]}
-      aria-label={`Übung ${String(index + 1)}: ${exercise.name}`}
-    >
-      <View style={styles.cardHeader}>
-        <ExerciseThumb path={exercise.thumbnail} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={styles.name}>{exercise.name}</Text>
-          {exercise.supersetGroup !== null && (
-            <Label>Supersatz {String.fromCharCode(64 + exercise.supersetGroup)}</Label>
-          )}
-        </View>
-        <SmallIcon
-          label={`${exercise.name} nach oben`}
-          disabled={index === 0}
-          onPress={() => {
-            onMove(-1);
-          }}
-        >
-          <View style={{ transform: [{ rotate: '180deg' }] }}>
-            <Icon name="down" color={colors.text} size={18} />
+    <View aria-label={`Übung ${String(index + 1)}: ${exercise.name}`}>
+      <Card
+        variant="list"
+        style={exercise.supersetGroup !== null ? styles.cardSuperset : undefined}
+      >
+        <View style={styles.cardHeader}>
+          <ExerciseThumb path={exercise.thumbnail} />
+          <View style={styles.headerText}>
+            <Text style={styles.name}>{exercise.name}</Text>
+            {exercise.supersetGroup !== null && (
+              <Label>Supersatz {String.fromCharCode(64 + exercise.supersetGroup)}</Label>
+            )}
           </View>
-        </SmallIcon>
-        <SmallIcon
-          label={`${exercise.name} nach unten`}
-          disabled={index === count - 1}
-          onPress={() => {
-            onMove(1);
-          }}
-        >
-          <Icon name="down" color={colors.text} size={18} />
-        </SmallIcon>
-        <SmallIcon label={`${exercise.name} entfernen`} onPress={onRemove}>
-          <Icon name="close" color={colors.danger} size={18} />
-        </SmallIcon>
-      </View>
+        </View>
+        <View style={styles.actions}>
+          <IconButton
+            icon="up"
+            bordered
+            label={`${exercise.name} nach oben`}
+            disabled={index === 0}
+            onPress={() => {
+              onMove(-1);
+            }}
+          />
+          <IconButton
+            icon="down"
+            bordered
+            label={`${exercise.name} nach unten`}
+            disabled={index === count - 1}
+            onPress={() => {
+              onMove(1);
+            }}
+          />
+          <View style={styles.removeExercise}>
+            <IconButton
+              icon="close"
+              danger
+              label={`${exercise.name} entfernen`}
+              onPress={onRemove}
+            />
+          </View>
+        </View>
 
-      <View style={styles.row}>
-        <Text style={[styles.colSet, styles.columnLabel]}>Satz</Text>
-        {metrics.map((metric) => (
-          <Text key={metric.key} style={[styles.colInput, styles.columnLabel]}>
-            Ziel {metricLabel(metric)}
-          </Text>
-        ))}
-        <View style={styles.colRemove} />
-      </View>
-      {exercise.sets.map((set, setIndex) => {
-        if (set.setType === 'normal') normal += 1;
-        const label = set.setType === 'normal' ? String(normal) : SET_TYPE_SHORT[set.setType];
-        return (
-          <View key={set.key}>
-            <View style={styles.row}>
-              <Pressable
-                role="button"
-                aria-label={`${SET_TYPE_NAMES[set.setType]} ${String(setIndex + 1)} ${exercise.name}, Satzart wechseln`}
-                onPress={() => {
-                  onChange((current) => ({
-                    ...current,
-                    sets: current.sets.map((entry, position) =>
-                      position === setIndex
-                        ? { ...entry, setType: cycleSetType(entry.setType) }
-                        : entry,
-                    ),
-                  }));
-                }}
-                style={styles.colSet}
-              >
-                <Text
-                  style={[
-                    styles.setLabel,
-                    set.setType !== 'normal' && { color: colors.accent, fontWeight: '700' },
-                  ]}
-                >
-                  {label}
-                </Text>
-              </Pressable>
-              {metrics.map((metric) => (
-                <TextInput
-                  key={metric.key}
-                  aria-label={`Ziel ${metricLabel(metric)} Satz ${String(setIndex + 1)} ${exercise.name}`}
-                  value={set.values[metric.key] ?? ''}
-                  onChangeText={(text) => {
+        <Divider />
+        <View style={[styles.row, styles.columns]}>
+          <Text style={[styles.colSet, styles.columnLabel]}>Satz</Text>
+          {metrics.map((metric) => (
+            <Text key={metric.key} style={[styles.colInput, styles.columnLabel, styles.center]}>
+              Ziel {metricLabel(metric)}
+            </Text>
+          ))}
+          <View style={styles.colRemove} />
+        </View>
+        {exercise.sets.map((set, setIndex) => {
+          if (set.setType === 'normal') normal += 1;
+          const label = set.setType === 'normal' ? String(normal) : SET_TYPE_SHORT[set.setType];
+          return (
+            <View key={set.key}>
+              <View style={styles.row}>
+                <Pressable
+                  role="button"
+                  aria-label={`${SET_TYPE_NAMES[set.setType]} ${String(setIndex + 1)} ${exercise.name}, Satzart wechseln`}
+                  onPress={() => {
                     onChange((current) => ({
                       ...current,
                       sets: current.sets.map((entry, position) =>
                         position === setIndex
-                          ? { ...entry, values: { ...entry.values, [metric.key]: text } }
+                          ? { ...entry, setType: cycleSetType(entry.setType) }
                           : entry,
                       ),
                     }));
                   }}
-                  placeholder={metric.unitDimension === 'time' ? 'm:ss' : '–'}
-                  placeholderTextColor="#747474"
-                  keyboardType={metric.valueType === 'integer' ? 'number-pad' : 'decimal-pad'}
-                  style={[styles.colInput, styles.cell]}
+                  style={(state) => {
+                    const { pressed, hovered } = pressState(state);
+                    return [
+                      styles.colSet,
+                      styles.setButton,
+                      (pressed || hovered === true) && styles.pressed,
+                    ];
+                  }}
+                >
+                  <Text style={[styles.setLabel, set.setType !== 'normal' && styles.setSpecial]}>
+                    {label}
+                  </Text>
+                  <Icon name="swap" color={color.textMuted} size={14} />
+                </Pressable>
+                {metrics.map((metric) => (
+                  <SetCell
+                    key={metric.key}
+                    aria-label={`Ziel ${metricLabel(metric)} Satz ${String(setIndex + 1)} ${exercise.name}`}
+                    value={set.values[metric.key] ?? ''}
+                    onChangeText={(text) => {
+                      onChange((current) => ({
+                        ...current,
+                        sets: current.sets.map((entry, position) =>
+                          position === setIndex
+                            ? { ...entry, values: { ...entry.values, [metric.key]: text } }
+                            : entry,
+                        ),
+                      }));
+                    }}
+                    invalid={
+                      errorFor(`${prefix}.sets.${String(setIndex)}.targetMetrics.${metric.key}`) !==
+                      undefined
+                    }
+                    placeholder={metric.unitDimension === 'time' ? 'm:ss' : '–'}
+                    keyboardType={metric.valueType === 'integer' ? 'number-pad' : 'decimal-pad'}
+                  />
+                ))}
+                <IconButton
+                  icon="minus"
+                  bordered
+                  label={`Satz ${String(setIndex + 1)} von ${exercise.name} entfernen`}
+                  onPress={() => {
+                    onChange((current) => ({
+                      ...current,
+                      sets: current.sets.filter((_, position) => position !== setIndex),
+                    }));
+                  }}
                 />
-              ))}
-              <SmallIcon
-                label={`Satz ${String(setIndex + 1)} von ${exercise.name} entfernen`}
-                onPress={() => {
-                  onChange((current) => ({
-                    ...current,
-                    sets: current.sets.filter((_, position) => position !== setIndex),
-                  }));
-                }}
-              >
-                <Text style={styles.minus}>−</Text>
-              </SmallIcon>
+              </View>
+              {metrics.map((metric) => {
+                const message = errorFor(
+                  `${prefix}.sets.${String(setIndex)}.targetMetrics.${metric.key}`,
+                );
+                return message === undefined ? null : (
+                  <View key={metric.key} style={styles.inset}>
+                    <ErrorText>{message}</ErrorText>
+                  </View>
+                );
+              })}
             </View>
-            {metrics.map((metric) => (
-              <ErrorText key={metric.key}>
-                {errorFor(`${prefix}.sets.${String(setIndex)}.targetMetrics.${metric.key}`)}
-              </ErrorText>
-            ))}
-          </View>
-        );
-      })}
-      <View style={styles.cardFooter}>
-        <Pressable
-          role="button"
-          onPress={() => {
-            onChange(addSet);
-          }}
-          style={styles.addSet}
-        >
-          <Text style={styles.addSetText}>+ Satz</Text>
-        </Pressable>
-        <View style={styles.rest}>
-          <Text style={styles.columnLabel}>Pause (Sek.)</Text>
-          <TextInput
-            aria-label={`Pause in Sekunden für ${exercise.name}`}
-            value={exercise.rest}
-            onChangeText={(rest) => {
-              onChange((current) => ({ ...current, rest }));
+          );
+        })}
+        <Divider />
+        <View style={styles.cardFooter}>
+          <Button
+            label="+ Satz"
+            variant="quiet"
+            onPress={() => {
+              onChange(addSet);
             }}
-            placeholder="120"
-            placeholderTextColor="#747474"
-            keyboardType="number-pad"
-            style={[styles.cell, { width: 64 }]}
           />
+          <View style={styles.rest}>
+            <Text style={styles.columnLabel}>Pause (Sek.)</Text>
+            <View style={styles.restCell}>
+              <SetCell
+                aria-label={`Pause in Sekunden für ${exercise.name}`}
+                value={exercise.rest}
+                onChangeText={(rest) => {
+                  onChange((current) => ({ ...current, rest }));
+                }}
+                invalid={errorFor(`${prefix}.restSeconds`) !== undefined}
+                placeholder="120"
+                keyboardType="number-pad"
+              />
+            </View>
+          </View>
         </View>
-      </View>
-      <ErrorText>{errorFor(`${prefix}.restSeconds`)}</ErrorText>
+        {errorFor(`${prefix}.restSeconds`) !== undefined && (
+          <View style={[styles.inset, styles.restError]}>
+            <ErrorText>{errorFor(`${prefix}.restSeconds`)}</ErrorText>
+          </View>
+        )}
+      </Card>
     </View>
   );
 }
 
-function SmallIcon({
-  label,
-  disabled = false,
-  onPress,
-  children,
-}: {
-  label: string;
-  disabled?: boolean;
-  onPress: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <Pressable
-      role="button"
-      aria-label={label}
-      disabled={disabled}
-      onPress={onPress}
-      style={[styles.small, disabled && { opacity: 0.3 }]}
-    >
-      {children}
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  meta: { color: colors.muted, fontSize: 13 },
-  card: { backgroundColor: 'rgba(37, 41, 43, 0.5)', padding: 12, gap: 8 },
-  cardSuperset: { borderLeftWidth: 3, borderLeftColor: colors.accent },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  name: { color: colors.accent, fontSize: 15, fontWeight: '700', textTransform: 'uppercase' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  columnLabel: { color: colors.muted, fontSize: 11, textTransform: 'uppercase', letterSpacing: 1 },
-  colSet: { width: 40, height: 40, justifyContent: 'center' },
-  colInput: { flex: 1, minWidth: 0 },
-  colRemove: { width: 36 },
-  setLabel: { color: colors.text, textAlign: 'center', fontSize: 15 },
-  cell: {
-    height: 40,
-    borderWidth: 1,
-    borderColor: colors.surface,
-    backgroundColor: colors.background,
-    color: colors.text,
-    textAlign: 'center',
-    fontSize: 15,
+  editor: { gap: space[4] },
+  fields: { gap: space[4] },
+  group: { gap: space[2] },
+  legend: { ...type.caption, color: color.textMuted },
+  cardSuperset: { borderLeftWidth: stroke.accentBar, borderLeftColor: color.accent },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[3] },
+  headerText: { flex: 1, gap: space[1] },
+  name: { ...type.h3, color: color.textPrimary },
+  actions: {
+    flexDirection: 'row',
+    gap: space[2],
+    paddingHorizontal: space[3],
+    paddingBottom: space[3],
   },
-  small: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  minus: { color: colors.muted, fontSize: 20 },
+  // Abstand zu den Verschiebepfeilen, damit man nicht aus Versehen entfernt.
+  removeExercise: { marginLeft: space[4] - space[2] },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+    paddingHorizontal: space[3],
+    paddingVertical: space[1],
+  },
+  columns: { paddingTop: space[2] },
+  columnLabel: { ...type.caption, color: color.textMuted },
+  center: { textAlign: 'center' },
+  colSet: { minWidth: 52 },
+  colInput: { flex: 1, minWidth: 0 },
+  colRemove: { width: size.target },
+  setButton: {
+    minHeight: size.target,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space[1],
+    borderWidth: stroke.thin,
+    borderColor: color.borderControl,
+    borderRadius: radius.md,
+  },
+  pressed: { backgroundColor: color.surface2 },
+  setLabel: { ...type.data, color: color.textPrimary },
+  setSpecial: { fontFamily: type.bodyStrong.fontFamily },
+  inset: { paddingHorizontal: space[3] },
   cardFooter: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
+    flexWrap: 'wrap',
+    gap: space[3],
+    padding: space[2],
+    paddingRight: space[3],
   },
-  addSet: {
-    backgroundColor: colors.surface,
-    borderRadius: corner.button,
-    height: 36,
-    paddingHorizontal: 16,
-    justifyContent: 'center',
-  },
-  addSetText: { color: colors.text, fontSize: 13, textTransform: 'uppercase' },
-  rest: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  superset: { alignSelf: 'center', paddingVertical: 4 },
-  supersetText: { color: colors.accent, fontSize: 13 },
-  addExercise: {
-    borderWidth: 1,
-    borderColor: colors.accent,
-    borderRadius: corner.button,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  addExerciseText: { color: colors.accent, fontSize: 15, textTransform: 'uppercase' },
+  rest: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  restCell: { width: 72, flexDirection: 'row' },
+  restError: { paddingBottom: space[2] },
 });

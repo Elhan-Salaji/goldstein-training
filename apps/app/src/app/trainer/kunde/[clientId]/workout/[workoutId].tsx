@@ -2,20 +2,21 @@
 import type { Feedback, WorkoutDetail } from '@gt/contracts';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
 import { ApiError, errorText, type FieldError, network } from '../../../../../lib/api.ts';
 import { metricsByType } from '../../../../../lib/master-data.ts';
 import { FeedbackList } from '../../../../../trainer/FeedbackList.tsx';
+import { Card } from '../../../../../ui/Card.tsx';
 import {
   Body,
   Button,
-  ErrorText,
   Field,
   Loading,
   Screen,
-  SectionTitle,
+  Section,
   TextLink,
 } from '../../../../../ui/components.tsx';
+import { LoadError } from '../../../../../ui/feedback.tsx';
+import { useReveal } from '../../../../../ui/reveal.ts';
 import type { MetricsByType } from '../../../../../workout/draft.ts';
 import { WorkoutReport } from '../../../../../workout/WorkoutReport.tsx';
 
@@ -28,6 +29,7 @@ export default function ClientWorkoutScreen() {
   const [fields, setFields] = useState<FieldError[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const reveal = useReveal();
 
   useEffect(() => {
     Promise.all([
@@ -46,7 +48,7 @@ export default function ClientWorkoutScreen() {
   }, [clientId, workoutId]);
 
   if (workout === null || byType === null) {
-    return <Screen wide>{error === '' ? <Loading /> : <ErrorText>{error}</ErrorText>}</Screen>;
+    return <Screen wide>{error === '' ? <Loading /> : <LoadError message={error} />}</Screen>;
   }
 
   const send = () => {
@@ -63,6 +65,7 @@ export default function ClientWorkoutScreen() {
       .catch((caught: unknown) => {
         setError(errorText(caught));
         if (caught instanceof ApiError) setFields(caught.fields);
+        reveal.request();
       })
       .finally(() => {
         setBusy(false);
@@ -70,29 +73,30 @@ export default function ClientWorkoutScreen() {
   };
 
   return (
-    <Screen wide>
+    <Screen wide reveal={reveal}>
       <TextLink href={`/trainer/kunde/${clientId}`}>← Zum Kunden</TextLink>
       <WorkoutReport workout={workout} byType={byType} label="Workout des Kunden" />
 
-      <View style={{ gap: 8 }}>
-        <SectionTitle>Feedback</SectionTitle>
+      <Section title="Feedback">
         {feedback.length === 0 ? (
           <Body muted>Noch kein Feedback zu diesem Workout.</Body>
         ) : (
           <FeedbackList feedback={feedback} />
         )}
-        <Field
-          label="Dein Feedback"
-          value={draft}
-          onChangeText={setDraft}
-          multiline
-          maxLength={4000}
-          placeholder="Was lief gut, was beim nächsten Mal ändern?"
-          error={fields.find((field) => field.field === 'body')?.message}
-        />
-        <ErrorText>{error}</ErrorText>
-        <Button label="Feedback senden" busy={busy} onPress={send} />
-      </View>
+        <Card>
+          <Field
+            label="Dein Feedback"
+            value={draft}
+            onChangeText={setDraft}
+            multiline
+            maxLength={4000}
+            placeholder="Was lief gut, was beim nächsten Mal ändern?"
+            error={fields.find((field) => field.field === 'body')?.message}
+          />
+          <LoadError message={error} />
+          <Button label="Feedback senden" stretch busy={busy} onPress={send} />
+        </Card>
+      </Section>
     </Screen>
   );
 }

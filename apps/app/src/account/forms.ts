@@ -55,3 +55,20 @@ export function appUrl(
 /** Adresse der aktuellen Seite im Browser, auf iOS und Android undefined. */
 export const currentLocation = (): { origin: string; pathname: string } | undefined =>
   (globalThis as { location?: { origin: string; pathname: string } }).location;
+
+export type FormField = 'name' | 'email' | 'password' | 'repeat' | 'code';
+
+/**
+ * Zu welchem Feld eine Meldung gehört, damit sie dort steht. Ändert nichts an
+ * den Prüfungen; unbekannte Meldungen (null) stehen über dem Button.
+ */
+export function fieldOfProblem(message: string): FormField | null {
+  if (message === 'Bitte gib deinen Namen ein.') return 'name';
+  if (message === 'Bitte gib eine gültige E-Mail-Adresse ein.') return 'email';
+  if (message === 'Die Passwörter stimmen nicht überein.') return 'repeat';
+  if (message.startsWith('Das Passwort braucht') || message.startsWith('Das Passwort darf')) {
+    return 'password';
+  }
+  if (message === 'Der Code stimmt nicht.') return 'code';
+  return null;
+}

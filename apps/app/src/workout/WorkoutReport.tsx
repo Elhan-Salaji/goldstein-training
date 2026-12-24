@@ -7,8 +7,11 @@ import type { WorkoutDetail } from '@gt/contracts';
 import { StyleSheet, Text, View } from 'react-native';
 import { berlinDay, countLabel, formatKg, formatLongDay, formatMinutes } from '../lib/format.ts';
 import { formatRecordValue, RECORD_LABELS } from '../lib/records.ts';
-import { colors, Label, SectionTitle } from '../ui/components.tsx';
+import { Card, CardList, ListRow, StatTile, StatTiles } from '../ui/Card.tsx';
+import { Label, Section } from '../ui/components.tsx';
 import { Icon } from '../ui/icons.tsx';
+import { color, radius, space, type } from '../ui/theme.ts';
+import { longTextProps, longTextStyle } from '../ui/long-text.ts';
 import { formatPrevious, fromDetail, liveVolume, type MetricsByType } from './draft.ts';
 
 export interface Milestone {
@@ -36,131 +39,106 @@ export function WorkoutReport({
 
   return (
     <>
-      <View style={{ gap: 4 }}>
-        <Label accent>{label}</Label>
-        <Text role="heading" aria-level={1} style={styles.title}>
+      <View style={styles.head}>
+        <Label>{label}</Label>
+        <Text
+          role="heading"
+          aria-level={1}
+          {...longTextProps}
+          style={[styles.title, longTextStyle]}
+        >
           {workout.name}
         </Text>
         <Text style={styles.meta}>{formatLongDay(berlinDay(new Date(workout.startedAt)))}</Text>
       </View>
 
-      <View style={styles.tiles}>
-        <Tile label="Dauer" value={formatMinutes(workout.startedAt, workout.endedAt) || '–'} />
-        <Tile label="Volumen" value={formatKg(volume)} />
-        <Tile label="Sätze" value={String(completed)} />
-        <Tile
-          label="Rekorde"
-          value={String(workout.records.length)}
-          accent={workout.records.length > 0}
-        />
-      </View>
+      <StatTiles>
+        <StatTile label="Dauer" value={formatMinutes(workout.startedAt, workout.endedAt) || '–'} />
+        <StatTile label="Volumen" value={formatKg(volume)} />
+        <StatTile label="Sätze" value={String(completed)} />
+        <StatTile label="Rekorde" value={String(workout.records.length)} />
+      </StatTiles>
 
       {milestones.length > 0 && (
-        <View style={{ gap: 8 }}>
-          <SectionTitle>Meilenstein erreicht</SectionTitle>
-          {milestones.map((milestone) => (
-            <View key={milestone.id} style={styles.highlight}>
-              <Icon name="star" color={colors.accent} size={26} filled />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={styles.strong}>{milestone.name}</Text>
+        <Section title="Meilenstein erreicht">
+          <CardList>
+            {milestones.map((milestone) => (
+              <ListRow
+                key={milestone.id}
+                title={milestone.name}
+                leading={<Icon name="star" color={color.accent} size={24} filled />}
+              >
                 {milestone.description !== '' && (
                   <Text style={styles.meta}>{milestone.description}</Text>
                 )}
-              </View>
-            </View>
-          ))}
-        </View>
+              </ListRow>
+            ))}
+          </CardList>
+        </Section>
       )}
 
       {workout.records.length > 0 && (
-        <View style={{ gap: 8 }}>
-          <SectionTitle>Neue Rekorde</SectionTitle>
-          {workout.records.map((record) => (
-            <View key={`${record.exerciseId}-${record.type}`} style={styles.highlight}>
-              <Icon name="trophy" color={colors.accent} size={26} strokeWidth={1.6} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={styles.strong}>{names.get(record.exerciseId) ?? ''}</Text>
-                <Text style={styles.meta}>
-                  {RECORD_LABELS[record.type]}: {formatRecordValue(record.type, record.value)}
-                </Text>
+        <Section title="Neue Rekorde">
+          <Card>
+            {workout.records.map((record) => (
+              <View key={`${record.exerciseId}-${record.type}`} style={styles.record}>
+                <Icon name="trophy" color={color.accent} size={24} strokeWidth={1.6} />
+                <View style={styles.recordText}>
+                  <Text style={styles.strong}>{names.get(record.exerciseId) ?? ''}</Text>
+                  <Text style={styles.body}>
+                    {RECORD_LABELS[record.type]}: {formatRecordValue(record.type, record.value)}
+                  </Text>
+                </View>
               </View>
-            </View>
-          ))}
-        </View>
+            ))}
+          </Card>
+        </Section>
       )}
 
-      <View style={{ gap: 6 }}>
-        <SectionTitle>Übungen</SectionTitle>
-        {workout.exercises.map((exercise) => {
-          const metrics = byType[exercise.exerciseType] ?? [];
-          const done = exercise.sets.filter((set) => set.completed);
-          return (
-            <View key={exercise.id} style={styles.exerciseRow}>
-              <Text style={styles.strong}>{exercise.name}</Text>
-              <Text style={styles.meta}>
-                {done.length === 0
-                  ? 'Kein Satz abgehakt'
-                  : `${countLabel(done.length, 'Satz', 'Sätze')}: ${done
-                      .map((set) => formatPrevious(metrics, set.metrics))
-                      .join(' · ')}`}
-              </Text>
-            </View>
-          );
-        })}
-      </View>
+      <Section title="Übungen">
+        <CardList>
+          {workout.exercises.map((exercise) => {
+            const metrics = byType[exercise.exerciseType] ?? [];
+            const done = exercise.sets.filter((set) => set.completed);
+            return (
+              <ListRow key={exercise.id} title={exercise.name}>
+                {/* Alle Sätze zeigen, deshalb nicht als zweizeilige Meta. */}
+                <Text style={styles.meta}>
+                  {done.length === 0
+                    ? 'Kein Satz abgehakt'
+                    : `${countLabel(done.length, 'Satz', 'Sätze')}: ${done
+                        .map((set) => formatPrevious(metrics, set.metrics))
+                        .join(' · ')}`}
+                </Text>
+              </ListRow>
+            );
+          })}
+        </CardList>
+      </Section>
       {workout.notes !== '' && (
-        <View style={{ gap: 6 }}>
-          <SectionTitle>Notiz</SectionTitle>
-          <Text style={styles.body}>{workout.notes}</Text>
-        </View>
+        <Section title="Notiz">
+          <Card>
+            <Text style={styles.body}>{workout.notes}</Text>
+          </Card>
+        </Section>
       )}
     </>
   );
 }
 
-function Tile({
-  label,
-  value,
-  accent = false,
-}: {
-  label: string;
-  value: string;
-  accent?: boolean;
-}) {
-  return (
-    <View style={styles.tile}>
-      <Label>{label}</Label>
-      <Text style={[styles.tileValue, accent && { color: colors.accent }]}>{value}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  title: { color: colors.text, fontSize: 26, fontWeight: '700', textTransform: 'uppercase' },
-  meta: { color: colors.muted, fontSize: 13 },
-  body: { color: colors.text, fontSize: 14 },
-  strong: { color: colors.text, fontSize: 15, fontWeight: '700' },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tile: {
-    backgroundColor: colors.surface,
-    padding: 12,
-    gap: 4,
-    flexGrow: 1,
-    flexBasis: '45%',
-  },
-  tileValue: { color: colors.text, fontSize: 22, fontWeight: '700' },
-  highlight: {
-    borderWidth: 1,
-    borderColor: colors.accent,
-    padding: 12,
+  head: { gap: space[1] },
+  title: { ...type.h1, color: color.textPrimary },
+  meta: { ...type.bodySmall, color: color.textMuted },
+  body: { ...type.bodySmall, color: color.textSecondary },
+  strong: { ...type.bodyStrong, color: color.textPrimary },
+  record: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: space[3],
+    padding: space[3],
+    backgroundColor: color.accentSurface,
+    borderRadius: radius.sm,
   },
-  exerciseRow: {
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.surface,
-    gap: 2,
-  },
+  recordText: { flex: 1, gap: space[1] },
 });

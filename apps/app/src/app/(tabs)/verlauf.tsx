@@ -2,12 +2,13 @@
 import type { WorkoutSummary } from '@gt/contracts';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { View } from 'react-native';
 import { MonthCalendar } from '../../history/MonthCalendar.tsx';
 import { api, errorText } from '../../lib/api.ts';
 import { berlinDay } from '../../lib/format.ts';
 import { MonthReport } from '../../stats/MonthReport.tsx';
-import { Body, Button, ErrorText, Heading, Loading, Screen } from '../../ui/components.tsx';
+import { Card, CardList } from '../../ui/Card.tsx';
+import { Button, Heading, Loading, Screen, Section } from '../../ui/components.tsx';
+import { EmptyState, Notice } from '../../ui/feedback.tsx';
 import { WorkoutRow } from '../../workout/WorkoutRow.tsx';
 
 const PAGE = 20;
@@ -39,23 +40,27 @@ export default function HistoryTab() {
   return (
     <Screen>
       <Heading>Verlauf</Heading>
-      <MonthCalendar refreshKey={refreshKey} month={month} onMonthChange={setMonth} />
+      <Card>
+        <MonthCalendar refreshKey={refreshKey} month={month} onMonthChange={setMonth} />
+      </Card>
       <MonthReport month={month} refreshKey={refreshKey} />
-      <ErrorText>{error}</ErrorText>
-      {list === null ? (
-        error === '' && <Loading />
-      ) : list.length === 0 ? (
-        <Body muted>
-          Noch keine abgeschlossenen Workouts. Starte auf der Startseite dein erstes, danach stehen
-          hier alle Einheiten mit Kalender.
-        </Body>
-      ) : (
-        <View>
-          {list.map((workout) => (
-            <WorkoutRow key={workout.id} workout={workout} />
-          ))}
-        </View>
-      )}
+      <Section title="Workouts">
+        {error !== '' && <Notice kind="error">{error}</Notice>}
+        {list === null ? (
+          error === '' && <Loading />
+        ) : list.length === 0 ? (
+          <EmptyState icon="history">
+            Noch keine abgeschlossenen Workouts. Starte auf der Startseite dein erstes, danach
+            stehen hier alle Einheiten mit Kalender.
+          </EmptyState>
+        ) : (
+          <CardList>
+            {list.map((workout) => (
+              <WorkoutRow key={workout.id} workout={workout} />
+            ))}
+          </CardList>
+        )}
+      </Section>
       {more && list !== null && (
         <Button
           label="Ältere laden"

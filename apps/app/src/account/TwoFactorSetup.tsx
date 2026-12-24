@@ -4,10 +4,16 @@
  */
 import { type Href, router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { api, errorText } from '../lib/api.ts';
 import { useSession } from '../lib/session.tsx';
-import { Body, Button, colors, ErrorText, Field, Heading, Screen } from '../ui/components.tsx';
+import { Card } from '../ui/Card.tsx';
+import { Body, Button, Field, Heading, Screen } from '../ui/components.tsx';
+import { LoadError } from '../ui/feedback.tsx';
+import { color, radius, space, stroke, type } from '../ui/theme.ts';
+
+// „monospace“ kennt iOS nicht.
+const MONO = Platform.OS === 'ios' ? 'Menlo' : 'monospace';
 
 interface EnableResponse {
   totpURI: string;
@@ -62,24 +68,25 @@ export function TwoFactorSetup({ area, next }: { area: string; next: Href }) {
     <Screen>
       <Heading>Zwei-Faktor-Anmeldung</Heading>
       {setup === null ? (
-        <>
+        <Card style={styles.step}>
           <Body muted>
             Für den {area} brauchst du eine Authenticator-App (z. B. 2FAS, Aegis oder die
             Passwort-App deines Telefons). Bestätige zuerst dein Passwort.
           </Body>
           <Field
             label="Passwort"
+            required
             value={password}
             onChangeText={setPassword}
             secureTextEntry
             autoComplete="current-password"
             onSubmitEditing={start}
           />
-          <ErrorText>{error}</ErrorText>
-          <Button label="Weiter" onPress={start} busy={busy} />
-        </>
+          <LoadError message={error} />
+          <Button label="Weiter" stretch onPress={start} busy={busy} />
+        </Card>
       ) : (
-        <>
+        <Card style={styles.step}>
           <Body>Trage diesen Schlüssel in deiner Authenticator-App ein:</Body>
           <Text selectable style={styles.secret}>
             {secretOf(setup.totpURI)}
@@ -97,6 +104,7 @@ export function TwoFactorSetup({ area, next }: { area: string; next: Href }) {
           </View>
           <Field
             label="Code aus der App"
+            required
             value={code}
             onChangeText={setCode}
             inputMode="numeric"
@@ -104,28 +112,36 @@ export function TwoFactorSetup({ area, next }: { area: string; next: Href }) {
             maxLength={6}
             onSubmitEditing={confirm}
           />
-          <ErrorText>{error}</ErrorText>
-          <Button label="Aktivieren" onPress={confirm} busy={busy} />
-        </>
+          <LoadError message={error} />
+          <Button label="Aktivieren" stretch onPress={confirm} busy={busy} />
+        </Card>
       )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  step: { gap: space[4] },
   secret: {
-    color: colors.accent,
-    fontSize: 18,
-    fontFamily: 'monospace',
+    ...type.dataLarge,
+    fontFamily: MONO,
+    color: color.textPrimary,
     letterSpacing: 2,
-    padding: 12,
-    backgroundColor: colors.surface,
+    padding: space[3],
+    backgroundColor: color.background,
+    borderWidth: stroke.thin,
+    borderColor: color.borderSubtle,
+    borderRadius: radius.sm,
   },
-  codes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  codes: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   code: {
-    color: colors.text,
-    fontFamily: 'monospace',
-    padding: 6,
-    backgroundColor: colors.surface,
+    ...type.bodySmall,
+    fontFamily: MONO,
+    color: color.textPrimary,
+    padding: space[2],
+    backgroundColor: color.background,
+    borderWidth: stroke.thin,
+    borderColor: color.borderSubtle,
+    borderRadius: radius.sm,
   },
 });

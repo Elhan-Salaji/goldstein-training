@@ -1,9 +1,11 @@
 import { type ExerciseList, MILESTONE_METRIC_LABELS } from '@gt/contracts';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { api } from '../lib/api.ts';
 import type { FieldError } from '../lib/api.ts';
-import { Body, Chip, Field } from '../ui/components.tsx';
+import { Card } from '../ui/Card.tsx';
+import { Body, Chip, Field, Label, Row } from '../ui/components.tsx';
+import { space } from '../ui/theme.ts';
 import {
   EXERCISE_METRICS,
   type MilestoneForm,
@@ -52,7 +54,7 @@ export function MilestoneEditor({
   }, [search, needsExercise]);
 
   return (
-    <View style={{ gap: 16 }}>
+    <Card style={styles.form}>
       <Field
         label="Name"
         value={form.name}
@@ -85,11 +87,12 @@ export function MilestoneEditor({
           onChange({ ...form, description });
         }}
       />
-      <Body muted>Regel</Body>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      <Label>Regel</Label>
+      <Row label="Regel">
         {METRICS.map((metric) => (
           <Chip
             key={metric}
+            single
             label={MILESTONE_METRIC_LABELS[metric]}
             selected={form.metric === metric}
             onPress={() => {
@@ -97,7 +100,7 @@ export function MilestoneEditor({
             }}
           />
         ))}
-      </View>
+      </Row>
       {needsExercise && (
         <>
           <Body>
@@ -109,7 +112,7 @@ export function MilestoneEditor({
             onChangeText={setSearch}
             error={errorFor(errors, 'rule.exerciseId')}
           />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <Row>
             {hits.map((hit) => (
               <Chip
                 key={hit.id}
@@ -120,7 +123,7 @@ export function MilestoneEditor({
                 }}
               />
             ))}
-          </View>
+          </Row>
         </>
       )}
       <Field
@@ -132,7 +135,7 @@ export function MilestoneEditor({
           onChange({ ...form, threshold });
         }}
       />
-      <View style={{ flexDirection: 'row' }}>
+      <Row>
         <Chip
           label="Aktiv (für Nutzer sichtbar)"
           selected={form.active}
@@ -140,7 +143,11 @@ export function MilestoneEditor({
             onChange({ ...form, active: !form.active });
           }}
         />
-      </View>
-    </View>
+      </Row>
+    </Card>
   );
 }
+
+const styles = StyleSheet.create({
+  form: { gap: space[4] },
+});

@@ -39,7 +39,7 @@
       "package": "de.goldsteinpt.training",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
-        "backgroundColor": "#1e2123"
+        "backgroundColor": "#141618"
       },
       "versionCode": 1,
       "blockedPermissions": [
@@ -56,7 +56,8 @@
     },
     "web": {
       "bundler": "metro",
-      "output": "single"
+      "output": "single",
+      "lang": "de"
     },
     "plugins": [
       "expo-router",
@@ -66,7 +67,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 240,
           "resizeMode": "contain",
-          "backgroundColor": "#1e2123"
+          "backgroundColor": "#141618"
         }
       ],
       [

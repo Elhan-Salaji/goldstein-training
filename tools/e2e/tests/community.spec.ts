@@ -84,7 +84,7 @@ test('Community: Profil anlegen, suchen, folgen, Feed, Like, Kommentar, Sichtbar
   // Anna stellt das Workout in der Zusammenfassung auf „Nur ich“, Ben sieht es nicht mehr.
   await annaPage.goto(`workout/${started.id}/zusammenfassung`);
   await visible(annaPage.getByRole('button', { name: 'Sichtbarkeit ändern' })).click();
-  await visible(annaPage.getByRole('button', { name: 'Nur ich' })).click();
+  await visible(annaPage.getByRole('radio', { name: 'Nur ich' })).click();
   await expect(visible(annaPage.getByText('Nur ich'))).toBeVisible();
   await expect
     .poll(async () =>

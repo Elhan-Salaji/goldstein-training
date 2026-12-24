@@ -1,12 +1,13 @@
 /**
  * Workout in der Community (Entwurf „Workout mit Likes und Kommentaren“):
- * Person, Kennzahlen, Übungen mit Sätzen (Rekordsätze in Gold), Like,
+ * Person, Kennzahlen, Übungen mit Sätzen (Rekordsätze fett mit Pokal), Like,
  * Kommentare. Eigene Workouts: Sichtbarkeit ändern. Fremde: melden.
  */
+import { PLAIN_HEADER_TITLE } from '../../../ui/header-title.tsx';
 import type { Comment, CommunityWorkout, Visibility } from '@gt/contracts';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Avatar } from '../../../community/Avatar.tsx';
 import { REPORT_REASONS, VISIBILITY_OPTIONS, VISIBILITY_SHORT } from '../../../community/format.ts';
 import { LikeButton } from '../../../community/LikeButton.tsx';
@@ -21,17 +22,13 @@ import {
 import { metricsByType } from '../../../lib/master-data.ts';
 import { useSession } from '../../../lib/session.tsx';
 import { ActionSheet, type SheetAction } from '../../../ui/ActionSheet.tsx';
-import {
-  Body,
-  Button,
-  colors,
-  ErrorText,
-  Field,
-  Label,
-  Loading,
-  Screen,
-} from '../../../ui/components.tsx';
+import { Card, CardList, ListRow, StatTile, StatTiles } from '../../../ui/Card.tsx';
+import { Button, Field, Loading, Screen, Section } from '../../../ui/components.tsx';
+import { IconButton } from '../../../ui/controls.tsx';
+import { EmptyState, LoadError, Notice } from '../../../ui/feedback.tsx';
 import { Icon } from '../../../ui/icons.tsx';
+import { color, space, type } from '../../../ui/theme.ts';
+import { longTextProps, longTextStyle } from '../../../ui/long-text.ts';
 import { formatPrevious, type MetricsByType } from '../../../workout/draft.ts';
 
 type Sheet =
@@ -84,13 +81,13 @@ export default function CommunityWorkoutScreen() {
   }, [id, loadComments]);
 
   if (workout === undefined) {
-    return <Screen>{error === '' ? <Loading /> : <ErrorText>{error}</ErrorText>}</Screen>;
+    return <Screen>{error === '' ? <Loading /> : <LoadError message={error} />}</Screen>;
   }
   if (workout === null) {
     return (
       <Screen>
         <Stack.Screen options={{ title: 'Workout' }} />
-        <Body muted>Dieses Workout ist nicht (mehr) sichtbar.</Body>
+        <EmptyState icon="community">Dieses Workout ist nicht (mehr) sichtbar.</EmptyState>
       </Screen>
     );
   }
@@ -192,65 +189,60 @@ export default function CommunityWorkoutScreen() {
       <Stack.Screen
         options={{
           title: 'Workout',
+          ...PLAIN_HEADER_TITLE,
           headerRight: () => (
-            <Pressable
-              role="button"
-              aria-label={own ? 'Weitere Aktionen: Sichtbarkeit' : 'Weitere Aktionen: Melden'}
+            <IconButton
+              icon="more"
+              label={own ? 'Weitere Aktionen: Sichtbarkeit' : 'Weitere Aktionen: Melden'}
               onPress={() => {
                 setSheet({ kind: 'menu' });
               }}
-              style={styles.icon}
-            >
-              <Icon name="more" color={colors.text} />
-            </Pressable>
+            />
           ),
         }}
       />
-      <Pressable
-        role="link"
-        aria-label={`Profil von ${workout.author.displayName}`}
-        onPress={() => {
-          router.push(`/community/person/${workout.author.userId}`);
-        }}
-        style={styles.author}
-      >
-        <Avatar name={workout.author.displayName} size={36} />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.strong}>{workout.author.displayName}</Text>
-          <Text style={styles.meta}>
-            {formatWhen(workout.startedAt, now)} · {VISIBILITY_SHORT[workout.visibility]}
-          </Text>
-        </View>
-      </Pressable>
-      <Text role="heading" aria-level={1} style={styles.title}>
+      <CardList>
+        <ListRow
+          role="link"
+          accessibilityLabel={`Profil von ${workout.author.displayName}`}
+          title={workout.author.displayName}
+          meta={`${formatWhen(workout.startedAt, now)} · ${VISIBILITY_SHORT[workout.visibility]}`}
+          leading={<Avatar name={workout.author.displayName} size={36} />}
+          onPress={() => {
+            router.push(`/community/person/${workout.author.userId}`);
+          }}
+        />
+      </CardList>
+      <Text role="heading" aria-level={1} {...longTextProps} style={[styles.title, longTextStyle]}>
         {workout.name}
       </Text>
-      <View style={styles.tiles}>
-        <Tile label="Dauer" value={formatMinutes(workout.startedAt, workout.endedAt) || '–'} />
-        <Tile label="Volumen" value={formatKg(workout.volumeKg)} />
-        <Tile
-          label="Rekorde"
-          value={formatNumber(workout.recordCount, 0)}
-          accent={workout.recordCount > 0}
-        />
-      </View>
+      <StatTiles>
+        <StatTile label="Dauer" value={formatMinutes(workout.startedAt, workout.endedAt) || '–'} />
+        <StatTile label="Volumen" value={formatKg(workout.volumeKg)} />
+        <StatTile label="Rekorde" value={formatNumber(workout.recordCount, 0)} />
+      </StatTiles>
 
-      <View>
+      <CardList>
         {exercises.map((exercise) => {
           const metrics = byType[exercise.exerciseType] ?? [];
           const done = exercise.sets.filter((set) => set.completed);
+          const hasRecord = done.some((set) => recordSets.has(set.id));
           return (
             <View key={exercise.id} style={styles.exercise}>
-              <Text style={styles.strong}>{exercise.name === '' ? 'Übung' : exercise.name}</Text>
+              <View style={styles.exerciseName}>
+                <Text style={styles.strong}>{exercise.name === '' ? 'Übung' : exercise.name}</Text>
+                {hasRecord && (
+                  <View role="img" aria-label="Rekord">
+                    <Icon name="trophy" color={color.accent} size={16} />
+                  </View>
+                )}
+              </View>
               <Text style={styles.meta}>
                 {done.length === 0
                   ? 'Kein Satz abgehakt'
                   : `${countLabel(done.length, 'Satz', 'Sätze')}: `}
                 {done.map((set, index) => (
-                  <Text
-                    key={set.id}
-                    style={recordSets.has(set.id) ? { color: colors.accent } : undefined}
-                  >
+                  <Text key={set.id} style={recordSets.has(set.id) ? styles.recordSet : undefined}>
                     {index > 0 ? ' · ' : ''}
                     {formatPrevious(metrics, set.metrics)}
                   </Text>
@@ -260,19 +252,16 @@ export default function CommunityWorkoutScreen() {
           );
         })}
         {workout.exercises.length > SHOWN_EXERCISES && !allExercises && (
-          <Pressable
-            role="button"
+          <Button
+            label={`+${String(workout.exercises.length - SHOWN_EXERCISES)} weitere Übungen`}
+            variant="quiet"
+            stretch
             onPress={() => {
               setAllExercises(true);
             }}
-            style={{ paddingVertical: 10 }}
-          >
-            <Text style={{ color: colors.accent, fontSize: 13 }}>
-              +{workout.exercises.length - SHOWN_EXERCISES} weitere Übungen
-            </Text>
-          </Pressable>
+          />
         )}
-      </View>
+      </CardList>
 
       <View style={styles.likeRow}>
         <LikeButton
@@ -284,63 +273,68 @@ export default function CommunityWorkoutScreen() {
         />
       </View>
 
-      <View style={{ gap: 12 }}>
-        <Text role="heading" aria-level={2} style={styles.section}>
-          Kommentare · {comments.filter((comment) => !comment.hidden).length}
-        </Text>
-        {comments.map((comment) => (
-          <View key={comment.id} style={styles.comment}>
-            <Avatar name={comment.author.displayName} size={30} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.meta}>
-                <Text style={styles.strongSmall}>{comment.author.displayName}</Text> ·{' '}
-                {formatWhen(comment.createdAt, now)}
-              </Text>
-              <Text style={styles.body}>{comment.body}</Text>
-              {comment.hidden && (
-                <Text style={styles.meta}>Ausgeblendet. Nur du siehst diesen Kommentar.</Text>
-              )}
-              <View style={{ flexDirection: 'row', gap: 16 }}>
-                {comment.canDelete && (
-                  <Pressable
-                    role="button"
-                    aria-label={`Kommentar von ${comment.author.displayName} löschen`}
-                    onPress={() => {
-                      removeComment(comment.id);
-                    }}
-                    style={styles.smallAction}
-                  >
-                    <Text style={styles.smallActionText}>Löschen</Text>
-                  </Pressable>
-                )}
-                {comment.author.userId !== me?.id && (
-                  <Pressable
-                    role="button"
-                    aria-label={`Kommentar von ${comment.author.displayName} melden`}
-                    onPress={() => {
-                      setSheet({ kind: 'report', targetType: 'comment', targetId: comment.id });
-                    }}
-                    style={styles.smallAction}
-                  >
-                    <Text style={styles.smallActionText}>Melden</Text>
-                  </Pressable>
-                )}
+      <Section
+        title={`Kommentare · ${String(comments.filter((comment) => !comment.hidden).length)}`}
+      >
+        {comments.length > 0 && (
+          <CardList>
+            {comments.map((comment) => (
+              <View key={comment.id} style={styles.comment}>
+                <Avatar name={comment.author.displayName} size={30} />
+                <View style={styles.commentText}>
+                  <Text style={styles.meta}>
+                    <Text style={styles.strong}>{comment.author.displayName}</Text> ·{' '}
+                    {formatWhen(comment.createdAt, now)}
+                  </Text>
+                  <Text style={styles.body}>{comment.body}</Text>
+                  {comment.hidden && (
+                    <Text style={styles.meta}>Ausgeblendet. Nur du siehst diesen Kommentar.</Text>
+                  )}
+                  <View style={styles.commentActions}>
+                    {comment.canDelete && (
+                      <Button
+                        label="Löschen"
+                        variant="quiet"
+                        accessibilityLabel={`Kommentar von ${comment.author.displayName} löschen`}
+                        onPress={() => {
+                          removeComment(comment.id);
+                        }}
+                      />
+                    )}
+                    {comment.author.userId !== me?.id && (
+                      <Button
+                        label="Melden"
+                        variant="quiet"
+                        accessibilityLabel={`Kommentar von ${comment.author.displayName} melden`}
+                        onPress={() => {
+                          setSheet({
+                            kind: 'report',
+                            targetType: 'comment',
+                            targetId: comment.id,
+                          });
+                        }}
+                      />
+                    )}
+                  </View>
+                </View>
               </View>
-            </View>
-          </View>
-        ))}
-        <Field
-          label="Kommentar"
-          value={draft}
-          onChangeText={setDraft}
-          placeholder="Kommentar schreiben"
-          maxLength={2000}
-          multiline
-        />
-        <Button label="Senden" busy={busy} onPress={send} />
-      </View>
-      <ErrorText>{error}</ErrorText>
-      {notice !== '' && <Body muted>{notice}</Body>}
+            ))}
+          </CardList>
+        )}
+        <Card style={styles.reply}>
+          <Field
+            label="Kommentar"
+            value={draft}
+            onChangeText={setDraft}
+            placeholder="Kommentar schreiben"
+            maxLength={2000}
+            multiline
+          />
+          <Button label="Senden" busy={busy} onPress={send} />
+        </Card>
+      </Section>
+      <LoadError message={error} />
+      {notice !== '' && <Notice kind="success">{notice}</Notice>}
       <ActionSheet
         title={sheetTitle}
         actions={sheetActions()}
@@ -352,54 +346,22 @@ export default function CommunityWorkoutScreen() {
   );
 }
 
-function Tile({
-  label,
-  value,
-  accent = false,
-}: {
-  label: string;
-  value: string;
-  accent?: boolean;
-}) {
-  return (
-    <View style={styles.tile}>
-      <Label>{label}</Label>
-      <Text style={[styles.tileValue, accent && { color: colors.accent }]}>{value}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  author: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
-  title: { color: colors.text, fontSize: 24, fontWeight: '700', textTransform: 'uppercase' },
-  tiles: { flexDirection: 'row', gap: 8 },
-  tile: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    gap: 2,
-  },
-  tileValue: { color: colors.text, fontSize: 17, fontWeight: '700' },
-  exercise: {
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.surface,
-    gap: 2,
-  },
-  likeRow: {
+  title: { ...type.h1, color: color.textPrimary },
+  exercise: { paddingVertical: space[3], paddingHorizontal: space[4], gap: space[1] },
+  exerciseName: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  recordSet: { fontFamily: type.bodyStrong.fontFamily, color: color.textPrimary },
+  likeRow: { flexDirection: 'row' },
+  comment: {
     flexDirection: 'row',
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: colors.surface,
+    gap: space[3],
+    paddingVertical: space[3],
+    paddingHorizontal: space[4],
   },
-  section: { color: colors.text, fontSize: 14, fontWeight: '700', textTransform: 'uppercase' },
-  comment: { flexDirection: 'row', gap: 10 },
-  strong: { color: colors.text, fontSize: 14, fontWeight: '700' },
-  strongSmall: { color: colors.text, fontWeight: '700' },
-  meta: { color: colors.muted, fontSize: 13 },
-  body: { color: colors.text, fontSize: 14 },
-  smallAction: { minHeight: 32, justifyContent: 'center' },
-  smallActionText: { color: colors.muted, fontSize: 12 },
+  commentText: { flex: 1, gap: space[1] },
+  commentActions: { flexDirection: 'row', gap: space[2] },
+  reply: { gap: space[3] },
+  strong: { ...type.bodySmallStrong, color: color.textPrimary },
+  meta: { ...type.bodySmall, color: color.textMuted },
+  body: { ...type.bodySmall, color: color.textSecondary },
 });

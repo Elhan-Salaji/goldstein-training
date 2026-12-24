@@ -3,6 +3,7 @@
  * kurz danach gespeichert (PUT /workouts/:id). Die Offline-Sync aus ADR 0008
  * ersetzt das in der Handy-App später.
  */
+import { useReturnFocus } from '../../../ui/a11y.ts';
 import type {
   ExerciseStats,
   ExerciseSummary,
@@ -13,14 +14,22 @@ import type {
 import type { Bests } from '@gt/domain';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExercisePicker } from '../../../exercises/ExercisePicker.tsx';
 import { api, errorText } from '../../../lib/api.ts';
 import { formatClock, formatKg, formatNumber } from '../../../lib/format.ts';
 import { metricsByType } from '../../../lib/master-data.ts';
-import { Button, colors, corner, ErrorText, Loading } from '../../../ui/components.tsx';
-import { Icon } from '../../../ui/icons.tsx';
+import { Button, Loading } from '../../../ui/components.tsx';
+import {
+  ConfirmPanel,
+  EmptyState,
+  Notice,
+  ProgressBar,
+  SaveStatus,
+} from '../../../ui/feedback.tsx';
+import { ScreenHeader } from '../../../ui/ScreenHeader.tsx';
+import { color, layout, space, stroke, type } from '../../../ui/theme.ts';
 import {
   addSet,
   appendExercise,
@@ -72,8 +81,12 @@ export default function WorkoutScreen() {
   const [alarmRound, setAlarmRound] = useState(0);
   const [saveState, setSaveState] = useState<SaveState>('saved');
   const [error, setError] = useState('');
+  // Satz, dessen Fehler über die Fußleiste ausgelöst wurde und deshalb dort steht.
+  const [footerProblem, setFooterProblem] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const trigger = useReturnFocus(confirmDiscard);
   const [finishing, setFinishing] = useState(false);
 
   // Während des Trainings bleibt der Bildschirm an.
@@ -199,7 +212,13 @@ export default function WorkoutScreen() {
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>
         <Stack.Screen options={{ headerShown: false }} />
-        {error === '' ? <Loading /> : <ErrorText>{error}</ErrorText>}
+        {error === '' ? (
+          <Loading />
+        ) : (
+          <View style={styles.main}>
+            <Notice kind="error">{error}</Notice>
+          </View>
+        )}
       </View>
     );
   }
@@ -215,7 +234,7 @@ export default function WorkoutScreen() {
       ? undefined
       : draft.exercises.slice(position.exercise + 1).find((exercise) => exercise.sets.length > 0);
 
-  const toggle = (exerciseIndex: number, setIndex: number) => {
+  const toggle = (exerciseIndex: number, setIndex: number, fromFooter = false) => {
     const exercise = draft.exercises[exerciseIndex];
     const original = exercise?.sets[setIndex];
     if (exercise === undefined || original === undefined) return;
@@ -227,7 +246,8 @@ export default function WorkoutScreen() {
     if (!set.completed) {
       const problem = setProblem(metrics, set);
       if (problem !== null) {
-        setProblems({ ...problems, [set.key]: problem });
+        setProblems({ ...problems, [set.key]: `${exercise.name}: ${problem}` });
+        setFooterProblem(fromFooter ? set.key : null);
         return;
       }
       tapFeedback();
@@ -301,78 +321,66 @@ export default function WorkoutScreen() {
   };
 
   const restLabel = formatClock(currentExercise?.restSeconds ?? DEFAULT_REST_SECONDS);
+  const footerText = (footerProblem === null ? undefined : problems[footerProblem]) ?? error;
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <Stack.Screen options={{ headerShown: false, title: draft.name }} />
-      <View style={styles.header}>
-        <Pressable
-          role="button"
-          aria-label="Workout minimieren"
-          onPress={() => {
-            void save().then(() => {
-              router.replace('/');
-            });
-          }}
-          style={styles.iconButton}
-        >
-          <Icon name="down" color={colors.text} />
-        </Pressable>
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text role="heading" aria-level={1} style={styles.title} numberOfLines={1}>
-            {draft.name}
-          </Text>
-          <Text style={styles.meta}>
-            {[
-              formatClock(elapsed),
-              volume > 0 ? formatKg(volume) : '',
-              total > 0
-                ? `Übung ${String(Math.min(total, (position?.exercise ?? total - 1) + 1))} von ${String(total)}`
-                : '',
-            ]
-              .filter((part) => part !== '')
-              .join(' · ')}
-          </Text>
-        </View>
-        <Pressable
-          role="button"
-          disabled={finishing}
-          onPress={() => {
-            void finish();
-          }}
-          style={styles.finish}
-        >
-          <Text style={styles.finishText}>{finishing ? '…' : 'Fertig'}</Text>
-        </Pressable>
-      </View>
-      <View
-        style={styles.progress}
-        role="progressbar"
-        aria-label={`Fortschritt: ${String(done)} von ${String(total)} Übungen`}
-        aria-valuenow={done}
-        aria-valuemin={0}
-        aria-valuemax={total}
+      <ScreenHeader
+        title={draft.name}
+        backIcon="down"
+        backLabel="Workout minimieren"
+        onBack={() => {
+          void save().then(() => {
+            router.replace('/');
+          });
+        }}
+        action={
+          <Button
+            label="Fertig"
+            variant="secondary"
+            busy={finishing}
+            onPress={() => {
+              void finish();
+            }}
+          />
+        }
       >
-        <View
-          style={[
-            styles.progressFill,
-            { width: `${String(total === 0 ? 0 : Math.round((done / total) * 100))}%` },
-          ]}
+        <Text style={styles.meta}>
+          {[
+            formatClock(elapsed),
+            volume > 0 ? formatKg(volume) : '',
+            total > 0
+              ? `Übung ${String(Math.min(total, (position?.exercise ?? total - 1) + 1))} von ${String(total)}`
+              : '',
+          ]
+            .filter((part) => part !== '')
+            .join(' · ')}
+        </Text>
+        <ProgressBar
+          value={done}
+          max={total}
+          label={`Fortschritt: ${String(done)} von ${String(total)} Übungen`}
+          text={`${String(done)} von ${String(total)}`}
         />
-      </View>
+      </ScreenHeader>
       {rest !== null && <RestTimer rest={rest} now={now} onChange={setRest} />}
       {rest !== null && exactHint && <ExactRestHint onAllow={allowExact} onHide={hideExact} />}
 
       <ScrollView
+        ref={scroll}
+        // Die Rückfrage steht am Listenende: ganz ins Bild rollen.
+        onContentSizeChange={() => {
+          if (confirmDiscard) scroll.current?.scrollToEnd();
+        }}
         keyboardShouldPersistTaps="handled"
         style={{ flex: 1 }}
         contentContainerStyle={styles.main}
       >
         <View style={styles.column}>
-          <SaveStatus state={saveState} />
-          <ErrorText>{error}</ErrorText>
+          {saveState !== 'error' && <SaveStatus saving={saveState !== 'saved'} />}
           {draft.exercises.length === 0 && (
-            <Text style={styles.meta}>Füge die erste Übung hinzu, um loszulegen.</Text>
+            <EmptyState icon="exercises">Füge die erste Übung hinzu, um loszulegen.</EmptyState>
           )}
           {draft.exercises.map((exercise, exerciseIndex) => (
             <ExerciseBlock
@@ -382,6 +390,7 @@ export default function WorkoutScreen() {
               bests={bests[exercise.exerciseId]}
               currentSet={position?.exercise === exerciseIndex ? position.set : null}
               problems={problems}
+              footerProblem={footerProblem}
               onValue={(setIndex, key, text) => {
                 change(
                   updateSet(draft, { exercise: exerciseIndex, set: setIndex }, (set) => ({
@@ -420,58 +429,62 @@ export default function WorkoutScreen() {
               setPicking(true);
             }}
           />
-          {confirmDiscard ? (
-            <View style={styles.confirm}>
-              <Text style={styles.meta}>
-                Das Workout und alle Sätze werden gelöscht. Das lässt sich nicht rückgängig machen.
-              </Text>
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Button label="Verwerfen" variant="danger" onPress={() => void discard()} />
-                <Button
-                  label="Behalten"
-                  variant="secondary"
-                  onPress={() => {
-                    setConfirmDiscard(false);
-                  }}
-                />
-              </View>
-            </View>
-          ) : (
-            <Pressable
-              role="button"
-              onPress={() => {
-                setConfirmDiscard(true);
-              }}
-            >
-              <Text style={styles.discard}>Workout verwerfen</Text>
-            </Pressable>
-          )}
+          <View style={styles.discard}>
+            {confirmDiscard ? (
+              <ConfirmPanel
+                text="Das Workout und alle Sätze werden gelöscht. Das lässt sich nicht rückgängig machen."
+                confirmLabel="Verwerfen"
+                cancelLabel="Behalten"
+                onConfirm={() => void discard()}
+                onCancel={() => {
+                  setConfirmDiscard(false);
+                }}
+              />
+            ) : (
+              <Button
+                ref={trigger}
+                label="Workout verwerfen"
+                variant="danger"
+                stretch
+                compact
+                onPress={() => {
+                  setConfirmDiscard(true);
+                }}
+              />
+            )}
+          </View>
         </View>
       </ScrollView>
 
-      {position !== null && currentExercise !== undefined && (
-        <View style={[styles.footer, { paddingBottom: 16 + insets.bottom }]}>
-          <View style={styles.column}>
-            <Button
-              label={`Satz ${setLabel(currentExercise.sets, position.set)} abhaken · Pause ${restLabel}`}
-              stretch
-              onPress={() => {
-                toggle(position.exercise, position.set);
-              }}
-            />
-            <Text style={[styles.meta, { textAlign: 'center' }]}>
-              {nextExercise === undefined
-                ? `${currentExercise.name}: noch ${formatNumber(
-                    currentExercise.sets.filter((set) => !set.completed).length,
-                    0,
-                  )} offen`
-                : `Als Nächstes: ${nextExercise.name}${
-                    nextExercise.supersetGroup !== null &&
-                    nextExercise.supersetGroup === currentExercise.supersetGroup
-                      ? ' (Supersatz)'
-                      : ''
-                  }`}
-            </Text>
+      {(position !== null || footerText !== '') && (
+        <View style={[styles.footer, { paddingBottom: space[4] + insets.bottom }]}>
+          <View style={[styles.column, styles.footerColumn]}>
+            {footerText !== '' && <Notice kind="error">{footerText}</Notice>}
+            {position !== null && currentExercise !== undefined && (
+              <>
+                <Button
+                  label={`Satz ${setLabel(currentExercise.sets, position.set)} abhaken · Pause ${restLabel}`}
+                  accessibilityLabel={`Satz ${setLabel(currentExercise.sets, position.set)} abhaken · Pause ${restLabel}, ${currentExercise.name}`}
+                  stretch
+                  onPress={() => {
+                    toggle(position.exercise, position.set, true);
+                  }}
+                />
+                <Text style={[styles.meta, styles.next]}>
+                  {nextExercise === undefined
+                    ? `${currentExercise.name}: noch ${formatNumber(
+                        currentExercise.sets.filter((set) => !set.completed).length,
+                        0,
+                      )} offen`
+                    : `Als Nächstes: ${nextExercise.name}${
+                        nextExercise.supersetGroup !== null &&
+                        nextExercise.supersetGroup === currentExercise.supersetGroup
+                          ? ' (Supersatz)'
+                          : ''
+                      }`}
+                </Text>
+              </>
+            )}
           </View>
         </View>
       )}
@@ -487,53 +500,20 @@ export default function WorkoutScreen() {
   );
 }
 
-function SaveStatus({ state }: { state: SaveState }) {
-  if (state === 'error') return null;
-  return (
-    <Text style={styles.saveStatus} aria-live="polite">
-      {state === 'saved' ? 'Gespeichert' : 'Speichert …'}
-    </Text>
-  );
-}
-
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingTop: 12,
-    paddingBottom: 8,
-    paddingHorizontal: 16,
-  },
-  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  title: { color: colors.text, fontSize: 15, fontWeight: '700', textTransform: 'uppercase' },
-  meta: { color: colors.muted, fontSize: 13 },
-  finish: {
-    backgroundColor: colors.accent,
-    borderRadius: corner.button,
-    height: 40,
-    paddingHorizontal: 14,
-    justifyContent: 'center',
-  },
-  finishText: {
-    color: colors.background,
-    fontWeight: '700',
-    fontSize: 13,
-    textTransform: 'uppercase',
-  },
-  progress: { height: 4, backgroundColor: colors.surface, marginHorizontal: 16, marginBottom: 10 },
-  progressFill: { height: 4, backgroundColor: colors.accent },
-  main: { padding: 16, alignItems: 'center' },
-  column: { width: '100%', maxWidth: 640, gap: 18 },
-  saveStatus: { color: '#747474', fontSize: 12, textAlign: 'right', marginBottom: -10 },
-  confirm: { gap: 10, backgroundColor: colors.surface, padding: 14 },
-  discard: { color: colors.danger, fontSize: 14, textAlign: 'center', paddingVertical: 8 },
+  screen: { flex: 1, backgroundColor: color.background },
+  meta: { ...type.bodySmall, color: color.textMuted, fontVariant: ['tabular-nums'] },
+  main: { padding: space[4], alignItems: 'center' },
+  column: { width: '100%', maxWidth: layout.appColumnForm, gap: space[4] },
+  discard: { marginTop: space[4] },
   footer: {
-    paddingTop: 12,
-    paddingHorizontal: 16,
-    borderTopWidth: 1,
-    borderTopColor: colors.surface,
+    paddingTop: space[3],
+    paddingHorizontal: space[4],
+    backgroundColor: color.surface1,
+    borderTopWidth: stroke.thin,
+    borderTopColor: color.borderSubtle,
     alignItems: 'center',
   },
+  footerColumn: { gap: space[2] },
+  next: { textAlign: 'center' },
 });

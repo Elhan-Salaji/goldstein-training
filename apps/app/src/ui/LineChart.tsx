@@ -4,9 +4,9 @@
  * Text im aria-label, das Diagramm selbst ist für Screenreader ein Bild.
  */
 import { useState } from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Circle, Line, Polyline, Text as SvgText } from 'react-native-svg';
-import { colors } from './components.tsx';
+import { color, font } from './theme.ts';
 
 export interface Point {
   /** Beschriftung unter der x-Achse, z. B. „Nov.“. */
@@ -15,8 +15,8 @@ export interface Point {
 }
 
 const HEIGHT = 150;
-/** SVG-Text erbt im Browser keine Schrift, ohne Angabe wäre er serif. */
-const FONT = Platform.OS === 'web' ? { fontFamily: 'system-ui, sans-serif' } : {};
+/** SVG-Text erbt keine Schrift, ohne Angabe wäre er im Browser serif. */
+const FONT = { fontFamily: font.body };
 const LEFT = 36;
 const TOP = 12;
 const BOTTOM = 26;
@@ -49,6 +49,7 @@ export function LineChart({
 
   return (
     <View
+      accessible
       role="img"
       aria-label={description}
       style={{ height: HEIGHT }}
@@ -65,7 +66,7 @@ export function LineChart({
               x2={width}
               y1={y(value)}
               y2={y(value)}
-              stroke={colors.surface}
+              stroke={color.divider}
             />
           ))}
           {grid.map((value) => (
@@ -73,7 +74,7 @@ export function LineChart({
               key={`l${String(value)}`}
               x={0}
               y={y(value) + 4}
-              fill={colors.muted}
+              fill={color.textMuted}
               fontSize={11}
               {...FONT}
             >
@@ -82,21 +83,21 @@ export function LineChart({
           ))}
           <Polyline
             fill="none"
-            stroke={colors.accent}
+            stroke={color.accent}
             strokeWidth={2.5}
             points={points
               .map((point, index) => `${String(x(index))},${String(y(point.value))}`)
               .join(' ')}
           />
           {last !== undefined && (
-            <Circle cx={x(points.length - 1)} cy={y(last.value)} r={5} fill={colors.accent} />
+            <Circle cx={x(points.length - 1)} cy={y(last.value)} r={5} fill={color.accent} />
           )}
           {labelIndexes.map((index) => (
             <SvgText
               key={`x${String(index)}`}
               x={x(index)}
               y={HEIGHT - 6}
-              fill={colors.muted}
+              fill={color.textMuted}
               fontSize={11}
               {...FONT}
               textAnchor={index === 0 ? 'start' : index === points.length - 1 ? 'end' : 'middle'}

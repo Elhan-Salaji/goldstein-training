@@ -39,3 +39,15 @@ const monthName = new Intl.DateTimeFormat('de-DE', {
 /** „Dezember 2026“. */
 export const formatMonth = (month: string): string =>
   monthName.format(new Date(`${month}-15T12:00:00Z`));
+
+/** Zugänglicher Name eines Kalendertags, z. B. „12. Dezember, trainiert, heute“. */
+export function dayName(day: string, state: { trained: boolean; today: boolean }): string {
+  const date = new Intl.DateTimeFormat('de-DE', {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'long',
+  }).format(new Date(`${day}T12:00:00Z`));
+  return [date, state.trained ? 'trainiert' : '', state.today ? 'heute' : '']
+    .filter((part) => part !== '')
+    .join(', ');
+}
