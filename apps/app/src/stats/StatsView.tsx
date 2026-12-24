@@ -5,19 +5,14 @@
  */
 import type { OverviewStats, StatRange } from '@gt/contracts';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { api, errorText } from '../lib/api.ts';
 import { countLabel, formatKg, formatNumber, formatShortDay } from '../lib/format.ts';
-import {
-  Body,
-  colors,
-  corner,
-  ErrorText,
-  Label,
-  Loading,
-  SectionTitle,
-} from '../ui/components.tsx';
-import { formatHours, topMuscles, weekBars } from './overview.ts';
+import { Card, StatTile, StatTiles } from '../ui/Card.tsx';
+import { Body, Chip, Loading, Section } from '../ui/components.tsx';
+import { EmptyState, LoadError, ProgressBar } from '../ui/feedback.tsx';
+import { color, space, stroke, type } from '../ui/theme.ts';
+import { formatHours, topMuscles, weekBars, weekDescription } from './overview.ts';
 
 const RANGES: [StatRange, string][] = [
   ['1m', '1 M'],
@@ -53,24 +48,26 @@ export function StatsView({ path }: { path: string }) {
     <>
       <View style={styles.ranges} role="radiogroup" aria-label="Zeitraum">
         {RANGES.map(([key, label]) => (
-          <Pressable
+          <Chip
             key={key}
-            role="radio"
-            aria-checked={range === key}
+            single
+            check={false}
+            label={label}
+            selected={range === key}
             onPress={() => {
               setRange(key);
             }}
-            style={[styles.range, range === key && styles.rangeActive]}
-          >
-            <Text style={[styles.rangeText, range === key && styles.rangeTextActive]}>{label}</Text>
-          </Pressable>
+          />
         ))}
       </View>
-      <ErrorText>{error}</ErrorText>
+      <LoadError message={error} />
       {stats === null ? error === '' && <Loading /> : <StatsBody stats={stats} />}
     </>
   );
 }
+
+/** Bis hierhin passt der Wert über jede Säule. */
+const LABELLED_BARS = 13;
 
 function StatsBody({ stats }: { stats: OverviewStats }) {
   const bars = weekBars(stats, new Date());
@@ -79,106 +76,97 @@ function StatsBody({ stats }: { stats: OverviewStats }) {
   const maxSets = Math.max(1, ...muscles.map((muscle) => muscle.sets));
   const first = bars[0];
   const last = bars.at(-1);
+  const labelled = bars.length <= LABELLED_BARS;
 
   if (stats.workouts === 0) {
-    return <Body muted>In diesem Zeitraum gibt es noch keine abgeschlossenen Workouts.</Body>;
+    return (
+      <EmptyState icon="history">
+        In diesem Zeitraum gibt es noch keine abgeschlossenen Workouts.
+      </EmptyState>
+    );
   }
 
   return (
     <>
-      <View style={styles.tiles}>
-        <Tile label="Workouts" value={formatNumber(stats.workouts, 0)} />
-        <Tile label="Zeit" value={formatHours(stats.durationSeconds)} />
-        <Tile label="Volumen" value={formatKg(stats.volumeKg)} />
-        <Tile label="Sätze" value={formatNumber(stats.completedSets, 0)} />
-      </View>
+      <StatTiles>
+        <StatTile label="Workouts" value={formatNumber(stats.workouts, 0)} />
+        <StatTile label="Zeit" value={formatHours(stats.durationSeconds)} />
+        <StatTile label="Volumen" value={formatKg(stats.volumeKg)} />
+        <StatTile label="Sätze" value={formatNumber(stats.completedSets, 0)} />
+      </StatTiles>
       <Body muted>
         Serie: {countLabel(stats.streakWeeks, 'Woche', 'Wochen')} in Folge mit Training.
       </Body>
 
-      <View style={{ gap: 8 }}>
-        <SectionTitle>Workouts pro Woche</SectionTitle>
-        <View
-          role="img"
-          aria-label={`Workouts pro Woche, höchstens ${String(maxWorkouts)}, insgesamt ${String(stats.workouts)}`}
-          style={styles.bars}
-        >
-          {bars.map((bar) => (
-            <View key={bar.weekStart} style={styles.barSlot}>
-              <View
-                style={[
-                  styles.bar,
-                  { height: `${String(Math.round((bar.workouts / maxWorkouts) * 100))}%` },
-                ]}
-              />
+      <Section title="Workouts pro Woche">
+        <Card>
+          <View role="img" aria-label={weekDescription(bars)}>
+            {/* Höchstwert als Achsenbeschriftung, falls die Säulen keine Werte tragen. */}
+            {!labelled && <Text style={styles.small}>{String(maxWorkouts)}</Text>}
+            <View style={styles.bars}>
+              {bars.map((bar) => (
+                <View key={bar.weekStart} style={styles.barSlot}>
+                  {labelled && bar.workouts > 0 && (
+                    <Text style={styles.barValue}>{String(bar.workouts)}</Text>
+                  )}
+                  <View
+                    style={[
+                      styles.bar,
+                      { height: Math.round((bar.workouts / maxWorkouts) * BAR_HEIGHT) },
+                    ]}
+                  />
+                </View>
+              ))}
             </View>
-          ))}
-        </View>
-        {first !== undefined && last !== undefined && (
-          <View style={styles.spread}>
-            <Text style={styles.small}>{formatShortDay(first.weekStart)}</Text>
-            <Text style={styles.small}>{formatShortDay(last.weekStart)}</Text>
           </View>
-        )}
-      </View>
+          {first !== undefined && last !== undefined && (
+            <View style={styles.spread}>
+              <Text style={styles.small}>{formatShortDay(first.weekStart)}</Text>
+              <Text style={styles.small}>{formatShortDay(last.weekStart)}</Text>
+            </View>
+          )}
+        </Card>
+      </Section>
 
       {muscles.length > 0 && (
-        <View style={{ gap: 8 }}>
-          <SectionTitle>Sätze pro Muskel</SectionTitle>
+        <Section title="Sätze pro Muskel">
           <Text style={styles.small}>Hauptmuskel zählt einen Satz, Hilfsmuskel einen halben.</Text>
-          {muscles.map((muscle) => (
-            <View key={muscle.muscleId} style={{ gap: 4 }}>
-              <View style={styles.spread}>
-                <Text style={styles.body}>{muscle.name}</Text>
-                <Text style={styles.small}>{formatNumber(muscle.sets)}</Text>
+          <Card style={styles.muscles}>
+            {muscles.map((muscle) => (
+              <View key={muscle.muscleId} style={styles.muscle}>
+                <View style={styles.spread}>
+                  <Text style={styles.body}>{muscle.name}</Text>
+                  <Text style={styles.body}>{formatNumber(muscle.sets)}</Text>
+                </View>
+                <ProgressBar value={muscle.sets} max={maxSets} />
               </View>
-              <View style={styles.track}>
-                <View
-                  style={[
-                    styles.fill,
-                    { width: `${String(Math.round((muscle.sets / maxSets) * 100))}%` },
-                  ]}
-                />
-              </View>
-            </View>
-          ))}
-        </View>
+            ))}
+          </Card>
+        </Section>
       )}
     </>
   );
 }
 
-function Tile({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.tile}>
-      <Label>{label}</Label>
-      <Text style={styles.tileValue}>{value}</Text>
-    </View>
-  );
-}
+const BAR_HEIGHT = 100;
 
 const styles = StyleSheet.create({
-  ranges: { flexDirection: 'row', gap: 6 },
-  range: {
-    borderWidth: 1,
-    borderColor: '#747474',
-    borderRadius: corner.pill,
-    height: 32,
-    paddingHorizontal: 12,
-    justifyContent: 'center',
+  ranges: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  // Platz für den Wert über der höchsten Säule.
+  bars: {
+    height: BAR_HEIGHT + space[5],
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 2,
+    borderBottomWidth: stroke.thin,
+    borderBottomColor: color.borderControl,
   },
-  rangeActive: { borderColor: colors.accent },
-  rangeText: { color: colors.muted, fontSize: 13 },
-  rangeTextActive: { color: colors.accent },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tile: { backgroundColor: colors.surface, padding: 12, gap: 4, flexGrow: 1, flexBasis: '45%' },
-  tileValue: { color: colors.text, fontSize: 22, fontWeight: '700' },
-  bars: { height: 120, flexDirection: 'row', alignItems: 'flex-end', gap: 2 },
-  barSlot: { flex: 1, height: '100%', justifyContent: 'flex-end', backgroundColor: colors.surface },
-  bar: { backgroundColor: colors.accent, minHeight: 0 },
-  spread: { flexDirection: 'row', justifyContent: 'space-between' },
-  small: { color: colors.muted, fontSize: 12 },
-  body: { color: colors.text, fontSize: 14 },
-  track: { height: 8, backgroundColor: colors.surface },
-  fill: { height: 8, backgroundColor: colors.accent },
+  barSlot: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
+  barValue: { ...type.caption, color: color.textMuted, fontVariant: ['tabular-nums'] },
+  bar: { alignSelf: 'stretch', backgroundColor: color.accent },
+  spread: { flexDirection: 'row', justifyContent: 'space-between', gap: space[2] },
+  small: { ...type.caption, color: color.textMuted },
+  body: { ...type.bodySmall, color: color.textPrimary },
+  muscles: { gap: space[3] },
+  muscle: { gap: space[1] },
 });
