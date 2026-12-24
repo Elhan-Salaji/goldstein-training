@@ -44,6 +44,22 @@ ohne_reste() {
 }
 protokoll() { docker compose logs --no-color --no-log-prefix caddy | grep '"level":"error"' >fehler.log || true; }
 
+echo '== PostgreSQL protokolliert keine Werte'
+sql() { docker compose exec -T postgres psql -U postgres -d goldstein -qtA "$@"; }
+sql <<'SQL' >/dev/null 2>&1 || true
+create temporary table probe(email text constraint probe_email_eindeutig unique, n int not null);
+insert into probe values ('pg-probe@example.org', 1);
+insert into probe values ('pg-probe@example.org', 1);
+insert into probe values ('pg-zweite@example.org', null);
+SQL
+for einstellung in log_error_verbosity log_min_error_statement log_parameter_max_length_on_error log_statement log_min_duration_statement; do
+  echo "$einstellung=$(sql -c "show $einstellung")"
+done
+docker compose logs --no-color --no-log-prefix postgres | grep -E 'ERROR|DETAIL|STATEMENT|CONTEXT' | tee postgres.log
+grep -q '23505 .*probe_email_eindeutig' postgres.log || abbruch 'Fehlermeldung mit SQLSTATE und Name fehlt'
+if docker compose logs --no-color postgres | grep -q '@example\.org'; then abbruch 'PostgreSQL-Log enthält eine Adresse'; fi
+rm postgres.log
+
 echo '== CSP der Website: Caddyfile wie .htaccess'
 csp_caddy="$(sed -n '/^(website_csp) {/,/^}/s/^[[:space:]]*Content-Security-Policy "\(.*\)"$/\1/p' Caddyfile)"
 csp_apache="$(sed -n 's/^[[:space:]]*Header always set Content-Security-Policy "\(.*\)"$/\1/p' "$tools/../../apps/website/public/.htaccess")"
@@ -108,6 +124,48 @@ code=0
 echo '-- danach geht ein Deploy ohne Handarbeit'
 ./deploy.sh "$image"
 
+echo '== Abbruch zwischen Sicherung und Tausch: *.vorher bleibt der laufende Stand'
+# Nur der letzte Schritt, das Einsetzen des Caddyfiles, scheitert hart.
+mkdir -p attrappe
+cat >attrappe/mv <<ATTRAPPE
+#!/bin/sh
+if [ "\$1 \$2" = 'Caddyfile.neu Caddyfile' ]; then kill -9 "\$PPID"; exit 1; fi
+exec $(command -v mv) "\$@"
+ATTRAPPE
+chmod +x attrappe/mv
+sed 's/^name: goldstein$/name: goldstein\nx-probe: neu/' compose.gut >compose.neuer
+sed 's/^\timport website live$/\timport website live\n\theader X-Probe eins/' Caddyfile.gut >Caddyfile.eins
+hochladen compose.neuer Caddyfile.eins
+code=0
+PATH="$ordner/attrappe:$PATH" ./deploy.sh "$image" || code=$?
+rm attrappe/mv
+[[ "$code" != 0 ]] || abbruch 'Abbruch sollte scheitern'
+code=0
+./deploy.sh --status || code=$?
+[[ "$code" == 1 ]] || abbruch "--status nach SIGKILL: erwartet 1, ist $code"
+hochladen compose.neuer Caddyfile.eins
+./deploy.sh "$image"
+cmp -s compose.yaml.vorher compose.gut || abbruch 'compose.yaml.vorher trägt den neuen Stand'
+cmp -s Caddyfile.vorher Caddyfile.gut || abbruch 'Caddyfile.vorher trägt den neuen Stand'
+./deploy.sh --zurueck
+
+echo '== Unvollständige Rücknahme wird so gemeldet'
+cat >attrappe/mv <<ATTRAPPE
+#!/bin/sh
+if [ "\$2" = 'Caddyfile.abgelehnt' ]; then exit 1; fi
+exec $(command -v mv) "\$@"
+ATTRAPPE
+chmod +x attrappe/mv
+hochladen compose.gut Caddyfile.kaputt
+code=0
+PATH="$ordner/attrappe:$PATH" ./deploy.sh "$image" >kaputt.log 2>&1 || code=$?
+rm attrappe/mv
+cat kaputt.log
+[[ "$code" == 70 ]] || abbruch "unvollständige Rücknahme: erwartet 70, ist $code"
+grep -q 'UNVOLLSTÄNDIG' kaputt.log || abbruch 'Meldung fehlt'
+if grep -q '^Zurückgenommen' kaputt.log; then abbruch 'meldet trotz Fehler Erfolg'; fi
+rm -f Caddyfile.neu
+
 echo '== Gescheiterte Migration: .env und Dateien wie vorher'
 # Attrappe: Nur der Aufruf der Migrationen scheitert, alles andere ist echtes Docker.
 mkdir -p attrappe
@@ -147,14 +205,20 @@ hochladen compose.neuer Caddyfile.eins
 cmp -s Caddyfile.vorher Caddyfile.gut || abbruch 'Caddyfile.vorher überschrieben'
 ./deploy.sh --status
 
-echo '== Rückweg wie im Runbook, mit Image'
-cp -p compose.yaml.vorher compose.yaml
-cp -p Caddyfile.vorher Caddyfile
-rm -f Caddyfile.neu compose.yaml.neu
-docker compose up -d --force-recreate caddy
+echo '== Rückweg mit --zurueck, danach derselbe Stand noch einmal, dann das Image'
+./deploy.sh --zurueck
 gesund
 warte_auf_website
 [[ -z "$(probe_header)" ]] || abbruch 'alter Stand ist nicht aktiv'
+# Nur das Caddyfile unterscheidet sich: Der erneute Deploy muss es aktivieren.
+hochladen compose.gut Caddyfile.eins
+./deploy.sh "$anderes"
+warte_auf_website
+[[ "$(probe_header)" == eins ]] || abbruch 'nach dem Rückweg bleibt der alte Stand aktiv'
+cmp -s Caddyfile.vorher Caddyfile.gut || abbruch 'Caddyfile.vorher nach dem Rückweg falsch'
+./deploy.sh --zurueck
+warte_auf_website
+[[ -z "$(probe_header)" ]] || abbruch 'zweiter Rückweg wirkt nicht'
 ./deploy.sh "$image"
 gesund
 [[ "$(env_wert API_IMAGE)" == "$image" ]] || abbruch 'Image nicht zurück'
@@ -232,6 +296,6 @@ if grep -Eq 'remote_ip|client_ip|remote_port|"headers"|resp_headers|merkmal-4711
 fi
 docker compose start api
 docker compose up -d --wait
-rm -rf attrappe fehler.log kaputt.log compose.gut compose.neuer Caddyfile.gut Caddyfile.eins \
+rm -rf attrappe .stand fehler.log kaputt.log compose.gut compose.neuer Caddyfile.gut Caddyfile.eins \
   Caddyfile.kaputt compose.yaml.abgelehnt Caddyfile.abgelehnt compose.yaml.vorher Caddyfile.vorher
 echo 'Probelauf bestanden.'
