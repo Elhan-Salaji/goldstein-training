@@ -6,17 +6,13 @@
 import type { CommunityWorkout, Feedback, Visibility, WorkoutDetail } from '@gt/contracts';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { api, errorText, network } from '../../../lib/api.ts';
 import { metricsByType } from '../../../lib/master-data.ts';
-import {
-  Button,
-  colors,
-  ErrorText,
-  Loading,
-  Screen,
-  SectionTitle,
-} from '../../../ui/components.tsx';
+import { CardList, ListRow } from '../../../ui/Card.tsx';
+import { Button, Loading, Screen, Section } from '../../../ui/components.tsx';
+import { ConfirmPanel, Notice } from '../../../ui/feedback.tsx';
+import { color, space, type } from '../../../ui/theme.ts';
 import type { MetricsByType } from '../../../workout/draft.ts';
 import { ShareSheet } from '../../../share/ShareSheet.tsx';
 import { FeedbackList } from '../../../trainer/FeedbackList.tsx';
@@ -69,7 +65,7 @@ export default function SummaryScreen() {
   }, [id]);
 
   if (workout === null || byType === null) {
-    return <Screen>{error === '' ? <Loading /> : <ErrorText>{error}</ErrorText>}</Screen>;
+    return <Screen>{error === '' ? <Loading /> : <Notice kind="error">{error}</Notice>}</Screen>;
   }
 
   return (
@@ -81,23 +77,22 @@ export default function SummaryScreen() {
         label={finishedResult(id) === undefined ? 'Workout' : 'Workout geschafft'}
         milestones={milestones}
       />
+      {feedback.length > 0 && (
+        <Section title="Feedback vom Trainer">
+          <FeedbackList feedback={feedback} />
+        </Section>
+      )}
       {visibility !== null && (
-        <Pressable
-          role="button"
-          aria-label="Sichtbarkeit ändern"
-          onPress={() => {
-            setChoosing(true);
-          }}
-          style={styles.visibility}
-        >
-          <Text style={styles.meta}>
-            Sichtbar für:{' '}
-            <Text style={{ color: colors.text }}>
-              {VISIBILITY_OPTIONS.find((option) => option.value === visibility)?.label}
-            </Text>
-          </Text>
-          <Text style={{ color: colors.accent, fontSize: 13 }}>Ändern</Text>
-        </Pressable>
+        <CardList>
+          <ListRow
+            title={`Sichtbar für: ${VISIBILITY_OPTIONS.find((option) => option.value === visibility)?.label ?? ''}`}
+            accessibilityLabel="Sichtbarkeit ändern"
+            trailing={<Text style={styles.meta}>Ändern</Text>}
+            onPress={() => {
+              setChoosing(true);
+            }}
+          />
+        </CardList>
       )}
       <ActionSheet
         title={choosing ? 'Wer sieht dieses Workout?' : null}
@@ -119,12 +114,6 @@ export default function SummaryScreen() {
           setChoosing(false);
         }}
       />
-      {feedback.length > 0 && (
-        <View style={{ gap: 8 }}>
-          <SectionTitle>Feedback vom Trainer</SectionTitle>
-          <FeedbackList feedback={feedback} />
-        </View>
-      )}
       <Button
         label="Teilen"
         variant="secondary"
@@ -148,60 +137,43 @@ export default function SummaryScreen() {
           setSharing(false);
         }}
       />
-      {confirmDelete ? (
-        <View style={styles.confirm}>
-          <Text style={styles.meta}>
-            Das Workout wird gelöscht, Rekorde und Statistiken werden neu berechnet.
-          </Text>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button
-              label="Löschen"
-              variant="danger"
-              onPress={() => {
-                api('DELETE', `/workouts/${id}`)
-                  .then(() => {
-                    router.replace('/verlauf');
-                  })
-                  .catch((caught: unknown) => {
-                    setError(errorText(caught));
-                  });
-              }}
-            />
-            <Button
-              label="Behalten"
-              variant="secondary"
-              onPress={() => {
-                setConfirmDelete(false);
-              }}
-            />
-          </View>
-        </View>
-      ) : (
-        <Pressable
-          role="button"
-          onPress={() => {
-            setConfirmDelete(true);
-          }}
-        >
-          <Text style={styles.delete}>Workout löschen</Text>
-        </Pressable>
-      )}
-      <ErrorText>{error}</ErrorText>
+      <View style={styles.delete}>
+        {confirmDelete ? (
+          <ConfirmPanel
+            text="Das Workout wird gelöscht, Rekorde und Statistiken werden neu berechnet."
+            confirmLabel="Löschen"
+            cancelLabel="Behalten"
+            onConfirm={() => {
+              api('DELETE', `/workouts/${id}`)
+                .then(() => {
+                  router.replace('/verlauf');
+                })
+                .catch((caught: unknown) => {
+                  setError(errorText(caught));
+                });
+            }}
+            onCancel={() => {
+              setConfirmDelete(false);
+            }}
+          />
+        ) : (
+          <Button
+            label="Workout löschen"
+            variant="danger"
+            stretch
+            compact
+            onPress={() => {
+              setConfirmDelete(true);
+            }}
+          />
+        )}
+      </View>
+      {error !== '' && <Notice kind="error">{error}</Notice>}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  meta: { color: colors.muted, fontSize: 13 },
-  visibility: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    minHeight: 44,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: colors.surface,
-  },
-  confirm: { gap: 10, backgroundColor: colors.surface, padding: 14 },
-  delete: { color: colors.danger, fontSize: 14, textAlign: 'center', paddingVertical: 8 },
+  meta: { ...type.caption, color: color.textMuted },
+  delete: { marginTop: space[4] },
 });
