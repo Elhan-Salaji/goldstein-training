@@ -9,7 +9,7 @@ Internet ─► 80/443 ─► Caddy (TLS) ─► API (Node) ─► PostgreSQL (i
 Nachts: Dump + Medien + Konfiguration ─► restic ─► Hetzner Storage Box
 ```
 
-Alle Dateien liegen auf dem Server in `/srv/goldstein`. Aus dem Repo kommen `compose.yaml`, `Caddyfile`, `deploy.sh`, `einrichten.sh`, `sicherung/` und `systemd/`; der Deploy-Workflow kopiert sie jedes Mal neu, mit den Rechten aus `uebertragen.sh`. Das Caddyfile kommt als `Caddyfile.neu` an, `deploy.sh` setzt es nach der Prüfung ein. Nur auf dem Server liegen `.env`, `api.env`, `werkzeug.env`, `sicherung.env` und `ssh/`.
+Alle Dateien liegen auf dem Server in `/srv/goldstein`. Aus dem Repo kommen `compose.yaml`, `Caddyfile`, `deploy.sh`, `einrichten.sh`, `sicherung/` und `systemd/`; der Deploy-Workflow kopiert sie jedes Mal neu, mit den Rechten aus `uebertragen.sh`. `compose.yaml` und das Caddyfile kommen als `*.neu` an, `deploy.sh` setzt sie nach der Prüfung ein. Nur auf dem Server liegen `.env`, `api.env`, `werkzeug.env`, `sicherung.env` und `ssh/`.
 
 ## Einmalige Einrichtung
 
@@ -155,7 +155,7 @@ Migrationen laufen nur vorwärts. Ein Zurück auf eine ältere Version klappt nu
 
 ## Deploy: Sperre und Abbruch
 
-`deploy.sh goldstein-api:<commit>` prüft das Caddyfile, spielt die Migrationen ein und startet die Dienste. Ist das Caddyfile fehlerhaft, endet der Lauf vor den Migrationen, das alte bleibt in Kraft. Ändert sich das Caddyfile, erstellt Compose den Caddy-Container neu (Website und API sind dann wenige Sekunden weg), sonst läuft er weiter.
+`deploy.sh goldstein-api:<commit>` prüft das Caddyfile, spielt die Migrationen ein und startet die Dienste. Scheitert die Prüfung oder die Migration, bleiben `compose.yaml`, Caddyfile und `API_IMAGE` beim alten Stand. Die neuen Dateien heißen dann `*.abgelehnt`, ein `./deploy.sh goldstein-api:<alter commit>` geht ohne weitere Handgriffe. Ändert sich das Caddyfile, erstellt Compose den Caddy-Container neu (Website und API sind dann wenige Sekunden weg), sonst läuft er weiter.
 
 Ein zweiter Lauf zur selben Zeit endet mit „Es läuft schon ein Deploy“ (Exit 75). Der Lauf hängt nicht an der SSH-Sitzung. Bricht die Verbindung ab, meldet der Workflow „Verbindung abgebrochen, Ergebnis unbekannt“ und ist rot, der Deploy läuft auf dem Server weiter. Das Ergebnis:
 
@@ -172,6 +172,28 @@ cd /srv/goldstein && ./deploy.sh --status
 
 **Vor jedem Neustart des Servers** und vor Arbeiten in `/srv/goldstein` von Hand: `./deploy.sh --status`. Läuft ein Deploy, erst das Ende abwarten. Ein Neustart mitten in den Migrationen hinterlässt einen halben Stand.
 
+### Einmalig beim ersten Deploy mit den Website-Blöcken
+
+- Caddy wird neu erstellt, die API ist rund 2 Sekunden nicht erreichbar.
+- Docker legt `/srv/goldstein-web` als `root:root` mit 755 an, falls es fehlt.
+- Ticket B legt darin `live` und `staging` an und setzt deren Besitzer. Bis dahin antworten die Website-Hosts mit 404.
+
+### Rückweg auf den vorigen Stand
+
+Für den Fall, dass ein Deploy durchlief oder beim Starten scheiterte und der neue Stand Probleme macht. `compose.yaml.vorher` und `Caddyfile.vorher` sind der Stand vor der letzten Änderung. Ein erneuter Deploy mit denselben Dateien lässt sie stehen.
+
+```sh
+cd /srv/goldstein
+./deploy.sh --status                     # es darf kein Lauf aktiv sein
+cp -p compose.yaml.vorher compose.yaml
+cp -p Caddyfile.vorher Caddyfile
+rm -f Caddyfile.neu compose.yaml.neu
+docker compose up -d --force-recreate caddy
+curl --fail https://api.goldsteinpt.de/health
+```
+
+Soll auch die API zurück, danach `./deploy.sh goldstein-api:<alter commit>` (`docker image ls goldstein-api`). Der nächste „API deploy“ bringt wieder den Stand aus dem Repo.
+
 ## Website, Staging und TLS
 
 Die Dateien liegen in `/srv/goldstein-web/live` und `/srv/goldstein-web/staging`, Caddy liest sie nur. Ordner brauchen Modus 755, Dateien 644, weil Caddy ohne Capabilities läuft. Außerhalb von `/srv/goldstein`, damit die Sicherung sie nicht mitnimmt. Die Website startet unabhängig von der API. Ist die API weg, antwortet das Kontaktformular mit 503.
@@ -183,7 +205,13 @@ Die Zertifikate der Website steuern zwei Werte in `/srv/goldstein/.env`:
 | `LIVE_TLS`    | goldsteinpt.de, www    | `internal` |
 | `STAGING_TLS` | staging.goldsteinpt.de | `internal` |
 
-`internal` ist eine eigene Test-CA von Caddy. Zeigt der DNS-Eintrag auf den Server, den Wert auf `force_automate` setzen und `docker compose up -d caddy` ausführen. Vorher nicht: Let's Encrypt erlaubt nur wenige Fehlversuche je Name und Stunde.
+`internal` ist eine eigene Test-CA von Caddy. Zeigt der DNS-Eintrag auf den Server, den Wert auf `force_automate` setzen und dann in `/srv/goldstein`:
+
+```sh
+./deploy.sh --tls
+```
+
+Das prüft die Konfiguration mit den neuen Werten und erstellt Caddy erst danach neu. Nicht direkt `docker compose up -d caddy` aufrufen: Ein Tippfehler stoppt Caddy und damit auch die API. Vor dem Umstellen des DNS nicht auf `force_automate` stellen: Let's Encrypt erlaubt nur wenige Fehlversuche je Name und Stunde.
 
 Prüfen ohne DNS, vom Mac aus im Repo (`<IP>` ist die IPv4, für IPv6 in eckigen Klammern):
 
