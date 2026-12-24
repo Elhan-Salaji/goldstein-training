@@ -4,14 +4,15 @@
  * - GET  /kontakt/challenge  ALTCHA-Rätsel (Proof of Work, ohne Drittanbieter)
  * - POST /kontakt            Anfrage prüfen und per Mail zustellen
  *
- * Gespeichert wird nichts, auch nicht bei einem Versandfehler (503). Schutz gegen Spam: Honeypot-Feld, ALTCHA mit
- * Ablaufzeit und Schutz gegen Wiederverwendung, Rate Limit pro IP.
+ * Gespeichert wird nichts, auch nicht bei einem Versandfehler (503). Schutz
+ * gegen Spam: Honeypot-Feld, ALTCHA mit Ablaufzeit und Schutz gegen Wiederverwendung, Rate Limit pro IP.
  */
 import { CONTACT_MESSAGES, contactRequestSchema, type ContactRequest } from '@gt/contracts';
 import { CappedMap, createChallenge, verifySolution } from 'altcha-lib';
 import { deriveKey } from 'altcha-lib/algorithms/sha';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import * as z from 'zod';
+import { smtpErrorFields } from '../log.ts';
 import type { Mailer } from '../mail.ts';
 
 /** Name des unsichtbaren Feldes. Menschen lassen es leer, Bots füllen es. */
@@ -61,25 +62,28 @@ const FORM_TITLES: Record<ContactRequest['form'], string> = {
   paket: 'Paket',
 };
 
+/**
+ * Zeilenumbrüche und Steuerzeichen würden in der Mail eigene Zeilen vortäuschen
+ * („Telefon: …“ im Namen). Ersetzt statt abgelehnt, damit eine eingefügte Eingabe
+ * nicht an einem unsichtbaren Zeichen scheitert.
+ */
+function oneLine(value: string): string {
+  return value.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ');
+}
+
 function mailText(request: ContactRequest): string {
   return [
     `Neue Anfrage über das Formular „${FORM_TITLES[request.form]}“ auf goldsteinpt.de`,
     '',
-    `Name: ${request.name}`,
-    `Telefon: ${request.telefon}`,
-    `E-Mail: ${request.email === undefined || request.email === '' ? '(keine)' : request.email}`,
-    ...(request.trainingsziel === undefined ? [] : [`Trainingsziel: ${request.trainingsziel}`]),
+    `Name: ${oneLine(request.name)}`,
+    `Telefon: ${oneLine(request.telefon)}`,
+    `E-Mail: ${request.email === undefined || request.email === '' ? '(keine)' : oneLine(request.email)}`,
+    ...(request.trainingsziel === undefined
+      ? []
+      : [`Trainingsziel: ${oneLine(request.trainingsziel)}`]),
     '',
     'Diese Mail ist die einzige Kopie, gespeichert wird nichts.',
   ].join('\n');
-}
-
-/** Nur die festen Kennungen von nodemailer, ohne Freitext des Servers. */
-function smtpErrorFields(error: unknown) {
-  const { code, command, responseCode } = error as Partial<
-    Record<'code' | 'command' | 'responseCode', unknown>
-  >;
-  return { code, command, responseCode };
 }
 
 export function contactRoutes(
@@ -89,9 +93,15 @@ export function contactRoutes(
   // Gelöste Rätsel merken, damit eine Lösung nur einmal gilt (bis zum Ablauf).
   const used = new CappedMap<string, number>({ maxSize: 10_000 });
 
+  // Rätsel gelten nur einmal, Antworten gehören in keinen Zwischenspeicher.
+  // Als onRequest, damit der Header auch bei 413 und 429 steht.
+  const noStore = async (_request: FastifyRequest, reply: FastifyReply) => {
+    void reply.header('cache-control', 'no-store');
+  };
+
   app.get(
     '/kontakt/challenge',
-    { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } },
+    { onRequest: noStore, config: { rateLimit: { max: 30, timeWindow: '1 minute' } } },
     () =>
       createChallenge({
         algorithm: 'SHA-256',
@@ -104,7 +114,11 @@ export function contactRoutes(
 
   app.post(
     '/kontakt',
-    { bodyLimit: MAX_BODY_BYTES, config: { rateLimit: { max: 5, timeWindow: '1 hour' } } },
+    {
+      onRequest: noStore,
+      bodyLimit: MAX_BODY_BYTES,
+      config: { rateLimit: { max: 5, timeWindow: '1 hour' } },
+    },
     async (request, reply) => {
       const submission = submissionSchema.safeParse(request.body);
       if (!submission.success) {
@@ -147,7 +161,7 @@ export function contactRoutes(
       try {
         await mailer.send({
           to,
-          subject: `Anfrage ${FORM_TITLES[data.form]}: ${data.name}`,
+          subject: `Anfrage ${FORM_TITLES[data.form]}: ${oneLine(data.name)}`,
           text: mailText(data),
           ...(data.email === undefined || data.email === '' ? {} : { replyTo: data.email }),
         });

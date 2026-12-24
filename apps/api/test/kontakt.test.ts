@@ -3,7 +3,7 @@ import { deriveKey } from 'altcha-lib/algorithms/sha';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildApp, ExpiringStore } from '../src/app.ts';
-import { createSmtpMailer, type Mailer, MemoryMailer } from '../src/mail.ts';
+import { createSmtpMailer, type Mailer, MemoryMailer, type SmtpOptions } from '../src/mail.ts';
 import { testConfig } from './config.ts';
 import { type SmtpBehaviour, startSmtp } from './smtp.ts';
 
@@ -152,6 +152,34 @@ describe('Kontaktformular', () => {
     expect(codes).toEqual([200, 200, 200, 200, 200, 429]);
   });
 
+  it('hält Angaben mit Umbrüchen in ihrer Zeile', async () => {
+    const response = await send({
+      ...anfrage,
+      name: 'Max\r\nTelefon: 0900 1\u2028E-Mail: x\u2029y\u0000z',
+      telefon: '+49 170\n1234567',
+      altcha: await altcha(),
+    });
+    expect(response.statusCode).toBe(200);
+    expect(mailer.sent[0]?.text.split('\n')).toEqual([
+      'Neue Anfrage über das Formular „Erstgespräch“ auf goldsteinpt.de',
+      '',
+      'Name: Max Telefon: 0900 1 E-Mail: x y z',
+      'Telefon: +49 170 1234567',
+      'E-Mail: max@example.org',
+      '',
+      'Diese Mail ist die einzige Kopie, gespeichert wird nichts.',
+    ]);
+    expect(mailer.sent[0]?.subject).not.toMatch(/[\p{Cc}\p{Zl}\p{Zp}]/u);
+  });
+
+  it('verbietet das Zwischenspeichern der Antworten', async () => {
+    const rätsel = await app.inject({ method: 'GET', url: '/kontakt/challenge' });
+    expect(rätsel.headers['cache-control']).toBe('no-store');
+    const antwort = await send({ ...anfrage, altcha: await altcha() });
+    expect(antwort.headers['cache-control']).toBe('no-store');
+    expect((await send({})).headers['cache-control']).toBe('no-store');
+  });
+
   it('begrenzt Rätsel auf 30 pro Minute und IP', async () => {
     const codes: number[] = [];
     for (let i = 0; i < 31; i++) {
@@ -226,9 +254,9 @@ describe('Versand über SMTP', () => {
   });
 
   /** App mit echtem SMTP-Mailer gegen die Attrappe, Log in den Speicher. */
-  const start = async (behaviour: SmtpBehaviour, timeouts = {}) => {
+  const start = async (behaviour: SmtpBehaviour, options: SmtpOptions = {}) => {
     const smtp = await startSmtp(behaviour);
-    const mailer: Mailer = createSmtpMailer(smtp.url, 'noreply@goldsteinpt.de', timeouts);
+    const mailer: Mailer = createSmtpMailer(smtp.url, 'noreply@goldsteinpt.de', options);
     let log = '';
     const app = await buildApp({
       config: testConfig(),
@@ -286,7 +314,7 @@ describe('Versand über SMTP', () => {
   }, 20_000);
 
   it('bricht ab, wenn der Server nach der Begrüßung schweigt', async () => {
-    const server = await start('stall', { socketTimeout: 300 });
+    const server = await start('stall', { timeouts: { socketTimeout: 300 } });
     await expectFailure(server);
     expect(server.log()).toContain('ETIMEDOUT');
   });

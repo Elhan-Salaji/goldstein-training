@@ -14,6 +14,34 @@ const origins = z
   )
   .pipe(z.array(z.url({ protocol: /^https?$/ })).min(1));
 
+/** Docker-Dienstnamen (ohne Punkt) und der eigene Rechner: kein Weg über fremde Netze. */
+function isLocalHost(host: string): boolean {
+  if (host.startsWith('[')) return host === '[::1]';
+  return !host.includes('.') || host.startsWith('127.');
+}
+
+/** Parameter in der URL gehen vor unseren Optionen und könnten TLS abschalten. */
+function weakensTls(url: URL): boolean {
+  const unless = (name: string, allowed: string) =>
+    url.searchParams.getAll(name).some((value) => value !== allowed);
+  return (
+    unless('requireTLS', 'true') ||
+    unless('secure', 'true') ||
+    unless('tls.rejectUnauthorized', 'true') ||
+    unless('ignoreTLS', 'false') ||
+    unless('opportunisticTLS', 'false') ||
+    // Ersetzen den Host, nach dem sich die Ausnahme für lokale Server richtet.
+    url.searchParams.has('host') ||
+    url.searchParams.has('service')
+  );
+}
+
+/** In Produktion sendet smtp:// an fremde Server nur mit STARTTLS. */
+export function requiresStartTls(config: { NODE_ENV: string; SMTP_URL: string }): boolean {
+  const url = new URL(config.SMTP_URL);
+  return config.NODE_ENV === 'production' && url.protocol === 'smtp:' && !isLocalHost(url.hostname);
+}
+
 const configSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   HOST: z.string().default('127.0.0.1'),
@@ -46,12 +74,29 @@ const configSchema = z.object({
     .transform((value) => value === 'true'),
 });
 
+const checkedSchema = configSchema.superRefine((config, context) => {
+  if (config.NODE_ENV === 'production' && weakensTls(new URL(config.SMTP_URL))) {
+    context.addIssue({
+      code: 'custom',
+      path: ['SMTP_URL'],
+      message: 'In Produktion darf die URL TLS nicht abschalten (Parameter entfernen)',
+    });
+  }
+});
+
 export type Config = z.infer<typeof configSchema>;
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const result = configSchema.safeParse(env);
+  const result = checkedSchema.safeParse(env);
   if (!result.success) {
-    const fields = result.error.issues.map((issue) => issue.path.join('.')).join(', ');
+    // Eigene Regeln mit Begründung, sonst nur der Name. Werte nie ausgeben.
+    const fields = result.error.issues
+      .map((issue) =>
+        issue.code === 'custom'
+          ? `${issue.path.join('.')} (${issue.message})`
+          : issue.path.join('.'),
+      )
+      .join(', ');
     throw new Error(`Ungültige Konfiguration: ${fields}`);
   }
   return result.data;
