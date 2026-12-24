@@ -18,6 +18,38 @@ import Icon from './Icon.astro';
   <Icon icon={faWhatsapp} size="28px" />
 </a>
 
+<script>
+  import { overlapsAny } from './whatsapp-overlap.ts';
+
+  /* Liegt der Button gerade auf einem Bedienelement, macht er ihm Platz. */
+  const button = document.querySelector<HTMLElement>('.whatsapp');
+  if (button) {
+    const controls = [
+      ...document.querySelectorAll<HTMLElement>(
+        'a[href], button, input, select, textarea, summary',
+      ),
+    ].filter((element) => element !== button && !element.closest('[data-consent-banner]'));
+    let queued = false;
+    const update = (): void => {
+      queued = false;
+      const covering = overlapsAny(
+        button.getBoundingClientRect(),
+        controls.map((element) => element.getBoundingClientRect()),
+      );
+      button.toggleAttribute('data-covering', covering);
+    };
+    const schedule = (): void => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(update);
+    };
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    // Aufklappen, Fehlertexte und der Cookie-Hinweis verschieben Elemente ohne Scrollen.
+    new ResizeObserver(schedule).observe(document.body, { box: 'border-box' });
+  }
+</script>
+
 <style>
   /* Begründete feste Farbe: das Markengrün von WhatsApp, damit man den Button erkennt. */
   .whatsapp {
@@ -31,9 +63,17 @@ import Icon from './Icon.astro';
     justify-content: center;
     width: var(--gt-theme-space-7);
     height: var(--gt-theme-space-7);
+    /* Dunkler Rand: trennt den Button von Text und hellen Flächen darunter. */
+    border: var(--gt-theme-stroke-strong) solid var(--gt-theme-color-background);
     border-radius: 50%;
     background: var(--whatsapp-green);
     color: var(--gt-theme-color-on-accent);
+  }
+
+  /* Unsichtbar statt entfernt: Mit der Tastatur bleibt er erreichbar und erscheint dann. */
+  .whatsapp:global([data-covering]:not(:focus-visible)) {
+    opacity: 0;
+    pointer-events: none;
   }
 
   :global(body:has(.cookie-banner:not([hidden]))) .whatsapp {
