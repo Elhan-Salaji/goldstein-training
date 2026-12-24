@@ -163,36 +163,43 @@ Ein zweiter Lauf zur selben Zeit endet mit „Es läuft schon ein Deploy“ (Exi
 cd /srv/goldstein && ./deploy.sh --status
 ```
 
-| Ausgabe                       | Exit | Bedeutung                                               |
-| ----------------------------- | ---- | ------------------------------------------------------- |
-| `Ein Deploy läuft: …`         | 75   | warten, nichts anfassen                                 |
-| `beendet exit=0 …`            | 0    | erfolgreich                                             |
-| `beendet exit=<n> …`          | n    | gescheitert, Ursache steht im Protokoll (`.deploy.log`) |
-| `Abgebrochen ohne Ergebnis …` | 1    | Server neu gestartet oder Prozess beendet: neu deployen |
+| Ausgabe                       | Exit | Bedeutung                                                                                         |
+| ----------------------------- | ---- | ------------------------------------------------------------------------------------------------- |
+| `Ein Deploy läuft: …`         | 75   | warten, nichts anfassen                                                                           |
+| `beendet exit=0 …`            | 0    | erfolgreich                                                                                       |
+| `beendet exit=<n> …`          | n    | gescheitert, Ursache steht im Protokoll (`.deploy.log`)                                           |
+| `Abgebrochen ohne Ergebnis …` | 1    | Server neu gestartet oder Prozess beendet: in GitHub den Workflow „API deploy“ erneut starten     |
+| `beendet exit=70 …`           | 70   | gescheitert und nicht vollständig zurückgenommen: Meldungen in `.deploy.log` lesen, Ordner prüfen |
 
 **Vor jedem Neustart des Servers** und vor Arbeiten in `/srv/goldstein` von Hand: `./deploy.sh --status`. Läuft ein Deploy, erst das Ende abwarten. Ein Neustart mitten in den Migrationen hinterlässt einen halben Stand.
 
 ### Einmalig beim ersten Deploy mit den Website-Blöcken
 
-- Caddy wird neu erstellt, die API ist rund 2 Sekunden nicht erreichbar.
-- Docker legt `/srv/goldstein-web` als `root:root` mit 755 an, falls es fehlt.
-- Ticket B legt darin `live` und `staging` an und setzt deren Besitzer. Bis dahin antworten die Website-Hosts mit 404.
+- `api`, `caddy` und `postgres` werden neu erstellt. Die API ist rund 3 bis 4 s nicht erreichbar.
+- `postgres` bekommt neue Protokoll-Einstellungen. Compose erstellt den Container schon vor den Migrationen neu und startet ihn auf demselben Volume, die Datenbank wird nicht neu angelegt. Anfragen mit Datenbankzugriff scheitern in diesem Moment.
+- Docker legt `/srv/goldstein-web` als `root:root` mit 755 an, falls es fehlt. Die Unterordner `live` und `staging` legt `upload-benutzer.sh` an (unten). Bis dahin antworten die Website-Hosts mit 404.
 
 ### Rückweg auf den vorigen Stand
 
-Für den Fall, dass ein Deploy durchlief oder beim Starten scheiterte und der neue Stand Probleme macht. `compose.yaml.vorher` und `Caddyfile.vorher` sind der Stand vor der letzten Änderung. Ein erneuter Deploy mit denselben Dateien lässt sie stehen.
+Für den Fall, dass ein Deploy durchlief oder beim Starten scheiterte und der neue Stand Probleme macht. `compose.yaml.vorher` und `Caddyfile.vorher` sind der Stand des letzten erfolgreichen Starts vor der Änderung. Ein erneuter Deploy mit denselben Dateien lässt sie stehen.
 
 ```sh
 cd /srv/goldstein
-./deploy.sh --status                     # es darf kein Lauf aktiv sein
-cp -p compose.yaml.vorher compose.yaml
-cp -p Caddyfile.vorher Caddyfile
-rm -f Caddyfile.neu compose.yaml.neu
-docker compose up -d --force-recreate caddy
-curl --fail https://api.goldsteinpt.de/health
+./deploy.sh --zurueck
+curl --fail --retry 10 --retry-all-errors https://api.goldsteinpt.de/health
 ```
 
-Soll auch die API zurück, danach `./deploy.sh goldstein-api:<alter commit>` (`docker image ls goldstein-api`). Der nächste „API deploy“ bringt wieder den Stand aus dem Repo.
+`--zurueck` läuft unter derselben Sperre wie ein Deploy, prüft das alte Caddyfile, setzt beide Dateien zurück und erstellt nur Caddy neu. Soll auch die API zurück, danach `./deploy.sh goldstein-api:<alter commit>` (`docker image ls goldstein-api`). Der nächste „API deploy“ bringt wieder den Stand aus dem Repo.
+
+### Alte Container-Protokolle
+
+Protokolle von vor dem Deploy mit diesen Filtern können Reset-Codes, E-Mail-Adressen oder IP-Adressen enthalten. Docker speichert sie je Container und löscht sie mit ihm. Der Deploy erstellt `api`, `caddy` und `postgres` neu, die einmaligen `werkzeug`-Läufe verschwinden durch `--rm`. Nach dem Deploy prüfen (nur lesend):
+
+```sh
+docker ps -a --format 'table {{.Names}}\t{{.CreatedAt}}\t{{.Status}}'
+```
+
+Jeder Container muss nach dem Zeitpunkt des Deploys erstellt sein. Steht ein älterer da, ihn samt Protokoll erst nach ausdrücklicher Freigabe von Hand löschen: `docker rm <Name>`. Einen laufenden Dienst vorher nicht löschen, sondern mit `docker compose up -d --force-recreate <Dienst>` neu erstellen.
 
 ## Website, Staging und TLS
 
