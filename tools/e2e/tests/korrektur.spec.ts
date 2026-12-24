@@ -237,3 +237,52 @@ test('Rückfrage aus einem Menü bekommt den Fokus und gibt ihn zurück', async 
   await visible(page.getByRole('button', { name: 'Behalten' })).click();
   await expect(menu).toBeFocused();
 });
+
+test('Tippen direkt nach dem Antippen verliert keine Ziffer', async ({ page }) => {
+  const account = await confirmedAccount('Tilda Tippt');
+  await signIn(page, account);
+  const exercise = await call<{ id: string }>(page, 'POST', '/exercises', {
+    translations: { de: { name: 'E2E Schnell' } },
+    exerciseType: 'weight_reps',
+  });
+  const startedAt = new Date().toISOString();
+  const workout = await call<{ id: string }>(page, 'POST', '/workouts', { startedAt });
+  await call(page, 'PUT', `/workouts/${workout.id}`, {
+    name: 'Tempo',
+    notes: '',
+    startedAt,
+    endedAt: null,
+    exercises: [
+      {
+        exerciseId: exercise.id,
+        supersetGroup: null,
+        restSeconds: 90,
+        notes: '',
+        sets: [{ setType: 'normal', metrics: {}, completed: false }],
+      },
+    ],
+  });
+  await page.goto(`workout/${workout.id}`);
+  const weight = visible(page.getByLabel('kg Satz 1 E2E Schnell', { exact: true }));
+  await expect(weight).toBeVisible();
+
+  // Wie auf einem ausgelasteten Gerät: Aufgeschobenes läuft erst nach dem ersten Anschlag.
+  await page.evaluate(() => {
+    const original = window.setTimeout.bind(window);
+    window.setTimeout = ((handler: TimerHandler, delay?: number, ...rest: unknown[]) =>
+      original(handler, delay === 0 ? 300 : delay, ...rest)) as typeof window.setTimeout;
+  });
+  await weight.click();
+  await page.keyboard.type('7');
+  await page.waitForTimeout(600);
+  await page.keyboard.type('7');
+  await expect(weight).toHaveValue('77');
+  await expect(weight).toBeFocused();
+
+  // Ohne Tippen bleibt es dabei: Antippen markiert den Wert, der nächste Anschlag ersetzt ihn.
+  await weight.blur();
+  await weight.click();
+  await page.waitForTimeout(600);
+  await page.keyboard.type('5');
+  await expect(weight).toHaveValue('5');
+});
