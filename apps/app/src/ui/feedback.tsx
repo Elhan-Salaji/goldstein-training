@@ -12,6 +12,7 @@ import { moveFocus, useAnnounce } from './a11y.ts';
 import { Card } from './Card.tsx';
 import { Button, ErrorText } from './components.tsx';
 import { Icon, type IconName } from './icons.tsx';
+import { whenFocusFree } from './overlay.ts';
 import { RevealContext } from './reveal.ts';
 import { noticeKind } from './states.ts';
 import { color, radius, size, space, stroke, type } from './theme.ts';
@@ -129,11 +130,16 @@ export function ConfirmPanel({
   const reveal = useContext(RevealContext);
   // Die Rückfrage ersetzt ihren Auslöser: Fokus hierher, damit sie angesagt wird.
   useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      moveFocus(question.current);
-      reveal?.show(panel.current);
+    let frame = 0;
+    // Aus einem Menü geöffnet, erst wenn das Blatt zu ist.
+    const cancel = whenFocusFree(() => {
+      frame = requestAnimationFrame(() => {
+        moveFocus(question.current);
+        reveal?.show(panel.current);
+      });
     });
     return () => {
+      cancel();
       cancelAnimationFrame(frame);
     };
   }, [reveal]);

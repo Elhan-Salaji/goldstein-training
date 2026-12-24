@@ -1,8 +1,9 @@
 /** Rahmen aller Überlagerungen von unten: Abdunklung, Fläche, Rand, Titel. */
-import type { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { type ReactNode, useCallback, useEffect, useRef } from 'react';
+import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReducedMotion } from './a11y.ts';
+import { holdFocus } from './overlay.ts';
 import { color, layout, radius, space, stroke, type } from './theme.ts';
 
 export function Sheet({
@@ -20,12 +21,24 @@ export function Sheet({
 }) {
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
+  const release = useRef<(() => void) | null>(null);
+  const closed = useCallback(() => {
+    release.current?.();
+    release.current = null;
+  }, []);
+  useEffect(() => {
+    if (visible) release.current ??= holdFocus();
+    // Android meldet das Ende nicht (kein onDismiss).
+    else if (Platform.OS === 'android') closed();
+  }, [visible, closed]);
+  useEffect(() => closed, [closed]);
   return (
     <Modal
       visible={visible}
       transparent
       animationType={reducedMotion ? 'none' : animation}
       onRequestClose={onClose}
+      onDismiss={closed}
       {...({ 'aria-label': title ?? undefined } as object)}
     >
       {/* Tippfläche zum Schließen, mit Tastatur schließen Escape und der Button im Blatt. */}
