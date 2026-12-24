@@ -35,7 +35,7 @@ test('Favoriten und Routinen-Ordner: markieren, Ordner anlegen, verschieben, kop
   await expect(visible(page.getByRole('heading', { name: 'Beine' }))).toBeVisible();
   await visible(page.getByRole('button', { name: 'Beintag: Aktionen' })).click();
   await visible(page.getByRole('button', { name: 'In Ordner verschieben' })).click();
-  await visible(page.getByRole('button', { name: 'Beine', exact: true })).click();
+  await visible(page.getByRole('radio', { name: 'Beine', exact: true })).click();
   await expect
     .poll(
       async () =>
