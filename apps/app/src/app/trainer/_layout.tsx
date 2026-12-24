@@ -1,6 +1,7 @@
 import { Redirect, Stack, usePathname } from 'expo-router';
 import { useSession } from '../../lib/session.tsx';
-import { Body, Button, Heading, Loading, Screen } from '../../ui/components.tsx';
+import { Button, Heading, Loading, Screen } from '../../ui/components.tsx';
+import { EmptyState } from '../../ui/feedback.tsx';
 
 /** Trainer-Bereich: nur mit Rolle trainer, ohne 2FA nur die Einrichtung (ADR 0005). */
 export default function TrainerLayout() {
@@ -13,8 +14,12 @@ export default function TrainerLayout() {
     return (
       <Screen>
         <Heading>Kein Zugriff</Heading>
-        <Body muted>Dieser Bereich ist nur für Trainer.</Body>
-        <Button label="Abmelden" variant="secondary" onPress={() => void signOut()} />
+        <EmptyState
+          icon="profile"
+          action={<Button label="Abmelden" variant="secondary" onPress={() => void signOut()} />}
+        >
+          Dieser Bereich ist nur für Trainer.
+        </EmptyState>
       </Screen>
     );
   }

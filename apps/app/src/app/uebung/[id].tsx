@@ -5,8 +5,8 @@
  */
 import type { ExerciseDetail, ExerciseStats, RoutineSummary, StatRange } from '@gt/contracts';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExerciseThumb } from '../../exercises/ExerciseSearch.tsx';
 import {
@@ -17,30 +17,27 @@ import {
   recordTiles,
 } from '../../exercises/progress.ts';
 import { api, API_URL, errorText, network } from '../../lib/api.ts';
+import { httpsUrl } from '../../lib/links.ts';
 import { formatNumber } from '../../lib/format.ts';
 import { metricsByType } from '../../lib/master-data.ts';
 import { formatRecordValue, RECORD_LABELS } from '../../lib/records.ts';
 import { appendToRoutine } from '../../routines/edit.ts';
-import {
-  Body,
-  Button,
-  colors,
-  corner,
-  ErrorText,
-  Label,
-  Loading,
-  SectionTitle,
-} from '../../ui/components.tsx';
+import { Card, CardList, ListRow, StatTile, StatTiles } from '../../ui/Card.tsx';
+import { Body, Button, Chip, Label, Loading, Section, SectionTitle } from '../../ui/components.tsx';
 import { ActionSheet } from '../../ui/ActionSheet.tsx';
-import { Icon } from '../../ui/icons.tsx';
+import { IconButton, Tabs } from '../../ui/controls.tsx';
+import { EmptyState, LoadError, Notice } from '../../ui/feedback.tsx';
 import { LineChart } from '../../ui/LineChart.tsx';
+import { ScreenHeader } from '../../ui/ScreenHeader.tsx';
+import { Sheet } from '../../ui/Sheet.tsx';
+import { color, layout, radius, size, space, stroke, type } from '../../ui/theme.ts';
 import { formatPrevious, type MetricsByType } from '../../workout/draft.ts';
 
 type Tab = 'progress' | 'history' | 'guide';
-const TABS: [Tab, string][] = [
-  ['progress', 'Fortschritt'],
-  ['history', 'Verlauf'],
-  ['guide', 'Anleitung'],
+const TABS: { value: Tab; label: string }[] = [
+  { value: 'progress', label: 'Fortschritt' },
+  { value: 'history', label: 'Verlauf' },
+  { value: 'guide', label: 'Anleitung' },
 ];
 const RANGES: [StatRange, string][] = [
   ['1m', '1 M'],
@@ -95,7 +92,7 @@ export default function ExerciseScreen() {
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>
         <Stack.Screen options={{ headerShown: false }} />
-        {error === '' ? <Loading /> : <ErrorText>{error}</ErrorText>}
+        {error === '' ? <Loading /> : <LoadError message={error} />}
       </View>
     );
   }
@@ -121,51 +118,34 @@ export default function ExerciseScreen() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <Stack.Screen options={{ headerShown: false, title: exercise.name }} />
-      <View style={styles.header}>
-        <Pressable
-          role="button"
-          aria-label="Zurück"
-          onPress={() => {
-            if (router.canGoBack()) router.back();
-            else router.replace('/uebungen');
-          }}
-          style={styles.iconButton}
-        >
-          <Icon name="back" color={colors.text} />
-        </Pressable>
-        <ExerciseThumb path={exercise.thumbnail} size={52} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text role="heading" aria-level={1} style={styles.title}>
-            {exercise.name}
-          </Text>
-          {subtitle !== '' && <Text style={styles.meta}>{subtitle}</Text>}
-        </View>
-        <Pressable
-          role="button"
-          aria-label={exercise.favorite ? 'Aus den Favoriten entfernen' : 'Als Favorit markieren'}
-          aria-pressed={exercise.favorite}
-          onPress={toggleFavorite}
-          style={styles.iconButton}
-        >
-          <Icon
-            name="star"
-            color={exercise.favorite ? colors.accent : colors.muted}
-            filled={exercise.favorite}
-          />
-        </Pressable>
-        {exercise.own && (
-          <Pressable
-            role="button"
-            aria-label="Optionen für die Übung"
-            onPress={() => {
-              setMenu(true);
-            }}
-            style={styles.iconButton}
-          >
-            <Icon name="more" color={colors.text} />
-          </Pressable>
-        )}
-      </View>
+      <ScreenHeader
+        title={exercise.name}
+        subtitle={subtitle}
+        leading={<ExerciseThumb path={exercise.thumbnail} />}
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else router.replace('/uebungen');
+        }}
+        action={
+          <>
+            <IconButton
+              icon="star"
+              label={exercise.favorite ? 'Aus den Favoriten entfernen' : 'Als Favorit markieren'}
+              toggled={exercise.favorite}
+              onPress={toggleFavorite}
+            />
+            {exercise.own && (
+              <IconButton
+                icon="more"
+                label="Optionen für die Übung"
+                onPress={() => {
+                  setMenu(true);
+                }}
+              />
+            )}
+          </>
+        }
+      />
       <ActionSheet
         title={menu ? exercise.name : null}
         actions={[
@@ -212,29 +192,15 @@ export default function ExerciseScreen() {
           setConfirmDelete(false);
         }}
       />
-      <View role="tablist" style={styles.tabs}>
-        {TABS.map(([key, label]) => (
-          <Pressable
-            key={key}
-            role="tab"
-            aria-selected={tab === key}
-            onPress={() => {
-              setTab(key);
-            }}
-            style={[styles.tab, tab === key && styles.tabActive]}
-          >
-            <Text style={[styles.tabText, tab === key && styles.tabTextActive]}>{label}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <Tabs label="Ansicht" tabs={TABS} value={tab} onChange={setTab} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         role="tabpanel"
-        style={{ flex: 1 }}
+        style={styles.flex}
         contentContainerStyle={styles.main}
       >
         <View style={styles.column}>
-          <ErrorText>{error}</ErrorText>
+          <LoadError message={error} />
           {tab === 'progress' && (
             <ProgressTab
               stats={stats}
@@ -250,9 +216,9 @@ export default function ExerciseScreen() {
           {tab === 'guide' && <GuideTab exercise={exercise} />}
         </View>
       </ScrollView>
-      <View style={[styles.footer, { paddingBottom: 16 + insets.bottom }]}>
-        <View style={styles.column}>
-          {notice !== '' && <Body muted>{notice}</Body>}
+      <View style={[styles.footer, { paddingBottom: space[4] + insets.bottom }]}>
+        <View style={styles.footerColumn}>
+          {notice !== '' && <Notice kind="success">{notice}</Notice>}
           <Button
             label="Zu Routine hinzufügen"
             stretch
@@ -305,81 +271,76 @@ function ProgressTab({
 
   if (stats.sessions.length === 0 && tiles.length === 0) {
     return (
-      <Body muted>
+      <EmptyState icon="trophy">
         Du hast diese Übung noch nicht trainiert. Rekorde und Verlauf erscheinen nach dem ersten
         Workout.
-      </Body>
+      </EmptyState>
     );
   }
 
   return (
     <>
       {tiles.length > 0 && (
-        <View style={{ gap: 8 }}>
+        <View style={styles.group}>
           <SectionTitle>Persönliche Rekorde</SectionTitle>
-          <View style={styles.tiles}>
+          <StatTiles>
             {tiles.map((tile) => (
-              <View key={tile.type} style={styles.tile}>
-                <Label>{RECORD_LABELS[tile.type]}</Label>
-                <Text style={[styles.tileValue, tile.fresh && { color: colors.accent }]}>
-                  {formatRecordValue(tile.type, tile.value)}
-                </Text>
-                <Text style={styles.small}>
-                  {formatDayMonth(tile.day)}
-                  {tile.fresh ? ' · neu' : ''}
-                </Text>
-              </View>
+              <StatTile
+                key={tile.type}
+                label={RECORD_LABELS[tile.type]}
+                value={formatRecordValue(tile.type, tile.value)}
+                comparison={`${formatDayMonth(tile.day)}${tile.fresh ? ' · neu' : ''}`}
+              />
             ))}
-          </View>
+          </StatTiles>
         </View>
       )}
       {metric !== null && (
-        <View style={{ gap: 10 }}>
-          <View style={styles.spread}>
-            <SectionTitle>{metric.title}</SectionTitle>
-            <View style={{ flexDirection: 'row', gap: 4 }}>
+        <Section
+          title={metric.title}
+          action={
+            <View role="radiogroup" aria-label="Zeitraum" style={styles.ranges}>
               {RANGES.map(([key, label]) => (
-                <Pressable
+                <Chip
                   key={key}
-                  role="radio"
-                  aria-checked={range === key}
-                  aria-label={`Zeitraum ${label}`}
+                  single
+                  check={false}
+                  label={label}
+                  accessibilityLabel={`Zeitraum ${label}`}
+                  selected={range === key}
                   onPress={() => {
                     onRange(key);
                   }}
-                  style={[styles.range, range === key && styles.rangeActive]}
-                >
-                  <Text style={[styles.rangeText, range === key && styles.rangeTextActive]}>
-                    {label}
-                  </Text>
-                </Pressable>
+                />
               ))}
             </View>
-          </View>
-          {points.length === 0 ? (
-            <Body muted>In diesem Zeitraum gibt es keine Werte.</Body>
-          ) : (
-            <LineChart
-              points={points}
-              description={chartDescription(metric, points)}
-              format={(value) => formatNumber(value, 0)}
-            />
-          )}
-        </View>
+          }
+        >
+          <Card>
+            {points.length === 0 ? (
+              <Body muted>In diesem Zeitraum gibt es keine Werte.</Body>
+            ) : (
+              <LineChart
+                points={points}
+                description={chartDescription(metric, points)}
+                format={(value) => formatNumber(value, 0)}
+              />
+            )}
+          </Card>
+        </Section>
       )}
       {last !== undefined && (
-        <View style={{ gap: 6 }}>
-          <SectionTitle>Letzte Einheit</SectionTitle>
-          <View style={styles.sessionRow}>
-            <Text style={styles.body}>{formatDayMonth(last.date)}</Text>
-            <Text style={[styles.meta, { flex: 1, textAlign: 'right' }]}>
-              {last.sets.map((set) => formatPrevious(metrics, set.metrics)).join(' · ')}
-            </Text>
-          </View>
-          <Pressable role="button" onPress={onHistory}>
-            <Text style={styles.link}>Alle Einheiten im Reiter Verlauf</Text>
-          </Pressable>
-        </View>
+        <Section title="Letzte Einheit">
+          <Card>
+            <View style={styles.sessionRow}>
+              <Text style={styles.strong}>{formatDayMonth(last.date)}</Text>
+              <Text style={[styles.meta, styles.sessionSets]}>
+                {last.sets.map((set) => formatPrevious(metrics, set.metrics)).join(' · ')}
+              </Text>
+            </View>
+            <Button label="Alle Einheiten im Reiter Verlauf" variant="quiet" onPress={onHistory} />
+          </Card>
+        </Section>
       )}
     </>
   );
@@ -387,34 +348,39 @@ function ProgressTab({
 
 function HistoryTab({ stats, byType }: { stats: ExerciseStats | null; byType: MetricsByType }) {
   if (stats === null) return <Loading />;
-  if (stats.sessions.length === 0) return <Body muted>Noch keine Einheiten mit dieser Übung.</Body>;
+  if (stats.sessions.length === 0) {
+    return <EmptyState icon="history">Noch keine Einheiten mit dieser Übung.</EmptyState>;
+  }
   const metrics = byType[stats.exerciseType] ?? [];
   return (
-    <View>
-      {stats.sessions.map((session) => (
-        <View key={session.workoutId} style={styles.historyRow}>
-          <Text style={styles.strong}>{formatDayMonth(session.date)}</Text>
-          {session.sets.map((set, index) => (
-            <Text key={index} style={styles.meta}>
-              {set.setType === 'warmup'
-                ? 'A'
-                : String(
-                    session.sets.slice(0, index + 1).filter((entry) => entry.setType !== 'warmup')
-                      .length,
-                  )}
-              {'  '}
-              {formatPrevious(metrics, set.metrics)}
-            </Text>
-          ))}
-        </View>
-      ))}
+    <>
+      <CardList>
+        {stats.sessions.map((session) => (
+          <View key={session.workoutId} style={styles.historyRow}>
+            <Text style={styles.strong}>{formatDayMonth(session.date)}</Text>
+            {session.sets.map((set, index) => (
+              <Text key={index} style={styles.meta}>
+                {set.setType === 'warmup'
+                  ? 'A'
+                  : String(
+                      session.sets.slice(0, index + 1).filter((entry) => entry.setType !== 'warmup')
+                        .length,
+                    )}
+                {'  '}
+                {formatPrevious(metrics, set.metrics)}
+              </Text>
+            ))}
+          </View>
+        ))}
+      </CardList>
       <Text style={styles.small}>Die letzten zehn Einheiten.</Text>
-    </View>
+    </>
   );
 }
 
 function GuideTab({ exercise }: { exercise: ExerciseDetail }) {
   const image = exercise.images.find((entry) => entry.main) ?? exercise.images[0];
+  const licenseUrl = httpsUrl(exercise.license?.url);
   return (
     <>
       {image !== undefined && (
@@ -431,7 +397,7 @@ function GuideTab({ exercise }: { exercise: ExerciseDetail }) {
         <Body>{exercise.instructions}</Body>
       )}
       {(exercise.primaryMuscles.length > 0 || exercise.secondaryMuscles.length > 0) && (
-        <View style={{ gap: 4 }}>
+        <View style={styles.block}>
           <Label>Muskeln</Label>
           {exercise.primaryMuscles.length > 0 && (
             <Body>Primär: {exercise.primaryMuscles.map((muscle) => muscle.name).join(', ')}</Body>
@@ -444,7 +410,7 @@ function GuideTab({ exercise }: { exercise: ExerciseDetail }) {
         </View>
       )}
       {exercise.license !== null && (
-        <View style={{ gap: 4 }}>
+        <View style={styles.block}>
           <Label>Quelle</Label>
           <Text style={styles.small}>
             Text: {exercise.license.author ?? 'wger-Community'},{' '}
@@ -456,11 +422,12 @@ function GuideTab({ exercise }: { exercise: ExerciseDetail }) {
               Bild: {image.license.author}, {image.license.name ?? ''}
             </Text>
           )}
-          {exercise.license.url !== null && (
+          {licenseUrl !== null && (
             <Pressable
               role="link"
+              style={styles.linkTarget}
               onPress={() => {
-                if (exercise.license?.url) void Linking.openURL(exercise.license.url);
+                void Linking.openURL(licenseUrl);
               }}
             >
               <Text style={styles.link}>Lizenz ansehen</Text>
@@ -492,111 +459,59 @@ function RoutinePicker({
       });
   }, [visible]);
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <View style={styles.sheet}>
-          <SectionTitle>Zu welcher Routine?</SectionTitle>
-          <ErrorText>{error}</ErrorText>
-          {list === null ? (
-            error === '' && <Loading />
-          ) : list.length === 0 ? (
-            <Body muted>Du hast noch keine Routine.</Body>
-          ) : (
-            list.map((routine) => (
-              <Pressable
-                key={routine.id}
-                role="button"
+    <Sheet visible={visible} title="Zu welcher Routine?" animation="fade" onClose={onClose}>
+      <LoadError message={error} />
+      {list === null ? (
+        error === '' && <Loading />
+      ) : list.length === 0 ? (
+        <Body muted>Du hast noch keine Routine.</Body>
+      ) : (
+        <ScrollView style={styles.picks}>
+          {list.map((routine, index) => (
+            <Fragment key={routine.id}>
+              {index > 0 && <View style={styles.pickDivider} />}
+              <ListRow
+                title={routine.name}
+                meta={`${String(routine.exerciseCount)} Übungen`}
                 onPress={() => {
                   onPick(routine);
                 }}
-                style={styles.pickRow}
-              >
-                <Text style={styles.strong}>{routine.name}</Text>
-                <Text style={styles.meta}>{routine.exerciseCount} Übungen</Text>
-              </Pressable>
-            ))
-          )}
-          <Button label="Abbrechen" variant="secondary" onPress={onClose} />
-        </View>
-      </View>
-    </Modal>
+              />
+            </Fragment>
+          ))}
+        </ScrollView>
+      )}
+      <Button label="Abbrechen" variant="secondary" stretch compact onPress={onClose} />
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 12,
-    paddingHorizontal: 16,
-  },
-  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  title: { color: colors.text, fontSize: 18, fontWeight: '700', textTransform: 'uppercase' },
-  meta: { color: colors.muted, fontSize: 13 },
-  small: { color: colors.muted, fontSize: 12 },
-  body: { color: colors.text, fontSize: 14 },
-  strong: { color: colors.text, fontSize: 15, fontWeight: '700' },
-  link: { color: colors.accent, fontSize: 13, paddingVertical: 4 },
-  tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.surface },
-  tab: {
-    flex: 1,
-    height: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
-  },
-  tabActive: { borderBottomColor: colors.accent },
-  tabText: { color: colors.muted, fontSize: 13, textTransform: 'uppercase', letterSpacing: 0.5 },
-  tabTextActive: { color: colors.accent },
-  main: { padding: 16, alignItems: 'center' },
-  column: { width: '100%', maxWidth: 640, gap: 18 },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tile: { backgroundColor: colors.surface, padding: 12, gap: 4, flexGrow: 1, flexBasis: '45%' },
-  tileValue: { color: colors.text, fontSize: 22, fontWeight: '700' },
-  spread: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  range: {
-    borderWidth: 1,
-    borderColor: '#747474',
-    borderRadius: corner.pill,
-    height: 30,
-    paddingHorizontal: 8,
-    justifyContent: 'center',
-  },
-  rangeActive: { borderColor: colors.accent },
-  rangeText: { color: colors.muted, fontSize: 12 },
-  rangeTextActive: { color: colors.accent },
-  sessionRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 12,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.surface,
-  },
-  historyRow: {
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.surface,
-    gap: 2,
-  },
-  image: { width: '100%', backgroundColor: colors.text },
+  screen: { flex: 1, backgroundColor: color.background },
+  flex: { flex: 1 },
+  meta: { ...type.bodySmall, color: color.textMuted },
+  small: { ...type.caption, color: color.textMuted },
+  strong: { ...type.bodySmallStrong, color: color.textPrimary },
+  link: { ...type.bodySmallStrong, color: color.accent, textDecorationLine: 'underline' },
+  linkTarget: { minHeight: size.target, justifyContent: 'center', alignSelf: 'flex-start' },
+  main: { padding: space[4], alignItems: 'center' },
+  column: { width: '100%', maxWidth: layout.appColumnForm, gap: space[4] },
+  group: { gap: space[2] },
+  block: { gap: space[1] },
+  ranges: { flexDirection: 'row', gap: space[2] },
+  sessionRow: { flexDirection: 'row', justifyContent: 'space-between', gap: space[3] },
+  sessionSets: { flex: 1, textAlign: 'right' },
+  historyRow: { paddingVertical: space[3], paddingHorizontal: space[4], gap: space[1] },
+  image: { width: '100%', backgroundColor: color.imageBackdrop, borderRadius: radius.sm },
   footer: {
-    paddingTop: 12,
-    paddingHorizontal: 16,
-    borderTopWidth: 1,
-    borderTopColor: colors.surface,
+    paddingTop: space[3],
+    paddingHorizontal: space[4],
+    backgroundColor: color.surface1,
+    borderTopWidth: stroke.thin,
+    borderTopColor: color.borderSubtle,
     alignItems: 'center',
   },
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    justifyContent: 'center',
-    padding: 16,
-    alignItems: 'center',
-  },
-  sheet: { backgroundColor: colors.background, padding: 16, gap: 12, width: '100%', maxWidth: 480 },
-  pickRow: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.surface, gap: 2 },
+  footerColumn: { width: '100%', maxWidth: layout.appColumnForm, gap: space[2] },
+  picks: { flexGrow: 0 },
+  pickDivider: { height: stroke.thin, backgroundColor: color.dividerRaised },
 });

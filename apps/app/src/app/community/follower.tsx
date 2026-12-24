@@ -4,7 +4,9 @@ import { Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { PersonRow } from '../../community/PersonRow.tsx';
 import { errorText, network } from '../../lib/api.ts';
-import { Body, Button, ErrorText, Loading, Screen } from '../../ui/components.tsx';
+import { CardList } from '../../ui/Card.tsx';
+import { Button, Loading, Screen } from '../../ui/components.tsx';
+import { EmptyState, LoadError } from '../../ui/feedback.tsx';
 
 export default function FollowersScreen() {
   const [list, setList] = useState<Person[] | null>(null);
@@ -23,29 +25,43 @@ export default function FollowersScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: 'Follower' }} />
-      <ErrorText>{error}</ErrorText>
+      <LoadError
+        message={error}
+        onRetry={
+          list === null
+            ? () => {
+                setError('');
+                load().catch((caught: unknown) => {
+                  setError(errorText(caught));
+                });
+              }
+            : undefined
+        }
+      />
       {list === null ? (
         error === '' && <Loading />
       ) : list.length === 0 ? (
-        <Body muted>Dir folgt noch niemand.</Body>
+        <EmptyState icon="community">Dir folgt noch niemand.</EmptyState>
       ) : (
-        list.map((person) => (
-          <PersonRow key={person.userId} person={person}>
-            <Button
-              label="Entfernen"
-              variant="secondary"
-              accessibilityLabel={`${person.displayName} als Follower entfernen`}
-              onPress={() => {
-                setError('');
-                network('DELETE', `/followers/${person.userId}`)
-                  .then(load)
-                  .catch((caught: unknown) => {
-                    setError(errorText(caught));
-                  });
-              }}
-            />
-          </PersonRow>
-        ))
+        <CardList>
+          {list.map((person) => (
+            <PersonRow key={person.userId} person={person}>
+              <Button
+                label="Entfernen"
+                variant="secondary"
+                accessibilityLabel={`${person.displayName} als Follower entfernen`}
+                onPress={() => {
+                  setError('');
+                  network('DELETE', `/followers/${person.userId}`)
+                    .then(load)
+                    .catch((caught: unknown) => {
+                      setError(errorText(caught));
+                    });
+                }}
+              />
+            </PersonRow>
+          ))}
+        </CardList>
       )}
     </Screen>
   );

@@ -2,8 +2,9 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { errorText, network } from '../lib/api.ts';
-import { colors } from '../ui/components.tsx';
 import { Icon } from '../ui/icons.tsx';
+import { pressState } from '../ui/states.ts';
+import { color, radius, size, space, type } from '../ui/theme.ts';
 
 export function LikeButton({
   workoutId,
@@ -31,17 +32,28 @@ export function LikeButton({
       },
     );
   };
-  const color = state.liked ? colors.accent : colors.muted;
   return (
     <Pressable
       role="button"
       aria-pressed={state.liked}
+      // aria-pressed kennen iOS und Android nicht.
+      accessibilityState={{ selected: state.liked }}
+      {...({ dataSet: { focus: 'inner' } } as object)}
       aria-label={`Gefällt mir, ${String(state.likes)}`}
       onPress={toggle}
-      style={({ pressed }) => [styles.button, pressed && { opacity: 0.7 }]}
+      style={(interaction) => {
+        const { pressed, hovered } = pressState(interaction);
+        return [styles.button, (pressed || hovered === true) && styles.pressed];
+      }}
     >
-      <Icon name="heart" color={color} size={22} filled={state.liked} strokeWidth={1.6} />
-      <Text style={[styles.text, { color }]}>
+      <Icon
+        name="heart"
+        color={state.liked ? color.accent : color.textMuted}
+        size={22}
+        filled={state.liked}
+        strokeWidth={1.6}
+      />
+      <Text style={[styles.text, state.liked && styles.liked]}>
         {label === undefined ? String(state.likes) : label(state.liked, state.likes)}
       </Text>
     </Pressable>
@@ -49,6 +61,15 @@ export function LikeButton({
 }
 
 const styles = StyleSheet.create({
-  button: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingRight: 8 },
-  text: { fontSize: 14 },
+  button: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+    minHeight: size.target,
+    paddingHorizontal: space[2],
+    borderRadius: radius.md,
+  },
+  pressed: { backgroundColor: color.surface2 },
+  text: { ...type.bodySmall, color: color.textMuted, fontVariant: ['tabular-nums'] },
+  liked: { fontFamily: type.bodySmallStrong.fontFamily, color: color.textPrimary },
 });

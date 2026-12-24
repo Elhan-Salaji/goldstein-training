@@ -8,12 +8,19 @@ export function parseDecimal(text: string): number | null {
   return Number(normalized);
 }
 
+const NOT_A_NUMBER = 'Bitte gib eine Zahl ein, z. B. 80,5.';
+const OUT_OF_RANGE = 'Bitte gib einen Wert zwischen';
+
+/** Gehört die Meldung zum Eingabefeld (und nicht zum Speichern)? */
+export const isValueProblem = (message: string): boolean =>
+  message === NOT_A_NUMBER || message.startsWith(OUT_OF_RANGE);
+
 export function valueProblem(metric: BodyMetric, text: string): string | null {
   const value = parseDecimal(text);
   const { min, max } = BODY_METRIC_LIMITS[metric];
-  if (value === null) return 'Bitte gib eine Zahl ein, z. B. 80,5.';
+  if (value === null) return NOT_A_NUMBER;
   if (value < min || value > max) {
-    return `Bitte gib einen Wert zwischen ${String(min)} und ${String(max)} ein.`;
+    return `${OUT_OF_RANGE} ${String(min)} und ${String(max)} ein.`;
   }
   return null;
 }

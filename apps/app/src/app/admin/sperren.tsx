@@ -5,7 +5,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { errorText, network } from '../../lib/api.ts';
 import { berlinDay, formatShortDay } from '../../lib/format.ts';
-import { Body, Button, colors, ErrorText, Heading, Loading, Screen } from '../../ui/components.tsx';
+import { CardList } from '../../ui/Card.tsx';
+import { Button, Heading, Loading, Row, Screen } from '../../ui/components.tsx';
+import { EmptyState, LoadError } from '../../ui/feedback.tsx';
+import { color, space, type } from '../../ui/theme.ts';
 
 export default function BansScreen() {
   const [list, setList] = useState<Ban[] | null>(null);
@@ -23,8 +26,8 @@ export default function BansScreen() {
 
   return (
     <Screen wide>
-      <View style={styles.header}>
-        <Heading>Sperren</Heading>
+      <Heading>Sperren</Heading>
+      <Row>
         <Button
           label="Meldungen"
           variant="secondary"
@@ -32,60 +35,68 @@ export default function BansScreen() {
             router.push('/admin/meldungen');
           }}
         />
-      </View>
-      <ErrorText>{error}</ErrorText>
+      </Row>
+      <LoadError
+        message={error}
+        onRetry={
+          list === null
+            ? () => {
+                setError('');
+                load().catch((caught: unknown) => {
+                  setError(errorText(caught));
+                });
+              }
+            : undefined
+        }
+      />
       {list === null ? (
         error === '' && <Loading />
       ) : list.length === 0 ? (
-        <Body muted>Kein Konto gesperrt.</Body>
+        <EmptyState icon="check">Kein Konto gesperrt.</EmptyState>
       ) : (
-        list.map((ban) => {
-          const name = ban.user.username === '' ? ban.user.displayName : `@${ban.user.username}`;
-          return (
-            <View key={ban.user.userId} style={styles.row}>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={styles.name}>{name}</Text>
-                <Text style={styles.meta}>
-                  seit {formatShortDay(berlinDay(new Date(ban.createdAt)))} · {ban.reason}
-                </Text>
+        <CardList>
+          {list.map((ban) => {
+            const name = ban.user.username === '' ? ban.user.displayName : `@${ban.user.username}`;
+            return (
+              <View key={ban.user.userId} style={styles.row}>
+                <View style={styles.text}>
+                  <Text style={styles.name}>{name}</Text>
+                  <Text style={styles.meta}>
+                    seit {formatShortDay(berlinDay(new Date(ban.createdAt)))} · {ban.reason}
+                  </Text>
+                </View>
+                <Button
+                  label="Aufheben"
+                  variant="secondary"
+                  accessibilityLabel={`Sperre von ${name} aufheben`}
+                  onPress={() => {
+                    setError('');
+                    network('DELETE', `/admin/bans/${ban.user.userId}`)
+                      .then(load)
+                      .catch((caught: unknown) => {
+                        setError(errorText(caught));
+                      });
+                  }}
+                />
               </View>
-              <Button
-                label="Aufheben"
-                variant="secondary"
-                accessibilityLabel={`Sperre von ${name} aufheben`}
-                onPress={() => {
-                  setError('');
-                  network('DELETE', `/admin/bans/${ban.user.userId}`)
-                    .then(load)
-                    .catch((caught: unknown) => {
-                      setError(errorText(caught));
-                    });
-                }}
-              />
-            </View>
-          );
-        })
+            );
+          })}
+        </CardList>
       )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 12,
-  },
   row: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 12,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.surface,
+    gap: space[3],
+    paddingVertical: space[3],
+    paddingHorizontal: space[4],
   },
-  name: { color: colors.text, fontSize: 16, fontWeight: '700' },
-  meta: { color: colors.muted, fontSize: 13 },
+  text: { flexGrow: 1, flexBasis: 180, gap: space[1] },
+  name: { ...type.bodyStrong, color: color.textPrimary },
+  meta: { ...type.bodySmall, color: color.textMuted },
 });

@@ -49,6 +49,8 @@ test('Workout loggen: leer starten, Übung hinzufügen, Sätze abhaken, abschlie
   await expect(visible(page.getByText('2 Sätze: 60 × 8 · 62,5 × 8'))).toBeVisible();
   await expect(visible(page.getByText('980 kg'))).toBeVisible();
 
+  // Die Zeile zur Sichtbarkeit lädt nach und schiebt die Buttons darunter nach unten.
+  await expect(visible(page.getByRole('button', { name: 'Sichtbarkeit ändern' }))).toBeVisible();
   await visible(page.getByRole('button', { name: 'Zur Startseite' })).click();
   await expect(visible(page.getByText('Neuer Rekord', { exact: false }))).toBeVisible();
   expect(errors).toEqual([]);
@@ -96,12 +98,12 @@ test('Neu hinzugefügte Übung zeigt die Werte vom letzten Mal, Abhaken übernim
   await visible(page.getByLabel('Übung suchen', { exact: true })).fill('E2E Kreuz');
   await visible(page.getByRole('button', { name: /^E2E Kreuzheben/ })).click();
 
-  // Grau im Feld und in der Spalte „Letztes Mal“, ohne das Workout neu zu öffnen.
+  // Grau im Feld und unter „Letztes Mal“, ohne das Workout neu zu öffnen.
   const weight = visible(page.getByLabel(`kg Satz 1 ${exercise.name}`, { exact: true }));
   const reps = visible(page.getByLabel(`Wdh Satz 1 ${exercise.name}`, { exact: true }));
   await expect(weight).toHaveAttribute('placeholder', '100');
   await expect(reps).toHaveAttribute('placeholder', '5');
-  await expect(visible(page.getByText('100 × 5', { exact: true }))).toBeVisible();
+  await expect(visible(page.getByText(/100 × 5$/))).toBeVisible();
 
   // Abhaken mit leeren Feldern übernimmt die grauen Werte.
   await visible(page.getByRole('checkbox', { name: `Satz 1 ${exercise.name} erledigt` })).click();

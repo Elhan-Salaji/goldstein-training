@@ -6,20 +6,13 @@
 import type { Report } from '@gt/contracts';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { errorText, network } from '../../lib/api.ts';
 import { berlinDay, formatShortDay } from '../../lib/format.ts';
-import {
-  Body,
-  Button,
-  Chip,
-  colors,
-  ErrorText,
-  Field,
-  Heading,
-  Loading,
-  Screen,
-} from '../../ui/components.tsx';
+import { Card } from '../../ui/Card.tsx';
+import { Body, Button, Chip, Field, Heading, Loading, Row, Screen } from '../../ui/components.tsx';
+import { Badge, EmptyState, LoadError } from '../../ui/feedback.tsx';
+import { color, space, type } from '../../ui/theme.ts';
 
 const STATUS = [
   ['open', 'Offen'],
@@ -84,29 +77,28 @@ export default function ReportsScreen() {
 
   return (
     <Screen wide>
-      <View style={styles.header}>
-        <Heading>Meldungen</Heading>
-        <View style={styles.actions}>
-          <Button
-            label="Sperren"
-            variant="secondary"
-            onPress={() => {
-              router.push('/admin/sperren');
-            }}
-          />
-          <Button
-            label="Übungen"
-            variant="secondary"
-            onPress={() => {
-              router.push('/admin/uebungen');
-            }}
-          />
-        </View>
-      </View>
-      <View style={styles.actions}>
+      <Heading>Meldungen</Heading>
+      <Row>
+        <Button
+          label="Sperren"
+          variant="secondary"
+          onPress={() => {
+            router.push('/admin/sperren');
+          }}
+        />
+        <Button
+          label="Übungen"
+          variant="secondary"
+          onPress={() => {
+            router.push('/admin/uebungen');
+          }}
+        />
+      </Row>
+      <Row label="Status">
         {STATUS.map(([value, label]) => (
           <Chip
             key={value}
+            single
             label={label}
             selected={status === value}
             onPress={() => {
@@ -114,10 +106,22 @@ export default function ReportsScreen() {
             }}
           />
         ))}
-      </View>
-      <ErrorText>{error}</ErrorText>
+      </Row>
+      <LoadError
+        message={error}
+        onRetry={
+          list === null
+            ? () => {
+                setError('');
+                load().catch((caught: unknown) => {
+                  setError(errorText(caught));
+                });
+              }
+            : undefined
+        }
+      />
       {pending !== null && (
-        <View style={styles.confirm}>
+        <Card variant="danger" style={styles.confirm}>
           <Body>
             {pending.decision === 'ban'
               ? `${who(pending.report.targetUser)} sperren? Alle Sitzungen enden sofort, eine neue Anmeldung ist nicht möglich. Die Sperre lässt sich unter „Sperren“ wieder aufheben.`
@@ -134,7 +138,7 @@ export default function ReportsScreen() {
             Die Begründung geht per E-Mail an die betroffene Person. Nenne den Verstoß gegen die
             Community-Regeln, keine Daten der meldenden Person.
           </Body>
-          <View style={styles.actions}>
+          <Row>
             <Button
               label={pending.decision === 'ban' ? 'Konto sperren' : 'Kommentar ausblenden'}
               variant="danger"
@@ -150,28 +154,28 @@ export default function ReportsScreen() {
                 setPending(null);
               }}
             />
-          </View>
-        </View>
+          </Row>
+        </Card>
       )}
       {list === null ? (
         error === '' && <Loading />
       ) : list.length === 0 ? (
-        <Body muted>Keine Meldungen.</Body>
+        <EmptyState icon="check">Keine Meldungen.</EmptyState>
       ) : (
         list.map((report) => (
-          <View key={report.id} style={styles.card}>
-            <View style={styles.cardHead}>
-              <Text style={styles.badge}>{TARGET_LABELS[report.targetType]}</Text>
-              <Text style={styles.meta}>
-                {formatShortDay(berlinDay(new Date(report.createdAt)))} · gemeldet von{' '}
-                {who(report.reporter)} · betrifft {who(report.targetUser)}
-              </Text>
-              {report.targetBanned && <Text style={[styles.badge, styles.banned]}>gesperrt</Text>}
-            </View>
+          <Card key={report.id}>
+            <Row>
+              <Badge>{TARGET_LABELS[report.targetType]}</Badge>
+              {report.targetBanned && <Badge tone="danger">gesperrt</Badge>}
+            </Row>
+            <Text style={styles.meta}>
+              {formatShortDay(berlinDay(new Date(report.createdAt)))} · gemeldet von{' '}
+              {who(report.reporter)} · betrifft {who(report.targetUser)}
+            </Text>
             <Text style={styles.preview}>{report.preview}</Text>
             <Text style={styles.meta}>Grund: {report.reason}</Text>
             {report.status === 'open' && (
-              <View style={styles.actions}>
+              <Row>
                 <Button
                   label="Abweisen"
                   variant="secondary"
@@ -184,6 +188,7 @@ export default function ReportsScreen() {
                 {report.targetType === 'comment' && (
                   <Button
                     label="Ausblenden"
+                    variant="secondary"
                     accessibilityLabel={`Kommentar „${report.preview}“ ausblenden`}
                     onPress={() => {
                       setReason(report.reason);
@@ -202,9 +207,9 @@ export default function ReportsScreen() {
                     }}
                   />
                 )}
-              </View>
+              </Row>
             )}
-          </View>
+          </Card>
         ))
       )}
     </Screen>
@@ -212,32 +217,7 @@ export default function ReportsScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 12,
-  },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  confirm: { gap: 10, backgroundColor: colors.surface, padding: 14 },
-  card: {
-    gap: 8,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.surface,
-  },
-  cardHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
-  badge: {
-    color: colors.accent,
-    fontSize: 12,
-    borderWidth: 1,
-    borderColor: colors.accent,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    textTransform: 'uppercase',
-  },
-  banned: { color: colors.danger, borderColor: colors.danger },
-  preview: { color: colors.text, fontSize: 15 },
-  meta: { color: colors.muted, fontSize: 13 },
+  confirm: { gap: space[3] },
+  preview: { ...type.body, color: color.textPrimary },
+  meta: { ...type.bodySmall, color: color.textMuted },
 });

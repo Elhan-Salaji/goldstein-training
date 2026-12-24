@@ -413,3 +413,19 @@ export function appendExercise(
     ],
   };
 }
+
+/** Kürzel aus `setLabel` ausgeschrieben: für Screenreader und die Legende. */
+export const SET_LETTERS: Record<string, { name: string; legend: string }> = {
+  A: { name: 'Aufwärmsatz', legend: 'A = Aufwärmen' },
+  D: { name: 'Dropsatz', legend: 'D = Drop' },
+  V: { name: 'Satz bis zum Versagen', legend: 'V = Versagen' },
+};
+
+/** Nur die Kürzel, die in dieser Übung vorkommen. */
+export function setLegend(sets: readonly DraftSet[]): string {
+  const used = new Set(sets.map((_, index) => setLabel(sets, index)));
+  return Object.entries(SET_LETTERS)
+    .filter(([letter]) => used.has(letter))
+    .map(([, entry]) => entry.legend)
+    .join(' · ');
+}

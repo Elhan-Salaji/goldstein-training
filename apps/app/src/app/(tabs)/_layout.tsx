@@ -6,8 +6,10 @@ import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSession } from '../../lib/session.tsx';
-import { colors, Loading } from '../../ui/components.tsx';
+import { Loading } from '../../ui/components.tsx';
 import { Icon, type IconName } from '../../ui/icons.tsx';
+import { TabButton, TabLabel } from '../../ui/TabBarItem.tsx';
+import { color, size, stroke } from '../../ui/theme.ts';
 
 const TABS: { name: string; title: string; icon: IconName }[] = [
   { name: 'index', title: 'Start', icon: 'start' },
@@ -28,20 +30,18 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        sceneStyle: { backgroundColor: colors.background, paddingTop: insets.top },
+        sceneStyle: { backgroundColor: color.background, paddingTop: insets.top },
         tabBarHideOnKeyboard: true,
         tabBarStyle: {
-          backgroundColor: colors.background,
-          borderTopColor: colors.surface,
-          borderTopWidth: 1,
-          height: 64,
-          paddingTop: 6,
-          paddingBottom: 8,
+          backgroundColor: color.surface1,
+          borderTopColor: color.borderSubtle,
+          borderTopWidth: stroke.thin,
+          height: size.tabBar + insets.bottom,
+          paddingBottom: insets.bottom,
         },
-        tabBarActiveTintColor: colors.accent,
-        tabBarInactiveTintColor: colors.muted,
-        // Fünf Reiter: „Community“ passt in 10 px auch auf schmale Telefone.
-        tabBarLabelStyle: { fontSize: 10, textTransform: 'uppercase', letterSpacing: 0.3 },
+        tabBarActiveTintColor: color.accent,
+        tabBarInactiveTintColor: color.textMuted,
+        tabBarButton: (props) => <TabButton {...props} />,
       }}
     >
       {TABS.map((tab) => (
@@ -50,7 +50,8 @@ export default function TabLayout() {
           name={tab.name}
           options={{
             title: tab.title,
-            tabBarIcon: ({ color }) => <Icon name={tab.icon} color={color} />,
+            tabBarIcon: ({ color: tint }) => <Icon name={tab.icon} color={tint} />,
+            tabBarLabel: ({ focused }) => <TabLabel title={tab.title} focused={focused} />,
           }}
         />
       ))}

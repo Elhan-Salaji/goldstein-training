@@ -19,12 +19,13 @@ export const API_URL =
     : CONFIGURED_API_URL;
 
 export { ApiError, type FieldError } from './errors.ts';
-import { ApiError, type FieldError } from './errors.ts';
+import { ApiError, type FieldError, UNREACHABLE } from './errors.ts';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 /** Fehlercodes von Better Auth, die Texte dort sind englisch. */
 const AUTH_MESSAGES: Record<string, string> = {
+  INVALID_EMAIL: 'Bitte gib eine gültige E-Mail-Adresse ein.',
   INVALID_EMAIL_OR_PASSWORD: 'E-Mail oder Passwort stimmt nicht.',
   INVALID_PASSWORD: 'Das Passwort stimmt nicht.',
   EMAIL_NOT_VERIFIED: 'Bitte bestätige zuerst deine E-Mail-Adresse.',
@@ -78,7 +79,7 @@ export async function network<T>(method: string, path: string, body?: unknown): 
   try {
     response = await fetch(`${API_URL}${path}`, init);
   } catch {
-    throw new ApiError(0, 'Die API ist nicht erreichbar.');
+    throw new ApiError(0, UNREACHABLE);
   }
   const issued = issuedToken(response.headers);
   if (issued !== null) await saveSessionToken(issued);

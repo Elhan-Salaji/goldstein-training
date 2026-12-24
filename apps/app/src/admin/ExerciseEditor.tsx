@@ -2,9 +2,13 @@
  * Formular für gemeinsame Übungen: Texte, Typ, Kategorie, Muskeln, Geräte.
  */
 import { EXERCISE_TYPES, type MasterData } from '@gt/contracts';
-import { StyleSheet, Text, View } from 'react-native';
+import { useRef } from 'react';
+import { StyleSheet, Text, View, type ViewInstance } from 'react-native';
 import type { FieldError } from '../lib/api.ts';
-import { Body, Chip, colors, Field } from '../ui/components.tsx';
+import { Card } from '../ui/Card.tsx';
+import { Body, Chip, ErrorText, Field, Label, Row } from '../ui/components.tsx';
+import { useRevealTarget } from '../ui/reveal.ts';
+import { color, space, type } from '../ui/theme.ts';
 import {
   cycleMuscle,
   type ExerciseForm,
@@ -31,46 +35,49 @@ export function ExerciseEditor({ form, onChange, masterData, errors }: Props) {
 
   return (
     <View style={styles.editor}>
-      <Field
-        label="Name (deutsch)"
-        value={form.nameDe}
-        onChangeText={(value) => {
-          set('nameDe', value);
-        }}
-        error={errorFor(errors, 'translations.de.name')}
-      />
-      <Field
-        label="Anleitung (deutsch)"
-        value={form.instructionsDe}
-        onChangeText={(value) => {
-          set('instructionsDe', value);
-        }}
-        multiline
-        error={errorFor(errors, 'translations.de.instructions')}
-      />
-      <Field
-        label="Name (englisch, optional)"
-        value={form.nameEn}
-        onChangeText={(value) => {
-          set('nameEn', value);
-        }}
-        error={errorFor(errors, 'translations.en')}
-      />
-      {form.nameEn.trim() !== '' && (
+      <Card style={styles.fields}>
         <Field
-          label="Anleitung (englisch)"
-          value={form.instructionsEn}
+          label="Name (deutsch)"
+          value={form.nameDe}
           onChangeText={(value) => {
-            set('instructionsEn', value);
+            set('nameDe', value);
+          }}
+          error={errorFor(errors, 'translations.de.name')}
+        />
+        <Field
+          label="Anleitung (deutsch)"
+          value={form.instructionsDe}
+          onChangeText={(value) => {
+            set('instructionsDe', value);
           }}
           multiline
+          error={errorFor(errors, 'translations.de.instructions')}
         />
-      )}
+        <Field
+          label="Name (englisch, optional)"
+          value={form.nameEn}
+          onChangeText={(value) => {
+            set('nameEn', value);
+          }}
+          error={errorFor(errors, 'translations.en')}
+        />
+        {form.nameEn.trim() !== '' && (
+          <Field
+            label="Anleitung (englisch)"
+            value={form.instructionsEn}
+            onChangeText={(value) => {
+              set('instructionsEn', value);
+            }}
+            multiline
+          />
+        )}
+      </Card>
 
-      <Section title="Typ" hint="Bestimmt, welche Werte ein Satz hat.">
+      <Section single title="Typ" hint="Bestimmt, welche Werte ein Satz hat.">
         {EXERCISE_TYPES.map((type) => (
           <Chip
             key={type}
+            single
             label={TYPE_LABELS[type]}
             selected={form.exerciseType === type}
             onPress={() => {
@@ -101,13 +108,13 @@ export function ExerciseEditor({ form, onChange, masterData, errors }: Props) {
         {muscleSections(masterData).map((section) => (
           <View key={section.key} style={styles.group}>
             <Text style={styles.groupTitle}>{section.title}</Text>
-            <View style={styles.chips}>
+            <Row>
               {section.muscles.map((muscle) => {
                 const role = muscleRole(form, muscle.id);
                 return (
                   <Chip
                     key={muscle.id}
-                    label={role === 'secondary' ? `${muscle.name} (sekundär)` : muscle.name}
+                    label={muscle.name}
                     selected={role !== null}
                     tone={role === 'secondary' ? 'muted' : 'accent'}
                     onPress={() => {
@@ -116,7 +123,7 @@ export function ExerciseEditor({ form, onChange, masterData, errors }: Props) {
                   />
                 );
               })}
-            </View>
+            </Row>
           </View>
         ))}
       </Section>
@@ -141,34 +148,33 @@ function Section({
   title,
   hint,
   error,
+  single = false,
   children,
 }: {
   title: string;
   hint?: string;
   error?: string | undefined;
+  /** Einfachauswahl: die Chips bilden eine radiogroup. */
+  single?: boolean;
   children: React.ReactNode;
 }) {
+  const ref = useRef<ViewInstance>(null);
+  useRevealTarget(error !== undefined, ref, false);
   return (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
-      {hint !== undefined && <Body muted>{hint}</Body>}
-      <View style={styles.chips}>{children}</View>
-      {error !== undefined && <Text style={styles.error}>{error}</Text>}
+    <View ref={ref}>
+      <Card>
+        <Label>{title}</Label>
+        {hint !== undefined && <Body muted>{hint}</Body>}
+        <Row {...(single ? { label: title } : {})}>{children}</Row>
+        <ErrorText>{error}</ErrorText>
+      </Card>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  group: { width: '100%', gap: 6 },
-  groupTitle: { color: colors.muted, fontSize: 12, textTransform: 'uppercase', letterSpacing: 1.4 },
-  editor: { gap: 20 },
-  section: { gap: 8 },
-  sectionTitle: {
-    color: colors.muted,
-    fontSize: 13,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-  },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  error: { color: colors.danger, fontSize: 14 },
+  group: { width: '100%', gap: space[2] },
+  groupTitle: { ...type.captionStrong, color: color.textSecondary },
+  editor: { gap: space[4] },
+  fields: { gap: space[4] },
 });

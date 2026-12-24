@@ -4,7 +4,8 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { OwnExerciseForm } from '../../../exercises/OwnExerciseForm.tsx';
 import { api, errorText } from '../../../lib/api.ts';
-import { ErrorText, Loading, Screen } from '../../../ui/components.tsx';
+import { Loading, Screen } from '../../../ui/components.tsx';
+import { LoadError } from '../../../ui/feedback.tsx';
 
 export default function EditOwnExerciseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -34,7 +35,7 @@ export default function EditOwnExerciseScreen() {
         error === '' ? (
           <Loading />
         ) : (
-          <ErrorText>{error}</ErrorText>
+          <LoadError message={error} />
         )
       ) : (
         <OwnExerciseForm exercise={exercise} onSaved={back} onCancel={back} />

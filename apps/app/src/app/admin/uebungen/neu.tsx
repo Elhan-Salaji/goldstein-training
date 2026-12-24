@@ -1,11 +1,12 @@
 import { exerciseCreateSchema, type ExerciseDetail, type MasterData } from '@gt/contracts';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
 import { ExerciseEditor } from '../../../admin/ExerciseEditor.tsx';
 import { emptyForm, toCreatePayload } from '../../../exercises/exercise-form.ts';
 import { api, ApiError, errorText, type FieldError } from '../../../lib/api.ts';
-import { Button, ErrorText, Heading, Loading, Screen } from '../../../ui/components.tsx';
+import { Button, Heading, Loading, Row, Screen } from '../../../ui/components.tsx';
+import { LoadError } from '../../../ui/feedback.tsx';
+import { useReveal } from '../../../ui/reveal.ts';
 
 export default function NewExercise() {
   const [masterData, setMasterData] = useState<MasterData | null>(null);
@@ -13,6 +14,7 @@ export default function NewExercise() {
   const [fields, setFields] = useState<FieldError[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const reveal = useReveal();
 
   useEffect(() => {
     api<MasterData>('GET', '/master-data')
@@ -27,6 +29,7 @@ export default function NewExercise() {
     const check = exerciseCreateSchema.safeParse(payload);
     if (!check.success) {
       setFields(check.error.issues.map((i) => ({ field: i.path.join('.'), message: i.message })));
+      reveal.request();
       return;
     }
     setBusy(true);
@@ -38,6 +41,7 @@ export default function NewExercise() {
       .catch((caught: unknown) => {
         setError(errorText(caught));
         if (caught instanceof ApiError) setFields(caught.fields);
+        reveal.request();
       })
       .finally(() => {
         setBusy(false);
@@ -45,22 +49,22 @@ export default function NewExercise() {
   };
 
   return (
-    <Screen wide>
+    <Screen wide reveal={reveal}>
       <Heading>Neue Übung</Heading>
       {masterData === null ? (
         error === '' ? (
           <Loading />
         ) : (
-          <ErrorText>{error}</ErrorText>
+          <LoadError message={error} />
         )
       ) : (
         <>
           <ExerciseEditor form={form} onChange={setForm} masterData={masterData} errors={fields} />
-          <ErrorText>{error}</ErrorText>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
+          <LoadError message={error} />
+          <Row>
             <Button label="Anlegen" onPress={save} busy={busy} />
             <Button label="Abbrechen" variant="secondary" onPress={() => router.back()} />
-          </View>
+          </Row>
         </>
       )}
     </Screen>

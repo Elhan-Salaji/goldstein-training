@@ -4,7 +4,9 @@ import { Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { PersonRow } from '../../community/PersonRow.tsx';
 import { errorText, network } from '../../lib/api.ts';
-import { Body, Button, ErrorText, Loading, Screen } from '../../ui/components.tsx';
+import { CardList } from '../../ui/Card.tsx';
+import { Body, Button, Loading, Screen } from '../../ui/components.tsx';
+import { EmptyState, LoadError } from '../../ui/feedback.tsx';
 
 export default function BlockedScreen() {
   const [list, setList] = useState<Person[] | null>(null);
@@ -24,29 +26,43 @@ export default function BlockedScreen() {
     <Screen>
       <Stack.Screen options={{ title: 'Blockierte Personen' }} />
       <Body muted>Blockierte sehen nichts von dir und du nichts von ihnen.</Body>
-      <ErrorText>{error}</ErrorText>
+      <LoadError
+        message={error}
+        onRetry={
+          list === null
+            ? () => {
+                setError('');
+                load().catch((caught: unknown) => {
+                  setError(errorText(caught));
+                });
+              }
+            : undefined
+        }
+      />
       {list === null ? (
         error === '' && <Loading />
       ) : list.length === 0 ? (
-        <Body muted>Du hast niemanden blockiert.</Body>
+        <EmptyState icon="community">Du hast niemanden blockiert.</EmptyState>
       ) : (
-        list.map((person) => (
-          <PersonRow key={person.userId} person={person} link={false}>
-            <Button
-              label="Aufheben"
-              variant="secondary"
-              accessibilityLabel={`Blockierung von ${person.displayName} aufheben`}
-              onPress={() => {
-                setError('');
-                network('DELETE', `/profiles/${person.userId}/block`)
-                  .then(load)
-                  .catch((caught: unknown) => {
-                    setError(errorText(caught));
-                  });
-              }}
-            />
-          </PersonRow>
-        ))
+        <CardList>
+          {list.map((person) => (
+            <PersonRow key={person.userId} person={person} link={false}>
+              <Button
+                label="Aufheben"
+                variant="secondary"
+                accessibilityLabel={`Blockierung von ${person.displayName} aufheben`}
+                onPress={() => {
+                  setError('');
+                  network('DELETE', `/profiles/${person.userId}/block`)
+                    .then(load)
+                    .catch((caught: unknown) => {
+                      setError(errorText(caught));
+                    });
+                }}
+              />
+            </PersonRow>
+          ))}
+        </CardList>
       )}
     </Screen>
   );

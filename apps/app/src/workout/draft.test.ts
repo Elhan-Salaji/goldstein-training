@@ -19,6 +19,7 @@ import {
   toInput,
   updateSet,
   withPreviousSets,
+  setLegend,
 } from './draft.ts';
 
 const kg: TypeMetric = {
@@ -230,5 +231,20 @@ describe('Werte vom letzten Mal (#141)', () => {
     // Nichts zu tun: dasselbe Objekt, kein neues Rendern.
     expect(withPreviousSets(next, 'kniebeuge', [previous])).toBe(next);
     expect(withPreviousSets(added, 'kniebeuge', [])).toBe(added);
+  });
+});
+
+describe('setLegend', () => {
+  it('erklärt nur die vorkommenden Kürzel', () => {
+    const set = (setType: 'normal' | 'warmup' | 'failure') => ({
+      key: setType,
+      setType,
+      values: {},
+      completed: false,
+    });
+    expect(setLegend([set('normal')])).toBe('');
+    expect(setLegend([set('failure'), set('normal'), set('warmup')])).toBe(
+      'A = Aufwärmen · V = Versagen',
+    );
   });
 });

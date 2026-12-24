@@ -6,6 +6,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- App: dritter Teil des geschärften Designs: Trainer- und Admin-Bereich, Teilen-Bild mit den Schriften der App und App-Icon sind umgestellt; nach einer fehlgeschlagenen Prüfung springt die App zum ersten fehlerhaften Feld (#209)
+- App: zweiter Teil des geschärften Designs: Übungen, Routinen, Statistik, Community, Profil, Konto, Anmeldung, Körpermaße und Meilensteine sind umgestellt; Ladefehler ohne Netz erscheinen als Hinweis mit „Erneut versuchen“, Pflichtfelder und Fehler stehen am Feld (#209)
+- App: erster Teil des geschärften Designs mit Grundton `#141618`, den Schriften Montserrat und Inter samt Lizenzseite und neuen Bausteinen; Start, Workout, Zusammenfassung und Verlauf sind umgestellt
 - Website mit geschärftem Design, erster Teil: Grundstile, Bausteine und Startseite mit den Tokens `theme`, Inter selbst gehostet, Formulare mit Fehlertext am Feld und Einwilligung vor dem Absende-Button (#206)
 - Website mit geschärftem Design, zweiter Teil: alle übrigen Seitenarten, Schalter zum Anhalten der Bildergalerie, jede Seite mit genau einer Hauptüberschrift. Open Sans entfällt, das Foto im Seitenkopf bleibt sichtbar, der WhatsApp-Button ist wieder grün. Der Bildvergleich mit der alten Seite läuft nur noch von Hand (#206)
 - Design-Tokens für das geschärfte Design mit Grundton `#141618`, neben den bisherigen und mit geprüften Kontrasten. Website und App sehen unverändert aus (#204)
@@ -82,6 +85,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Behoben
 
+- App: Gewichte, Zeiten und Strecken sind auch bei 320 px vollständig lesbar (unter 420 px steht „Letztes Mal“ unter der Zeile), lange Titel brechen um, jede Ansicht hat genau eine Hauptüberschrift (#209)
+- App: Screenreader bekommen Fehler, Rückfragen, Like-Zustand, Feed-Kennzahlen und Diagramme angesagt; die Anmeldung zeigt die Meldung zur E-Mail-Adresse deutsch, Lizenzlinks öffnen nur per https, und ältere Browser starten ohne den Fokusring-Zusatz statt leer zu bleiben (#209)
 - Deploy der Website (Staging und live): Ein Verbindungs-Timeout beim Hochladen lässt den Lauf nicht mehr sofort scheitern, der Upload versucht es bis zu dreimal (#211)
 - Website: Im Bild zur Neujahrsaktion steht „Reden ist Silber“ statt „Rede ist Silber“. Bild, Beitragstext, Frist und Schlagwort gelten für 2027, `/tag/2026/` leitet auf `/tag/2027/` weiter (#213)
 - Tests: Ein Lauf mit Datenbank bekommt keinen Turbo-Cache-Treffer mehr von einem Lauf ohne, bei dem die Datenbanktests übersprungen wurden (`DATABASE_ADMIN_URL` zählt jetzt zum Cache-Schlüssel)

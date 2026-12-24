@@ -2,11 +2,12 @@
 import type { Feedback } from '@gt/contracts';
 import { StyleSheet, Text, View } from 'react-native';
 import { berlinDay, formatShortDay } from '../lib/format.ts';
-import { colors } from '../ui/components.tsx';
+import { CardList } from '../ui/Card.tsx';
+import { color, space, type } from '../ui/theme.ts';
 
 export function FeedbackList({ feedback }: { feedback: readonly Feedback[] }) {
   return (
-    <>
+    <CardList>
       {feedback.map((entry) => (
         <View key={entry.id} style={styles.entry}>
           <Text style={styles.meta}>
@@ -15,12 +16,12 @@ export function FeedbackList({ feedback }: { feedback: readonly Feedback[] }) {
           <Text style={styles.body}>{entry.body}</Text>
         </View>
       ))}
-    </>
+    </CardList>
   );
 }
 
 const styles = StyleSheet.create({
-  entry: { gap: 4, padding: 12, backgroundColor: colors.surface },
-  meta: { color: colors.muted, fontSize: 12 },
-  body: { color: colors.text, fontSize: 14 },
+  entry: { gap: space[1], padding: space[4] },
+  meta: { ...type.caption, color: color.textMuted },
+  body: { ...type.body, color: color.textSecondary },
 });

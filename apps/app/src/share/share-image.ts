@@ -6,13 +6,14 @@
 import { Platform } from 'react-native';
 import { saveBlob } from '../account/download.ts';
 import { shareFile } from '../native/share-file';
+import { embedFonts } from './card-fonts.ts';
 import { CARD_HEIGHT, CARD_WIDTH } from './card.ts';
 
 export type ShareOutcome = 'shared' | 'saved' | 'cancelled' | 'unsupported';
 
 async function svgToPng(svg: string): Promise<Blob> {
   const image = new Image(CARD_WIDTH, CARD_HEIGHT);
-  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(await embedFonts(svg))}`;
   await image.decode();
   const canvas = document.createElement('canvas');
   canvas.width = CARD_WIDTH;

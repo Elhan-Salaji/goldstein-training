@@ -4,7 +4,9 @@ import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { PersonRow } from '../../community/PersonRow.tsx';
 import { errorText, network } from '../../lib/api.ts';
-import { Body, ErrorText, Field, Screen } from '../../ui/components.tsx';
+import { CardList } from '../../ui/Card.tsx';
+import { Field, Screen } from '../../ui/components.tsx';
+import { EmptyState, LoadError } from '../../ui/feedback.tsx';
 
 export default function SearchScreen() {
   const [query, setQuery] = useState('');
@@ -47,12 +49,16 @@ export default function SearchScreen() {
         autoCorrect={false}
         autoFocus
       />
-      <ErrorText>{error}</ErrorText>
+      <LoadError message={error} />
       {found !== null &&
         (found.length === 0 ? (
-          <Body muted>Niemand gefunden.</Body>
+          <EmptyState icon="search">Niemand gefunden.</EmptyState>
         ) : (
-          found.map((person) => <PersonRow key={person.userId} person={person} />)
+          <CardList>
+            {found.map((person) => (
+              <PersonRow key={person.userId} person={person} />
+            ))}
+          </CardList>
         ))}
     </Screen>
   );
