@@ -50,19 +50,22 @@ jobs:
           SSH_HOST: ${{ secrets.SERVER_SSH_HOST }}
           KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
         run: |
+          set -euo pipefail
           install -m 700 -d ~/.ssh
           install -m 600 /dev/null ~/.ssh/deploy
+          # Der Schlüssel verschwindet bei jedem Ende des Schritts, auch bei Fehlern.
+          trap 'rm -f ~/.ssh/deploy' EXIT
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          ssh_cmd=(ssh -i "$HOME/.ssh/deploy" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes)
+          ssh_cmd=(ssh -i "$HOME/.ssh/deploy" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=3)
           ziel="deploy@$SSH_HOST"
 
+          # Ohne Wiederholung: Ein halb gelaufener Deploy wird nicht blind neu gestartet.
           docker save "goldstein-api:$GITHUB_SHA" | gzip | "${ssh_cmd[@]}" "$ziel" 'gunzip | docker load'
           # Dateien aus dem Repo mit den Rechten aus uebertragen.sh, wie im
           # Probelauf der CI. Die Geheimnisse (*.env, ssh/) bleiben auf dem Server.
           RSYNC_RSH="${ssh_cmd[*]}" infra/server/uebertragen.sh "$ziel:/srv/goldstein/"
           "${ssh_cmd[@]}" "$ziel" "/srv/goldstein/deploy.sh goldstein-api:$GITHUB_SHA"
-          rm -f ~/.ssh/deploy
 
       - name: Von außen prüfen
         run: >
