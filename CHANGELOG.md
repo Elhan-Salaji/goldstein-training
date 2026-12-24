@@ -4,6 +4,16 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unveröffentlicht]
 
+### Entfernt
+
+- Website: Cookie-Hinweis samt Speicherwert `gt-consent` und Footer-Link „Cookie-Einstellungen“, weil nichts von einer Zustimmung abhängt (ADR 0015 ersetzt, #222)
+- Kontaktformulare: Einwilligungs-Checkbox entfällt in Browser, `kontakt.php` und Vertrag; Rechtsgrundlage ist die Anbahnung eines Vertrags, über dem Button steht ein Hinweis mit Link zur Datenschutzerklärung (#222)
+- Kontaktformulare: Trainingsziel „Schmerzreduktion“ (#222)
+
+### Geändert
+
+- Datenschutzerklärung, Cookie-Richtlinie und Verarbeitungsverzeichnis an diesen Stand angepasst, auch die Löschung der Spam-Zähler (#222)
+
 ### Hinzugefügt
 
 - App: dritter Teil des geschärften Designs: Trainer- und Admin-Bereich, Teilen-Bild mit den Schriften der App und App-Icon sind umgestellt; nach einer fehlgeschlagenen Prüfung springt die App zum ersten fehlerhaften Feld (#209)
