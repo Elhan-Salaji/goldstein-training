@@ -12,7 +12,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
-- Datenschutzerklärung, Seite zum Konto-Löschen und Verarbeitungsverzeichnis beschreiben den Betrieb auf dem eigenen Server bei netcup: Hostinger nur noch für E-Mail, Spam-Zähler im Arbeitsspeicher, keine Sicherung, keine feste Löschfrist für Anfragen (#228)
+- Datenschutzerklärung, Seite zum Konto-Löschen und Verarbeitungsverzeichnis beschreiben den Betrieb auf dem eigenen Server bei netcup: Hostinger nur noch für E-Mail, Spam-Zähler im Arbeitsspeicher, keine Sicherung, Anfragen werden nach Erledigung statt nach fester Frist gelöscht (#228)
 - Kontaktformulare: Ohne JavaScript stehen statt der Felder Telefon und E-Mail da, bisher ging eine Anfrage verloren (#228)
 - Datenschutzerklärung, Cookie-Richtlinie und Verarbeitungsverzeichnis an diesen Stand angepasst, auch die Löschung der Spam-Zähler (#222)
 

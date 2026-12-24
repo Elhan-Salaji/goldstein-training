@@ -37,7 +37,7 @@ Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b, für den Spamschutz lit. f
 - **Empfänger:** netcup (die API nimmt die Anfrage an und speichert sie nicht), Hostinger (Mailversand und Postfach), bei WhatsApp die WhatsApp Ireland Ltd.
 - **Drittland:** USA bei WhatsApp (Data Privacy Framework). Ob Unterauftragnehmer von netcup oder Hostinger außerhalb der EU sitzen, ist offen
-- **Löschung:** wenn zur Bearbeitung nicht mehr nötig, mit Vertrag nach den gesetzlichen Fristen. Offen: Furkan sagt zu, monatlich zu löschen (Ziel höchstens sechs Monate ohne Vertrag). Rate-Limit: IP-Adresse höchstens eine Stunde im Arbeitsspeicher
+- **Löschung:** nach Erledigung (beantwortet, Absage oder keine Rückmeldung), von Hand im Postfach, mit Vertrag nach den gesetzlichen Fristen. Offen: schriftliche Löschzusage des Verantwortlichen. Rate-Limit: IP-Adresse höchstens eine Stunde im Arbeitsspeicher
 
 ### 3. Konto und Anmeldung in der App
 
@@ -82,7 +82,7 @@ Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde
 - **Betroffene:** Nutzerinnen und Nutzer mit Community-Profil
 - **Daten:** Nutzername, Anzeigename, Profiltext, Sichtbarkeit, Follows, Likes, Kommentare, Blockierungen, geteilte Workouts (ohne Notizen)
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b
-- **Empfänger:** andere Nutzer nach der gewählten Sichtbarkeit
+- **Empfänger:** netcup (Server), andere Nutzer nach der gewählten Sichtbarkeit
 - **Löschung:** bei Löschung des Inhalts oder Kontos
 
 ### 8. Moderation
@@ -91,7 +91,7 @@ Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde
 - **Betroffene:** meldende und gemeldete Personen
 - **Daten:** Meldung mit Grund, gemeldeter Inhalt, Entscheidung, Sperren mit Begründung, Protokoll der Admin-Aktionen, Name und E-Mail der Beteiligten für die Benachrichtigung (Art. 16 Abs. 5 und Art. 17 DSA)
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. c (DSA) und lit. f
-- **Empfänger:** Admins
+- **Empfänger:** Admins, netcup (Server), Hostinger (Mailversand der Benachrichtigungen)
 - **Löschung:** mit dem Konto der meldenden oder gemeldeten Person, Protokoll nach einem Jahr
 
 ### 9. Sicherungen
@@ -104,7 +104,7 @@ Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde
 - **Zugriffskontrolle:** Row Level Security in PostgreSQL und Prüfung in der API (ADR 0007). Admins und Trainer nur mit Zwei-Faktor-Anmeldung. Datenbank ohne Zugang aus dem Internet.
 - **Server:** SSH nur mit Schlüssel für zwei Benutzer, Firewall, automatische Sicherheitsupdates, Container ohne root und mit schreibgeschütztem Dateisystem (ADR 0016).
 - **Datensparsamkeit:** keine IP-Adressen in Programm-Logs, keine Zugriffsprotokolle in Caddy, automatische Löschfristen (`app.aufraeumen`), keine Analyse- und Werbedienste.
-- **Verfügbarkeit:** keine Sicherung eingerichtet, das Risiko ist vorerst angenommen. Sie sollte laufen, bevor die Web-App öffentlich ist.
+- **Verfügbarkeit:** Keine Sicherung. Bei Ausfall können Konten und Trainingsdaten endgültig verloren gehen (Art. 32 Abs. 1 lit. b und c). Offen: Die Risikoannahme durch den Verantwortlichen steht noch aus. Die Sicherung wird vor Öffnung der Web-App eingerichtet.
 - **Entwicklung:** Code-Review per Pull Request, automatische Prüfungen (Tests, SAST, Abhängigkeiten, Secrets), keine echten Daten in Tests.
 - **Vorfälle:** Meldung an den LfDI Baden-Württemberg innerhalb von 72 Stunden (Art. 33), Ablauf in `SECURITY.md`.
 
