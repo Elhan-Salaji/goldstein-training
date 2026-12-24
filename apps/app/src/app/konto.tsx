@@ -62,6 +62,7 @@ export default function Account() {
       <TextLink href={LEGAL_URLS.datenschutz}>Datenschutzerklärung</TextLink>
       <TextLink href={LEGAL_URLS.nutzungsbedingungen}>Nutzungsbedingungen</TextLink>
       <TextLink href={LEGAL_URLS.impressum}>Impressum</TextLink>
+      <TextLink href="/lizenzen">Lizenzen</TextLink>
 
       <Heading>Deine Daten</Heading>
       <Body muted>
