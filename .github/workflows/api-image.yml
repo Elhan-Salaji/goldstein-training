@@ -104,6 +104,10 @@ jobs:
           echo "Registrierung und Bestätigungsmail ok."
           "$GITHUB_WORKSPACE/tools/staging/probelauf.sh" "$probe" "goldstein-api:$GITHUB_SHA"
 
+      # Was die Schlüssel für den Website-Upload dürfen, gegen echtes OpenSSH.
+      - name: Upload-Schlüssel (rrsync) prüfen
+        run: tools/staging/upload-pruefen.sh
+
       - name: Logs bei Fehler
         if: failure()
         env:
