@@ -21,6 +21,15 @@ overrides:
   # escape()). 11 hat dieselbe API mit CommonJS-Export, läuft nur beim Bauen.
   # 11.0.10 schließt dazu GHSA-3924-r96c-gp9w (#180).
   minimatch@>=7.0.0 <11.0.10: 11.0.10
+  # react-native-svg und svgo ziehen domutils 3 und css-what 6/7 (domutils:
+  # GHSA-42h4-gpjh-8xhf und GHSA-67qx-9g9r-35qr hoch, dazu mittlere DoS-Lücken
+  # in beiden). Läuft nur im Build, nicht in der API. domutils 4 passt nicht zu
+  # css-select 5 und 6 (deren Standard-Adapter bricht), deshalb auch css-select 7,
+  # das beide neuen Versionen selbst verlangt. Reines ESM, beide Nutzer bringen
+  # einen eigenen Adapter mit.
+  css-select@<7.0.0: 7.0.0
+  domutils@<4.1.0: 4.1.2
+  css-what@<8.1.0: 8.1.0
 # Keine Installation, wenn ein Paket weniger Vertrauensnachweise hat als vorher
 # (z. B. früher mit Provenance veröffentlicht, jetzt ohne).
 trustPolicy: no-downgrade
