@@ -2,15 +2,12 @@
 
 Alle Dateien liefert die Website selbst aus. Lizenz: SIL Open Font License 1.1.
 
-| Schrift    | Quelle                                                     | Lizenztext           |
-| ---------- | ---------------------------------------------------------- | -------------------- |
-| Inter 4.1  | https://github.com/rsms/inter/releases/tag/v4.1            | `OFL-Inter.txt`      |
-| Montserrat | Google Fonts, aus dem Avada-Export der Live-Seite          | `OFL-Montserrat.txt` |
-| Open Sans  | wie Montserrat, entfällt mit den letzten alten Seitenarten | keiner, siehe unten  |
+| Schrift    | Quelle                                            | Lizenztext           |
+| ---------- | ------------------------------------------------- | -------------------- |
+| Inter 4.1  | https://github.com/rsms/inter/releases/tag/v4.1   | `OFL-Inter.txt`      |
+| Montserrat | Google Fonts, aus dem Avada-Export der Live-Seite | `OFL-Montserrat.txt` |
 
 `OFL-Montserrat.txt` stammt aus https://github.com/google/fonts (`ofl/montserrat/OFL.txt`).
-
-Für Open Sans liegt kein Lizenztext bei, die Dateien werden in Phase 2 gelöscht.
 
 ## Inter
 

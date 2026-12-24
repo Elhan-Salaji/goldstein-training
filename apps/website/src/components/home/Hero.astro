@@ -6,7 +6,7 @@ import Container from '../layout/Container.astro';
 ---
 
 <Container class="hero">
-  <div class="hero__content">
+  <div class="hero__content photo-text">
     <h1 class="hero__title">INDIVIDUELL&nbsp;– EFFEKTIV&nbsp;– SCHMERZFREI</h1>
     <p class="hero__subtitle">
       Zielgerichtetes Training für Gesundheit, Fitness und <strong>Schmerzfreiheit!</strong>
@@ -22,9 +22,10 @@ import Container from '../layout/Container.astro';
     min-height: 100svh;
     padding-block: calc(var(--header-height) + var(--gt-theme-space-7)) var(--gt-theme-space-8);
     background-image:
-      linear-gradient(var(--gt-theme-color-photo-scrim), var(--gt-theme-color-photo-scrim)),
+      linear-gradient(var(--photo-veil), var(--photo-veil)),
       url('/wp-content/uploads/2025/12/slider-gold-stein-pt.jpg');
     background-position: center top;
+    overflow: clip;
   }
 
   .hero__content {

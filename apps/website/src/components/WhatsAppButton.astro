@@ -15,11 +15,13 @@ import Icon from './Icon.astro';
   rel="noopener noreferrer"
   aria-label="Per WhatsApp schreiben"
 >
-  <Icon icon={faWhatsapp} size="24px" />
+  <Icon icon={faWhatsapp} size="28px" />
 </a>
 
 <style>
+  /* Begründete feste Farbe: das Markengrün von WhatsApp, damit man den Button erkennt. */
   .whatsapp {
+    --whatsapp-green: #25d366;
     position: fixed;
     right: var(--gt-theme-space-4);
     bottom: var(--gt-theme-space-4);
@@ -29,10 +31,9 @@ import Icon from './Icon.astro';
     justify-content: center;
     width: var(--gt-theme-space-7);
     height: var(--gt-theme-space-7);
-    border: var(--gt-theme-stroke-thin) solid var(--gt-theme-color-border-control-raised);
     border-radius: 50%;
-    background: var(--gt-theme-color-surface2);
-    color: var(--gt-theme-color-text-primary);
+    background: var(--whatsapp-green);
+    color: var(--gt-theme-color-on-accent);
   }
 
   :global(body:has(.cookie-banner:not([hidden]))) .whatsapp {

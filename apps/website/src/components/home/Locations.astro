@@ -40,9 +40,9 @@ const locations = [
 
   <ul class="card-grid">
     {locations.map((location) => (
-      <li class="location card">
+      <li class="location card card--media">
         <img
-          class="location__image"
+          class="card__image"
           src={location.image}
           alt=""
           width="2560"
@@ -50,35 +50,11 @@ const locations = [
           loading="lazy"
           decoding="async"
         />
-        <div class="location__body">
-          <h3 class="location__title">{location.title}</h3>
+        <div class="card__body">
+          <h3 class="card__title">{location.title}</h3>
           <p>{location.text}</p>
         </div>
       </li>
     ))}
   </ul>
 </Container>
-
-<style>
-  .location {
-    overflow: hidden;
-  }
-
-  .location__image {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-  }
-
-  .location__body {
-    padding: var(--gt-theme-space-5);
-  }
-
-  .location__title {
-    margin-bottom: var(--gt-theme-space-2);
-  }
-
-  .location p {
-    margin: 0;
-  }
-</style>

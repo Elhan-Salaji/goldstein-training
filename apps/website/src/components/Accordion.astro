@@ -1,9 +1,7 @@
 ---
 /**
- * FAQ wie Avada Accordion: immer nur ein Eintrag offen (name-Attribut von
- * <details>, ohne JavaScript). Gemessen: Kopf Montserrat 16px/22,08px weiß,
- * 10px Innenabstand, "+" in einem 22px-Kasten #1e2123, Text 40px eingerückt,
- * Antwort 10px oben, 15px unten.
+ * FAQ: eine Karte mit Zeilen, immer nur eine offen (name-Attribut von <details>,
+ * ohne JavaScript).
  */
 interface Item {
   question: string;
@@ -19,12 +17,12 @@ interface Props {
 const { name, items } = Astro.props;
 ---
 
-<div class="accordion">
+<div class="accordion card">
   {items.map((item) => (
     <details name={name} class="accordion__item">
       <summary class="accordion__head">
+        <h3 class="accordion__question">{item.question}</h3>
         <span class="accordion__icon" aria-hidden="true" />
-        <span>{item.question}</span>
       </summary>
       <div class="accordion__body" set:html={item.answer} />
     </details>
@@ -32,15 +30,25 @@ const { name, items } = Astro.props;
 </div>
 
 <style>
+  .accordion {
+    overflow: hidden;
+  }
+
+  .accordion__item + .accordion__item {
+    border-top: var(--gt-theme-stroke-thin) solid var(--gt-theme-color-divider);
+  }
+
+  .accordion__item[open] {
+    box-shadow: inset var(--gt-theme-stroke-accent-bar) 0 0 var(--gt-theme-color-accent);
+  }
+
   .accordion__head {
-    position: relative;
-    display: block;
-    padding: 10px 0 10px 40px;
-    color: var(--gt-color-heading);
-    font-family: var(--gt-font-heading);
-    font-size: 16px;
-    font-weight: 700;
-    line-height: 22.08px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gt-theme-space-4);
+    min-height: var(--gt-theme-size-row);
+    padding: var(--gt-theme-space-3) var(--gt-theme-space-5);
     cursor: pointer;
     list-style: none;
   }
@@ -50,40 +58,34 @@ const { name, items } = Astro.props;
   }
 
   .accordion__head:hover {
-    color: var(--gt-color-brand);
+    background: var(--gt-theme-color-surface2);
+  }
+
+  .accordion__head:focus-visible {
+    outline-offset: calc(-1 * var(--gt-theme-focus-ring-offset));
+  }
+
+  .accordion__question {
+    min-width: 0;
   }
 
   .accordion__icon {
-    position: absolute;
-    left: 0;
-    top: 10px;
-    width: 22px;
-    height: 22px;
-    background: var(--gt-color-background);
+    flex: none;
+    color: var(--gt-theme-color-text-primary);
+    font-size: var(--gt-theme-type-h2-web-size);
+    line-height: 1;
   }
 
-  /* "+" bzw. "−" aus zwei Balken, 13px breit wie das Avada-Icon. */
-  .accordion__icon::before,
-  .accordion__icon::after {
-    content: '';
-    position: absolute;
-    left: 4.5px;
-    top: 10px;
-    width: 13px;
-    height: 2px;
-    background: #ffffff;
+  .accordion__icon::before {
+    content: '+';
   }
 
-  .accordion__icon::after {
-    transform: rotate(90deg);
-  }
-
-  .accordion__item[open] .accordion__icon::after {
-    display: none;
+  .accordion__item[open] .accordion__icon::before {
+    content: '−';
   }
 
   .accordion__body {
-    padding: 10px 0 15px;
+    padding: var(--gt-theme-space-1) var(--gt-theme-space-5) var(--gt-theme-space-5);
   }
 
   .accordion__body :global(p:last-child) {

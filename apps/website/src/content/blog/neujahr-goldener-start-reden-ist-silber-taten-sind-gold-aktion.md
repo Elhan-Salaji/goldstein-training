@@ -14,7 +14,7 @@ guid: https://avadawebsites.wpengine.com/gym/?p=108
 ---
 
 <p>Ein neues Jahr steht vor der Tür – <b>2026</b> ist deine Chance für <b>echte Veränderung</b>! Hör auf zu reden, fang an zu handeln! Unsere Kampagne „Reden ist Silber, Taten sind Gold!“ motiviert dich, deine <b>Neujahrsziele</b> jetzt zu verwirklichen.</p>
-<h3>💰 Dein Goldener Vorteil: 20% Rabatt auf Alle Pakete!</h3>
+<h2>💰 Dein Goldener Vorteil: 20% Rabatt auf Alle Pakete!</h2>
 <p>Mach den entscheidenden Schritt: Sichere dir <b>20% Rabatt</b> auf unser gesamtes Paket-Angebot. Ob <b>Weiterbildung</b>, <b>neue Skills</b> oder <b>Business-Wachstum</b> – investiere jetzt in deinen Erfolg!</p>
 <ul>
 <li>

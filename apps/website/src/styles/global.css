@@ -77,7 +77,9 @@ h6 {
   font-family: var(--gt-theme-font-web-heading);
   font-weight: var(--gt-theme-type-h2-weight);
   overflow-wrap: break-word;
+  /* Silbentrennung nur für lange Wörter, kurze wie "deinem" bleiben ganz. */
   hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
 }
 
 h1 {
@@ -153,10 +155,45 @@ p {
   }
 }
 
+.section-head__logo {
+  width: var(--gt-theme-space-9);
+  margin-inline: auto;
+}
+
 .card {
   border: var(--gt-theme-stroke-thin) solid var(--gt-theme-color-border-subtle);
   border-radius: var(--gt-theme-radius-lg);
   background: var(--gt-theme-color-surface1);
+}
+
+.card :is(h2, h3) {
+  hyphens: manual;
+}
+
+/* Karte mit Bild oben und Text darunter. */
+.card--media {
+  overflow: hidden;
+}
+
+.card__image {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.card__body {
+  padding: var(--gt-theme-space-5);
+}
+
+.card__body > :last-child {
+  margin-bottom: 0;
+}
+
+.card__title {
+  margin-bottom: var(--gt-theme-space-2);
+  font-size: var(--gt-theme-type-h3-web-size);
+  font-weight: var(--gt-theme-type-h3-weight);
+  line-height: var(--gt-theme-type-h3-web-line);
 }
 
 .card-grid {
@@ -180,6 +217,51 @@ p {
   }
 }
 
+@media (min-width: 801px) {
+  .card-grid--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 800px) {
+  .card-grid--3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Seiten ohne Foto beginnen unter dem Kopfbereich, er liegt über dem Inhalt. */
+.page-top {
+  padding-top: calc(var(--header-height) + var(--gt-theme-space-7));
+  padding-bottom: var(--gt-theme-space-8);
+}
+
+/*
+ * Text auf Fotos: eine leichte Abdunklung über dem ganzen Bild (--photo-veil) und
+ * ein weicher dunkler Kern hinter dem Textblock. So bleibt das Foto als Bild
+ * sichtbar. Der Abschnitt darum braucht overflow: clip.
+ */
+:root {
+  --photo-veil: color-mix(in srgb, var(--gt-theme-color-background) 45%, transparent);
+  --photo-core: color-mix(in srgb, var(--gt-theme-color-background) 40%, transparent);
+}
+
+.photo-text {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+.photo-text::before {
+  content: '';
+  position: absolute;
+  inset: -30% -20%;
+  z-index: -1;
+  background: radial-gradient(closest-side, var(--photo-core) 65%, transparent);
+  pointer-events: none;
+}
+
 .skip-link {
   position: absolute;
   top: var(--gt-theme-space-2);
@@ -198,80 +280,6 @@ p {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-/*
- * Responsive Überschriften wie Avada (siehe responsiveFontSize in
- * @gt/design-tokens). Elemente setzen ihre Desktop-Größe als --fs (Zahl in px).
- * Unter 22,5px skaliert nichts, deshalb bekommen nur größere Überschriften die
- * Klasse .rt.
- */
-.rt {
-  font-size: calc(var(--fs) * 1px);
-}
-
-@media (max-width: 1099px) {
-  .rt {
-    font-size: calc(var(--fs) * 1px - 0.9 * (var(--fs) - 22.5) * (1099px - 100vw) / 739);
-  }
-}
-
-@media (max-width: 800px) {
-  .rt {
-    font-size: calc(var(--fs) * 1px - 0.9 * (var(--fs) - 22.5) * (800px - 100vw) / 440);
-  }
-}
-
-/*
- * Desktop-Größen der responsiven Überschriften (Werte der Live-Seite).
- * rt-16: Avada-Content-Box-Titel. Dort bleibt die Untergrenze bei 22,5px,
- * deshalb wachsen sie auf kleineren Bildschirmen (live 18,1px bei 834px,
- * 21,5px bei 390px).
- */
-.rt-16 {
-  --fs: 16;
-}
-
-.rt-23 {
-  --fs: 23;
-}
-
-.rt-36 {
-  --fs: 36;
-}
-
-.rt-50 {
-  --fs: 50;
-}
-
-.rt-120 {
-  --fs: 120;
-}
-
-.rt-110 {
-  --fs: 110;
-}
-
-/*
- * Avada-Titel: 30px Abstand nach unten, bis 800px 20px (title_margin,
- * title_margin_mobile). Abschnitte überschreiben das wo live anders.
- */
-.awb-title {
-  margin-bottom: 30px;
-}
-
-@media (max-width: 800px) {
-  .awb-title {
-    margin-bottom: 20px;
-  }
-}
-
-.text-center {
-  text-align: center;
-}
-
-.text-brand {
-  color: var(--gt-theme-color-accent);
 }
 
 .visually-hidden {

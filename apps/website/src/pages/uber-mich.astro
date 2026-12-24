@@ -1,7 +1,7 @@
 ---
 /**
- * Über mich. Abschnitte in der Reihenfolge der Live-Seite, Werte gemessen bei
- * 1440px. Korrigiert (Abweichungsliste Nr. 8): "ENTSHEIDEN", "Trainingsprogram".
+ * Über mich. Abschnitte in der Reihenfolge der Live-Seite. Korrigiert
+ * (Abweichungsliste Nr. 8): "ENTSHEIDEN", "Trainingsprogram".
  * Die Meta-Beschreibung ist wie live der Anfang des Seitentexts.
  */
 import CallBand from '../components/CallBand.astro';
@@ -10,9 +10,7 @@ import CtaBand from '../components/CtaBand.astro';
 import PageSlider from '../components/PageSlider.astro';
 import ProgressBar from '../components/ProgressBar.astro';
 import XDivider from '../components/XDivider.astro';
-import Column from '../components/layout/Column.astro';
 import Container from '../components/layout/Container.astro';
-import Row from '../components/layout/Row.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 const uploads = '/wp-content/uploads/2025/12';
@@ -25,10 +23,10 @@ const skills = [
   { title: 'Motivationstrainer', value: 79 },
 ];
 
-// Bildmaße für Avadas Platzhalter: bis 1099px ist die Bildspalte so hoch wie das Bild.
 const reasons = [
   {
-    image: 'reason__image--kampus',
+    image: { file: 'pexels-kampus-8173425-scaled.jpg', width: 2560, height: 1709 },
+    position: 'reason__image--kampus',
     title: 'Individuelle Trainingsprogramm',
     items: [
       'Maßgeschneiderte Pläne für deine Ziele',
@@ -38,7 +36,8 @@ const reasons = [
     ],
   },
   {
-    image: 'reason__image--victorfreitas',
+    image: { file: 'pexels-victorfreitas-841131-scaled.jpg', width: 2560, height: 1707 },
+    position: 'reason__image--victorfreitas',
     title: 'Professionelle Ausrüstung und Technologie',
     items: [
       'Neueste Fitness-Technologie für maximale Ergebnisse',
@@ -48,7 +47,8 @@ const reasons = [
     ],
   },
   {
-    image: 'reason__image--woman',
+    image: { file: 'woman-2260736_1280.jpg', width: 1280, height: 853 },
+    position: 'reason__image--woman',
     title: 'Gesundheit und Fitness',
     items: [
       'Ganzheitlicher Ansatz für Körper und Geist',
@@ -58,7 +58,8 @@ const reasons = [
     ],
   },
   {
-    image: 'reason__image--leonmart',
+    image: { file: 'pexels-leonmart-1552242-scaled.jpg', width: 2560, height: 1700 },
+    position: 'reason__image--leonmart',
     title: 'Erfahrenes Trainerteam',
     items: [
       'Zertifizierte und erfahrene Trainer',
@@ -91,17 +92,22 @@ const certificates = [
     image="/wp-content/uploads/2015/05/pexels-scottwebb-28080-scaled.jpg"
   />
 
-  <Container class="about">
-    <Row>
-      <Column large={100} class="about__head">
-        <h2 class="awb-title rt rt-36 text-center">JEDER TAG IST EINE CHANCE</h2>
-        <div class="about__logo">
-          <img src={`${uploads}/icon-gold-stein-150x150.png`} width="150" height="149" alt="" />
-        </div>
-      </Column>
+  <Container class="about section">
+    <div class="section-head">
+      <h2>JEDER TAG IST EINE CHANCE</h2>
+      <img
+        class="section-head__logo"
+        src={`${uploads}/icon-gold-stein-150x150.png`}
+        width="150"
+        height="149"
+        alt=""
+      />
+    </div>
 
-      <Column large={50}>
+    <div class="about__grid">
+      <div>
         <img
+          class="about__image"
           src={`${uploads}/pexels-823sl-2294361-scaled.jpg`}
           width="2560"
           height="1709"
@@ -109,71 +115,66 @@ const certificates = [
           loading="lazy"
           decoding="async"
         />
-        <div class="about__sep"></div>
-        <h3 class="awb-title about__lead">Wir leben dafür, dir beim Training zu helfen.</h3>
-        <div>
-          <p>
-            Ich arbeite auf Grundlage fundierter, trainingswissenschaftlicher Erkenntnisse und
-            orientiere mich dabei kontinuierlich am aktuellen Stand der Studienlage. Mein fachlicher
-            Schwerpunkt liegt im kraftorientierten Training im Fitnessstudio für
-            Bodybuilding-gerechten Muskelaufbau und Schmerzreduktion.
-          </p>
-          <p>
-            Ergänzend dazu bin ich selbst sportlich vielseitig aktiv. Außer dem Hypertrophie
-            Training im Fitnessstudio trainiere ich auch Lauftraining bis hin zu (Ultra-) Marathon
-            Distanzen, Calisthenics, Schwimmtraining sowie Kampfsport.
-          </p>
-          <p>
-            Derzeit verfüge ich über 8 Sportliche Lizenzen, weitere befinden sich in Vorbereitung.
-            Da ich nicht das Beste erwarten kann, ohne das Beste zu geben.
-          </p>
-        </div>
-      </Column>
+        <h3 class="about__lead">Wir leben dafür, dir beim Training zu helfen.</h3>
+        <p>
+          Ich arbeite auf Grundlage fundierter, trainingswissenschaftlicher Erkenntnisse und
+          orientiere mich dabei kontinuierlich am aktuellen Stand der Studienlage. Mein fachlicher
+          Schwerpunkt liegt im kraftorientierten Training im Fitnessstudio für
+          Bodybuilding-gerechten Muskelaufbau und Schmerzreduktion.
+        </p>
+        <p>
+          Ergänzend dazu bin ich selbst sportlich vielseitig aktiv. Außer dem Hypertrophie Training
+          im Fitnessstudio trainiere ich auch Lauftraining bis hin zu (Ultra-) Marathon Distanzen,
+          Calisthenics, Schwimmtraining sowie Kampfsport.
+        </p>
+        <p>
+          Derzeit verfüge ich über 8 Sportliche Lizenzen, weitere befinden sich in Vorbereitung. Da
+          ich nicht das Beste erwarten kann, ohne das Beste zu geben.
+        </p>
+      </div>
 
-      <Column large={50}>
-        {skills.map((skill, index) => (
-          <>
-            {index > 0 && <div class="skill__sep" />}
-            <h3 class="skill__title">{skill.title}</h3>
-            <ProgressBar value={skill.value} label={skill.title} />
-          </>
+      <div class="about__skills">
+        {skills.map((skill) => (
+          <ProgressBar value={skill.value} label={skill.title} />
         ))}
-      </Column>
-    </Row>
+      </div>
+    </div>
   </Container>
 
-  <Container fullWidth class="reasons">
-    <Row>
-      <Column large={100} class="reasons__head">
-        <h2 class="awb-title rt rt-36 text-center">WARUM SOLLTEST DU DICH FÜR UNS ENTSCHEIDEN</h2>
-        <XDivider />
-      </Column>
-      {reasons.map((reason, index) => (
-        <Column
-          large={25}
-          flush
-          class:list={['reason__image', reason.image, `reason--img-${index}`]}
-        >
-          <span class="reason__placeholder" />
-        </Column>
+  <Container class="reasons section section--surface">
+    <div class="section-head">
+      <h2>WARUM SOLLTEST DU DICH FÜR UNS ENTSCHEIDEN</h2>
+      <XDivider />
+    </div>
+    <ul class="card-grid">
+      {reasons.map((reason) => (
+        <li class="card card--media">
+          <img
+            class:list={['card__image', reason.position]}
+            src={`${uploads}/${reason.image.file}`}
+            width={reason.image.width}
+            height={reason.image.height}
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+          <div class="card__body">
+            <h3 class="card__title">{reason.title}</h3>
+            <Checklist items={reason.items} />
+          </div>
+        </li>
       ))}
-      {reasons.map((reason, index) => (
-        <Column large={25} class:list={['reason', `reason--card-${index}`]}>
-          <h3 class="awb-title reason__title">{reason.title}</h3>
-          <Checklist items={reason.items} />
-        </Column>
-      ))}
-    </Row>
+    </ul>
   </Container>
 
-  <Container fullWidth class="certificates">
-    <Row>
-      <Column large={100} class="certificates__head">
-        <h2 class="awb-title rt rt-36 text-center">ZERTIFIKATE</h2>
-        <XDivider />
-      </Column>
+  <Container class="certificates section">
+    <div class="section-head">
+      <h2>ZERTIFIKATE</h2>
+      <XDivider />
+    </div>
+    <ul class="card-grid">
       {certificates.map((certificate) => (
-        <Column large={25} class="certificate">
+        <li class="certificate card">
           <img
             src={`${uploads}/${certificate.file}`}
             width={certificate.width}
@@ -182,9 +183,9 @@ const certificates = [
             loading="lazy"
             decoding="async"
           />
-        </Column>
+        </li>
       ))}
-    </Row>
+    </ul>
   </Container>
 
   <CallBand label="MELDE DICH NOCH HEUTE AN!" />
@@ -192,190 +193,49 @@ const certificates = [
 </BaseLayout>
 
 <style>
-  .about {
-    padding-block: 160px 150px;
-    background: var(--gt-color-surface);
-  }
-
-  .about__head {
-    margin-bottom: 60px;
-  }
-
-  .about__logo {
-    display: flex;
-    justify-content: center;
-  }
-
-  /* Live liefert die Datei mit 150 × 148px aus, angezeigt 148,5px hoch. */
-  .about__logo img {
-    width: 150px;
-    height: 148.5px;
-  }
-
-  /* Unsichtbarer Avada-Trenner, 15px oben und unten. */
-  .about__sep {
-    margin-block: 15px;
-  }
-
-  .about__lead {
-    font-size: 22px;
-    line-height: 1.2;
-  }
-
-  .skill__title {
-    margin-bottom: 16.5px;
-    font-size: 22px;
-    line-height: 1.2;
-  }
-
-  /* Unsichtbarer Avada-Trenner zwischen den Balken, 10px oben und unten. */
-  .skill__sep {
-    margin-block: 10px;
-  }
-
-  /*
-   * Avada rechnet Prozent-Abstände bei Vollbreite-Abschnitten von Fensterbreite − 60px
-   * (hundredp_padding 30px je Seite): 6 % davon = 6 % − 3,6px.
-   */
-  .reasons {
-    padding: 130px calc(6% - 3.6px);
-    background: var(--gt-color-background);
-  }
-
-  .reasons__head,
-  .certificates__head {
-    margin-bottom: 60px;
-  }
-
-  /*
-   * Bildspalten: leere Spalte mit Hintergrundbild, 10vh Innenabstand, seitlich 8 %
-   * (erste Spalte 10 %, bis 1099px oben und unten 5vh).
-   */
-  .reason__image :global(.awb-col-inner) {
-    padding: 10vh 8%;
-    background-size: cover;
-    background-position: center center;
-  }
-
-  .reason--img-0 :global(.awb-col-inner) {
-    padding-inline: 10%;
-  }
-
-  .reason__placeholder {
-    display: none;
-  }
-
-  .reason__image--kampus :global(.awb-col-inner) {
-    background-image: url('/wp-content/uploads/2025/12/pexels-kampus-8173425-scaled.jpg');
-  }
-
-  .reason__image--victorfreitas :global(.awb-col-inner) {
-    background-image: url('/wp-content/uploads/2025/12/pexels-victorfreitas-841131-scaled.jpg');
-    background-position: right top;
-  }
-
-  .reason__image--woman :global(.awb-col-inner) {
-    background-image: url('/wp-content/uploads/2025/12/woman-2260736_1280.jpg');
-    background-position: center top;
-  }
-
-  .reason__image--leonmart :global(.awb-col-inner) {
-    background-image: url('/wp-content/uploads/2025/12/pexels-leonmart-1552242-scaled.jpg');
-    background-position: center top;
-  }
-
-  .reason {
-    margin-bottom: 3.5%;
-  }
-
-  .reason :global(.awb-col-inner) {
-    padding: 8%;
-    background: var(--gt-color-surface);
-  }
-
-  /*
-   * Live ist der Avada-Titelcontainer 11,2px höher als die Überschrift. Deshalb
-   * 30px (Tablet und Desktop) bzw. 20px (Handy) plus 11,2px Abstand.
-   */
-  .reason__title {
-    margin-bottom: 41.2px;
-    color: var(--gt-color-brand);
-    font-size: 22px;
-    line-height: 1.2;
-    text-align: center;
+  .about__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--gt-theme-space-7);
   }
 
   @media (max-width: 800px) {
-    .reason__title {
-      margin-bottom: 31.2px;
+    .about__grid {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 
-  .certificates {
-    padding: 150px calc(7% - 4.2px);
-    background: var(--gt-color-background);
+  .about__image {
+    width: 100%;
+    border-radius: var(--gt-theme-radius-lg);
   }
 
+  .about__lead {
+    margin-block: var(--gt-theme-space-5) var(--gt-theme-space-4);
+  }
+
+  .about__skills {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gt-theme-space-5);
+  }
+
+  .reason__image--victorfreitas {
+    object-position: right top;
+  }
+
+  .reason__image--woman,
+  .reason__image--leonmart {
+    object-position: center top;
+  }
+
+  /* Zertifikate sind weiß hinterlegt. */
   .certificate {
-    margin-bottom: 4%;
+    padding: var(--gt-theme-space-3);
+    background: var(--gt-theme-color-image-backdrop);
   }
 
-  /* Bis 1099px: Bild und Karte abwechselnd untereinander (Avada order_medium). */
-  @media (max-width: 1099px) {
-    .reason--img-0 :global(.awb-col-inner) {
-      padding-block: 5vh;
-    }
-
-    .reason__placeholder {
-      display: block;
-    }
-
-    .reason__image--kampus .reason__placeholder {
-      aspect-ratio: 2560 / 1709;
-    }
-
-    .reason__image--victorfreitas .reason__placeholder {
-      aspect-ratio: 2560 / 1707;
-    }
-
-    .reason__image--woman .reason__placeholder {
-      aspect-ratio: 1280 / 853;
-    }
-
-    .reason__image--leonmart .reason__placeholder {
-      aspect-ratio: 2560 / 1700;
-    }
-
-    .reason--img-0 {
-      order: 1;
-    }
-
-    .reason--card-0 {
-      order: 2;
-    }
-
-    .reason--img-1 {
-      order: 3;
-    }
-
-    .reason--card-1 {
-      order: 4;
-    }
-
-    .reason--img-2 {
-      order: 5;
-    }
-
-    .reason--card-2 {
-      order: 6;
-    }
-
-    .reason--img-3 {
-      order: 7;
-    }
-
-    .reason--card-3 {
-      order: 8;
-    }
+  .certificate img {
+    width: 100%;
   }
 </style>
