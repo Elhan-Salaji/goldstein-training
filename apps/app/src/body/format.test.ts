@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatValue, parseDecimal, valueProblem } from './format.ts';
+import { formatValue, parseDecimal, isValueProblem, valueProblem } from './format.ts';
 
 describe('Körpermaße eingeben', () => {
   it('Komma und Punkt als Dezimaltrenner', () => {
@@ -20,5 +20,13 @@ describe('Körpermaße eingeben', () => {
 
   it('Anzeige mit Komma', () => {
     expect(formatValue(80.5)).toBe('80,5');
+  });
+});
+
+describe('Meldung am Feld', () => {
+  it('erkennt die Prüfmeldungen, aber keine anderen Fehler', () => {
+    expect(isValueProblem(valueProblem('body_weight_kg', 'abc') ?? '')).toBe(true);
+    expect(isValueProblem(valueProblem('body_weight_kg', '9999') ?? '')).toBe(true);
+    expect(isValueProblem('Die API ist nicht erreichbar.')).toBe(false);
   });
 });

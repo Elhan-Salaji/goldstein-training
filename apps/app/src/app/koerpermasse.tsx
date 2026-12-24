@@ -9,7 +9,13 @@ import {
 import { Redirect, Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { formatDate, formatValue, parseDecimal, valueProblem } from '../body/format.ts';
+import {
+  formatDate,
+  formatValue,
+  isValueProblem,
+  parseDecimal,
+  valueProblem,
+} from '../body/format.ts';
 import { api, errorText } from '../lib/api.ts';
 import { hasFeature } from '../lib/features.ts';
 import { useSession } from '../lib/session.tsx';
@@ -167,9 +173,9 @@ export default function BodyMeasurements() {
             inputMode="decimal"
             onSubmitEditing={save}
             // Die Prüfung der Zahl gehört ans Feld, alles andere darunter.
-            error={error !== '' && error === valueProblem(metric, input) ? error : undefined}
+            error={isValueProblem(error) ? error : undefined}
           />
-          <LoadError message={error === valueProblem(metric, input) ? '' : error} />
+          <LoadError message={isValueProblem(error) ? '' : error} />
           <Button label="Speichern" stretch onPress={save} busy={busy} />
         </Card>
       ) : (
