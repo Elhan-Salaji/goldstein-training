@@ -6,7 +6,7 @@ https://staging.goldsteinpt.de zeigt den aktuellen Stand von `main`. Die Seite l
 
 1. Push auf `main`, der die Website betrifft, startet den Workflow `Staging`.
 2. Der Workflow baut die Website wie für live und sperrt sie für Suchmaschinen (`robots.txt` mit `Disallow: /`, Header `X-Robots-Tag: noindex, nofollow`).
-3. `rsync --delete` lädt den Build per SSH hoch. Dateien, die es im Build nicht gibt, werden auf Staging gelöscht. `.well-known/` bleibt für die Zertifikate von Hostinger. Bei Verbindungs- und Zeitfehlern versucht es der Workflow bis zu dreimal (Pausen 15 s und 45 s), erst danach wird er rot und der Job muss von Hand neu gestartet werden.
+3. `rsync --delete` lädt den Build per SSH hoch. Dateien, die es im Build nicht gibt, werden auf Staging gelöscht. `.well-known/` bleibt für die Zertifikate von Hostinger. Bei Verbindungs- und Zeitfehlern versucht es der Workflow bis zu dreimal (Pausen 15 s und 45 s), erst danach wird er rot und der Job muss von Hand neu gestartet werden. Nennt das Log den Hostkey (`Host key verification failed` oder `REMOTE HOST IDENTIFICATION HAS CHANGED`), den Job nicht neu starten, sondern erst den Fingerabdruck des Servers prüfen.
 4. `tools/staging/pruefen.sh` prüft auf dem Server Statuscodes, Weiterleitungen und Sicherheits-Header. Schlägt eine Prüfung fehl, wird der Workflow rot.
 
 Von Hand: GitHub → Actions → Staging → Run workflow. Prüfen ohne Deploy: `tools/staging/pruefen.sh`.
