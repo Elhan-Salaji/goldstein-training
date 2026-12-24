@@ -1,41 +1,34 @@
 ---
 /**
- * Porträt und Erstgespräch-Formular. Die Porträt-Spalte ist live eine leere
- * Avada-Spalte mit Hintergrundbild: Sie übernimmt das Seitenverhältnis des
- * Bildes (864 × 1184). Gemessen: 561,7 × 769,7px bei 1440px Breite.
+ * Porträt und Erstgespräch-Formular. Die Porträt-Spalte übernimmt das
+ * Seitenverhältnis des Bildes (864 × 1184).
  */
 import ContactForm from '../forms/ContactForm.astro';
-import Column from '../layout/Column.astro';
 import Container from '../layout/Container.astro';
-import Row from '../layout/Row.astro';
 ---
 
-<Container class="consultation">
-  <Row>
-    <Column large={50} class="consultation__portrait-col">
-      <div class="consultation__portrait" role="img" aria-label="Porträt von Furkan Altuntas"></div>
-    </Column>
-    <Column large={50} medium={50}>
-      <h3 class="awb-title consultation__title">
-        Vereinbare jetzt dein unverbindliches Erstgespräch!
-      </h3>
+<Container class="consultation section section--surface">
+  <div class="consultation__grid">
+    <div class="consultation__portrait" role="img" aria-label="Porträt von Furkan Altuntas"></div>
+    <div>
+      <h2 class="consultation__title">Vereinbare jetzt dein unverbindliches Erstgespräch!</h2>
       <ContactForm id="erstgespraech" />
-    </Column>
-  </Row>
+    </div>
+  </div>
 </Container>
 
 <style>
-  .consultation {
-    padding-block: 140px 70px;
-    background: var(--gt-color-background);
-  }
-
-  .consultation__portrait-col {
-    margin-bottom: 40px;
+  .consultation__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--gt-theme-layout-form-width));
+    align-items: center;
+    justify-content: center;
+    gap: var(--gt-theme-space-7);
   }
 
   .consultation__portrait {
     aspect-ratio: 864 / 1184;
+    border-radius: var(--gt-theme-radius-sm);
     background-image: url('/wp-content/uploads/2026/01/IMG_4556_SnapseedCopy_SnapseedCopy.jpg');
     background-position: left top;
     background-size: cover;
@@ -43,7 +36,12 @@ import Row from '../layout/Row.astro';
   }
 
   .consultation__title {
-    font-size: 22px;
-    line-height: 1.2;
+    margin-bottom: var(--gt-theme-space-7);
+  }
+
+  @media (max-width: 800px) {
+    .consultation__grid {
+      grid-template-columns: minmax(0, var(--gt-theme-layout-form-width));
+    }
   }
 </style>

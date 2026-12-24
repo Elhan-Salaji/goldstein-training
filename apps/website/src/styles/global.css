@@ -5,6 +5,7 @@
 @import '@gt/design-tokens/tokens.css';
 @import './fonts.css';
 @import './grid.css';
+@import './buttons.css';
 
 *,
 *::before,
@@ -12,19 +13,33 @@
   box-sizing: border-box;
 }
 
+:root {
+  --header-height: calc(var(--gt-theme-space-8) + var(--gt-theme-space-4));
+}
+
+/*
+ * Fokussiertes bleibt über WhatsApp-Button und Cookie-Hinweis sichtbar.
+ * --banner-height setzt CookieBanner.astro, solange der Hinweis offen ist.
+ */
 html {
+  color-scheme: dark;
+  scroll-padding-bottom: max(
+    calc(var(--gt-theme-space-8) + var(--gt-theme-space-4)),
+    calc(var(--banner-height, 0px) + var(--gt-theme-space-2))
+  );
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
-  background: var(--gt-color-background);
-  color: var(--gt-color-text);
-  font-family: var(--gt-type-body-font-family);
-  font-size: var(--gt-type-body-font-size);
-  font-weight: var(--gt-type-body-font-weight);
-  line-height: var(--gt-type-body-line-height);
+  padding-bottom: var(--banner-height, 0px);
+  background: var(--gt-theme-color-background);
+  color: var(--gt-theme-color-text-secondary);
+  font-family: var(--gt-theme-type-body-family);
+  font-size: var(--gt-theme-type-body-web-size);
+  font-weight: var(--gt-theme-type-body-weight);
+  line-height: var(--gt-theme-type-body-web-line);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -34,20 +49,21 @@ img {
   display: block;
 }
 
-a {
-  color: var(--gt-color-link);
-  text-decoration: none;
+/* :where hält die Gewichtung bei null, damit Bausteine Links ohne Tricks gestalten. */
+:where(a) {
+  color: var(--gt-theme-color-text-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
   transition: color 0.2s ease;
 }
 
-a:hover,
-a:focus-visible {
-  color: var(--gt-color-link-hover);
+:where(a:hover) {
+  color: var(--gt-theme-color-accent);
 }
 
 :focus-visible {
-  outline: 2px solid var(--gt-color-brand);
-  outline-offset: 2px;
+  outline: var(--gt-theme-focus-ring-width) solid var(--gt-theme-color-focus);
+  outline-offset: var(--gt-theme-focus-ring-offset);
 }
 
 h1,
@@ -56,89 +72,214 @@ h3,
 h4,
 h5,
 h6 {
-  color: var(--gt-color-heading);
-  font-family: var(--gt-font-heading);
-  font-weight: 700;
-  line-height: 1.2;
   margin: 0;
+  color: var(--gt-theme-color-text-primary);
+  font-family: var(--gt-theme-font-web-heading);
+  font-weight: var(--gt-theme-type-h2-weight);
+  overflow-wrap: break-word;
+  /* Silbentrennung nur für lange Wörter, kurze wie "deinem" bleiben ganz. */
+  hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
+}
+
+h1 {
+  font-size: var(--gt-theme-type-h1-web-size);
+  line-height: var(--gt-theme-type-h1-web-line);
+  text-transform: uppercase;
+}
+
+h2 {
+  font-size: var(--gt-theme-type-h2-web-size);
+  line-height: var(--gt-theme-type-h2-web-line);
+}
+
+h3,
+h4,
+h5,
+h6 {
+  font-size: var(--gt-theme-type-h3-web-size);
+  font-weight: var(--gt-theme-type-h3-weight);
+  line-height: var(--gt-theme-type-h3-web-line);
+}
+
+@media (min-width: 801px) {
+  h1 {
+    font-size: var(--gt-theme-type-h1-desktop-size);
+    line-height: var(--gt-theme-type-h1-desktop-line);
+  }
+
+  h2 {
+    font-size: var(--gt-theme-type-h2-desktop-size);
+    line-height: var(--gt-theme-type-h2-desktop-line);
+  }
 }
 
 p {
-  margin: 0 0 20px;
+  margin: 0 0 var(--gt-theme-space-4);
 }
 
-/*
- * Responsive Überschriften wie Avada (siehe responsiveFontSize in
- * @gt/design-tokens). Elemente setzen ihre Desktop-Größe als --fs (Zahl in px).
- * Unter 22,5px skaliert nichts, deshalb bekommen nur größere Überschriften die
- * Klasse .rt.
- */
-.rt {
-  font-size: calc(var(--fs) * 1px);
+/* Abschnitte: Trennlinie oben, Töne wechseln sich ab. */
+.section {
+  padding-block: var(--gt-theme-space-8);
+  border-top: var(--gt-theme-stroke-thin) solid var(--gt-theme-color-border-subtle);
+  background-color: var(--gt-theme-color-background);
 }
 
-@media (max-width: 1099px) {
-  .rt {
-    font-size: calc(var(--fs) * 1px - 0.9 * (var(--fs) - 22.5) * (1099px - 100vw) / 739);
+.section--surface {
+  background-color: var(--gt-theme-color-surface1);
+}
+
+@media (min-width: 801px) {
+  .section {
+    padding-block: var(--gt-theme-space-9);
   }
 }
 
-@media (max-width: 800px) {
-  .rt {
-    font-size: calc(var(--fs) * 1px - 0.9 * (var(--fs) - 22.5) * (800px - 100vw) / 440);
-  }
-}
-
-/*
- * Desktop-Größen der responsiven Überschriften (Werte der Live-Seite).
- * rt-16: Avada-Content-Box-Titel. Dort bleibt die Untergrenze bei 22,5px,
- * deshalb wachsen sie auf kleineren Bildschirmen (live 18,1px bei 834px,
- * 21,5px bei 390px).
- */
-.rt-16 {
-  --fs: 16;
-}
-
-.rt-23 {
-  --fs: 23;
-}
-
-.rt-36 {
-  --fs: 36;
-}
-
-.rt-50 {
-  --fs: 50;
-}
-
-.rt-120 {
-  --fs: 120;
-}
-
-.rt-110 {
-  --fs: 110;
-}
-
-/*
- * Avada-Titel: 30px Abstand nach unten, bis 800px 20px (title_margin,
- * title_margin_mobile). Abschnitte überschreiben das wo live anders.
- */
-.awb-title {
-  margin-bottom: 30px;
-}
-
-@media (max-width: 800px) {
-  .awb-title {
-    margin-bottom: 20px;
-  }
-}
-
-.text-center {
+.section-head {
+  max-width: 65ch;
+  margin: 0 auto var(--gt-theme-space-7);
   text-align: center;
 }
 
-.text-brand {
-  color: var(--gt-color-brand);
+.section-head h2 {
+  margin-bottom: var(--gt-theme-space-4);
+}
+
+.section-head p:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 800px) {
+  .section-head p {
+    text-align: left;
+  }
+}
+
+.section-head__logo {
+  width: var(--gt-theme-space-9);
+  margin-inline: auto;
+}
+
+.card {
+  border: var(--gt-theme-stroke-thin) solid var(--gt-theme-color-border-subtle);
+  border-radius: var(--gt-theme-radius-lg);
+  background: var(--gt-theme-color-surface1);
+}
+
+.card :is(h2, h3) {
+  hyphens: manual;
+}
+
+/* Karte mit Bild oben und Text darunter. */
+.card--media {
+  overflow: hidden;
+}
+
+.card__image {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.card__body {
+  padding: var(--gt-theme-space-5);
+}
+
+.card__body > :last-child {
+  margin-bottom: 0;
+}
+
+.card__title {
+  margin-bottom: var(--gt-theme-space-2);
+  font-size: var(--gt-theme-type-h3-web-size);
+  font-weight: var(--gt-theme-type-h3-weight);
+  line-height: var(--gt-theme-type-h3-web-line);
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gt-theme-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 1099px) {
+  .card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .card-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 801px) {
+  .card-grid--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 800px) {
+  .card-grid--3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Seiten ohne Foto beginnen unter dem Kopfbereich, er liegt über dem Inhalt. */
+.page-top {
+  padding-top: calc(var(--header-height) + var(--gt-theme-space-7));
+  padding-bottom: var(--gt-theme-space-8);
+}
+
+/*
+ * Text auf Fotos: eine leichte Abdunklung über dem ganzen Bild (--photo-veil) und
+ * ein weicher dunkler Kern hinter dem Textblock. So bleibt das Foto als Bild
+ * sichtbar. Der Abschnitt darum braucht overflow: clip.
+ */
+:root {
+  --photo-veil: color-mix(in srgb, var(--gt-theme-color-background) 45%, transparent);
+  --photo-core: color-mix(in srgb, var(--gt-theme-color-background) 40%, transparent);
+}
+
+.photo-text {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+.photo-text::before {
+  content: '';
+  position: absolute;
+  inset: -30% -20%;
+  z-index: -1;
+  background: radial-gradient(closest-side, var(--photo-core) 65%, transparent);
+  pointer-events: none;
+}
+
+.skip-link {
+  position: absolute;
+  top: var(--gt-theme-space-2);
+  left: var(--gt-theme-space-2);
+  z-index: 100000;
+  padding: var(--gt-theme-space-3) var(--gt-theme-space-4);
+  border: var(--gt-theme-stroke-thin) solid var(--gt-theme-color-border-control-raised);
+  border-radius: var(--gt-theme-radius-md);
+  background: var(--gt-theme-color-surface2);
+}
+
+.skip-link:not(:focus) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .visually-hidden {

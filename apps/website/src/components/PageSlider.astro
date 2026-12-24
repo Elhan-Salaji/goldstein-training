@@ -1,12 +1,5 @@
 ---
-/**
- * Seitenkopf wie Avadas Fusion Slider mit einer Slide (Über mich, Angebot, Blog).
- * Gemessen bei 500 bis 1600px Breite:
- * - Höhe: Breite / 2, höchstens 750px. Bis 800px wächst sie mit dem Inhalt.
- * - Titel ab 1100px 110px, zwischen 801 und 1099px linear 110 − 0,15392 × (1099 − Breite).
- * - Bis 800px schrumpft der Titel live auf bis zu 4px (Avada-Fehler). Freigegebene
- *   Korrektur (Abweichungsliste Nr. 11): dort gilt Avadas normale Überschriften-Formel.
- */
+/** Seitenkopf mit Foto (Über mich, Angebot, Blog). Der Titel ist die h1 der Seite. */
 interface Props {
   title: string;
   caption?: string;
@@ -18,9 +11,10 @@ const { title, caption, image } = Astro.props;
 
 <div class="page-slider">
   <img class="page-slider__bg" src={image} alt="" fetchpriority="high" />
-  <div class="page-slider__content">
-    <h2 class="page-slider__title">{title}</h2>
-    {caption && <h3 class="page-slider__caption">{caption}</h3>}
+  <div class="page-slider__veil"></div>
+  <div class="page-slider__content photo-text">
+    <h1 class="page-slider__title">{title}</h1>
+    {caption && <p class="page-slider__caption">{caption}</p>}
   </div>
 </div>
 
@@ -30,57 +24,67 @@ const { title, caption, image } = Astro.props;
     display: flex;
     align-items: center;
     justify-content: center;
-    aspect-ratio: 2 / 1;
-    max-height: 750px;
-    padding: 8px 30px 0;
-    overflow: hidden;
+    min-height: clamp(360px, 50vw, 750px);
+    padding: var(--header-height) var(--gt-theme-layout-gutter) var(--gt-theme-space-6);
+    overflow: clip;
     text-align: center;
   }
 
-  .page-slider__bg {
+  .page-slider__bg,
+  .page-slider__veil {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: 50% 50%;
+  }
+
+  .page-slider__veil {
+    background: var(--photo-veil);
   }
 
   .page-slider__content {
-    position: relative;
-    width: 100%;
-    max-width: var(--gt-layout-site-width);
+    max-width: 100%;
   }
 
   .page-slider__title {
-    margin: 0;
-    color: var(--gt-color-heading);
-    font-size: 110px;
-    line-height: 1.2;
+    font-size: var(--gt-theme-type-display-web-size);
+    line-height: var(--gt-theme-type-display-web-line);
+    text-wrap: balance;
   }
 
   .page-slider__caption {
-    margin: 14px 0 0;
-    color: var(--gt-color-heading);
-    font-size: 20px;
-    line-height: 1.2;
-  }
-
-  @media (min-width: 801px) and (max-width: 1099px) {
-    .page-slider__title {
-      font-size: calc(110px - 0.15392 * (1099px - 100vw));
-    }
+    margin: var(--gt-theme-space-4) 0 0;
+    color: var(--gt-theme-color-text-primary);
+    font-family: var(--gt-theme-font-web-heading);
+    font-size: var(--gt-theme-type-h2-web-size);
+    font-weight: var(--gt-theme-type-h2-weight);
+    line-height: var(--gt-theme-type-h2-web-line);
+    text-wrap: balance;
   }
 
   @media (max-width: 800px) {
     .page-slider {
-      aspect-ratio: auto;
-      min-height: 50vw;
-      padding: 24px 30px 16px;
+      padding-inline: var(--gt-theme-layout-gutter-mobile);
+    }
+  }
+
+  @media (min-width: 801px) {
+    .page-slider__title {
+      font-size: var(--gt-theme-type-display-tablet-size);
+      line-height: var(--gt-theme-type-display-tablet-line);
     }
 
+    .page-slider__caption {
+      font-size: var(--gt-theme-type-h2-desktop-size);
+      line-height: var(--gt-theme-type-h2-desktop-line);
+    }
+  }
+
+  @media (min-width: 1100px) {
     .page-slider__title {
-      font-size: calc(110px - 78.75 * (800px - 100vw) / 440);
+      font-size: var(--gt-theme-type-display-desktop-size);
+      line-height: var(--gt-theme-type-display-desktop-line);
     }
   }
 </style>

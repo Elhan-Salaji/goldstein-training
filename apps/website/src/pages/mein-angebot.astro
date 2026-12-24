@@ -1,36 +1,32 @@
 ---
 /**
- * Angebot. Abschnitte in der Reihenfolge der Live-Seite, Werte gemessen bei
- * 1440px. Korrigiert (Abweichungsliste Nr. 5): Das Paket-Formular bekommt die
- * Einwilligungs-Checkbox wie auf der Startseite.
- * Die Meta-Beschreibung ist wie live der Anfang des Seitentexts.
+ * Angebot. Abschnitte in der Reihenfolge der Live-Seite. Korrigiert
+ * (Abweichungsliste Nr. 5): Das Paket-Formular bekommt die Einwilligungs-Checkbox
+ * wie auf der Startseite. Die Meta-Beschreibung ist wie live der Anfang des Seitentexts.
  */
 import Accordion from '../components/Accordion.astro';
 import CtaBand from '../components/CtaBand.astro';
 import ImageCarousel from '../components/ImageCarousel.astro';
 import PageSlider from '../components/PageSlider.astro';
-import SectionArrow from '../components/SectionArrow.astro';
 import ContactForm from '../components/forms/ContactForm.astro';
-import Column from '../components/layout/Column.astro';
 import Container from '../components/layout/Container.astro';
-import Row from '../components/layout/Row.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 const uploads = '/wp-content/uploads/2025/12';
 
 const tiles = [
   {
-    image: 'tile--johnny',
+    image: `${uploads}/pexels-johnny-garcia-1041229-2011383-1-1-scaled.jpg`,
     title: 'Personalisiertes Training & Coaching',
     text: 'Schnelle und dauerhafte Ergebnisse durch einen Plan, der zu deinen Zielen und deinem Körper passt.',
   },
   {
-    image: 'tile--victor-897064',
+    image: `${uploads}/pexels-victorfreitas-897064-scaled.jpg`,
     title: 'Individuelle Technik-Analyse & Optimierung',
     text: 'Reduziere das Verletzungsrisiko auf null, perfektioniere deine Bewegungen. Lass uns sicher und effizient zusammenarbeiten.',
   },
   {
-    image: 'tile--victor-703012',
+    image: `${uploads}/pexels-victorfreitas-703012-scaled.jpg`,
     title: 'Du Bestimmst Deinen Trainingsort',
     text: 'Zu Hause, im Büro oder draußen… Das Training <b>kommt zu dir</b>. Maximaler Komfort und Flexibilität.',
   },
@@ -93,177 +89,83 @@ const carousel = [
     image="/wp-content/uploads/2015/05/pexels-victorfreitas-949129-scaled.jpg"
   />
 
-  <Container fullWidth class="tiles">
-    <Row noSpacing>
+  <Container class="tiles section section--surface">
+    <ul class="card-grid card-grid--3">
       {tiles.map((tile) => (
-        <Column large={33.33} medium={33.33} flush class:list={['tile', tile.image]}>
-          <h2 class="tile__title rt rt-23">{tile.title}</h2>
-          <p class="tile__text" set:html={tile.text} />
-        </Column>
+        <li class="card card--media">
+          <img class="card__image tile__image" src={tile.image} alt="" decoding="async" />
+          <div class="card__body">
+            <h2 class="card__title">{tile.title}</h2>
+            <p set:html={tile.text} />
+          </div>
+        </li>
       ))}
-    </Row>
+    </ul>
   </Container>
 
-  <Container class="faq">
-    <Row>
-      <Column large={100} class="faq__head">
-        <h2 class="awb-title rt rt-36 text-center">HÄUFIG GESTELLTE FRAGEN</h2>
-        <div class="faq__logo">
-          <img src={`${uploads}/icon-gold-stein-150x150.png`} width="150" height="149" alt="" />
-        </div>
-      </Column>
-      <Column large={50} medium={50} class="faq__image">
-        <img
-          src={`${uploads}/Goldstein-slider.jpg`}
-          width="1184"
-          height="864"
-          alt="Personal Training im Studio"
-          loading="lazy"
-          decoding="async"
-        />
-      </Column>
-      <Column large={50} medium={50}>
-        <div class="faq__list">
-          <Accordion name="faq" items={faq} />
-        </div>
-      </Column>
-    </Row>
+  <Container class="faq section">
+    <div class="section-head">
+      <h2>HÄUFIG GESTELLTE FRAGEN</h2>
+      <img
+        class="section-head__logo"
+        src={`${uploads}/icon-gold-stein-150x150.png`}
+        width="150"
+        height="149"
+        alt=""
+      />
+    </div>
+    <div class="faq__grid">
+      <img
+        class="faq__image"
+        src={`${uploads}/Goldstein-slider.jpg`}
+        width="1184"
+        height="864"
+        alt="Personal Training im Studio"
+        loading="lazy"
+        decoding="async"
+      />
+      <Accordion name="faq" items={faq} />
+    </div>
   </Container>
 
-  <Container fullWidth class="gallery">
+  <Container class="gallery section section--surface">
     <ImageCarousel images={carousel} />
   </Container>
 
-  <Container class="package-band">
-    <h2 class="awb-title rt rt-36 text-center">
-      Daten ausfüllen und wir schicken dir ein Paket zu
-    </h2>
-  </Container>
-
-  <SectionArrow color="brand" />
-
-  <Container class="package">
-    <Row justifyCenter>
-      <Column large={50}>
-        <ContactForm id="paket" withGoal />
-      </Column>
-    </Row>
+  <Container class="package section">
+    <div class="section-head">
+      <h2>Daten ausfüllen und wir schicken dir ein Paket zu</h2>
+    </div>
+    <ContactForm id="paket" withGoal />
   </Container>
 
   <CtaBand />
 </BaseLayout>
 
 <style>
-  .tiles {
-    padding: 0;
-    background: var(--gt-color-background);
+  .tile__image {
+    aspect-ratio: 3 / 2;
   }
 
-  /* Kacheln: Spalte mit Hintergrundbild, 16 % Innenabstand der Spaltenbreite. */
-  .tile :global(.awb-col-inner) {
-    padding: 16%;
-    background-position: 50% 50%;
-    background-size: cover;
-  }
-
-  .tile--johnny :global(.awb-col-inner) {
-    background-image: url('/wp-content/uploads/2025/12/pexels-johnny-garcia-1041229-2011383-1-1-scaled.jpg');
-  }
-
-  .tile--victor-897064 :global(.awb-col-inner) {
-    background-image: url('/wp-content/uploads/2025/12/pexels-victorfreitas-897064-scaled.jpg');
-  }
-
-  .tile--victor-703012 :global(.awb-col-inner) {
-    background-image: url('/wp-content/uploads/2025/12/pexels-victorfreitas-703012-scaled.jpg');
-  }
-
-  .tile__title {
-    margin-bottom: 15px;
-    line-height: 1.2;
-    text-align: center;
-  }
-
-  /* Avada title_margin_mobile: bis 800px 20px. */
-  @media (max-width: 800px) {
-    .tile__title {
-      margin-bottom: 20px;
-    }
-  }
-
-  .tile__text {
-    line-height: 1.45;
-    text-align: center;
-  }
-
-  .faq {
-    padding-block: 130px 150px;
-    background: var(--gt-color-surface);
-  }
-
-  @media (max-width: 800px) {
-    .faq {
-      padding-block: 110px 120px;
-    }
-  }
-
-  .faq__head {
-    margin-bottom: 60px;
-  }
-
-  .faq__logo {
-    display: flex;
-    justify-content: center;
-  }
-
-  /* Live liefert die Datei mit 150 × 148px aus, angezeigt 148,5px hoch. */
-  .faq__logo img {
-    width: 150px;
-    height: 148.5px;
+  .faq__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--gt-theme-space-7);
   }
 
   .faq__image {
-    margin-bottom: 50px;
+    width: 100%;
+    border-radius: var(--gt-theme-radius-lg);
   }
 
-  /* Live zieht ein Trenner mit -15px die Fragen nach oben. */
-  .faq__list {
-    margin-top: -15px;
-  }
-
-  .gallery {
-    padding: 0;
-    background: var(--gt-color-background);
-  }
-
-  /* Karussell 40px Abstand, ein Trenner mit -48px zieht den nächsten Abschnitt hoch. */
-  .gallery :global(.carousel) {
-    margin-bottom: -8px;
-  }
-
-  /* Bis 1099px startet das Karussell in der Höhe des ersten Bildes (1280 × 853). */
-  @media (max-width: 1099px) {
-    .gallery :global(.carousel__viewport) {
-      aspect-ratio: 1280 / 853;
+  @media (max-width: 800px) {
+    .faq__grid {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 
-  .package-band {
-    padding-block: 60px 30px;
-    background: var(--gt-color-brand);
-  }
-
-  .package {
-    padding-block: 150px 100px;
-    background-color: var(--gt-color-background);
-    background-image:
-      linear-gradient(rgba(0, 0, 0, 0.9), rgba(30, 34, 36, 0.9)),
-      url('/wp-content/uploads/2025/12/slider-gold-stein-pt.jpg');
-    background-position: 0 0;
-  }
-
-  /* Live steht über dem Formular eine leere Textspalte (60 %, 1px hoch, 20px Abstand). */
-  .package :global(.awb-row) {
-    padding-top: 21px;
+  .package :global(.contact-form) {
+    width: 100%;
   }
 </style>

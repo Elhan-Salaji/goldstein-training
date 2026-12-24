@@ -1,60 +1,75 @@
 ---
-/**
- * Hero der Startseite: volle Bildschirmhöhe, Bild oben zentriert, Inhalt
- * vertikal mittig. Werte gemessen bei 1440px (docs/phase-1/messung-live.json).
- */
+/** Hero der Startseite: Foto über die Fensterhöhe mit Abdunklung als eigener Ebene. */
 import { site } from '../../data/site.ts';
 import Button from '../Button.astro';
-import Column from '../layout/Column.astro';
 import Container from '../layout/Container.astro';
-import Row from '../layout/Row.astro';
 ---
 
 <Container class="hero">
-  <Row>
-    <Column large={100} flush>
-      <h1 class="hero__title rt rt-50 text-center">INDIVIDUELL – EFFEKTIV – SCHMERZFREI</h1>
-      <h2 class="hero__subtitle text-center">
-        Zielgerichtetes Training für Gesundheit, Fitness und{' '}
-        <strong class="text-brand">Schmerzfreiheit!</strong>
-      </h2>
-      <div class="hero__cta">
-        <Button href={site.phoneHref} outline={70}>
-          TRITT UNS NOCH HEUTE BEI!
-        </Button>
-      </div>
-    </Column>
-  </Row>
+  <div class="hero__content photo-text">
+    <h1 class="hero__title">INDIVIDUELL&nbsp;– EFFEKTIV&nbsp;– SCHMERZFREI</h1>
+    <p class="hero__subtitle">
+      Zielgerichtetes Training für Gesundheit, Fitness und <strong>Schmerzfreiheit!</strong>
+    </p>
+    <Button href={site.phoneHref}>TRITT UNS NOCH HEUTE BEI!</Button>
+  </div>
 </Container>
 
 <style>
   .hero {
-    min-height: 100vh;
     justify-content: center;
-    background-image: url('/wp-content/uploads/2025/12/slider-gold-stein-pt.jpg');
+    min-height: 100vh;
+    min-height: 100svh;
+    padding-block: calc(var(--header-height) + var(--gt-theme-space-7)) var(--gt-theme-space-8);
+    background-image:
+      linear-gradient(var(--photo-veil), var(--photo-veil)),
+      url('/wp-content/uploads/2025/12/slider-gold-stein-pt.jpg');
     background-position: center top;
+    overflow: clip;
+  }
+
+  .hero__content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
   }
 
   .hero__title {
-    margin: 20px 0 56px;
-    color: var(--gt-color-brand);
+    max-width: 100%;
+    margin-bottom: var(--gt-theme-space-5);
+    color: var(--gt-theme-color-accent);
+    font-size: var(--gt-theme-type-display-web-size);
+    line-height: var(--gt-theme-type-display-web-line);
+    text-wrap: balance;
   }
 
   .hero__subtitle {
-    margin: 0 0 42px;
-    font-family: var(--gt-type-subheading-font-family);
-    font-size: var(--gt-type-subheading-font-size);
-    font-weight: var(--gt-type-subheading-font-weight);
-    line-height: var(--gt-type-subheading-line-height);
-    letter-spacing: var(--gt-type-subheading-letter-spacing);
+    max-width: 40ch;
+    margin-bottom: var(--gt-theme-space-7);
+    color: var(--gt-theme-color-text-primary);
+    font-family: var(--gt-theme-font-web-heading);
+    font-size: var(--gt-theme-type-h2-web-size);
+    line-height: var(--gt-theme-type-h2-web-line);
+    text-wrap: balance;
   }
 
-  .hero__subtitle strong {
-    font-weight: 700;
+  @media (min-width: 801px) {
+    .hero__title {
+      font-size: var(--gt-theme-type-display-tablet-size);
+      line-height: var(--gt-theme-type-display-tablet-line);
+    }
+
+    .hero__subtitle {
+      font-size: var(--gt-theme-type-h2-desktop-size);
+      line-height: var(--gt-theme-type-h2-desktop-line);
+    }
   }
 
-  .hero__cta {
-    display: flex;
-    justify-content: center;
+  @media (min-width: 1100px) {
+    .hero__title {
+      font-size: var(--gt-theme-type-display-desktop-size);
+      line-height: var(--gt-theme-type-display-desktop-line);
+    }
   }
 </style>

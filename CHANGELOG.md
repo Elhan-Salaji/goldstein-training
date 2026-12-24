@@ -8,6 +8,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 - App: zweiter Teil des geschärften Designs: Übungen, Routinen, Statistik, Community, Profil, Konto, Anmeldung, Körpermaße und Meilensteine sind umgestellt; Ladefehler ohne Netz erscheinen als Hinweis mit „Erneut versuchen“, Pflichtfelder und Fehler stehen am Feld (#209)
 - App: erster Teil des geschärften Designs mit Grundton `#141618`, den Schriften Montserrat und Inter samt Lizenzseite und neuen Bausteinen; Start, Workout, Zusammenfassung und Verlauf sind umgestellt
+- Website mit geschärftem Design, erster Teil: Grundstile, Bausteine und Startseite mit den Tokens `theme`, Inter selbst gehostet, Formulare mit Fehlertext am Feld und Einwilligung vor dem Absende-Button (#206)
+- Website mit geschärftem Design, zweiter Teil: alle übrigen Seitenarten, Schalter zum Anhalten der Bildergalerie, jede Seite mit genau einer Hauptüberschrift. Open Sans entfällt, das Foto im Seitenkopf bleibt sichtbar, der WhatsApp-Button ist wieder grün. Der Bildvergleich mit der alten Seite läuft nur noch von Hand (#206)
 - Design-Tokens für das geschärfte Design mit Grundton `#141618`, neben den bisherigen und mit geprüften Kontrasten. Website und App sehen unverändert aus (#204)
 - Maestro-Abläufe für eigene Übungen und den Monatsüberblick, achtes Store-Bild mit dem Monatsüberblick (#163)
 - Monatsüberblick auch für Trainer auf der Kundenseite, mit eigener Monatswahl (`GET /trainer/clients/:clientId/stats/month`) (#155)

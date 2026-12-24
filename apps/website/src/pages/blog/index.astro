@@ -1,12 +1,12 @@
 ---
 /**
- * Blog-Übersicht wie live: Seiten-Slider "COMING SOON", darunter die Beitragskarten
- * 100px tiefer auf grauem Grund (60px oben, 150px unten, seitlich 10 % von Fensterbreite − 60px).
+ * Blog-Übersicht: Seitenkopf "COMING SOON", darunter die Beitragskarten.
  * Freigegebene Abweichung Nr. 3: Der englische Demo-Block "Achieve Your Fitness
  * Goals" mit Link auf die nicht vorhandene Seite /membership/ entfällt.
  */
 import PageSlider from '../../components/PageSlider.astro';
 import PostGrid from '../../components/blog/PostGrid.astro';
+import Container from '../../components/layout/Container.astro';
 import { getPosts } from '../../data/posts.ts';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
@@ -23,16 +23,7 @@ const description =
     image="/wp-content/uploads/2025/12/pexels-leonmart-1552242-scaled.jpg"
   />
 
-  <section class="blog-list" aria-label="Beiträge">
-    <PostGrid posts={posts} spacing="wide" />
-  </section>
+  <Container as="section" class="section">
+    <PostGrid posts={posts} />
+  </Container>
 </BaseLayout>
-
-<style>
-  /* Live liegt der Seiteninhalt 100px unter dem Slider. */
-  .blog-list {
-    margin-top: 100px;
-    padding: 60px calc(10% - 6px) 150px;
-    background: var(--gt-color-surface);
-  }
-</style>
