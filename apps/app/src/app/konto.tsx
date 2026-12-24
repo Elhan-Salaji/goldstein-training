@@ -1,20 +1,24 @@
 import { Redirect, router, Stack } from 'expo-router';
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { download } from '../account/download.ts';
 import { api, errorText } from '../lib/api.ts';
 import { hasFeature } from '../lib/features.ts';
 import { LEGAL_URLS } from '../lib/legal.ts';
 import { useSession } from '../lib/session.tsx';
+import { Card, CardList } from '../ui/Card.tsx';
 import {
   Body,
   Button,
-  ErrorText,
   Field,
   Heading,
   Loading,
   Screen,
+  Section,
   TextLink,
 } from '../ui/components.tsx';
+import { LoadError } from '../ui/feedback.tsx';
+import { space } from '../ui/theme.ts';
 
 /** Eigenes Konto: Export (Art. 15/20 DSGVO), Abmelden, Löschen (Art. 17, Store-Pflicht). */
 export default function Account() {
@@ -47,48 +51,76 @@ export default function Account() {
     });
   };
 
+  const links = [
+    me.roles.includes('trainer') && { href: '/trainer' as const, label: 'Zum Trainer-Bereich' },
+    me.roles.includes('admin') && { href: '/admin/uebungen' as const, label: 'Zum Admin-Bereich' },
+    hasFeature(me, 'koerpermasse') && { href: '/koerpermasse' as const, label: 'Körpermaße' },
+  ].filter((link) => link !== false);
+
   return (
     <Screen>
       <Stack.Screen options={{ title: 'Konto' }} />
       <Heading>Konto</Heading>
-      <Body>
-        {me.name} · {me.email}
-      </Body>
-      {me.roles.includes('trainer') && <TextLink href="/trainer">Zum Trainer-Bereich</TextLink>}
-      {me.roles.includes('admin') && <TextLink href="/admin/uebungen">Zum Admin-Bereich</TextLink>}
-      {hasFeature(me, 'koerpermasse') && <TextLink href="/koerpermasse">Körpermaße</TextLink>}
+      <Card>
+        <Body>
+          {me.name} · {me.email}
+        </Body>
+        {links.map((link) => (
+          <TextLink key={link.href} href={link.href}>
+            {link.label}
+          </TextLink>
+        ))}
+      </Card>
 
-      <Heading>Rechtliches</Heading>
-      <TextLink href={LEGAL_URLS.datenschutz}>Datenschutzerklärung</TextLink>
-      <TextLink href={LEGAL_URLS.nutzungsbedingungen}>Nutzungsbedingungen</TextLink>
-      <TextLink href={LEGAL_URLS.impressum}>Impressum</TextLink>
-      <TextLink href="/lizenzen">Lizenzen</TextLink>
+      <Section title="Rechtliches">
+        <CardList>
+          {[
+            { href: LEGAL_URLS.datenschutz, label: 'Datenschutzerklärung' },
+            { href: LEGAL_URLS.nutzungsbedingungen, label: 'Nutzungsbedingungen' },
+            { href: LEGAL_URLS.impressum, label: 'Impressum' },
+            { href: '/lizenzen' as const, label: 'Lizenzen' },
+          ].map((link) => (
+            <View key={link.label} style={styles.linkRow}>
+              <TextLink href={link.href}>{link.label}</TextLink>
+            </View>
+          ))}
+        </CardList>
+      </Section>
 
-      <Heading>Deine Daten</Heading>
-      <Body muted>
-        Lade alles herunter, was du in der App gespeichert hast: als JSON (vollständig) oder alle
-        Sätze als CSV für Tabellen und andere Apps.
-      </Body>
-      <Button
-        label="Alle Daten (JSON)"
-        variant="secondary"
-        busy={busy === 'json'}
-        onPress={() => {
-          run('json', () => download('/account/export', 'goldstein-training.json'));
-        }}
-      />
-      <Button
-        label="Workouts (CSV)"
-        variant="secondary"
-        busy={busy === 'csv'}
-        onPress={() => {
-          run('csv', () => download('/account/export/workouts.csv', 'goldstein-training.csv'));
-        }}
-      />
+      <Section title="Deine Daten">
+        <Card>
+          <Body muted>
+            Lade alles herunter, was du in der App gespeichert hast: als JSON (vollständig) oder
+            alle Sätze als CSV für Tabellen und andere Apps.
+          </Body>
+          <Button
+            label="Alle Daten (JSON)"
+            variant="secondary"
+            stretch
+            compact
+            busy={busy === 'json'}
+            onPress={() => {
+              run('json', () => download('/account/export', 'goldstein-training.json'));
+            }}
+          />
+          <Button
+            label="Workouts (CSV)"
+            variant="secondary"
+            stretch
+            compact
+            busy={busy === 'csv'}
+            onPress={() => {
+              run('csv', () => download('/account/export/workouts.csv', 'goldstein-training.csv'));
+            }}
+          />
+        </Card>
+      </Section>
 
       <Button
         label="Abmelden"
         variant="secondary"
+        stretch
+        compact
         busy={busy === 'signout'}
         onPress={() => {
           run('signout', async () => {
@@ -98,46 +130,57 @@ export default function Account() {
         }}
       />
 
-      <Heading>Konto löschen</Heading>
-      {confirming ? (
-        <>
-          <Body>
-            Das löscht dein Konto mit allen Workouts, Routinen, Rekorden und Bildern sofort und
-            endgültig. Lade vorher deine Daten herunter, wenn du sie behalten willst.
-          </Body>
-          <Field
-            label="Passwort zur Bestätigung"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            autoComplete="current-password"
-          />
-          <ErrorText>{error}</ErrorText>
+      <Section title="Konto löschen">
+        {confirming ? (
+          <Card variant="danger" style={styles.confirm}>
+            <Body>
+              Das löscht dein Konto mit allen Workouts, Routinen, Rekorden und Bildern sofort und
+              endgültig. Lade vorher deine Daten herunter, wenn du sie behalten willst.
+            </Body>
+            <Field
+              label="Passwort zur Bestätigung"
+              required
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoComplete="current-password"
+            />
+            <LoadError message={error} />
+            <Button
+              label="Konto endgültig löschen"
+              variant="danger"
+              stretch
+              compact
+              busy={busy === 'delete'}
+              onPress={deleteAccount}
+            />
+            <Button
+              label="Abbrechen"
+              variant="secondary"
+              stretch
+              compact
+              onPress={() => {
+                setConfirming(false);
+                setPassword('');
+              }}
+            />
+          </Card>
+        ) : (
           <Button
-            label="Konto endgültig löschen"
+            label="Konto löschen …"
             variant="danger"
-            busy={busy === 'delete'}
-            onPress={deleteAccount}
-          />
-          <Button
-            label="Abbrechen"
-            variant="secondary"
             onPress={() => {
-              setConfirming(false);
-              setPassword('');
+              setConfirming(true);
             }}
           />
-        </>
-      ) : (
-        <Button
-          label="Konto löschen …"
-          variant="danger"
-          onPress={() => {
-            setConfirming(true);
-          }}
-        />
-      )}
-      {!confirming && <ErrorText>{error}</ErrorText>}
+        )}
+      </Section>
+      {!confirming && <LoadError message={error} />}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  linkRow: { paddingHorizontal: space[4] },
+  confirm: { gap: space[3] },
+});
