@@ -1,0 +1,224 @@
+/** Rückmeldungen: Hinweis, Speicherstand, Leerzustand, Rückfrage, Fortschritt und Abzeichen. */
+import type { ReactNode } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { Card } from './Card.tsx';
+import { Button, ErrorText } from './components.tsx';
+import { Icon, type IconName } from './icons.tsx';
+import { color, radius, size, space, stroke, type } from './theme.ts';
+
+const NOTICES = {
+  success: { icon: 'check', tone: color.success, fill: color.successSurface, role: 'status' },
+  offline: { icon: 'alert', tone: color.warning, fill: color.surface1, role: 'status' },
+  error: { icon: 'alert', tone: color.error, fill: color.errorSurface, role: 'alert' },
+} as const;
+
+/** Hinweis mit Symbol, Text und Rahmen in der Statusfarbe. */
+export function Notice({
+  kind,
+  children,
+  action,
+}: {
+  kind: keyof typeof NOTICES;
+  children: string;
+  /** z. B. „Erneut versuchen“ als sekundärer Button. */
+  action?: ReactNode;
+}) {
+  const look = NOTICES[kind];
+  return (
+    <View style={[styles.notice, { borderColor: look.tone, backgroundColor: look.fill }]}>
+      <Icon name={look.icon} color={look.tone} size={20} />
+      <Text role={look.role} style={styles.noticeText}>
+        {children}
+      </Text>
+      {action}
+    </View>
+  );
+}
+
+/** Speicherstand ohne Kasten. */
+export function SaveStatus({ saving }: { saving: boolean }) {
+  return (
+    <View style={styles.saved}>
+      {saving ? (
+        <ActivityIndicator color={color.textMuted} size="small" aria-hidden />
+      ) : (
+        <Icon name="check" color={color.success} size={16} />
+      )}
+      <Text style={styles.savedText} aria-live="polite">
+        {saving ? 'Speichert …' : 'Gespeichert'}
+      </Text>
+    </View>
+  );
+}
+
+export function EmptyState({
+  icon,
+  children,
+  action,
+}: {
+  icon: IconName;
+  children: string;
+  /** Höchstens eine Aktion. */
+  action?: ReactNode;
+}) {
+  return (
+    <Card style={styles.empty}>
+      <Icon name={icon} color={color.textMuted} size={32} />
+      <Text style={styles.emptyText}>{children}</Text>
+      {action}
+    </Card>
+  );
+}
+
+/** Rückfrage vor Löschen, Verwerfen oder Beenden. */
+export function ConfirmPanel({
+  text,
+  confirmLabel,
+  cancelLabel,
+  onConfirm,
+  onCancel,
+  busy = false,
+  error,
+}: {
+  text: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+  busy?: boolean;
+  error?: string;
+}) {
+  return (
+    <Card variant="danger">
+      <Text style={styles.confirmText}>{text}</Text>
+      <View style={styles.actions}>
+        <Button label={confirmLabel} variant="danger" busy={busy} onPress={onConfirm} />
+        <Button label={cancelLabel} variant="secondary" disabled={busy} onPress={onCancel} />
+      </View>
+      <ErrorText>{error}</ErrorText>
+    </Card>
+  );
+}
+
+/** Balken mit Wert. Der Wert steht zusätzlich als Text daneben. */
+export function ProgressBar({
+  value,
+  max,
+  label,
+  text,
+  muted = false,
+  raised = false,
+}: {
+  value: number;
+  max: number;
+  /** Zugänglicher Name; ohne ihn ist der Balken reiner Schmuck neben dem Text. */
+  label?: string;
+  text?: string;
+  muted?: boolean;
+  raised?: boolean;
+}) {
+  const ratio = max <= 0 ? 0 : Math.min(1, Math.max(0, value / max));
+  const a11y =
+    label === undefined
+      ? { 'aria-hidden': true }
+      : {
+          role: 'progressbar' as const,
+          'aria-label': label,
+          'aria-valuenow': value,
+          'aria-valuemin': 0,
+          'aria-valuemax': max,
+        };
+  return (
+    <View style={styles.progressRow}>
+      <View
+        {...a11y}
+        style={[
+          styles.track,
+          { borderColor: raised ? color.borderControlRaised : color.borderControl },
+        ]}
+      >
+        <View
+          style={[
+            styles.fill,
+            { width: `${String(Math.round(ratio * 100))}%` },
+            muted && styles.fillMuted,
+          ]}
+        />
+      </View>
+      {text !== undefined && <Text style={styles.progressText}>{text}</Text>}
+    </View>
+  );
+}
+
+/** Kleines Abzeichen, nie goldgefüllt. */
+export function Badge({
+  children,
+  tone = 'neutral',
+}: {
+  children: string;
+  tone?: 'neutral' | 'record' | 'danger';
+}) {
+  return (
+    <View style={[styles.badge, tone === 'danger' && styles.badgeDanger]}>
+      {tone === 'record' && <Icon name="trophy" color={color.accent} size={14} />}
+      <Text
+        style={[
+          styles.badgeText,
+          tone === 'record' && { color: color.textPrimary },
+          tone === 'danger' && { color: color.error },
+        ]}
+      >
+        {children}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  notice: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: space[2],
+    padding: space[3],
+    borderWidth: stroke.thin,
+    borderRadius: radius.sm,
+  },
+  noticeText: { ...type.bodySmall, color: color.textPrimary, flex: 1 },
+  saved: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: space[1],
+  },
+  savedText: { ...type.caption, color: color.textMuted },
+  empty: { alignItems: 'center', gap: space[3] },
+  emptyText: { ...type.body, color: color.textSecondary, textAlign: 'center' },
+  confirmText: { ...type.body, color: color.textSecondary },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  progressRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  track: {
+    flex: 1,
+    height: space[2],
+    backgroundColor: color.background,
+    borderWidth: stroke.thin,
+    borderRadius: radius.pill,
+    overflow: 'hidden',
+  },
+  fill: { height: '100%', backgroundColor: color.accent, borderRadius: radius.pill },
+  fillMuted: { backgroundColor: color.textMuted },
+  progressText: { ...type.caption, color: color.textMuted, fontVariant: ['tabular-nums'] },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[1],
+    minHeight: size.targetMin,
+    paddingVertical: 2,
+    paddingHorizontal: space[2],
+    borderRadius: radius.sm,
+    borderWidth: stroke.thin,
+    borderColor: color.borderControl,
+  },
+  badgeDanger: { borderColor: color.error },
+  badgeText: { ...type.captionStrong, color: color.textSecondary },
+});
