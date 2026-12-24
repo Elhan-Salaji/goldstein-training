@@ -62,8 +62,9 @@ import Container from '../layout/Container.astro';
     max-width: 40ch;
     margin: 0 auto;
     color: var(--gt-theme-color-text-primary);
-    font-size: var(--gt-theme-type-h2-web-size);
-    line-height: var(--gt-theme-type-h2-web-line);
+    /* In jeder Breite 24px: auf dem Foto zählt das als große Schrift (mindestens 3:1). */
+    font-size: var(--gt-theme-type-h2-desktop-size);
+    line-height: var(--gt-theme-type-h2-desktop-line);
     text-align: center;
   }
 
@@ -76,12 +77,5 @@ import Container from '../layout/Container.astro';
     font-size: var(--gt-theme-type-body-small-web-size);
     font-weight: 600;
     line-height: var(--gt-theme-type-body-small-web-line);
-  }
-
-  @media (min-width: 801px) {
-    .quote__figure {
-      font-size: var(--gt-theme-type-h2-desktop-size);
-      line-height: var(--gt-theme-type-h2-desktop-line);
-    }
   }
 </style>
