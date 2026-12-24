@@ -70,8 +70,9 @@ describe('Korrekturen aus der Abnahme', () => {
         error: 'Bitte wählen',
       }),
     );
-    expect(out).toContain('aria-required="true"');
-    expect(out).toContain('aria-invalid="true"');
+    // Für Buttons nicht vorgesehen, die Beschreibung trägt beides (R6).
+    expect(out).not.toContain('aria-required');
+    expect(out).not.toContain('aria-invalid');
     const ids = /aria-describedby="([^"]+)"/.exec(out)?.[1]?.split(' ') ?? [];
     expect(ids).toHaveLength(2);
     for (const id of ids) expect(out).toContain(`id="${id}"`);

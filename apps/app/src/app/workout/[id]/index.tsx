@@ -3,7 +3,7 @@
  * kurz danach gespeichert (PUT /workouts/:id). Die Offline-Sync aus ADR 0008
  * ersetzt das in der Handy-App später.
  */
-import { useReturnFocus } from '../../../ui/a11y.ts';
+import { announce, useReturnFocus } from '../../../ui/a11y.ts';
 import type {
   ExerciseStats,
   ExerciseSummary,
@@ -41,6 +41,7 @@ import {
   fromDetail,
   liveVolume,
   type MetricsByType,
+  openSets,
   removeExercise,
   removeSet,
   setLabel,
@@ -88,6 +89,8 @@ export default function WorkoutScreen() {
   const scroll = useRef<ScrollViewInstance>(null);
   const trigger = useReturnFocus(confirmDiscard);
   const [finishing, setFinishing] = useState(false);
+  const [confirmFinish, setConfirmFinish] = useState(false);
+  const finishTrigger = useReturnFocus(confirmFinish);
 
   // Während des Trainings bleibt der Bildschirm an.
   useWorkoutAwake();
@@ -206,6 +209,7 @@ export default function WorkoutScreen() {
     latest.current = next;
     setDraft(next);
     setSaveState('pending');
+    if (openSets(next) === 0) setConfirmFinish(false);
   };
 
   if (draft === null || byType === null) {
@@ -228,6 +232,7 @@ export default function WorkoutScreen() {
   const volume = liveVolume(draft, byType);
   const total = draft.exercises.length;
   const done = finishedExercises(draft);
+  const open = openSets(draft);
   const currentExercise = position === null ? undefined : draft.exercises[position.exercise];
   const nextExercise =
     position === null
@@ -246,7 +251,12 @@ export default function WorkoutScreen() {
     if (!set.completed) {
       const problem = setProblem(metrics, set);
       if (problem !== null) {
-        setProblems({ ...problems, [set.key]: `${exercise.name}: ${problem}` });
+        const message = `${exercise.name}: ${problem}`;
+        // Dieselbe Meldung an derselben Stelle sagt sich nicht von selbst erneut an.
+        if (problems[set.key] === message && (footerProblem === set.key) === fromFooter) {
+          announce(message);
+        }
+        setProblems({ ...problems, [set.key]: message });
         setFooterProblem(fromFooter ? set.key : null);
         return;
       }
@@ -267,9 +277,20 @@ export default function WorkoutScreen() {
 
   const finish = async () => {
     if (!draft.exercises.some((exercise) => exercise.sets.some((set) => set.completed))) {
-      setError('Hake mindestens einen Satz ab, bevor du das Workout beendest.');
+      const message = 'Hake mindestens einen Satz ab, bevor du das Workout beendest.';
+      if (error === message) announce(message);
+      setError(message);
       return;
     }
+    if (open > 0) {
+      setConfirmFinish(true);
+      return;
+    }
+    await complete();
+  };
+
+  const complete = async () => {
+    setConfirmFinish(false);
     setFinishing(true);
     await save();
     try {
@@ -337,6 +358,7 @@ export default function WorkoutScreen() {
         }}
         action={
           <Button
+            ref={finishTrigger}
             label="Fertig"
             variant="secondary"
             busy={finishing}
@@ -460,30 +482,44 @@ export default function WorkoutScreen() {
         <View style={[styles.footer, { paddingBottom: space[4] + insets.bottom }]}>
           <View style={[styles.column, styles.footerColumn]}>
             {footerText !== '' && <Notice kind="error">{footerText}</Notice>}
-            {position !== null && currentExercise !== undefined && (
-              <>
-                <Button
-                  label={`Satz ${setLabel(currentExercise.sets, position.set)} abhaken · Pause ${restLabel}`}
-                  accessibilityLabel={`Satz ${setLabel(currentExercise.sets, position.set)} abhaken · Pause ${restLabel}, ${currentExercise.name}`}
-                  stretch
-                  onPress={() => {
-                    toggle(position.exercise, position.set, true);
-                  }}
-                />
-                <Text style={[styles.meta, styles.next]}>
-                  {nextExercise === undefined
-                    ? `${currentExercise.name}: noch ${formatNumber(
-                        currentExercise.sets.filter((set) => !set.completed).length,
-                        0,
-                      )} offen`
-                    : `Als Nächstes: ${nextExercise.name}${
-                        nextExercise.supersetGroup !== null &&
-                        nextExercise.supersetGroup === currentExercise.supersetGroup
-                          ? ' (Supersatz)'
-                          : ''
-                      }`}
-                </Text>
-              </>
+            {confirmFinish && open > 0 ? (
+              // Statt des Fußbuttons: Hier ist die Rückfrage immer im Bild.
+              <ConfirmPanel
+                text={`Noch ${String(open)} ${open === 1 ? 'Satz' : 'Sätze'} offen. Offene Sätze zählen nicht, und nach dem Beenden kannst du nichts mehr eintragen.`}
+                confirmLabel="Trotzdem beenden"
+                cancelLabel="Weiter trainieren"
+                onConfirm={() => void complete()}
+                onCancel={() => {
+                  setConfirmFinish(false);
+                }}
+              />
+            ) : (
+              position !== null &&
+              currentExercise !== undefined && (
+                <>
+                  <Button
+                    label={`Satz ${setLabel(currentExercise.sets, position.set)} abhaken · Pause ${restLabel}`}
+                    accessibilityLabel={`Satz ${setLabel(currentExercise.sets, position.set)} abhaken · Pause ${restLabel}, ${currentExercise.name}`}
+                    stretch
+                    onPress={() => {
+                      toggle(position.exercise, position.set, true);
+                    }}
+                  />
+                  <Text style={[styles.meta, styles.next]}>
+                    {nextExercise === undefined
+                      ? `${currentExercise.name}: noch ${formatNumber(
+                          currentExercise.sets.filter((set) => !set.completed).length,
+                          0,
+                        )} offen`
+                      : `Als Nächstes: ${nextExercise.name}${
+                          nextExercise.supersetGroup !== null &&
+                          nextExercise.supersetGroup === currentExercise.supersetGroup
+                            ? ' (Supersatz)'
+                            : ''
+                        }`}
+                  </Text>
+                </>
+              )
             )}
           </View>
         </View>

@@ -45,6 +45,10 @@ export function useReturnFocus(open: boolean): RefObject<ViewInstance | null> {
 export function spaceKey(onPress: () => void): object {
   if (Platform.OS !== 'web') return {};
   return {
+    // Sonst rollt die Leertaste zusätzlich die Seite.
+    onKeyDownCapture: (event: { key: string; preventDefault: () => void }) => {
+      if (event.key === ' ') event.preventDefault();
+    },
     onKeyUp: (event: { key: string }) => {
       if (event.key === ' ') onPress();
     },

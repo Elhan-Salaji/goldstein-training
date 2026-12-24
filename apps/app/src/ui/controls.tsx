@@ -253,11 +253,8 @@ export function SelectRow({
       <Pressable
         ref={ref}
         accessibilityHint={fieldHint(required, invalid ? error : undefined)}
-        {...({
-          'aria-required': required,
-          'aria-invalid': invalid,
-          ...(describedBy === '' ? {} : { 'aria-describedby': describedBy }),
-        } as object)}
+        // aria-required und aria-invalid sind für Buttons nicht vorgesehen.
+        {...((describedBy === '' ? {} : { 'aria-describedby': describedBy }) as object)}
         role="button"
         aria-label={`${label}: ${value ?? placeholder}`}
         aria-disabled={disabled}

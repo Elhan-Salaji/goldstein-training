@@ -2,6 +2,7 @@
 import { type ReactNode, useContext, useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   StyleSheet,
   Text,
   type TextInstance,
@@ -143,8 +144,19 @@ export function ConfirmPanel({
       cancelAnimationFrame(frame);
     };
   }, [reveal]);
+  // Im Web bricht Escape ab, den Fokus gibt der Aufrufer an den Auslöser zurück.
+  const escape =
+    Platform.OS === 'web'
+      ? {
+          onKeyDown: (event: { key: string; stopPropagation: () => void }) => {
+            if (event.key !== 'Escape' || busy) return;
+            event.stopPropagation();
+            onCancel();
+          },
+        }
+      : {};
   return (
-    <View ref={panel}>
+    <View ref={panel} {...(escape as object)}>
       <Card variant="danger">
         <Text
           ref={question}

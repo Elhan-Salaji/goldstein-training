@@ -8,17 +8,19 @@ import { useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { ExerciseThumb } from '../exercises/ExerciseSearch.tsx';
 import { formatRecordValue, RECORD_SHORT } from '../lib/records.ts';
+import { useReturnFocus } from '../ui/a11y.ts';
 import { ActionSheet } from '../ui/ActionSheet.tsx';
 import { Card, Divider } from '../ui/Card.tsx';
 import { Button, Chip, Label } from '../ui/components.tsx';
 import { CheckToggle, IconButton, SetCell } from '../ui/controls.tsx';
-import { Notice } from '../ui/feedback.tsx';
+import { ConfirmPanel, Notice } from '../ui/feedback.tsx';
 import { Icon } from '../ui/icons.tsx';
 import { color, layout, size, space, stroke, type } from '../ui/theme.ts';
 import {
   type DraftExercise,
   type DraftSet,
   formatPrevious,
+  hasEntries,
   metricLabel,
   recordPreview,
   SET_LETTERS,
@@ -54,11 +56,60 @@ export interface ExerciseBlockProps {
 export function ExerciseBlock(props: ExerciseBlockProps) {
   const { exercise, metrics, bests, currentSet } = props;
   const [menu, setMenu] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const menuButton = useReturnFocus(confirmRemove);
   const shown = metrics.filter((metric) => metric.required);
   const best = bests === undefined ? undefined : headline(bests);
   // Schmal steht „Letztes Mal“ unter der Zeile, sonst werden die Zahlenfelder zu eng.
   const narrow = useWindowDimensions().width < layout.narrow;
   const legend = setLegend(exercise.sets);
+
+  const sheet = (
+    <ActionSheet
+      title={menu ? exercise.name : null}
+      actions={[
+        {
+          label: 'Übung entfernen',
+          danger: true,
+          onPress: () => {
+            if (hasEntries(exercise)) setConfirmRemove(true);
+            else props.onRemove();
+          },
+        },
+        ...(exercise.sets.length > 0
+          ? [
+              {
+                label: 'Letzten Satz entfernen',
+                onPress: () => {
+                  props.onRemoveSet(exercise.sets.length - 1);
+                },
+              },
+            ]
+          : []),
+      ]}
+      onClose={() => {
+        setMenu(false);
+      }}
+    />
+  );
+
+  // Die Rückfrage ersetzt die ganze Karte: Karten stecken nie in Karten.
+  if (confirmRemove) {
+    return (
+      <View>
+        {sheet}
+        <ConfirmPanel
+          text={`„${exercise.name}“ entfernen? Die eingetragenen Sätze werden gelöscht.`}
+          confirmLabel="Entfernen"
+          cancelLabel="Behalten"
+          onConfirm={props.onRemove}
+          onCancel={() => {
+            setConfirmRemove(false);
+          }}
+        />
+      </View>
+    );
+  }
 
   return (
     <Card variant="list">
@@ -80,6 +131,7 @@ export function ExerciseBlock(props: ExerciseBlockProps) {
           )}
         </View>
         <IconButton
+          ref={menuButton}
           icon="more"
           label={`Optionen für ${exercise.name}`}
           expanded={menu}
@@ -88,25 +140,7 @@ export function ExerciseBlock(props: ExerciseBlockProps) {
           }}
         />
       </View>
-      <ActionSheet
-        title={menu ? exercise.name : null}
-        actions={[
-          { label: 'Übung entfernen', danger: true, onPress: props.onRemove },
-          ...(exercise.sets.length > 0
-            ? [
-                {
-                  label: 'Letzten Satz entfernen',
-                  onPress: () => {
-                    props.onRemoveSet(exercise.sets.length - 1);
-                  },
-                },
-              ]
-            : []),
-        ]}
-        onClose={() => {
-          setMenu(false);
-        }}
-      />
+      {sheet}
 
       <View style={[styles.row, narrow && styles.rowNarrow, styles.columns]}>
         <Text style={[styles.colSet, styles.columnLabel]}>Satz</Text>
@@ -285,7 +319,10 @@ function SetRow({
       <View style={styles.colCheck}>
         <CheckToggle
           checked={set.completed}
-          label={`Satz ${String(number)} ${exerciseName} erledigt`}
+          // Das Kürzel liest im Web niemand vor, deshalb steht die Satzart auch hier.
+          label={`Satz ${String(number)} ${exerciseName} erledigt${
+            SET_LETTERS[label] === undefined ? '' : `, ${SET_LETTERS[label].name}`
+          }`}
           raised={current}
           onPress={onToggle}
         />

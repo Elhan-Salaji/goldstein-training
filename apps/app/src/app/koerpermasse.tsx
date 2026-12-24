@@ -43,6 +43,9 @@ export default function BodyMeasurements() {
   const [error, setError] = useState('');
   const [confirmRevoke, setConfirmRevoke] = useState(false);
   const trigger = useReturnFocus(confirmRevoke);
+  const [removing, setRemoving] = useState<BodyMeasurement | null>(null);
+  const [asked, setAsked] = useState('');
+  const removeTrigger = useReturnFocus(removing !== null);
   const reveal = useReveal();
 
   const load = useCallback(async () => {
@@ -165,6 +168,7 @@ export default function BodyMeasurements() {
             onPress={() => {
               setMetric(key);
               setError('');
+              setRemoving(null);
             }}
           />
         ))}
@@ -194,6 +198,24 @@ export default function BodyMeasurements() {
         </>
       )}
 
+      {removing !== null && (
+        <ConfirmPanel
+          text={`Wert ${formatValue(removing.value)} vom ${formatDate(removing.measuredAt)} löschen?`}
+          confirmLabel="Löschen"
+          cancelLabel="Behalten"
+          onConfirm={() => {
+            const { id } = removing;
+            setRemoving(null);
+            run(async () => {
+              await api('DELETE', `/body-measurements/${id}`);
+              await load();
+            });
+          }}
+          onCancel={() => {
+            setRemoving(null);
+          }}
+        />
+      )}
       {shown.length === 0 ? (
         <EmptyState icon="history">Noch keine Werte.</EmptyState>
       ) : (
@@ -203,17 +225,19 @@ export default function BodyMeasurements() {
               <Text style={styles.valueText}>
                 {formatDate(entry.measuredAt)}: {formatValue(entry.value)}
               </Text>
-              <Button
-                label="Löschen"
-                variant="quiet"
-                accessibilityLabel={`Wert vom ${formatDate(entry.measuredAt)} löschen`}
-                onPress={() => {
-                  run(async () => {
-                    await api('DELETE', `/body-measurements/${entry.id}`);
-                    await load();
-                  });
-                }}
-              />
+              {/* Eigene Hülle: So steht der Button mittig zum Wert. */}
+              <View>
+                <Button
+                  {...(entry.id === asked ? { ref: removeTrigger } : {})}
+                  label="Löschen"
+                  variant="danger"
+                  accessibilityLabel={`Wert vom ${formatDate(entry.measuredAt)} löschen`}
+                  onPress={() => {
+                    setAsked(entry.id);
+                    setRemoving(entry);
+                  }}
+                />
+              </View>
             </View>
           ))}
         </CardList>

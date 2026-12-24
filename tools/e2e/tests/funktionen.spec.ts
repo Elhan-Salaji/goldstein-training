@@ -49,7 +49,25 @@ test('Funktionen: Körpermaße ein- und ausschalten', async ({ browser }) => {
     await noraPage.goto('profil');
     await visible(entry()).click();
     await expect(noraPage).toHaveURL(/\/koerpermasse$/);
-    await expect(visible(noraPage.getByRole('button', { name: 'Ich willige ein' }))).toBeVisible();
+    await visible(noraPage.getByRole('button', { name: 'Ich willige ein' })).click();
+
+    // Löschen eines Werts fragt nach (#220).
+    await visible(noraPage.getByLabel(/ heute$/)).fill('80,5');
+    await visible(noraPage.getByRole('button', { name: 'Speichern' })).click();
+    const remove = visible(noraPage.getByRole('button', { name: /^Wert vom .* löschen$/ }));
+    const question = noraPage.getByText(/^Wert 80,5 vom .* löschen\?$/);
+    await remove.click();
+    await expect(visible(question)).toBeFocused();
+    await visible(noraPage.getByRole('button', { name: 'Behalten' })).click();
+    await expect(remove).toBeFocused();
+    await remove.click();
+    await expect(visible(question)).toBeFocused();
+    await noraPage.keyboard.press('Escape');
+    await expect(question).toHaveCount(0);
+    await expect(remove).toBeFocused();
+    await remove.click();
+    await visible(noraPage.getByRole('button', { name: 'Löschen', exact: true })).click();
+    await expect(visible(noraPage.getByText('Noch keine Werte.'))).toBeVisible();
   } finally {
     await off();
   }
