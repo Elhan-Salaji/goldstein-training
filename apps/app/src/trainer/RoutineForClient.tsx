@@ -15,7 +15,9 @@ import {
   toInput,
 } from '../routines/form.ts';
 import { RoutineEditor } from '../routines/RoutineEditor.tsx';
-import { Body, Button, ErrorText, Heading, Loading, Screen, TextLink } from '../ui/components.tsx';
+import { Body, Button, Heading, Loading, Screen, TextLink } from '../ui/components.tsx';
+import { LoadError } from '../ui/feedback.tsx';
+import { useReveal } from '../ui/reveal.ts';
 import type { MetricsByType } from '../workout/draft.ts';
 
 export function RoutineForClient({
@@ -33,6 +35,7 @@ export function RoutineForClient({
   const [fields, setFields] = useState<FieldError[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const reveal = useReveal();
 
   useEffect(() => {
     Promise.all([
@@ -51,7 +54,7 @@ export function RoutineForClient({
   }, [base, routineId]);
 
   if (form === null || byType === null) {
-    return <Screen wide>{error === '' ? <Loading /> : <ErrorText>{error}</ErrorText>}</Screen>;
+    return <Screen wide>{error === '' ? <Loading /> : <LoadError message={error} />}</Screen>;
   }
 
   const save = () => {
@@ -59,6 +62,7 @@ export function RoutineForClient({
     setFields(problems);
     if (problems.length > 0) {
       setError('Bitte prüfe die markierten Felder.');
+      reveal.request();
       return;
     }
     setBusy(true);
@@ -74,12 +78,13 @@ export function RoutineForClient({
       .catch((caught: unknown) => {
         setError(errorText(caught));
         if (caught instanceof ApiError) setFields(caught.fields);
+        reveal.request();
         setBusy(false);
       });
   };
 
   return (
-    <Screen wide>
+    <Screen wide reveal={reveal}>
       <TextLink href={back}>← Zum Kunden</TextLink>
       <Heading>{routineId === undefined ? 'Routine zuweisen' : 'Zugewiesene Routine'}</Heading>
       <Body muted>
@@ -92,7 +97,7 @@ export function RoutineForClient({
         onChange={setForm}
         exerciseScope="global"
       />
-      <ErrorText>{error}</ErrorText>
+      <LoadError message={error} />
       <Button
         label={routineId === undefined ? 'Zuweisen' : 'Änderungen speichern'}
         stretch
