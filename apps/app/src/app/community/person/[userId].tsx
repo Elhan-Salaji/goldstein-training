@@ -5,7 +5,7 @@
 import type { FeedItem, Profile } from '@gt/contracts';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Avatar } from '../../../community/Avatar.tsx';
 import { REPORT_REASONS } from '../../../community/format.ts';
 import { ApiError, errorText, network } from '../../../lib/api.ts';
@@ -17,18 +17,11 @@ import {
   formatWhen,
 } from '../../../lib/format.ts';
 import { ActionSheet, type SheetAction } from '../../../ui/ActionSheet.tsx';
-import {
-  Body,
-  Button,
-  colors,
-  corner,
-  ErrorText,
-  Heading,
-  Label,
-  Loading,
-  Screen,
-} from '../../../ui/components.tsx';
-import { Icon } from '../../../ui/icons.tsx';
+import { Card, CardList, ListRow } from '../../../ui/Card.tsx';
+import { Body, Button, Heading, Label, Loading, Screen, Section } from '../../../ui/components.tsx';
+import { IconButton } from '../../../ui/controls.tsx';
+import { Badge, EmptyState, LoadError, Notice } from '../../../ui/feedback.tsx';
+import { color, space, stroke, type } from '../../../ui/theme.ts';
 
 type Sheet = 'menu' | 'report' | null;
 
@@ -64,13 +57,29 @@ export default function PersonScreen() {
   }, [load]);
 
   if (profile === undefined) {
-    return <Screen>{error === '' ? <Loading /> : <ErrorText>{error}</ErrorText>}</Screen>;
+    return (
+      <Screen>
+        {error === '' ? (
+          <Loading />
+        ) : (
+          <LoadError
+            message={error}
+            onRetry={() => {
+              setError('');
+              load().catch((caught: unknown) => {
+                setError(errorText(caught));
+              });
+            }}
+          />
+        )}
+      </Screen>
+    );
   }
   if (profile === null) {
     return (
       <Screen>
         <Stack.Screen options={{ title: 'Profil' }} />
-        <Body muted>Dieses Profil ist nicht verfügbar.</Body>
+        <EmptyState icon="community">Dieses Profil ist nicht verfügbar.</EmptyState>
       </Screen>
     );
   }
@@ -149,33 +158,32 @@ export default function PersonScreen() {
             ? {}
             : {
                 headerRight: () => (
-                  <Pressable
-                    role="button"
-                    aria-label="Weitere Aktionen: Melden, Blockieren"
+                  <IconButton
+                    icon="more"
+                    label="Weitere Aktionen: Melden, Blockieren"
                     onPress={() => {
                       setSheet('menu');
                     }}
-                    style={styles.icon}
-                  >
-                    <Icon name="more" color={colors.text} />
-                  </Pressable>
+                  />
                 ),
               }),
         }}
       />
-      <View style={styles.head}>
-        <Avatar name={profile.displayName} size={72} />
-        <View style={{ flex: 1, gap: 4 }}>
-          <Heading>{profile.displayName}</Heading>
-          {profile.bio !== '' && <Text style={styles.meta}>{profile.bio}</Text>}
-          {relation.followsMe === 'accepted' && <Text style={styles.meta}>Folgt dir</Text>}
+      <Card>
+        <View style={styles.head}>
+          <Avatar name={profile.displayName} size={72} />
+          <View style={styles.headText}>
+            <Heading>{profile.displayName}</Heading>
+            {profile.bio !== '' && <Text style={styles.meta}>{profile.bio}</Text>}
+            {relation.followsMe === 'accepted' && <Text style={styles.meta}>Folgt dir</Text>}
+          </View>
         </View>
-      </View>
-      <View style={styles.numbers}>
-        <Count label="Workouts" value={profile.workouts} />
-        <Count label="Follower" value={profile.followers} />
-        <Count label="Folgt" value={profile.following} />
-      </View>
+        <View style={styles.numbers}>
+          <Count label="Workouts" value={profile.workouts} />
+          <Count label="Follower" value={profile.followers} />
+          <Count label="Folgt" value={profile.following} />
+        </View>
+      </Card>
       {relation.self ? (
         <Button
           label="Profil bearbeiten"
@@ -210,46 +218,39 @@ export default function PersonScreen() {
           </Body>
         </>
       )}
-      <ErrorText>{error}</ErrorText>
-      {notice !== '' && <Body muted>{notice}</Body>}
+      <LoadError message={error} />
+      {notice !== '' && <Notice kind="success">{notice}</Notice>}
 
-      <View style={{ gap: 4 }}>
-        <Text role="heading" aria-level={2} style={styles.section}>
-          Workouts
-        </Text>
+      <Section title="Workouts">
         {workouts.length === 0 ? (
-          <Body muted>Keine sichtbaren Workouts.</Body>
+          <EmptyState icon="history">Keine sichtbaren Workouts.</EmptyState>
         ) : (
-          workouts.map((item) => (
-            <Pressable
-              key={item.id}
-              role="link"
-              onPress={() => {
-                router.push(`/community/workout/${item.id}`);
-              }}
-              style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
-            >
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={styles.name}>{item.name}</Text>
-                <Text style={styles.meta}>
-                  {[
-                    formatWhen(item.startedAt, now),
-                    formatMinutes(item.startedAt, item.endedAt),
-                    item.volumeKg > 0 ? formatKg(item.volumeKg) : '',
-                  ]
-                    .filter((part) => part !== '')
-                    .join(' · ')}
-                </Text>
-              </View>
-              {item.recordCount > 0 && (
-                <Text style={styles.badge}>
-                  {countLabel(item.recordCount, 'Rekord', 'Rekorde')}
-                </Text>
-              )}
-            </Pressable>
-          ))
+          <CardList>
+            {workouts.map((item) => (
+              <ListRow
+                key={item.id}
+                role="link"
+                title={item.name}
+                meta={[
+                  formatWhen(item.startedAt, now),
+                  formatMinutes(item.startedAt, item.endedAt),
+                  item.volumeKg > 0 ? formatKg(item.volumeKg) : '',
+                ]
+                  .filter((part) => part !== '')
+                  .join(' · ')}
+                trailing={
+                  item.recordCount > 0 ? (
+                    <Badge tone="record">{countLabel(item.recordCount, 'Rekord', 'Rekorde')}</Badge>
+                  ) : undefined
+                }
+                onPress={() => {
+                  router.push(`/community/workout/${item.id}`);
+                }}
+              />
+            ))}
+          </CardList>
         )}
-      </View>
+      </Section>
       <ActionSheet
         title={sheet === null ? null : sheet === 'menu' ? profile.displayName : 'Warum meldest du?'}
         actions={menu}
@@ -263,7 +264,7 @@ export default function PersonScreen() {
 
 function Count({ label, value }: { label: string; value: number }) {
   return (
-    <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
+    <View style={styles.count}>
       <Text style={styles.number}>{formatNumber(value, 0)}</Text>
       <Label>{label}</Label>
     </View>
@@ -271,36 +272,15 @@ function Count({ label, value }: { label: string; value: number }) {
 }
 
 const styles = StyleSheet.create({
-  icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
+  headText: { flex: 1, gap: space[1] },
   numbers: {
     flexDirection: 'row',
-    backgroundColor: colors.surface,
-    paddingVertical: 14,
-    paddingHorizontal: 12,
+    paddingTop: space[3],
+    borderTopWidth: stroke.thin,
+    borderTopColor: color.divider,
   },
-  number: { color: colors.text, fontSize: 20, fontWeight: '700' },
-  section: { color: colors.text, fontSize: 15, fontWeight: '700', textTransform: 'uppercase' },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.surface,
-  },
-  name: { color: colors.text, fontSize: 15, fontWeight: '700' },
-  meta: { color: colors.muted, fontSize: 13 },
-  badge: {
-    backgroundColor: colors.accent,
-    borderRadius: corner.badge,
-    // Text rundet unter iOS nur mit overflow hidden ab.
-    overflow: 'hidden',
-    color: colors.background,
-    fontSize: 11,
-    fontWeight: '700',
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    textTransform: 'uppercase',
-  },
+  count: { flex: 1, alignItems: 'center', gap: space[1] },
+  number: { ...type.dataLarge, color: color.textPrimary },
+  meta: { ...type.bodySmall, color: color.textMuted },
 });

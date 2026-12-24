@@ -9,17 +9,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { VISIBILITY_OPTIONS } from '../../community/format.ts';
 import { ApiError, errorText, type FieldError, network } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.tsx';
-import {
-  Body,
-  Button,
-  colors,
-  ErrorText,
-  Field,
-  Label,
-  Loading,
-  Screen,
-  TextLink,
-} from '../../ui/components.tsx';
+import { Card, CardList, ListRow } from '../../ui/Card.tsx';
+import { Body, Button, Field, Label, Loading, Screen } from '../../ui/components.tsx';
+import { LoadError, Notice } from '../../ui/feedback.tsx';
+import { pressState } from '../../ui/states.ts';
+import { color, radius, size, space, stroke, type } from '../../ui/theme.ts';
 
 interface Form {
   username: string;
@@ -77,7 +71,7 @@ export default function CommunityProfileScreen() {
   }, [me?.name]);
 
   if (form === null) {
-    return <Screen>{error === '' ? <Loading /> : <ErrorText>{error}</ErrorText>}</Screen>;
+    return <Screen>{error === '' ? <Loading /> : <LoadError message={error} />}</Screen>;
   }
 
   const errorFor = (field: string) => fields.find((entry) => entry.field === field)?.message;
@@ -119,68 +113,81 @@ export default function CommunityProfileScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: 'Community-Profil' }} />
-      <Field
-        label="Nutzername"
-        value={form.username}
-        onChangeText={(username) => {
-          update({ username });
-        }}
-        autoCapitalize="none"
-        autoCorrect={false}
-        maxLength={30}
-        error={errorFor('username')}
-      />
-      <Field
-        label="Anzeigename"
-        value={form.displayName}
-        onChangeText={(displayName) => {
-          update({ displayName });
-        }}
-        maxLength={60}
-        error={errorFor('displayName')}
-      />
-      <Field
-        label="Über dich (optional)"
-        value={form.bio}
-        onChangeText={(bio) => {
-          update({ bio });
-        }}
-        maxLength={500}
-        multiline
-        error={errorFor('bio')}
-      />
+      <Card style={styles.fields}>
+        <Field
+          label="Nutzername"
+          required
+          value={form.username}
+          onChangeText={(username) => {
+            update({ username });
+          }}
+          autoCapitalize="none"
+          autoCorrect={false}
+          maxLength={30}
+          error={errorFor('username')}
+        />
+        <Field
+          label="Anzeigename"
+          required
+          value={form.displayName}
+          onChangeText={(displayName) => {
+            update({ displayName });
+          }}
+          maxLength={60}
+          error={errorFor('displayName')}
+        />
+        <Field
+          label="Über dich (optional)"
+          value={form.bio}
+          onChangeText={(bio) => {
+            update({ bio });
+          }}
+          maxLength={500}
+          multiline
+          error={errorFor('bio')}
+        />
+      </Card>
 
-      <View role="radiogroup" aria-label="Wer sieht deine Workouts?" style={{ gap: 8 }}>
-        <Label>Wer sieht deine Workouts?</Label>
-        {VISIBILITY_OPTIONS.map((option) => {
-          const selected = form.privacy === option.value;
-          return (
-            <Pressable
-              key={option.value}
-              role="radio"
-              aria-checked={selected}
-              onPress={() => {
-                update({ privacy: option.value });
-              }}
-              style={[styles.option, selected && styles.optionSelected]}
-            >
-              <View style={[styles.dot, selected && styles.dotSelected]}>
-                {selected && <View style={styles.dotInner} />}
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={styles.optionLabel}>{option.label}</Text>
-                <Text style={styles.hint}>{option.hint}</Text>
-              </View>
-            </Pressable>
-          );
-        })}
-      </View>
-      <Body muted>
-        Gilt für neue Workouts. Jedes Workout kannst du in der Zusammenfassung einzeln umstellen.
-        Notizen und Körpermaße sieht nie jemand in der Community.
-      </Body>
-      <ErrorText>{error}</ErrorText>
-      {saved && <Body muted>Gespeichert.</Body>}
+      <Card>
+        <View role="radiogroup" aria-label="Wer sieht deine Workouts?" style={styles.options}>
+          <Label>Wer sieht deine Workouts?</Label>
+          {VISIBILITY_OPTIONS.map((option) => {
+            const selected = form.privacy === option.value;
+            return (
+              <Pressable
+                key={option.value}
+                role="radio"
+                aria-checked={selected}
+                onPress={() => {
+                  update({ privacy: option.value });
+                }}
+                style={(state) => {
+                  const { pressed, hovered } = pressState(state);
+                  return [
+                    styles.option,
+                    (pressed || hovered === true) && styles.pressed,
+                    selected && styles.optionSelected,
+                  ];
+                }}
+              >
+                <View style={[styles.dot, selected && styles.dotSelected]}>
+                  {selected && <View style={styles.dotInner} />}
+                </View>
+                <View style={styles.optionText}>
+                  <Text style={styles.optionLabel}>{option.label}</Text>
+                  <Text style={styles.hint}>{option.hint}</Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Body muted>
+          Gilt für neue Workouts. Jedes Workout kannst du in der Zusammenfassung einzeln umstellen.
+          Notizen und Körpermaße sieht nie jemand in der Community.
+        </Body>
+      </Card>
+      <LoadError message={error} />
+      {saved && <Notice kind="success">Gespeichert.</Notice>}
       <Button
         label={exists ? 'Profil speichern' : 'Profil anlegen'}
         stretch
@@ -188,38 +195,58 @@ export default function CommunityProfileScreen() {
         onPress={save}
       />
       {exists && (
-        <View style={styles.links}>
-          <TextLink href="/community/blockiert">Blockierte Personen</TextLink>
-          <TextLink href="/community/follower">Follower verwalten</TextLink>
-        </View>
+        <CardList>
+          <ListRow
+            role="link"
+            title="Blockierte Personen"
+            onPress={() => {
+              router.push('/community/blockiert');
+            }}
+          />
+          <ListRow
+            role="link"
+            title="Follower verwalten"
+            onPress={() => {
+              router.push('/community/follower');
+            }}
+          />
+        </CardList>
       )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  fields: { gap: space[4] },
+  options: { gap: space[2] },
   option: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 12,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: colors.surface,
+    gap: space[3],
+    padding: space[3],
+    borderWidth: stroke.thin,
+    borderColor: color.borderControl,
+    borderRadius: radius.md,
   },
-  optionSelected: { borderColor: colors.accent },
+  pressed: { backgroundColor: color.surface2 },
+  optionSelected: { borderColor: color.accent, backgroundColor: color.accentSurface },
   dot: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    borderWidth: 2,
-    borderColor: '#747474',
-    marginTop: 2,
+    width: size.checkbox,
+    height: size.checkbox,
+    borderRadius: radius.pill,
+    borderWidth: stroke.strong,
+    borderColor: color.borderControl,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dotSelected: { borderColor: colors.accent },
-  dotInner: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent },
-  optionLabel: { color: colors.text, fontSize: 15, fontWeight: '700' },
-  hint: { color: colors.muted, fontSize: 13 },
-  links: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 },
+  dotSelected: { borderColor: color.accent },
+  dotInner: {
+    width: space[2],
+    height: space[2],
+    borderRadius: radius.pill,
+    backgroundColor: color.accent,
+  },
+  optionText: { flex: 1, gap: space[1] },
+  optionLabel: { ...type.bodyStrong, color: color.textPrimary },
+  hint: { ...type.bodySmall, color: color.textMuted },
 });

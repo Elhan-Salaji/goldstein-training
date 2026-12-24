@@ -6,8 +6,11 @@ import type { FeedItem } from '@gt/contracts';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatKg, formatMinutes, formatNumber, formatWhen } from '../lib/format.ts';
-import { colors, Label } from '../ui/components.tsx';
+import { Card, Divider } from '../ui/Card.tsx';
+import { Label } from '../ui/components.tsx';
 import { Icon } from '../ui/icons.tsx';
+import { pressState } from '../ui/states.ts';
+import { color, radius, size, space, type } from '../ui/theme.ts';
 import { Avatar } from './Avatar.tsx';
 import { exerciseLine, formatTopRecord, VISIBILITY_SHORT } from './format.ts';
 import { LikeButton } from './LikeButton.tsx';
@@ -25,17 +28,21 @@ export function FeedCard({
     router.push(`/community/workout/${item.id}`);
   };
   return (
-    <View style={styles.card}>
+    <Card variant="list">
       <Pressable
         role="link"
         aria-label={`Profil von ${item.author.displayName}`}
         onPress={() => {
           router.push(`/community/person/${item.author.userId}`);
         }}
-        style={styles.author}
+        {...({ dataSet: { focus: 'inner' } } as object)}
+        style={(state) => {
+          const { pressed, hovered } = pressState(state);
+          return [styles.author, (pressed || hovered === true) && styles.pressed];
+        }}
       >
         <Avatar name={item.author.displayName} />
-        <View style={{ flex: 1, gap: 1 }}>
+        <View style={styles.flex}>
           <Text style={styles.name}>{item.author.displayName}</Text>
           <Text style={styles.meta}>
             {[
@@ -47,29 +54,38 @@ export function FeedCard({
               .join(' · ')}
           </Text>
         </View>
+        <Icon name="forward" color={color.textMuted} size={20} />
       </Pressable>
+      <Divider />
 
       <Pressable
         role="link"
         aria-label={`Workout ${item.name} öffnen`}
         onPress={open}
-        style={{ gap: 12 }}
+        {...({ dataSet: { focus: 'inner' } } as object)}
+        style={(state) => {
+          const { pressed, hovered } = pressState(state);
+          return [styles.workout, (pressed || hovered === true) && styles.pressed];
+        }}
       >
-        <Text role="heading" aria-level={2} style={styles.title}>
-          {item.name}
-        </Text>
+        <View style={styles.titleRow}>
+          <Text role="heading" aria-level={2} style={styles.title}>
+            {item.name}
+          </Text>
+          <Icon name="forward" color={color.textMuted} size={20} />
+        </View>
         <View style={styles.stats}>
           <Stat label="Dauer" value={formatMinutes(item.startedAt, item.endedAt) || '–'} />
           <Stat label="Volumen" value={formatKg(item.volumeKg)} />
           {item.recordCount > 0 ? (
-            <Stat label="Rekorde" value={formatNumber(item.recordCount, 0)} accent />
+            <Stat label="Rekorde" value={formatNumber(item.recordCount, 0)} />
           ) : (
             <Stat label="Sätze" value={formatNumber(item.completedSets, 0)} />
           )}
         </View>
         {item.topRecord !== null && (
           <View style={styles.record}>
-            <Icon name="trophy" color={colors.accent} size={22} strokeWidth={1.6} />
+            <Icon name="trophy" color={color.accent} size={20} />
             <Text style={styles.recordText}>{formatTopRecord(item.topRecord)}</Text>
           </View>
         )}
@@ -77,6 +93,7 @@ export function FeedCard({
           <Text style={styles.meta}>{exerciseLine(item.exerciseNames, item.exerciseCount)}</Text>
         )}
       </Pressable>
+      <Divider />
 
       <View style={styles.actions}>
         <LikeButton
@@ -89,57 +106,62 @@ export function FeedCard({
           role="button"
           aria-label={`Kommentare, ${String(item.comments)}`}
           onPress={open}
-          style={({ pressed }) => [styles.action, pressed && { opacity: 0.7 }]}
+          style={(state) => {
+            const { pressed, hovered } = pressState(state);
+            return [styles.action, (pressed || hovered === true) && styles.pressed];
+          }}
         >
-          <Icon name="comment" color={colors.muted} size={22} strokeWidth={1.6} />
+          <Icon name="comment" color={color.textMuted} size={22} strokeWidth={1.6} />
           <Text style={styles.actionText}>{String(item.comments)}</Text>
         </Pressable>
       </View>
-    </View>
+    </Card>
   );
 }
 
-function Stat({
-  label,
-  value,
-  accent = false,
-}: {
-  label: string;
-  value: string;
-  accent?: boolean;
-}) {
+function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <View style={{ flex: 1, gap: 2 }}>
+    <View style={styles.flex}>
       <Label>{label}</Label>
-      <Text style={[styles.statValue, accent && { color: colors.accent }]}>{value}</Text>
+      <Text style={styles.statValue}>{value}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    gap: 12,
-    paddingBottom: 6,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.surface,
+  flex: { flex: 1, gap: space[1] },
+  author: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+    paddingVertical: space[3],
+    paddingHorizontal: space[4],
   },
-  author: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
-  name: { color: colors.text, fontSize: 15, fontWeight: '700' },
-  meta: { color: colors.muted, fontSize: 13 },
-  title: { color: colors.text, fontSize: 19, fontWeight: '700', textTransform: 'uppercase' },
-  stats: { flexDirection: 'row', gap: 8 },
-  statValue: { color: colors.text, fontSize: 17, fontWeight: '700' },
+  pressed: { backgroundColor: color.surface2 },
+  workout: { gap: space[3], paddingVertical: space[3], paddingHorizontal: space[4] },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  name: { ...type.bodyStrong, color: color.textPrimary },
+  meta: { ...type.bodySmall, color: color.textMuted },
+  title: { ...type.h3, color: color.textPrimary, flex: 1 },
+  stats: { flexDirection: 'row', gap: space[2] },
+  statValue: { ...type.data, color: color.textPrimary },
   record: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    borderWidth: 1,
-    borderColor: colors.accent,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
+    gap: space[2],
+    backgroundColor: color.accentSurface,
+    borderRadius: radius.sm,
+    padding: space[3],
   },
-  recordText: { color: colors.text, fontSize: 14, flexShrink: 1 },
-  actions: { flexDirection: 'row', gap: 18 },
-  action: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingRight: 8 },
-  actionText: { color: colors.muted, fontSize: 14 },
+  recordText: { ...type.bodySmall, color: color.textPrimary, flexShrink: 1 },
+  actions: { flexDirection: 'row', gap: space[4], paddingHorizontal: space[3] },
+  action: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+    minHeight: size.target,
+    paddingHorizontal: space[2],
+    borderRadius: radius.md,
+  },
+  actionText: { ...type.bodySmall, color: color.textMuted, fontVariant: ['tabular-nums'] },
 });

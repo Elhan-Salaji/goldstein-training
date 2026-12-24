@@ -3,7 +3,9 @@ import type { Person } from '@gt/contracts';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors } from '../ui/components.tsx';
+import { Icon } from '../ui/icons.tsx';
+import { pressState } from '../ui/states.ts';
+import { color, radius, size, space, type } from '../ui/theme.ts';
 import { Avatar } from './Avatar.tsx';
 
 export function PersonRow({
@@ -23,7 +25,7 @@ export function PersonRow({
   const content = (
     <>
       <Avatar name={person.displayName} size={36} />
-      <View style={{ flex: 1, gap: 1 }}>
+      <View style={styles.text}>
         <Text style={styles.name}>{person.displayName}</Text>
         <Text style={styles.meta}>
           {meta ?? (person.username === '' ? '' : `@${person.username}`)}
@@ -40,9 +42,13 @@ export function PersonRow({
           onPress={() => {
             router.push(`/community/person/${person.userId}`);
           }}
-          style={styles.main}
+          style={(state) => {
+            const { pressed, hovered } = pressState(state);
+            return [styles.main, (pressed || hovered === true) && styles.pressed];
+          }}
         >
           {content}
+          <Icon name="forward" color={color.textMuted} size={20} />
         </Pressable>
       ) : (
         <View style={styles.main}>{content}</View>
@@ -57,19 +63,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: 10,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.surface,
+    gap: space[2],
+    paddingVertical: space[2],
+    paddingHorizontal: space[4],
   },
   main: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: space[3],
     flex: 1,
-    minHeight: 44,
+    minHeight: size.target,
     minWidth: 160,
+    borderRadius: radius.sm,
   },
-  name: { color: colors.text, fontSize: 15, fontWeight: '700' },
-  meta: { color: colors.muted, fontSize: 13 },
+  pressed: { backgroundColor: color.surface2 },
+  text: { flex: 1, gap: space[1] },
+  name: { ...type.bodyStrong, color: color.textPrimary },
+  meta: { ...type.bodySmall, color: color.textMuted },
 });
