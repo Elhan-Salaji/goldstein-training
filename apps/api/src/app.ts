@@ -5,6 +5,7 @@
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
+import { DrizzleQueryError } from 'drizzle-orm';
 import Fastify, {
   type FastifyError,
   type FastifyInstance,
@@ -46,6 +47,73 @@ export interface AppOptions {
   logger?: FastifyServerOptions['logger'];
   /** Ohne Dienste startet nur das Grundgerüst (Tests ohne Datenbank). */
   services?: AppServices;
+}
+
+/** Höchstzahl gemerkter Schlüssel je Limit, wie die Vorgabe des Plugins. */
+const MAX_RATE_LIMIT_KEYS = 5000;
+
+type CounterCallback = (error: null, result: { current: number; ttl: number }) => void;
+
+/**
+ * Zähler für @fastify/rate-limit, die mit ihrem Zeitfenster verschwinden. Der
+ * Speicher des Plugins behält Einträge (also IP-Adressen), bis 5000 neuere sie
+ * verdrängen. Hier löscht ein Timer jeden Eintrag am Ende seines Fensters, das
+ * Formular hält eine IP damit höchstens eine Stunde.
+ */
+export class ExpiringStore {
+  private readonly entries = new Map<
+    string,
+    { count: number; end: number; timer: NodeJS.Timeout }
+  >();
+
+  incr(key: string, callback: CounterCallback, timeWindow: number): void {
+    const now = Date.now();
+    let entry = this.entries.get(key);
+    if (entry === undefined || entry.end <= now) {
+      this.delete(key);
+      const oldest = this.entries.keys().next();
+      if (this.entries.size >= MAX_RATE_LIMIT_KEYS && !oldest.done) this.delete(oldest.value);
+      // unref: Offene Zähler halten das Beenden des Prozesses nicht auf.
+      const timer = setTimeout(() => this.entries.delete(key), timeWindow).unref();
+      entry = { count: 0, end: now + timeWindow, timer };
+      this.entries.set(key, entry);
+    }
+    entry.count += 1;
+    callback(null, { current: entry.count, ttl: entry.end - now });
+  }
+
+  /** Eigene Zähler je Route mit abweichendem Limit. */
+  child(): ExpiringStore {
+    return new ExpiringStore();
+  }
+
+  keys(): string[] {
+    return [...this.entries.keys()];
+  }
+
+  private delete(key: string): void {
+    clearTimeout(this.entries.get(key)?.timer);
+    this.entries.delete(key);
+  }
+}
+
+/**
+ * Drizzle schreibt die Abfrageparameter in Meldung und Stack (E-Mail-Adressen,
+ * Notizen zum Training), PostgreSQL wiederholt Werte in Meldung und Detail.
+ * Ins Log kommen deshalb nur SQL mit Platzhaltern, Fehlercode und Aufrufstellen.
+ */
+function loggableError(error: unknown): unknown {
+  if (!(error instanceof DrizzleQueryError)) return error;
+  const cause = error.cause as { code?: string; constraint?: string } | undefined;
+  const stack = error.stack ?? '';
+  return {
+    type: 'DrizzleQueryError',
+    query: error.query,
+    code: cause?.code,
+    constraint: cause?.constraint,
+    // Ohne die Meldung am Anfang. Passt sie nicht, lieber kein Stack.
+    stack: stack.includes(error.message) ? stack.split(error.message)[1]?.trim() : undefined,
+  };
 }
 
 export async function buildApp({ config, logger, services }: AppOptions): Promise<FastifyInstance> {
@@ -94,6 +162,7 @@ export async function buildApp({ config, logger, services }: AppOptions): Promis
   await app.register(rateLimit, {
     max: config.RATE_LIMIT_PER_MINUTE,
     timeWindow: '1 minute',
+    store: ExpiringStore,
   });
 
   app.setNotFoundHandler((_request, reply) => {
@@ -103,7 +172,7 @@ export async function buildApp({ config, logger, services }: AppOptions): Promis
   app.setErrorHandler<FastifyError>((error, request, reply) => {
     const status = error.statusCode ?? 500;
     if (status >= 500) {
-      request.log.error({ err: error }, 'Unerwarteter Fehler');
+      request.log.error({ err: loggableError(error) }, 'Unerwarteter Fehler');
       void reply.code(500).send({ error: 'Interner Fehler' });
       return;
     }
