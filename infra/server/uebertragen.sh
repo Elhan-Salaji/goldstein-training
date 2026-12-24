@@ -13,10 +13,11 @@ ziel="${1:?Ziel fehlt, z. B. deploy@<host>:/srv/goldstein/}"
 ziel="${ziel%/}"
 cd "$(dirname "$0")"
 
-rsync -rt --chmod=F640 compose.yaml "$ziel/"
+# compose.yaml und Caddyfile unter anderem Namen: deploy.sh prüft sie, sichert den
+# vorigen Stand und setzt sie erst dann ein.
+rsync -rt --chmod=F640 compose.yaml "$ziel/compose.yaml.neu"
 # Caddy liest das Caddyfile im Container als root ohne Capabilities, also wie
 # ein fremder Benutzer. Ohne Leserecht für alle startet Caddy nicht.
-# Unter anderem Namen: deploy.sh prüft die Datei, erst dann ersetzt sie die alte.
 rsync -rt --chmod=F644 Caddyfile "$ziel/Caddyfile.neu"
 rsync -rt --chmod=F750 deploy.sh einrichten.sh "$ziel/"
 rsync -rt --delete --chmod=D750,F750 sicherung/ "$ziel/sicherung/"
