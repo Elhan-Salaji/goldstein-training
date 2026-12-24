@@ -90,5 +90,6 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Sicherheit
 
+- `domutils` auf 4.1.2 und `css-what` auf 8.1.0 angehoben (u. a. GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr), dafür `css-select` auf 7.0.0 (nur Build-Werkzeug über react-native-svg und svgo)
 - `minimatch` auf 11.0.10 angehoben (GHSA-3924-r96c-gp9w, nur Entwicklungsabhängigkeit über ESLint) (#180)
 - `cross-spawn` auf 7.1.2 angehoben (GHSA-ghv9-86vm-4v8m)
