@@ -23,6 +23,7 @@ AddCharset utf-8 .xml .txt
 
   # Alte WordPress-Adressen
   RewriteRule ^home/?$ / [R=301,L]
+  RewriteRule ^tag/2026/?$ /tag/2027/ [R=301,L]
   RewriteRule ^author/furkan/?$ /uber-mich/ [R=301,L]
   RewriteRule ^(comments|home)/feed/?$ /feed/ [R=301,L]
 
