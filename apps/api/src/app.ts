@@ -5,7 +5,6 @@
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
-import { DrizzleQueryError } from 'drizzle-orm';
 import Fastify, {
   type FastifyError,
   type FastifyInstance,
@@ -15,6 +14,7 @@ import type { Auth } from './auth/auth.ts';
 import { authRoutes } from './auth/routes.ts';
 import type { Config } from './config.ts';
 import type { Database } from './db/client.ts';
+import { loggableError, loggableUrl } from './log.ts';
 import type { Mailer } from './mail.ts';
 import type { MediaStorage } from './media/storage.ts';
 import { exerciseRoutes } from './routes/exercises.ts';
@@ -97,43 +97,35 @@ export class ExpiringStore {
   }
 }
 
-/**
- * Drizzle schreibt die Abfrageparameter in Meldung und Stack (E-Mail-Adressen,
- * Notizen zum Training), PostgreSQL wiederholt Werte in Meldung und Detail.
- * Ins Log kommen deshalb nur SQL mit Platzhaltern, Fehlercode und Aufrufstellen.
- */
-function loggableError(error: unknown): unknown {
-  if (!(error instanceof DrizzleQueryError)) return error;
-  const cause = error.cause as { code?: string; constraint?: string } | undefined;
-  const stack = error.stack ?? '';
-  return {
-    type: 'DrizzleQueryError',
-    query: error.query,
-    code: cause?.code,
-    constraint: cause?.constraint,
-    // Ohne die Meldung am Anfang. Passt sie nicht, lieber kein Stack.
-    stack: stack.includes(error.message) ? stack.split(error.message)[1]?.trim() : undefined,
-  };
-}
-
 export async function buildApp({ config, logger, services }: AppOptions): Promise<FastifyInstance> {
-  const app = Fastify({
-    logger: logger ?? {
-      level: config.LOG_LEVEL,
-      // Keine Zugangsdaten und Sitzungen im Log.
-      redact: {
-        paths: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
-        censor: '[entfernt]',
-      },
-      // Keine IP-Adressen und keine Query-Strings (Codes in Bestätigungslinks)
-      // im Log, nur Methode und Pfad (#110).
-      serializers: {
-        req: (request: { method: string; url: string }) => ({
-          method: request.method,
-          url: request.url.split('?', 1)[0] ?? '',
-        }),
-      },
+  const logDefaults = {
+    level: config.LOG_LEVEL,
+    // Keine Zugangsdaten und Sitzungen im Log.
+    redact: {
+      paths: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
+      censor: '[entfernt]',
     },
+    serializers: {
+      // Keine IP-Adressen, Query-Strings und Reset-Codes, nur Methode und Pfad (#110).
+      req: (request: { method: string; url: string }) => ({
+        method: request.method,
+        url: loggableUrl(request.url),
+      }),
+      // Netz für alle Stellen, die { err } loggen, auch in Fastify selbst.
+      err: (error: unknown) =>
+        (error instanceof Error ? loggableError(error) : error) as FastifyError,
+    },
+  };
+
+  const app = Fastify({
+    // Tests geben Ziel und Stufe vor, die Bereinigung gilt trotzdem.
+    logger:
+      logger === false
+        ? false
+        : ({ ...logDefaults, ...(typeof logger === 'object' ? logger : {}) } as Exclude<
+            FastifyServerOptions['logger'],
+            undefined
+          >),
     // Nur so viele Proxys wie angegeben dürfen X-Forwarded-For setzen.
     trustProxy: (_address, hop) => hop < config.TRUST_PROXY_HOPS,
     bodyLimit: 64 * 1024,
@@ -172,7 +164,7 @@ export async function buildApp({ config, logger, services }: AppOptions): Promis
   app.setErrorHandler<FastifyError>((error, request, reply) => {
     const status = error.statusCode ?? 500;
     if (status >= 500) {
-      request.log.error({ err: loggableError(error) }, 'Unerwarteter Fehler');
+      request.log.error({ err: error }, 'Unerwarteter Fehler');
       void reply.code(500).send({ error: 'Interner Fehler' });
       return;
     }
