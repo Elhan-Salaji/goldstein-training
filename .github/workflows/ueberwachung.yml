@@ -1,0 +1,32 @@
+name: Überwachung
+
+# Alle zwei Stunden von außen, nur lesend, ohne Secrets (ADR 0017). Bei einem
+# Fehlschlag schickt GitHub eine Mail. Geplante Läufe starten nicht pünktlich,
+# und GitHub schaltet sie nach 60 Tagen ohne Aktivität im Repository ab.
+on:
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ueberwachung
+  cancel-in-progress: false
+
+jobs:
+  pruefen:
+    name: Erreichbarkeit und Zertifikate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Prüfen
+        env:
+          # "ja" erst nach dem Livegang (Umschaltplan Schritt 10).
+          WEBSITE_LIVE: ${{ vars.WEBSITE_LIVE_AUF_SERVER }}
+        run: tools/staging/ueberwachen.sh
