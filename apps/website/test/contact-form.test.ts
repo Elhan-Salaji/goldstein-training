@@ -21,7 +21,6 @@ let focused: string | null = null;
 
 class FakeInput extends FakeElement {
   value = '';
-  checked = false;
   constructor(
     readonly name: string,
     private readonly required: boolean,
@@ -29,8 +28,7 @@ class FakeInput extends FakeElement {
     super();
   }
   get validity() {
-    const empty = this.name === 'einwilligung' ? !this.checked : this.value === '';
-    const valueMissing = this.required && empty;
+    const valueMissing = this.required && this.value === '';
     return { valid: !valueMissing, valueMissing, typeMismatch: false };
   }
   focus(): void {
@@ -46,7 +44,6 @@ function fakeForm() {
     new FakeInput('telefon', true),
     new FakeInput('email', false),
     new FakeSelect('trainingsziel', true),
-    new FakeInput('einwilligung', true),
   ];
   const errors = new Map(
     controls.map((control) => {
@@ -100,11 +97,7 @@ describe('Verdrahtung des Anfrageformulars', () => {
       class {
         private readonly values = new Map<string, string>();
         constructor(source: ReturnType<typeof fakeForm>['form']) {
-          for (const c of source.controls) {
-            if (c.name === 'einwilligung') {
-              if (c.checked) this.values.set(c.name, 'on');
-            } else this.values.set(c.name, c.value);
-          }
+          for (const c of source.controls) this.values.set(c.name, c.value);
         }
         get(name: string): string | null {
           return this.values.get(name) ?? null;
@@ -122,7 +115,7 @@ describe('Verdrahtung des Anfrageformulars', () => {
 
     expect(element.noValidate).toBe(true);
     expect(focused).toBe('name');
-    for (const name of ['name', 'telefon', 'trainingsziel', 'einwilligung']) {
+    for (const name of ['name', 'telefon', 'trainingsziel']) {
       expect(control(name).attributes.get('aria-invalid')).toBe('true');
       expect(control(name).attributes.get('aria-describedby')).toBe(`paket-${name}-fehler`);
       expect(errors.get(name)?.box.hidden).toBe(false);
@@ -139,7 +132,6 @@ describe('Verdrahtung des Anfrageformulars', () => {
     control('name').value = 'Erika Muster';
     control('telefon').value = '+49 711 123456';
     control('trainingsziel').value = 'Athletik';
-    control('einwilligung').checked = true;
     submit();
     submit();
 

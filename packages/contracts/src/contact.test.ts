@@ -6,7 +6,6 @@ const valid = {
   name: 'Max Muster',
   telefon: '+49 170 1234567',
   email: '',
-  einwilligung: true,
 };
 
 const issues = (input: unknown) => {
@@ -27,12 +26,14 @@ describe('Anfrage Erstgespräch und Paket', () => {
     expect(result.name).toBe('Max');
   });
 
-  it('verlangt Name, Telefon und Einwilligung', () => {
+  it('verlangt Name und Telefon', () => {
     expect(issues({ ...valid, name: '   ' })).toEqual([`name: ${CONTACT_MESSAGES.required}`]);
     expect(issues({ ...valid, telefon: '' })).toContain(`telefon: ${CONTACT_MESSAGES.required}`);
-    expect(issues({ ...valid, einwilligung: false })).toEqual([
-      `einwilligung: ${CONTACT_MESSAGES.consent}`,
-    ]);
+  });
+
+  it('verlangt keine Einwilligung und verwirft ein noch gesendetes altes Feld', () => {
+    const result = contactRequestSchema.parse({ ...valid, einwilligung: false });
+    expect(result).not.toHaveProperty('einwilligung');
   });
 
   it('lehnt ungültige Telefonnummern und E-Mail-Adressen ab', () => {
@@ -48,6 +49,12 @@ describe('Anfrage Erstgespräch und Paket', () => {
       `trainingsziel: ${CONTACT_MESSAGES.goal}`,
     ]);
     expect(issues({ ...paket, trainingsziel: 'Muskelaufbau' })).toEqual([]);
+  });
+
+  it('lehnt das gestrichene Trainingsziel Schmerzreduktion ab', () => {
+    expect(issues({ ...valid, form: 'paket', trainingsziel: 'Schmerzreduktion' })).toEqual([
+      `trainingsziel: ${CONTACT_MESSAGES.goal}`,
+    ]);
   });
 
   it('begrenzt die Länge', () => {

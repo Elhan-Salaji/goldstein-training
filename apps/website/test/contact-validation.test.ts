@@ -8,7 +8,7 @@ function form(values: Record<string, string>): FormData {
   return data;
 }
 
-const valid = { name: 'Erika Muster', telefon: '+49 711 123456', einwilligung: 'on' };
+const valid = { name: 'Erika Muster', telefon: '+49 711 123456' };
 
 describe('Prüfung des Anfrageformulars', () => {
   it('meldet beim leeren Absenden jedes Pflichtfeld', () => {
@@ -17,7 +17,6 @@ describe('Prüfung des Anfrageformulars', () => {
       errors: {
         name: CONTACT_MESSAGES.required,
         telefon: CONTACT_MESSAGES.required,
-        einwilligung: CONTACT_MESSAGES.consent,
       },
     });
   });
@@ -42,7 +41,6 @@ describe('Prüfung des Anfrageformulars', () => {
     expect(result.success && result.data).toMatchObject({
       form: 'erstgespraech',
       name: 'Erika Muster',
-      einwilligung: true,
     });
   });
 });
@@ -58,7 +56,6 @@ describe('Trainingsziel und eigene Texte', () => {
     const missing = { valid: false, valueMissing: true, typeMismatch: false };
     const mismatch = { valid: false, valueMissing: false, typeMismatch: true };
     expect(fieldMessage('trainingsziel', missing, undefined)).toBe(CONTACT_MESSAGES.goal);
-    expect(fieldMessage('einwilligung', missing, undefined)).toBe(CONTACT_MESSAGES.consent);
     expect(fieldMessage('name', missing, undefined)).toBe(CONTACT_MESSAGES.required);
     expect(fieldMessage('email', mismatch, undefined)).toBe(CONTACT_MESSAGES.email);
   });

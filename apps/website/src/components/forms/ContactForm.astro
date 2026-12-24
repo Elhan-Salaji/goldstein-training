@@ -7,7 +7,7 @@
  * (public/kontakt.php), danach die API. Ohne Endpunkt, oder wenn der Server
  * mit 503 meldet, dass der Versand nicht eingerichtet ist, erscheint ein
  * Hinweis mit der Telefonnummer.
- * Reihenfolge: Felder, Einwilligung, Button, Meldung. Ohne JavaScript prüft der
+ * Reihenfolge: Felder, Datenschutzhinweis, Button, Meldung. Ohne JavaScript prüft der
  * Browser die Pflichtfelder selbst; mit JavaScript steht der Fehlertext am Feld
  * (contact-form.ts) und der Fokus springt auf das erste fehlerhafte Feld.
  */
@@ -94,33 +94,16 @@ const errorId = (name: string) => `${id}-${name}-fehler`;
     </div>
   )}
 
-  <div class="field">
-    <div class="consent">
-      <span class="consent__box">
-        <input id={`${id}-einwilligung`} name="einwilligung" type="checkbox" required />
-        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-          <path
-            d="M3 8.5l3.5 3.5L13 4.5"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.5"
-          ></path>
-        </svg>
-      </span>
-      <label for={`${id}-einwilligung`}>
-        Ich stimme der Verarbeitung meiner personenbezogenen Daten zum Zweck der Reservierung zu.
-        Weitere Informationen findest du in unserer
-        <a href="/datenschutzerklarung/">Datenschutzerklärung</a>.{' '}
-        <abbr title="Pflichtfeld">*</abbr>
-      </label>
-    </div>
-    <p class="field__error" id={errorId('einwilligung')} data-error="einwilligung" hidden>
-      <Icon icon={faCircleExclamation} size="16px" />
-      <span></span>
-    </p>
-  </div>
+  <p class="contact-form__privacy" id={`${id}-datenschutz`}>
+    Deine Angaben verwenden wir, um deine Anfrage zu beantworten. Mehr dazu in der{' '}
+    <a href="/datenschutzerklarung/">Datenschutzerklärung</a>.
+  </p>
 
-  <button type="submit" class="gt-button gt-button--primary gt-button--block">
+  <button
+    type="submit"
+    class="gt-button gt-button--primary gt-button--block"
+    aria-describedby={`${id}-datenschutz`}
+  >
     <span class="gt-spinner" data-spinner hidden></span>
     <span data-submit-label>Jetzt starten!</span>
   </button>
@@ -289,57 +272,10 @@ const errorId = (name: string) => `${id}-${name}-fehler`;
     flex: none;
   }
 
-  .consent {
-    display: flex;
-    gap: var(--gt-theme-space-3);
-    min-height: var(--gt-theme-size-target);
-  }
-
-  .consent__box {
-    position: relative;
-    flex: none;
-    width: var(--gt-theme-size-checkbox);
-    height: var(--gt-theme-size-checkbox);
-    margin-top: var(--gt-theme-space-1);
-  }
-
-  .consent__box input {
-    width: 100%;
-    height: 100%;
+  .contact-form__privacy {
     margin: 0;
-    border: var(--gt-theme-stroke-thin) solid var(--gt-theme-color-border-control);
-    border-radius: var(--gt-theme-radius-xs);
-    background: var(--gt-theme-color-background);
-    appearance: none;
-    cursor: pointer;
-  }
-
-  .consent__box input:checked {
-    border-color: var(--gt-theme-color-accent);
-    background: var(--gt-theme-color-accent);
-  }
-
-  .consent__box input[aria-invalid='true'] {
-    border: var(--gt-theme-stroke-strong) solid var(--gt-theme-color-error);
-  }
-
-  .consent__box svg {
-    position: absolute;
-    inset: 0;
-    margin: auto;
-    color: var(--gt-theme-color-on-accent);
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .consent__box input:checked + svg {
-    opacity: 1;
-  }
-
-  .consent label {
     font-size: var(--gt-theme-type-body-small-web-size);
     line-height: var(--gt-theme-type-body-small-web-line);
-    cursor: pointer;
   }
 
   /* Ohne sichtbare Meldung nimmt der Bereich keinen Abstand ein. */
