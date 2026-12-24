@@ -20,7 +20,13 @@
 			request>client_ip delete
 			request>headers delete
 			resp_headers delete
+			# Bestätigungs- und Reset-Links: Token in der Query, Reset-Code im Pfad.
+			request>uri regexp "(?i)(reset-password/|\?).*" "$1[entfernt]"
+			# Fehlertexte nennen Verbindungen mit IP. "msg" trifft den Text unter
+			# first_error: Der Filter kennt Namensräume nicht. Die Meldung der
+			# obersten Ebene lässt sich nicht filtern, sie ist hier immer fest.
 			error regexp "(tcp|udp)[46]? [^ ]+" "$1 [entfernt]"
+			msg regexp "(tcp|udp)[46]? [^ ]+" "$1 [entfernt]"
 		}
 	}
 }
@@ -155,6 +161,7 @@
 		# API nicht erreichbar: 503 mit JSON, dann zeigt das Formular die Telefonnummer.
 		@formularFehler path /kontakt /kontakt/challenge
 		handle @formularFehler {
+			header Strict-Transport-Security "max-age=31536000"
 			header Content-Type "application/json; charset=utf-8"
 			respond `{"error":"Senden nicht möglich"}` 503
 		}
@@ -165,8 +172,16 @@
 				import website_csp
 				Cache-Control "no-cache"
 			}
-			rewrite * /404.html
-			file_server
+			# Fehlt die Seite (leerer Webroot), bliebe der Fehler sonst unbehandelt
+			# und jeder 404 stünde als error im Protokoll.
+			@seite file /404.html
+			handle @seite {
+				rewrite * /404.html
+				file_server
+			}
+			handle {
+				respond 404
+			}
 		}
 	}
 }
@@ -175,6 +190,9 @@ goldsteinpt.de {
 	tls {$LIVE_TLS:internal}
 	import website live
 	@formular path /kontakt /kontakt/challenge
+	# Die API schickt HSTS mit includeSubDomains. Auf der Website gilt ihr Wert;
+	# ">" setzt ihn erst nach der Antwort der API.
+	header @formular >Strict-Transport-Security "max-age=31536000"
 	reverse_proxy @formular api:3000
 }
 
@@ -194,8 +212,11 @@ staging.goldsteinpt.de {
 	tls {$STAGING_TLS:internal}
 	header X-Robots-Tag "noindex, nofollow"
 	import website staging
-	@formular path /kontakt*
-	header @formular Content-Type "application/json; charset=utf-8"
+	@formular path /kontakt /kontakt/challenge
+	header @formular {
+		Content-Type "application/json; charset=utf-8"
+		Strict-Transport-Security "max-age=31536000"
+	}
 	respond @formular `{"error":"Senden nicht möglich"}` 503
 }
 
@@ -205,6 +226,8 @@ http://goldsteinpt.de, http://www.goldsteinpt.de, http://staging.goldsteinpt.de 
 		import kopf
 		-Server
 	}
+	@staging host staging.goldsteinpt.de
+	header @staging X-Robots-Tag "noindex, nofollow"
 	@www host www.goldsteinpt.de
 	redir @www https://goldsteinpt.de{uri} 301
 	redir https://{host}{uri} 301
