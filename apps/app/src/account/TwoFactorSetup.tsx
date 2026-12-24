@@ -4,13 +4,16 @@
  */
 import { type Href, router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { api, errorText } from '../lib/api.ts';
 import { useSession } from '../lib/session.tsx';
 import { Card } from '../ui/Card.tsx';
 import { Body, Button, Field, Heading, Screen } from '../ui/components.tsx';
 import { LoadError } from '../ui/feedback.tsx';
 import { color, radius, space, stroke, type } from '../ui/theme.ts';
+
+// „monospace“ kennt iOS nicht.
+const MONO = Platform.OS === 'ios' ? 'Menlo' : 'monospace';
 
 interface EnableResponse {
   totpURI: string;
@@ -121,7 +124,7 @@ const styles = StyleSheet.create({
   step: { gap: space[4] },
   secret: {
     ...type.dataLarge,
-    fontFamily: 'monospace',
+    fontFamily: MONO,
     color: color.textPrimary,
     letterSpacing: 2,
     padding: space[3],
@@ -133,7 +136,7 @@ const styles = StyleSheet.create({
   codes: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   code: {
     ...type.bodySmall,
-    fontFamily: 'monospace',
+    fontFamily: MONO,
     color: color.textPrimary,
     padding: space[2],
     backgroundColor: color.background,

@@ -1,7 +1,6 @@
 import { type AdminMilestone, milestoneUpdateSchema } from '@gt/contracts';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
 import { MilestoneEditor } from '../../../admin/MilestoneEditor.tsx';
 import {
   fromMilestone,
@@ -9,7 +8,9 @@ import {
   toUpdatePayload,
 } from '../../../admin/milestone-form.ts';
 import { api, ApiError, errorText, type FieldError } from '../../../lib/api.ts';
-import { Body, Button, ErrorText, Heading, Loading, Screen } from '../../../ui/components.tsx';
+import { Button, Heading, Loading, Row, Screen } from '../../../ui/components.tsx';
+import { LoadError, Notice } from '../../../ui/feedback.tsx';
+import { useReveal } from '../../../ui/reveal.ts';
 
 export default function EditMilestone() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -19,6 +20,7 @@ export default function EditMilestone() {
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const reveal = useReveal();
 
   useEffect(() => {
     api<AdminMilestone>('GET', `/admin/milestones/${id}`)
@@ -33,7 +35,7 @@ export default function EditMilestone() {
   }, [id]);
 
   if (form === null || original === null) {
-    return <Screen wide>{error === '' ? <Loading /> : <ErrorText>{error}</ErrorText>}</Screen>;
+    return <Screen wide>{error === '' ? <Loading /> : <LoadError message={error} />}</Screen>;
   }
 
   const save = () => {
@@ -45,6 +47,7 @@ export default function EditMilestone() {
     const check = milestoneUpdateSchema.safeParse(payload);
     if (!check.success) {
       setFields(check.error.issues.map((i) => ({ field: i.path.join('.'), message: i.message })));
+      reveal.request();
       return;
     }
     setBusy(true);
@@ -61,6 +64,7 @@ export default function EditMilestone() {
       .catch((caught: unknown) => {
         setError(errorText(caught));
         if (caught instanceof ApiError) setFields(caught.fields);
+        reveal.request();
       })
       .finally(() => {
         setBusy(false);
@@ -68,7 +72,7 @@ export default function EditMilestone() {
   };
 
   return (
-    <Screen wide>
+    <Screen wide reveal={reveal}>
       <Heading>{original.name}</Heading>
       <MilestoneEditor
         form={form}
@@ -79,16 +83,16 @@ export default function EditMilestone() {
         errors={fields}
         isNew={false}
       />
-      <ErrorText>{error}</ErrorText>
-      {saved && <Body muted>Gespeichert.</Body>}
-      <View style={{ flexDirection: 'row', gap: 12 }}>
+      <LoadError message={error} />
+      {saved && <Notice kind="success">Gespeichert.</Notice>}
+      <Row>
         <Button label="Speichern" onPress={save} busy={busy} />
         <Button
           label="Zur Liste"
           variant="secondary"
           onPress={() => router.replace('/admin/meilensteine')}
         />
-      </View>
+      </Row>
     </Screen>
   );
 }
