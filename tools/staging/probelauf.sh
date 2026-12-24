@@ -26,6 +26,29 @@ warte_auf_website() {
 }
 probe_header() { web -I https://goldsteinpt.de/ | tr -d '\r' | sed -n 's/^x-probe: //Ip'; }
 
+# Wie uebertragen.sh: beide Dateien kommen als *.neu an.
+hochladen() {
+  cp "$1" compose.yaml.neu
+  cp "$2" Caddyfile.neu
+  chmod 640 compose.yaml.neu
+  chmod 644 Caddyfile.neu
+}
+env_wert() { sed -n "s/^$1=//p" .env; }
+gesund() {
+  curl --silent --fail --insecure --max-time 10 --retry 30 --retry-delay 1 --retry-all-errors \
+    -o /dev/null https://localhost:8443/health
+}
+ohne_reste() {
+  [[ ! -e compose.yaml.neu && ! -e Caddyfile.neu && ! -e .compose.yaml.alt ]] ||
+    abbruch 'Reste vom Hochladen im Ordner'
+}
+protokoll() { docker compose logs --no-color --no-log-prefix caddy | grep '"level":"error"' >fehler.log || true; }
+
+echo '== CSP der Website: Caddyfile wie .htaccess'
+csp_caddy="$(sed -n '/^(website_csp) {/,/^}/s/^[[:space:]]*Content-Security-Policy "\(.*\)"$/\1/p' Caddyfile)"
+csp_apache="$(sed -n 's/^[[:space:]]*Header always set Content-Security-Policy "\(.*\)"$/\1/p' "$tools/../../apps/website/public/.htaccess")"
+[[ -n "$csp_caddy" && "$csp_caddy" == "$csp_apache" ]] || abbruch 'CSP der Website weicht ab'
+
 echo '== Website, www und Staging'
 warte_auf_website
 for host in goldsteinpt.de www.goldsteinpt.de staging.goldsteinpt.de; do
@@ -33,11 +56,22 @@ for host in goldsteinpt.de www.goldsteinpt.de staging.goldsteinpt.de; do
   PRUEFE_CADDY=1 PRUEFE_APP=1 "$tools/pruefen.sh" "https://$host" "${optionen[@]}"
 done
 
-echo '== Unverändertes Caddyfile: Caddy läuft weiter'
+echo '== Antwort-Header der API auf den Formularpfaden'
+web -D - -o /dev/null -H 'Origin: https://goldsteinpt.de' https://goldsteinpt.de/kontakt/challenge
+web -D - -o /dev/null -H 'Origin: https://goldsteinpt.de' -H 'Content-Type: application/json' \
+  -d '{}' https://goldsteinpt.de/kontakt
+
+cp compose.yaml compose.gut
+cp Caddyfile Caddyfile.gut
+rm -f compose.yaml.vorher Caddyfile.vorher
+
+echo '== Unveränderte Dateien: Caddy läuft weiter'
 vorher="$(caddy_id)"
-cp Caddyfile Caddyfile.neu
+hochladen compose.gut Caddyfile.gut
 ./deploy.sh "$image"
 [[ "$(caddy_id)" == "$vorher" ]] || abbruch 'Caddy wurde ohne Änderung neu erstellt'
+[[ ! -e Caddyfile.vorher && ! -e compose.yaml.vorher ]] || abbruch '*.vorher ohne Änderung'
+ohne_reste
 
 echo '== Zweiter Lauf: Sperre'
 flock .deploy.lock sleep 15 &
@@ -46,47 +80,121 @@ sleep 1
 code=0
 ./deploy.sh "$image" || code=$?
 [[ "$code" == 75 ]] || abbruch "Sperre: erwartet Exit 75, ist $code"
+code=0
+./deploy.sh --tls || code=$?
+[[ "$code" == 75 ]] || abbruch "Sperre bei --tls: erwartet Exit 75, ist $code"
 wait "$halter"
 
 echo '== Fehlerhaftes Caddyfile: Abbruch vor den Migrationen'
-cp Caddyfile Caddyfile.gut
-printf 'kaputt.example {\n\tgibt_es_nicht\n}\n' >>Caddyfile.neu
-cat Caddyfile Caddyfile.neu >Caddyfile.kaputt
-mv Caddyfile.kaputt Caddyfile.neu
+{
+  cat Caddyfile.gut
+  printf 'kaputt.example {\n\tgibt_es_nicht\n}\n'
+} >Caddyfile.kaputt
+sed 's/^name: goldstein$/name: goldstein\nx-probe: neu/' compose.gut >compose.neuer
+hochladen compose.neuer Caddyfile.kaputt
 code=0
 ./deploy.sh "$image" >kaputt.log 2>&1 || code=$?
 cat kaputt.log
 [[ "$code" != 0 ]] || abbruch 'fehlerhaftes Caddyfile wurde angenommen'
 if grep -q 'Rollen und Migrationen' kaputt.log; then abbruch 'Migrationen liefen trotz Fehler'; fi
 cmp -s Caddyfile Caddyfile.gut || abbruch 'fehlerhaftes Caddyfile hat das alte ersetzt'
+cmp -s compose.yaml compose.gut || abbruch 'compose.yaml nicht zurückgenommen'
+[[ -f Caddyfile.abgelehnt && -f compose.yaml.abgelehnt ]] || abbruch '*.abgelehnt fehlt'
+ohne_reste
 [[ "$(caddy_id)" == "$vorher" ]] || abbruch 'Caddy wurde angefasst'
 code=0
 ./deploy.sh --status >/dev/null || code=$?
 [[ "$code" != 0 ]] || abbruch '--status meldet den Fehlschlag nicht'
-
-echo '== Geändertes Caddyfile wird aktiv'
-# Ein zusätzlicher Header im Website-Block zeigt, welche Fassung läuft.
-sed 's/^\timport website live$/\timport website live\n\theader X-Probe eins/' Caddyfile.gut >Caddyfile.neu
-chmod 644 Caddyfile.neu
+echo '-- danach geht ein Deploy ohne Handarbeit'
 ./deploy.sh "$image"
+
+echo '== Gescheiterte Migration: .env und Dateien wie vorher'
+# Attrappe: Nur der Aufruf der Migrationen scheitert, alles andere ist echtes Docker.
+mkdir -p attrappe
+cat >attrappe/docker <<ATTRAPPE
+#!/bin/sh
+case "\$*" in *db-setup.ts*) echo 'Migration scheitert (Attrappe)' >&2; exit 1 ;; esac
+exec $(command -v docker) "\$@"
+ATTRAPPE
+chmod +x attrappe/docker
+anderes=goldstein-api:00000000
+docker tag "$image" "$anderes"
+sed 's/^\timport website live$/\timport website live\n\theader X-Probe eins/' Caddyfile.gut >Caddyfile.eins
+hochladen compose.neuer Caddyfile.eins
+code=0
+PATH="$ordner/attrappe:$PATH" ./deploy.sh "$anderes" || code=$?
+[[ "$code" != 0 ]] || abbruch 'Migration sollte scheitern'
+[[ "$(env_wert API_IMAGE)" == "$image" ]] || abbruch '.env zeigt auf das neue Image'
+cmp -s Caddyfile Caddyfile.gut || abbruch 'Caddyfile trotz gescheiterter Migration ersetzt'
+cmp -s compose.yaml compose.gut || abbruch 'compose.yaml nicht zurückgenommen'
+ohne_reste
+
+echo '== Geänderte Dateien werden aktiv, voriger Stand liegt daneben'
+printf '%s' "$(grep -v '^CADDYFILE_SHA256=' .env)" >.env # ohne Zeilenende
+letzte="$(tail -n 1 .env)"
+hochladen compose.neuer Caddyfile.eins
+./deploy.sh "$anderes"
 warte_auf_website
+grep -qxF "$letzte" .env || abbruch 'letzte Zeile der .env verändert'
+grep -Eqx 'CADDYFILE_SHA256=[0-9a-f]{64}' .env || abbruch 'Prüfsumme fehlt in .env'
 [[ "$(probe_header)" == eins ]] || abbruch 'neues Caddyfile ist nicht aktiv'
 [[ "$(caddy_id)" != "$vorher" ]] || abbruch 'Caddy wurde nicht neu erstellt'
+cmp -s Caddyfile.vorher Caddyfile.gut || abbruch 'Caddyfile.vorher ist nicht der vorige Stand'
+cmp -s compose.yaml.vorher compose.gut || abbruch 'compose.yaml.vorher ist nicht der vorige Stand'
+echo '-- erneuter Lauf mit denselben Dateien lässt *.vorher stehen'
+hochladen compose.neuer Caddyfile.eins
+./deploy.sh "$anderes"
+cmp -s Caddyfile.vorher Caddyfile.gut || abbruch 'Caddyfile.vorher überschrieben'
 ./deploy.sh --status
 
+echo '== Rückweg wie im Runbook, mit Image'
+cp -p compose.yaml.vorher compose.yaml
+cp -p Caddyfile.vorher Caddyfile
+rm -f Caddyfile.neu compose.yaml.neu
+docker compose up -d --force-recreate caddy
+gesund
+warte_auf_website
+[[ -z "$(probe_header)" ]] || abbruch 'alter Stand ist nicht aktiv'
+./deploy.sh "$image"
+gesund
+[[ "$(env_wert API_IMAGE)" == "$image" ]] || abbruch 'Image nicht zurück'
+docker rmi "$anderes" >/dev/null
+
 echo '== Neustart lädt eine ausgetauschte Datei (Einzeldatei-Mount)'
-sed 's/X-Probe eins/X-Probe zwei/' Caddyfile >Caddyfile.tausch
+cp Caddyfile.eins Caddyfile.tausch
 chmod 644 Caddyfile.tausch
 mv Caddyfile.tausch Caddyfile
-[[ "$(probe_header)" == eins ]] || abbruch 'ohne Neustart schon geändert'
+[[ -z "$(probe_header)" ]] || abbruch 'ohne Neustart schon geändert'
 docker compose restart caddy
 warte_auf_website
-[[ "$(probe_header)" == zwei ]] || abbruch 'Neustart lädt die neue Datei nicht'
-cp Caddyfile.gut Caddyfile.neu
-chmod 644 Caddyfile.neu
+[[ "$(probe_header)" == eins ]] || abbruch 'Neustart lädt die neue Datei nicht'
+hochladen compose.gut Caddyfile.gut
 ./deploy.sh "$image"
 
-echo '== Ohne API: Website bleibt, Formular 503, Protokoll ohne IP und Kopfzeilen'
+echo '== TLS-Werte: Tippfehler wird vor dem Neuerstellen abgewiesen'
+cp -p .env env.gut
+vorher="$(caddy_id)"
+printf 'LIVE_TLS=force_automat\n' >>.env
+code=0
+./deploy.sh --tls || code=$?
+[[ "$code" != 0 ]] || abbruch 'Tippfehler in LIVE_TLS angenommen'
+[[ "$(caddy_id)" == "$vorher" ]] || abbruch 'Caddy wurde trotz Tippfehler angefasst'
+sed -i 's/^LIVE_TLS=.*/LIVE_TLS=internal/' .env
+./deploy.sh --tls
+cp -p env.gut .env
+rm env.gut
+
+echo '== 404 ohne Fehlerseite bleibt aus dem Protokoll'
+docker compose up -d --force-recreate --wait caddy
+warte_auf_website
+mv web/live/404.html 404.weg
+code="$(web -o /dev/null -w '%{http_code}' https://goldsteinpt.de/gibt-es-nicht/)"
+mv 404.weg web/live/404.html
+[[ "$code" == 404 ]] || abbruch "ohne Fehlerseite: erwartet 404, ist $code"
+protokoll
+if grep -q gibt-es-nicht fehler.log; then abbruch '404 steht im Fehlerprotokoll'; fi
+
+echo '== Protokoll ohne IP, Kopfzeilen, Token und Reset-Code'
 docker compose stop api
 docker compose restart caddy
 warte_auf_website
@@ -94,18 +202,36 @@ antwort="$(web -X POST -H 'Content-Type: application/json' -H 'X-Geheim: merkmal
   -w '\n%{http_code} %{content_type}' https://goldsteinpt.de/kontakt)"
 echo "$antwort"
 [[ "$antwort" == *$'\n503 application/json; charset=utf-8' ]] || abbruch 'Formular ohne API'
-# Das abgefangene 503 protokolliert Caddy nicht. Der API-Block hat keine
-# Fehlerseite, dort schreibt das 502 die ganze Anfrage ins Protokoll.
-code="$(curl --silent --insecure -o /dev/null -w '%{http_code}' -H 'X-Geheim: merkmal-4711' \
-  https://localhost:8443/health)"
-[[ "$code" == 502 ]] || abbruch "API ohne Container: erwartet 502, ist $code"
-docker compose logs --no-color --no-log-prefix caddy | grep '"level":"error"' >fehler.log || true
+# Das abgefangene 503 protokolliert Caddy nicht. Der API-Block reicht den Fehler
+# weiter, dort steht das 502 mit der Anfrage im Protokoll.
+anfrage() {
+  local code
+  code="$(curl --silent --insecure -o /dev/null -w '%{http_code}' -H 'X-Geheim: merkmal-4711' \
+    "https://localhost:8443$1")"
+  [[ "$code" == 502 ]] || abbruch "API weg: $1 erwartet 502, ist $code"
+}
+anfrage /health
+anfrage '/api/auth/reset-password/geheimcode4711?callbackURL=https%3A%2F%2Fx'
+anfrage '/api/auth/verify-email?token=geheimtoken4711&callbackURL=%2F'
+# Ein Container namens "api", der nicht lauscht: Der Fehlertext nennt seine IP.
+docker compose run -d --no-deps --use-aliases --name "${COMPOSE_PROJECT_NAME:-goldstein}-stumm" \
+  --entrypoint sleep api 60 >/dev/null
+docker compose restart caddy
+warte_auf_website
+anfrage /stumm
+docker rm -f "${COMPOSE_PROJECT_NAME:-goldstein}-stumm" >/dev/null
+protokoll
 cat fehler.log
 grep -q '"uri":"/health"' fehler.log || abbruch 'kein Fehlerprotokoll für das 502'
-if grep -Eq 'remote_ip|client_ip|remote_port|"headers"|resp_headers|merkmal-4711' fehler.log; then
-  abbruch 'Fehlerprotokoll enthält IP-Adresse oder Kopfzeilen'
+grep -qF '"uri":"/api/auth/reset-password/[entfernt]"' fehler.log || abbruch 'Reset-Adresse fehlt'
+grep -qF '"uri":"/api/auth/verify-email?[entfernt]"' fehler.log || abbruch 'Bestätigungsadresse fehlt'
+grep -qF '"msg":"dial tcp [entfernt] connect: connection refused"' fehler.log ||
+  abbruch 'Fehlertext nicht gefiltert'
+if grep -Eq 'remote_ip|client_ip|remote_port|"headers"|resp_headers|merkmal-4711|geheimcode|geheimtoken|dial tcp [0-9]' fehler.log; then
+  abbruch 'Fehlerprotokoll enthält IP-Adresse, Kopfzeilen, Token oder Code'
 fi
 docker compose start api
 docker compose up -d --wait
-rm -f Caddyfile.gut kaputt.log fehler.log
+rm -rf attrappe fehler.log kaputt.log compose.gut compose.neuer Caddyfile.gut Caddyfile.eins \
+  Caddyfile.kaputt compose.yaml.abgelehnt Caddyfile.abgelehnt compose.yaml.vorher Caddyfile.vorher
 echo 'Probelauf bestanden.'

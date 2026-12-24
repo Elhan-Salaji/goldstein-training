@@ -142,7 +142,16 @@ caddy_faelle() {
     pruefe 'Staging: Formular abgeschaltet' 503 \
       "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' "$BASE/kontakt")"
     pruefe 'Staging: noindex auf 404' 'noindex, nofollow' "$(header "$BASE$name" x-robots-tag)"
+    pruefe 'Staging: noindex auf der HTTP-Umleitung' 'noindex, nofollow' "$(header "http://$HOST/" x-robots-tag)"
+    pruefe 'Staging /kontaktx' 404 "$(status "$BASE/kontaktx")"
+    pruefe 'Staging /kontaktx: Fehlerseite' 'text/html; charset=utf-8' "$(typ "$BASE/kontaktx")"
   fi
+
+  # Genau ein HSTS mit dem Wert der Website, nicht der der API.
+  for pfad in /kontakt/challenge /kontakt; do
+    pruefe "HSTS $pfad" 'max-age=31536000' \
+      "$(curl -s -D - -o /dev/null "$BASE$pfad" | tr -d '\r' | grep -i '^strict-transport-security:' | cut -d' ' -f2- || true)"
+  done
 
   [[ "${PRUEFE_APP:-}" == 1 ]] || return 0
   pruefe '/app' "301 $BASE/app/?a=1" "$(ziel "$BASE/app?a=1")"

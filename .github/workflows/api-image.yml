@@ -12,6 +12,7 @@ on:
       - 'packages/domain/**'
       - 'infra/server/**'
       - 'tools/staging/**'
+      - 'apps/website/public/.htaccess'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - '.dockerignore'
@@ -24,6 +25,7 @@ on:
       - 'packages/domain/**'
       - 'infra/server/**'
       - 'tools/staging/**'
+      - 'apps/website/public/.htaccess'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - '.dockerignore'
@@ -81,10 +83,10 @@ jobs:
           cd "$probe"
           ./einrichten.sh
           sed -i 's|^SMTP_URL=.*|SMTP_URL=smtp://mailpit:1025|; s|^PUBLIC_API_URL=.*|PUBLIC_API_URL=https://localhost:8443|' api.env
-          docker compose --profile sicherung --profile werkzeug config --quiet
           docker tag goldstein-api:ci "goldstein-api:$GITHUB_SHA"
           docker rmi goldstein-api:ci
           GOLDSTEIN_DIR="$probe" ./deploy.sh "goldstein-api:$GITHUB_SHA"
+          docker compose --profile sicherung --profile werkzeug config --quiet
           curl --fail --silent --show-error --insecure --retry 10 --retry-delay 2 --retry-all-errors \
             https://localhost:8443/health
           echo
