@@ -65,14 +65,37 @@ jobs:
           SSH_USER: ${{ secrets.STAGING_SSH_USER }}
           KNOWN_HOSTS: ${{ secrets.STAGING_KNOWN_HOSTS }}
         run: |
+          set -euo pipefail
+          # Der Schlüssel verschwindet bei jedem Ende des Schritts, auch bei Fehlern.
+          trap 'rm -f ~/.ssh/deploy' EXIT
+
+          # Wiederholt nur Verbindungs- und Zeitfehler: 10 (Socket), 12 (Datenstrom
+          # abgerissen), 30 und 35 (Zeitüberschreitung), 255 (ssh). ssh meldet mit
+          # 255 auch Anmelde- und Hostkey-Fehler; die lassen sich am Code nicht
+          # trennen und enden nach drei Versuchen rot. Alles andere bricht sofort ab.
+          wiederholen() {
+            local code pause
+            for pause in 15 45 ''; do
+              code=0
+              "$@" || code=$?
+              case "$code" in
+                10 | 12 | 30 | 35 | 255) ;;
+                *) return "$code" ;;
+              esac
+              [[ -n "$pause" ]] || break
+              echo "::warning::Verbindungsfehler (Exit $code), neuer Versuch in $pause s." >&2
+              sleep "$pause"
+            done
+            return "$code"
+          }
+
           install -m 700 -d ~/.ssh
           install -m 600 /dev/null ~/.ssh/deploy
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          rsync -rlptz --delete --exclude=.well-known/ --chmod=D755,F644 \
-            -e "ssh -p 65002 -i $HOME/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes" \
+          wiederholen rsync -rlptz --delete --exclude=.well-known/ --chmod=D755,F644 \
+            -e "ssh -p 65002 -i $HOME/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=3" \
             apps/website/dist/ "$SSH_USER@$SSH_HOST:domains/goldsteinpt.de/public_html/staging/"
-          rm -f ~/.ssh/deploy
 
       - name: Auf dem Server prüfen
         run: tools/staging/pruefen.sh https://staging.goldsteinpt.de

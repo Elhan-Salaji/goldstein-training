@@ -18,6 +18,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const SECRET = 'test-geheimnis-mit-mindestens-32-zeichen';
 const PHP_IMAGE = 'php:8.2-cli-alpine';
+const START_TIMEOUT_MS = 60_000;
 
 interface Server {
   url: string;
@@ -71,6 +72,8 @@ async function startServer(
   }
   const env = { GOLDSTEIN_KONTAKT_CONFIG: `${base}/config.php` };
   let child: ChildProcess;
+  // Letzte Ausgaben von `docker run`, für die Meldung beim gescheiterten Start.
+  let output = '';
   if (inDocker) {
     child = spawn(
       'docker',
@@ -95,21 +98,37 @@ async function startServer(
         '-t',
         '/web',
       ],
-      { stdio: 'ignore' },
+      { stdio: ['ignore', 'pipe', 'pipe'] },
     );
+    for (const stream of [child.stdout, child.stderr]) {
+      stream?.on('data', (chunk) => (output = (output + String(chunk)).slice(-4000)));
+    }
   } else {
     child = spawn('php', ['-S', `127.0.0.1:${port}`, '-t', PUBLIC_DIR], {
       env: { ...process.env, ...env },
       stdio: 'ignore',
     });
   }
+  const stop = () => {
+    child.kill();
+    if (inDocker) spawnSync('docker', ['rm', '-f', name], { stdio: 'ignore' });
+    rmSync(dir, { recursive: true, force: true });
+  };
   const url = `http://127.0.0.1:${port}/kontakt.php`;
-  for (let attempt = 0; ; attempt++) {
+  const deadline = Date.now() + START_TIMEOUT_MS;
+  for (;;) {
     try {
-      await fetch(url);
+      await fetch(url, { signal: AbortSignal.timeout(5_000) });
       break;
     } catch (error) {
-      if (attempt > 100) throw error;
+      if (Date.now() >= deadline) {
+        stop();
+        const logs = inDocker ? `\nContainer ${name}:\n${output || '(keine Ausgabe)'}` : '';
+        throw new Error(
+          `PHP-Server unter ${url} nach ${START_TIMEOUT_MS / 1000} s nicht erreichbar${logs}`,
+          { cause: error },
+        );
+      }
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
   }
@@ -123,11 +142,7 @@ async function startServer(
             .split('\n')
             .map((line) => JSON.parse(line) as never)
         : [],
-    stop: () => {
-      child.kill();
-      if (inDocker) spawnSync('docker', ['rm', '-f', name], { stdio: 'ignore' });
-      rmSync(dir, { recursive: true, force: true });
-    },
+    stop,
   };
 }
 
@@ -171,7 +186,7 @@ describe('kontakt.php', { timeout: 60_000 }, () => {
   beforeAll(async () => {
     server = await startServer();
   }, 120_000);
-  afterAll(() => server.stop());
+  afterAll(() => server?.stop());
 
   it('stellt eine gültige Anfrage per Mail zu', async () => {
     const response = await post(server, { ...ANFRAGE, altcha: await solved(server) });

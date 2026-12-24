@@ -87,6 +87,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 - App: Gewichte, Zeiten und Strecken sind auch bei 320 px vollständig lesbar („Letztes Mal“ steht dort unter der Zeile), lange Titel brechen um, jede Ansicht hat genau eine Hauptüberschrift (#209)
 - App: Screenreader bekommen Fehler, Rückfragen, Like-Zustand, Feed-Kennzahlen und Diagramme angesagt; die Anmeldung zeigt die Meldung zur E-Mail-Adresse deutsch, Lizenzlinks öffnen nur per https, und ältere Browser starten ohne den Fokusring-Zusatz statt leer zu bleiben (#209)
+- Deploy der Website (Staging und live): Ein Verbindungs-Timeout beim Hochladen lässt den Lauf nicht mehr sofort scheitern, der Upload versucht es bis zu dreimal (#211)
 - Website: Im Bild zur Neujahrsaktion steht „Reden ist Silber“ statt „Rede ist Silber“. Bild, Beitragstext, Frist und Schlagwort gelten für 2027, `/tag/2026/` leitet auf `/tag/2027/` weiter (#213)
 - Tests: Ein Lauf mit Datenbank bekommt keinen Turbo-Cache-Treffer mehr von einem Lauf ohne, bei dem die Datenbanktests übersprungen wurden (`DATABASE_ADMIN_URL` zählt jetzt zum Cache-Schlüssel)
 - App: Läuft die Sitzung ab, während offline Eingetragenes noch nicht übertragen ist, bleibt es auf dem Gerät und geht nach der nächsten Anmeldung mit demselben Konto raus. Vorher löschte die App es. Abmelden mit abgelaufener Sitzung führt jetzt zur Anmeldung (#184)
@@ -96,6 +97,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Ausgeblendete Kommentare sah die Eigentümerin des Workouts noch; jetzt nur noch ihr Autor
 - Eigene Übungen erschienen in geteilten Workouts (Community, Trainer-Bereich) ohne Namen
 - „Workout abschließen“ direkt nach dem Start schlug fehl, wenn die Uhr der Datenbank leicht vorging
+- Tests: `kontakt-php` wartet bis zu 60 s auf den PHP-Server in Docker statt rund 10 s und räumt auch nach einem gescheiterten Start auf (#212)
 
 ### Sicherheit
 
