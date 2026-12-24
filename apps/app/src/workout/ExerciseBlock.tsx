@@ -5,7 +5,7 @@
 import type { TypeMetric } from '@gt/contracts';
 import type { Bests, Candidate, SetType } from '@gt/domain';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { ExerciseThumb } from '../exercises/ExerciseSearch.tsx';
 import { formatRecordValue, RECORD_SHORT } from '../lib/records.ts';
 import { ActionSheet } from '../ui/ActionSheet.tsx';
@@ -14,14 +14,16 @@ import { Button, Chip, Label } from '../ui/components.tsx';
 import { CheckToggle, IconButton, SetCell } from '../ui/controls.tsx';
 import { Notice } from '../ui/feedback.tsx';
 import { Icon } from '../ui/icons.tsx';
-import { color, size, space, stroke, type } from '../ui/theme.ts';
+import { color, layout, size, space, stroke, type } from '../ui/theme.ts';
 import {
   type DraftExercise,
   type DraftSet,
   formatPrevious,
   metricLabel,
   recordPreview,
+  SET_LETTERS,
   setLabel,
+  setLegend,
 } from './draft.ts';
 
 const SET_TYPE_LABELS: [SetType, string][] = [
@@ -54,6 +56,9 @@ export function ExerciseBlock(props: ExerciseBlockProps) {
   const [menu, setMenu] = useState(false);
   const shown = metrics.filter((metric) => metric.required);
   const best = bests === undefined ? undefined : headline(bests);
+  // Schmal steht „Letztes Mal“ unter der Zeile, sonst werden die Zahlenfelder zu eng.
+  const narrow = useWindowDimensions().width < layout.narrow;
+  const legend = setLegend(exercise.sets);
 
   return (
     <Card variant="list">
@@ -103,9 +108,9 @@ export function ExerciseBlock(props: ExerciseBlockProps) {
         }}
       />
 
-      <View style={[styles.row, styles.columns]}>
+      <View style={[styles.row, narrow && styles.rowNarrow, styles.columns]}>
         <Text style={[styles.colSet, styles.columnLabel]}>Satz</Text>
-        <Text style={[styles.colPrevious, styles.columnLabel]}>Letztes Mal</Text>
+        {!narrow && <Text style={[styles.colPrevious, styles.columnLabel]}>Letztes Mal</Text>}
         {shown.map((metric) => (
           <Text key={metric.key} style={[styles.colInput, styles.columnLabel, styles.center]}>
             {metricLabel(metric)}
@@ -132,6 +137,7 @@ export function ExerciseBlock(props: ExerciseBlockProps) {
                 metrics={shown}
                 allMetrics={metrics}
                 current={isCurrent}
+                narrow={narrow}
                 invalid={problem !== undefined}
                 exerciseName={exercise.name}
                 number={index + 1}
@@ -176,6 +182,7 @@ export function ExerciseBlock(props: ExerciseBlockProps) {
         );
       })}
 
+      {legend !== '' && <Text style={styles.legend}>{legend}</Text>}
       <Divider />
       <View style={styles.cardFooter}>
         <Button label="+ Satz hinzufügen" variant="quiet" stretch onPress={props.onAddSet} />
@@ -188,9 +195,11 @@ export function ExerciseBlock(props: ExerciseBlockProps) {
 function previewText(preview: Candidate[]): string {
   const order = ['best_e1rm', 'heaviest_weight', 'most_reps', 'best_set_volume'];
   const sorted = [...preview].sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
-  const shown = sorted
-    .slice(0, 2)
-    .map((entry) => `${RECORD_SHORT[entry.type]} ${formatRecordValue(entry.type, entry.value)}`);
+  const shown = sorted.slice(0, 2).map((entry) => {
+    const value = formatRecordValue(entry.type, entry.value);
+    // Die Einheit „Wdh.“ sagt schon alles, sonst stünde sie doppelt da.
+    return entry.type === 'most_reps' ? value : `${RECORD_SHORT[entry.type]} ${value}`;
+  });
   const more = sorted.length - shown.length;
   return more > 0 ? `${shown.join(', ')} und ${String(more)} weitere` : shown.join(', ');
 }
@@ -212,6 +221,7 @@ function SetRow({
   metrics,
   allMetrics,
   current,
+  narrow,
   invalid,
   exerciseName,
   number,
@@ -224,15 +234,18 @@ function SetRow({
   metrics: TypeMetric[];
   allMetrics: TypeMetric[];
   current: boolean;
+  narrow: boolean;
   invalid: boolean;
   exerciseName: string;
   number: number;
   onValue: (key: string, text: string) => void;
   onToggle: () => void;
 }) {
-  return (
-    <View style={styles.row}>
+  const last = previous === undefined ? null : formatPrevious(allMetrics, previous.metrics);
+  const row = (
+    <View style={[styles.row, narrow && styles.rowNarrow]}>
       <Text
+        aria-label={SET_LETTERS[label]?.name}
         style={[
           styles.colSet,
           styles.number,
@@ -241,9 +254,7 @@ function SetRow({
       >
         {label}
       </Text>
-      <Text style={[styles.colPrevious, styles.previous]}>
-        {previous === undefined ? '–' : formatPrevious(allMetrics, previous.metrics)}
-      </Text>
+      {!narrow && <Text style={[styles.colPrevious, styles.previous]}>{last ?? '–'}</Text>}
       {metrics.map((metric) => (
         <SetCell
           key={metric.key}
@@ -281,6 +292,13 @@ function SetRow({
       </View>
     </View>
   );
+  if (!narrow || last === null) return row;
+  return (
+    <View>
+      {row}
+      <Text style={[styles.previous, styles.previousBelow]}>Letztes Mal: {last}</Text>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -295,10 +313,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[3],
     paddingVertical: space[1],
   },
+  rowNarrow: { gap: space[1] },
   columns: { paddingBottom: space[2] },
+  // Bündig mit dem ersten Zahlenfeld.
+  previousBelow: {
+    paddingLeft: space[3] + 32 + space[1],
+    paddingRight: space[3],
+    paddingBottom: space[1],
+  },
+  legend: {
+    ...type.caption,
+    color: color.textMuted,
+    paddingHorizontal: space[3],
+    paddingBottom: space[2],
+  },
   // Ohne Versalien: „Letztes Mal“ bräche bei 360 px sonst um.
   columnLabel: { ...type.caption, color: color.textMuted },
-  colSet: { width: 32 },
+  colSet: { minWidth: 32 },
   colPrevious: { flex: 1.2 },
   colInput: { flex: 1, minWidth: 0 },
   colCheck: { width: size.target, alignItems: 'center' },

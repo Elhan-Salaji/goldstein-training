@@ -6,7 +6,10 @@
 import { theme } from '@gt/design-tokens';
 import { Platform, type TextStyle } from 'react-native';
 
-export const { color, space, radius, stroke, size, layout, focusRing } = theme;
+export const { color, space, radius, stroke, size, focusRing } = theme;
+
+/** `narrow`: Darunter rückt Nebensächliches unter die Zeile, damit Zahlen und Titel passen. */
+export const layout = { ...theme.layout, narrow: 400 } as const;
 
 /** Im Browser braucht es einen Rückfall, sonst fällt ein Ladefehler auf eine Serifenschrift. */
 const family = (name: string): string =>
