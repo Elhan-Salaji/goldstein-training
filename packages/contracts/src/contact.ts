@@ -11,7 +11,6 @@ export const TRAINING_GOALS = [
   'Athletik',
   'Body Toning',
   'Muskelaufbau',
-  'Schmerzreduktion',
   'Bewegungs-Schulung',
 ] as const;
 
@@ -26,7 +25,6 @@ export const CONTACT_MESSAGES = {
   phone: 'Bitte gib eine gültige Telefonnummer ein.',
   email: 'Bitte gib eine gültige E-Mail-Adresse ein.',
   goal: 'Bitte wähle ein Trainingsziel aus.',
-  consent: 'Bitte stimme der Verarbeitung deiner Daten zu.',
 } as const;
 
 const required = (max: number) =>
@@ -51,7 +49,6 @@ export const contactRequestSchema = z
       z.union([z.literal(''), z.email(CONTACT_MESSAGES.email).check(z.maxLength(200))]),
     ),
     trainingsziel: z.optional(z.enum(TRAINING_GOALS, CONTACT_MESSAGES.goal)),
-    einwilligung: z.literal(true, CONTACT_MESSAGES.consent),
   })
   .check(
     z.refine((value) => value.form !== 'paket' || value.trainingsziel !== undefined, {

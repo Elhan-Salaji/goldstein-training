@@ -89,14 +89,6 @@ async function shoot(
     viewport: { width: viewport.width, height: viewport.height },
     reducedMotion: 'reduce',
   });
-  // Neubau: Cookie-Auswahl schon gespeichert, der Hinweis erscheint nicht.
-  await context.addInitScript(() => {
-    try {
-      localStorage.setItem('gt-consent', JSON.stringify({ version: 1, choice: 'deny' }));
-    } catch {
-      // Ohne Speicher entfernt prepare() den Hinweis.
-    }
-  });
   const page = await context.newPage();
   await page.goto(bases[side] + path, { waitUntil: 'networkidle' });
   await prepare(page, side, pageName, viewport.name);

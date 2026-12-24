@@ -17,23 +17,16 @@
   --header-height: calc(var(--gt-theme-space-8) + var(--gt-theme-space-4));
 }
 
-/*
- * Fokussiertes bleibt über WhatsApp-Button und Cookie-Hinweis sichtbar.
- * --banner-height setzt CookieBanner.astro, solange der Hinweis offen ist.
- */
+/* Fokussiertes bleibt über dem WhatsApp-Button sichtbar. */
 html {
   color-scheme: dark;
-  scroll-padding-bottom: max(
-    calc(var(--gt-theme-space-8) + var(--gt-theme-space-4)),
-    calc(var(--banner-height, 0px) + var(--gt-theme-space-2))
-  );
+  scroll-padding-bottom: calc(var(--gt-theme-space-8) + var(--gt-theme-space-4));
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
-  padding-bottom: var(--banner-height, 0px);
   background: var(--gt-theme-color-background);
   color: var(--gt-theme-color-text-secondary);
   font-family: var(--gt-theme-type-body-family);

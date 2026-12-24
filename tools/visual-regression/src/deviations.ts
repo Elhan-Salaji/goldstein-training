@@ -23,12 +23,10 @@ export interface Rule {
 /** Gilt auf allen Seiten. */
 export const removeEverywhere: readonly Rule[] = [
   {
-    reason: 'Cookie-Banner (Nr. 1), wird vorher geschlossen',
+    reason: 'Cookie-Banner (Nr. 1), live vorher geschlossen, im Neubau entfallen',
     live: [{ selector: '#cmplz-cookiebanner-container' }, { selector: '#cmplz-manage-consent' }],
-    neubau: [{ selector: '[data-consent-banner]' }],
   },
   { reason: 'GTranslate entfällt (Nr. 7)', live: [{ selector: '.gtranslate_wrapper' }] },
-  { reason: 'Link Cookie-Einstellungen (Nr. 15)', neubau: [{ selector: '[data-consent-open]' }] },
 ];
 
 /** Bewegte Inhalte: auf beiden Seiten übermalen. */
@@ -57,10 +55,6 @@ export const removeByPage: Record<string, readonly Rule[]> = {
       viewports: ['handy'],
       live: [{ selector: '#sliders-container' }],
       neubau: [{ selector: '.page-slider' }],
-    },
-    {
-      reason: 'Einwilligung im Paket-Formular (Nr. 5)',
-      neubau: [{ selector: '.field--consent:has(#paket-einwilligung)' }],
     },
   ],
   blog: [

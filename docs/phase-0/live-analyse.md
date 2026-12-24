@@ -208,6 +208,8 @@ Jeder Punkt braucht eine Freigabe. Der Regressionstest nimmt genau diese Stellen
 | 17  | Telefonnummer (Header, Hero, CTA, Footer, WhatsApp) | `015565896413` / `+4915565896413`, im Footer `+491556589641`                                           | `01767466069` / `+491767466069`, wie schon im Impressum                                                 | freigegeben (Furkan über Elhan, 05.12.2026) |
 | 18  | Orange Buttons (auch Absenden in Formularen)        | eckig                                                                                                  | abgerundet, 10 px wie in der App                                                                        | freigegeben (Furkan über Elhan, 05.12.2026) |
 
+Seit dem 24.12.2026 entfallen Nr. 1, 5 und 15 (kein Cookie-Banner, keine Einwilligung in den Formularen). Nr. 13 beschreibt jetzt nur noch die Anmeldung in der Web-App (ADR 0015, #222).
+
 ## Rechtlich auffällig
 
 - Die Datenschutzerklärung trägt die Überschrift „ENTWURF DER DATENSCHUTZERKLÄRUNG“ und weist selbst darauf hin, dass eine KI sie erstellt hat und sie keine rechtliche Gültigkeit hat. Sie erwähnt weder Hostinger noch Complianz, GTranslate oder Instagram.
