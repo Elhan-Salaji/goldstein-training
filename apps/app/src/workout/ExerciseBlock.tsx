@@ -292,11 +292,14 @@ function SetRow({
       </View>
     </View>
   );
-  if (!narrow || last === null) return row;
+  // Immer dieselbe Hülle: Trifft „Letztes Mal“ später ein, bleiben die Felder
+  // eingehängt und behalten Fokus und Tastatur.
   return (
     <View>
       {row}
-      <Text style={[styles.previous, styles.previousBelow]}>Letztes Mal: {last}</Text>
+      {narrow && last !== null && (
+        <Text style={[styles.previous, styles.previousBelow]}>Letztes Mal: {last}</Text>
+      )}
     </View>
   );
 }
