@@ -6,6 +6,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- Design-Tokens für das geschärfte Design mit Grundton `#141618`, neben den bisherigen und mit geprüften Kontrasten. Website und App sehen unverändert aus (#204)
 - Maestro-Abläufe für eigene Übungen und den Monatsüberblick, achtes Store-Bild mit dem Monatsüberblick (#163)
 - Monatsüberblick auch für Trainer auf der Kundenseite, mit eigener Monatswahl (`GET /trainer/clients/:clientId/stats/month`) (#155)
 - Monatsüberblick im Verlauf: Workouts, Zeit, Volumen und Sätze im Vergleich zum Vormonat, Sätze pro Muskelgruppe mit Aufklappen bis zum Muskel. Blättert mit dem Kalender, funktioniert offline (#144)
