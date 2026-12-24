@@ -1,7 +1,11 @@
 /** Pausentimer nach einem abgehakten Satz (Entwurf „Logging (final)“). */
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatClock } from '../lib/format.ts';
-import { colors, Label } from '../ui/components.tsx';
+import { Button, Label } from '../ui/components.tsx';
+import { IconButton } from '../ui/controls.tsx';
+import { ProgressBar } from '../ui/feedback.tsx';
+import { pressState } from '../ui/states.ts';
+import { color, radius, size, space, stroke, type } from '../ui/theme.ts';
 
 export interface Rest {
   endsAt: number;
@@ -18,7 +22,6 @@ export function RestTimer({
   onChange: (rest: Rest | null) => void;
 }) {
   const left = Math.max(0, Math.ceil((rest.endsAt - now) / 1000));
-  const ratio = rest.totalSeconds === 0 ? 0 : left / rest.totalSeconds;
   const shift = (seconds: number) => {
     onChange({
       endsAt: Math.max(now, rest.endsAt + seconds * 1000),
@@ -26,15 +29,18 @@ export function RestTimer({
     });
   };
   return (
-    <View role="timer" aria-live="polite" style={styles.bar}>
-      <Label>{left === 0 ? 'Weiter' : 'Pause'}</Label>
-      <View style={styles.track}>
-        <View style={[styles.fill, { width: `${String(Math.round(ratio * 100))}%` }]} />
+    <View role="timer" style={styles.bar}>
+      <View style={styles.row}>
+        {/* Angesagt wird nur der Wechsel zwischen Pause und Weiter, nicht jede Sekunde. */}
+        <View style={styles.label} aria-live="polite">
+          <Label>{left === 0 ? 'Weiter' : 'Pause'}</Label>
+        </View>
+        <Text style={styles.time}>{formatClock(left)}</Text>
+        <SmallButton label="−15" hint="Pause 15 Sekunden kürzer" onPress={() => shift(-15)} />
+        <SmallButton label="+15" hint="Pause 15 Sekunden länger" onPress={() => shift(15)} />
+        <IconButton icon="close" label="Pause beenden" bordered onPress={() => onChange(null)} />
       </View>
-      <Text style={styles.time}>{formatClock(left)}</Text>
-      <SmallButton label="−15" hint="Pause 15 Sekunden kürzer" onPress={() => shift(-15)} />
-      <SmallButton label="+15" hint="Pause 15 Sekunden länger" onPress={() => shift(15)} />
-      <SmallButton label="✕" hint="Pause beenden" onPress={() => onChange(null)} />
+      <ProgressBar value={left} max={rest.totalSeconds} />
     </View>
   );
 }
@@ -51,22 +57,8 @@ export function ExactRestHint({ onAllow, onHide }: { onAllow: () => void; onHide
         Liegt die App im Hintergrund, kann die Mitteilung zum Pausenende verspätet kommen.
       </Text>
       <View style={styles.hintActions}>
-        <Pressable
-          role="button"
-          testID="button:Pünktlich erinnern"
-          onPress={onAllow}
-          style={styles.hintButton}
-        >
-          <Text style={styles.hintAllow}>Pünktlich erinnern</Text>
-        </Pressable>
-        <Pressable
-          role="button"
-          testID="button:Nicht mehr zeigen"
-          onPress={onHide}
-          style={styles.hintButton}
-        >
-          <Text style={styles.hintHide}>Nicht mehr zeigen</Text>
-        </Pressable>
+        <Button label="Pünktlich erinnern" variant="secondary" onPress={onAllow} />
+        <Button label="Nicht mehr zeigen" variant="quiet" onPress={onHide} />
       </View>
     </View>
   );
@@ -82,7 +74,16 @@ function SmallButton({
   onPress: () => void;
 }) {
   return (
-    <Pressable role="button" aria-label={hint} onPress={onPress} style={styles.small}>
+    <Pressable
+      role="button"
+      // Der Name beginnt mit dem sichtbaren Text, für die Sprachsteuerung.
+      aria-label={`${label}, ${hint}`}
+      onPress={onPress}
+      style={(state) => {
+        const { pressed, hovered } = pressState(state);
+        return [styles.small, (pressed || hovered === true) && styles.pressed];
+      }}
+    >
       <Text style={styles.smallText}>{label}</Text>
     </Pressable>
   );
@@ -90,28 +91,35 @@ function SmallButton({
 
 const styles = StyleSheet.create({
   bar: {
-    backgroundColor: colors.surface,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
+    backgroundColor: color.surface1,
+    borderBottomWidth: stroke.thin,
+    borderBottomColor: color.borderSubtle,
+    paddingVertical: space[2],
+    paddingHorizontal: space[4],
+    gap: space[2],
   },
-  track: { flex: 1, height: 6, backgroundColor: colors.background },
-  fill: { height: 6, backgroundColor: colors.accent },
-  time: { color: colors.text, fontSize: 20, fontWeight: '700', minWidth: 52, textAlign: 'right' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  label: { flex: 1 },
+  time: { ...type.dataLarge, color: color.textPrimary, marginRight: space[2] },
   small: {
-    height: 32,
-    minWidth: 32,
-    paddingHorizontal: 4,
+    minHeight: size.target,
+    minWidth: size.target,
+    borderRadius: radius.md,
+    borderWidth: stroke.thin,
+    borderColor: color.borderControl,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  smallText: { color: colors.muted, fontSize: 12 },
-  hint: { backgroundColor: colors.surface, paddingHorizontal: 16, paddingBottom: 6, gap: 2 },
-  hintText: { color: colors.muted, fontSize: 13, lineHeight: 18 },
-  hintActions: { flexDirection: 'row', gap: 24 },
-  hintButton: { minHeight: 40, justifyContent: 'center' },
-  hintAllow: { color: colors.accent, fontSize: 13, fontWeight: '700' },
-  hintHide: { color: colors.muted, fontSize: 13 },
+  pressed: { backgroundColor: color.surface2 },
+  smallText: { ...type.data, color: color.textPrimary },
+  hint: {
+    backgroundColor: color.surface1,
+    borderBottomWidth: stroke.thin,
+    borderBottomColor: color.borderSubtle,
+    paddingHorizontal: space[4],
+    paddingVertical: space[2],
+    gap: space[2],
+  },
+  hintText: { ...type.bodySmall, color: color.textSecondary },
+  hintActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[4] },
 });
