@@ -85,13 +85,20 @@ fi
 ssh_optionen=(-o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=no
   -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR)
 mit() { echo "ssh -i /tmp/k/$1 ${ssh_optionen[*]}"; }
-# Wie im Workflow
-hochladen() { RSYNC_RSH="$(mit "$1")" /repo/tools/staging/hochladen.sh "$2" web@localhost; }
+# Dasselbe Skript wie in den Workflows, mit gepinntem Hostschlüssel
+hostschluessel="localhost $(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)"
+# shellcheck disable=SC2329 # wird über gelingt/scheitert bzw. export aufgerufen
+hochladen() {
+  SSH_KEY="$(<"/tmp/k/$1")" SSH_HOST=localhost KNOWN_HOSTS="${3:-$hostschluessel}" \
+    TMPDIR=/tmp/geheim /repo/tools/staging/hochladen.sh "$2"
+}
+mkdir /tmp/geheim
 roh() {
   local name="$1"
   shift
   rsync -e "$(mit "$name")" "$@"
 }
+# shellcheck disable=SC2329 # wird über gelingt/scheitert bzw. export aufgerufen
 als() {
   local name="$1"
   shift
@@ -125,6 +132,15 @@ if [[ ! -e "$wurzel/live/alt.txt" ]]; then ok 'Gelöschtes verschwindet'; else n
 if [[ -e "$wurzel/staging/alt.txt" ]]; then ok 'Staging dabei unberührt'; else nein 'Staging verändert'; fi
 scheitert 'Upload ohne index.html' hochladen live /tmp/leer
 if [[ -e "$wurzel/live/index.html" ]]; then ok 'Website dabei unverändert'; else nein 'Website gelöscht'; fi
+MIT_APP=true scheitert 'mit App, aber ohne app/index.html' hochladen live /tmp/bau
+scheitert 'fehlende Secrets' env -u SSH_KEY /repo/tools/staging/hochladen.sh /tmp/bau
+# Ohne Pausen zwischen den drei Versuchen
+# shellcheck disable=SC2329 # wird über gelingt/scheitert bzw. export aufgerufen
+sleep() { :; }
+export -f sleep
+scheitert 'falscher Hostschlüssel' hochladen live /tmp/bau "localhost $(cut -d' ' -f1,2 /tmp/k/fremd.pub)"
+unset -f sleep
+if [[ -z "$(ls -A /tmp/geheim)" ]]; then ok 'Schlüsseldatei nach jedem Lauf gelöscht'; else nein 'Schlüsseldatei liegt noch da'; fi
 gelingt 'Upload mit -l' roh live -rl /tmp/bau/ web@localhost:./
 ziel="$(readlink "$wurzel/live/verweis" || true)"
 if [[ "$ziel" == /rsyncd-munged/* ]]; then ok "Symlink entschärft: $ziel"; else nein "Symlink: $ziel"; fi
@@ -161,6 +177,7 @@ scheitert 'scp alt (-O)' scp -O -i /tmp/k/live "${ssh_optionen[@]}" /tmp/boese w
 echo ls >/tmp/sftp-befehle
 scheitert 'sftp' sftp -b /tmp/sftp-befehle -i /tmp/k/live "${ssh_optionen[@]}" web@localhost
 # Durch eine Weiterleitung käme die Begrüßung von sshd zurück. Gegenprobe mit elhan.
+# shellcheck disable=SC2329 # wird über gelingt/scheitert bzw. export aufgerufen
 weiterleitung() {
   local name="$1" benutzer="$2" port="$3" pid banner
   als "$name" -N -L "$port:127.0.0.1:22" "$benutzer@localhost" 2>/dev/null &

@@ -1,14 +1,21 @@
 name: Website live
 
-# Lädt die Website nach goldsteinpt.de. Nur von Hand und nur von main. Die
-# Umgebung "production" verlangt eine Freigabe, die Secrets liegen nur dort.
-# Vorher docs/runbooks/website-live.md: Sicherung, WordPress verschieben,
-# Konfiguration fürs Kontaktformular.
+# Lädt die Website nach goldsteinpt.de auf den eigenen Server (ADR 0017). Nur
+# von Hand und nur von main. Hochgeladen wird erst, wenn die Repository-Variable
+# WEBSITE_ZIEL auf "server" steht. Die Umgebung "production" muss vorher mit
+# Freigaberegel angelegt sein, sonst bricht der Lauf ab.
+# Vorher docs/runbooks/website-live.md.
+run-name: "Website live: ${{ vars.WEBSITE_ZIEL == 'server' && 'Upload auf den Server' || 'nur Build, Upload ÜBERSPRUNGEN' }}"
+
 on:
   workflow_dispatch:
     inputs:
       mit_app:
-        description: 'Web-App unter /app mit ausliefern und Menüpunkt APP zeigen (erst, wenn api.goldsteinpt.de läuft)'
+        description: 'Web-App unter /app veröffentlichen und Menüpunkt APP zeigen (nur mit Freigabe des Aufsichtsrats). Aus: /app wird vom Server entfernt'
+        type: boolean
+        default: false
+      vor_dns:
+        description: 'DNS zeigt noch nicht auf den Server: direkt gegen seine IP prüfen, ohne Zertifikatsprüfung'
         type: boolean
         default: false
 
@@ -20,14 +27,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Website auf goldsteinpt.de
+  # Ein Job mit "environment: production" legt eine fehlende Umgebung selbst an,
+  # ohne Freigaberegel. Deshalb vorher nachsehen.
+  schutz:
+    name: Freigaberegel prüfen
+    if: github.ref == 'refs/heads/main' && vars.WEBSITE_ZIEL == 'server'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - name: Umgebung "production" verlangt eine Freigabe
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          regeln="$(gh api "repos/$GITHUB_REPOSITORY/environments/production" --jq '[.protection_rules[]?.type] | join(" ")')" || regeln=''
+          if [[ " $regeln " != *' required_reviewers '* ]]; then
+            echo '::error::Die Umgebung "production" fehlt oder verlangt keine Freigabe (docs/runbooks/server.md). Nichts hochgeladen.'
+            exit 1
+          fi
+
+  bauen:
+    name: Website bauen
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    environment:
-      name: production
-      url: https://goldsteinpt.de/
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,13 +69,11 @@ jobs:
 
       - name: Website bauen
         env:
-          # Übergang per PHP bei Hostinger, bis der API-Server läuft (#108).
           PUBLIC_CONTACT_ENDPOINT: /kontakt
           PUBLIC_APP_LIVE: ${{ inputs.mit_app }}
         run: pnpm exec turbo run build --filter=@gt/website...
 
-      # Web-App unter /app (#111). Der Export bringt seine eigene .htaccess mit
-      # CSP mit; check-csp.mts prüft sie beim Bauen.
+      # Web-App unter /app (#111), im selben Webroot.
       - name: Web-App bauen
         if: inputs.mit_app
         env:
@@ -60,53 +83,77 @@ jobs:
           pnpm exec turbo run build --filter=@gt/app
           cp -R apps/app/dist apps/website/dist/app
 
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: vars.WEBSITE_ZIEL == 'server'
+        with:
+          name: website-live
+          path: apps/website/dist
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+
+  hochladen:
+    name: Website auf goldsteinpt.de
+    needs: [schutz, bauen]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://goldsteinpt.de/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: website-live
+          path: dist
+
       - name: Hochladen
         env:
-          SSH_KEY: ${{ secrets.LIVE_SSH_KEY }}
-          SSH_HOST: ${{ secrets.LIVE_SSH_HOST }}
-          SSH_USER: ${{ secrets.LIVE_SSH_USER }}
-          KNOWN_HOSTS: ${{ secrets.LIVE_KNOWN_HOSTS }}
-        run: |
-          set -euo pipefail
-          # Der Schlüssel verschwindet bei jedem Ende des Schritts, auch bei Fehlern.
-          trap 'rm -f ~/.ssh/deploy' EXIT
-
-          # Funktion "wiederholen": drei Versuche bei Verbindungs- und Zeitfehlern.
-          # shellcheck source=tools/staging/wiederholen.sh
-          source tools/staging/wiederholen.sh
-
-          install -m 700 -d ~/.ssh
-          install -m 600 /dev/null ~/.ssh/deploy
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          ssh_cmd=(ssh -p 65002 -i "$HOME/.ssh/deploy" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=3)
-          ziel=domains/goldsteinpt.de/public_html
-
-          # Schutz: Solange das WordPress im Webroot liegt, würde --delete es
-          # löschen. Es muss vorher von Hand verschoben werden (Runbook).
-          stand="$(wiederholen "${ssh_cmd[@]}" "$SSH_USER@$SSH_HOST" "if test -e $ziel/wp-config.php; then echo wordpress; elif test -r goldstein-kontakt/config.php; then echo bereit; else echo ohne-konfiguration; fi")"
-          case "$stand" in
-            bereit) ;;
-            wordpress) echo "::error::Im Webroot liegt noch das WordPress. Erst Runbook-Schritt 3 ausführen."; exit 1 ;;
-            ohne-konfiguration) echo "::error::~/goldstein-kontakt/config.php fehlt. Erst Runbook-Schritt 2 ausführen."; exit 1 ;;
-            # Etwa nach einem Abbruch mitten in der Antwort: dann stehen die
-            # Ausgaben mehrerer Versuche hintereinander.
-            *) echo "::error::Unerwartete Antwort der Abfrage: '${stand//$'\n'/ }'. Nichts hochgeladen, Log prüfen."; exit 1 ;;
-          esac
-
-          # Was gelöscht würde, steht im Log, bevor etwas passiert.
-          geplant="$(wiederholen rsync -rlptzn --delete --itemize-changes --exclude=.well-known/ --exclude=staging/ \
-            -e "${ssh_cmd[*]}" apps/website/dist/ "$SSH_USER@$SSH_HOST:$ziel/")"
-          grep '^\*deleting' <<<"$geplant" || true
-          wiederholen rsync -rlptz --delete --exclude=.well-known/ --exclude=staging/ --chmod=D755,F644 \
-            -e "${ssh_cmd[*]}" apps/website/dist/ "$SSH_USER@$SSH_HOST:$ziel/"
+          SSH_KEY: ${{ secrets.WEB_SSH_KEY }}
+          SSH_HOST: ${{ secrets.WEB_SSH_HOST }}
+          KNOWN_HOSTS: ${{ secrets.WEB_KNOWN_HOSTS }}
+          MIT_APP: ${{ inputs.mit_app }}
+        run: tools/staging/hochladen.sh dist
 
       - name: Auf dem Server prüfen
-        run: tools/staging/pruefen.sh https://goldsteinpt.de
-
-      - name: Web-App prüfen
-        if: inputs.mit_app
+        env:
+          SERVER: ${{ secrets.WEB_SSH_HOST }}
+          VOR_DNS: ${{ inputs.vor_dns }}
+          MIT_APP: ${{ inputs.mit_app }}
         run: |
-          test "$(curl -s -o /dev/null -w '%{http_code}' https://goldsteinpt.de/app/)" = 200
-          test "$(curl -s -o /dev/null -w '%{http_code}' https://goldsteinpt.de/app/anmelden)" = 200
-          curl -sI https://goldsteinpt.de/app/ | grep -i '^content-security-policy:.*api.goldsteinpt.de'
+          set -euo pipefail
+          optionen=()
+          if [[ "$VOR_DNS" == true ]]; then
+            optionen=(--insecure)
+            for host in goldsteinpt.de www.goldsteinpt.de; do
+              optionen+=(--connect-to "$host:443:$SERVER:443" --connect-to "$host:80:$SERVER:80")
+            done
+          fi
+          export PRUEFE_CADDY=1
+          if [[ "$MIT_APP" == true ]]; then export PRUEFE_APP=1; fi
+          tools/staging/pruefen.sh https://goldsteinpt.de "${optionen[@]}"
+          tools/staging/pruefen.sh https://www.goldsteinpt.de "${optionen[@]}"
+
+  uebersprungen:
+    name: Upload ÜBERSPRUNGEN, goldsteinpt.de unverändert
+    needs: bauen
+    if: vars.WEBSITE_ZIEL != 'server'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Hinweis
+        env:
+          ZIEL: ${{ vars.WEBSITE_ZIEL }}
+        run: |
+          text='Nichts hochgeladen: Die Repository-Variable WEBSITE_ZIEL steht nicht auf "server" (docs/runbooks/website-live.md).'
+          echo "::warning title=Upload übersprungen::$text"
+          echo "## Upload übersprungen" >> "$GITHUB_STEP_SUMMARY"
+          echo "$text" >> "$GITHUB_STEP_SUMMARY"
+          if [[ -n "$ZIEL" ]]; then
+            echo "::error::Unbekannter Wert für WEBSITE_ZIEL: $ZIEL"
+            exit 1
+          fi
