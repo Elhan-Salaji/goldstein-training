@@ -9,6 +9,9 @@ export default function ExercisesTab() {
       <Button
         label="Übung erstellen"
         variant="secondary"
+        stretch
+        compact
+        icon="plus"
         onPress={() => {
           router.push('/uebung/neu');
         }}

@@ -5,12 +5,15 @@
  */
 import { EXERCISE_TYPES, type ExerciseDetail, type MasterData } from '@gt/contracts';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { api, ApiError, errorText, type FieldError } from '../lib/api.ts';
 import { masterData } from '../lib/master-data.ts';
 import { type Choice, ChoiceSheet } from '../ui/ChoiceSheet.tsx';
-import { Button, colors, ErrorText, Field, Label, Loading } from '../ui/components.tsx';
-import { Icon } from '../ui/icons.tsx';
+import { Card } from '../ui/Card.tsx';
+import { Button, Field, Loading } from '../ui/components.tsx';
+import { SelectRow } from '../ui/controls.tsx';
+import { LoadError } from '../ui/feedback.tsx';
+import { space } from '../ui/theme.ts';
 import {
   emptyForm,
   type ExerciseForm,
@@ -56,7 +59,7 @@ export function OwnExerciseForm({
       });
   }, []);
 
-  if (master === null) return error === '' ? <Loading /> : <ErrorText>{error}</ErrorText>;
+  if (master === null) return error === '' ? <Loading /> : <LoadError message={error} />;
 
   const errorFor = (prefix: string) =>
     fields.find((entry) => entry.field.startsWith(prefix))?.message;
@@ -105,9 +108,10 @@ export function OwnExerciseForm({
   };
 
   return (
-    <View style={styles.form}>
+    <Card style={styles.form}>
       <Field
         label="Übungsname"
+        required
         value={form.nameDe}
         onChangeText={(nameDe) => {
           setForm({ ...form, nameDe });
@@ -115,36 +119,35 @@ export function OwnExerciseForm({
         placeholder="z. B. Beinpresse einbeinig"
         error={errorFor('translations')}
       />
-      <ChoiceRow
+      <SelectRow
         label="Equipment"
-        value={names(form.equipment, equipmentName)}
+        value={names(form.equipment, equipmentName) || undefined}
         placeholder="Wählen (optional)"
         onPress={() => {
           setSheet('equipment');
         }}
       />
-      <ChoiceRow
+      <SelectRow
         label="Primärer Muskel"
-        value={names(form.primaryMuscles, muscleName)}
-        placeholder="Wählen"
+        required
+        value={names(form.primaryMuscles, muscleName) || undefined}
         error={errorFor('primaryMuscles')}
         onPress={() => {
           setSheet('primary');
         }}
       />
-      <ChoiceRow
+      <SelectRow
         label="Weitere Muskeln"
-        value={names(form.secondaryMuscles, muscleName)}
+        value={names(form.secondaryMuscles, muscleName) || undefined}
         placeholder="Wählen (optional)"
         error={errorFor('secondaryMuscles')}
         onPress={() => {
           setSheet('secondary');
         }}
       />
-      <ChoiceRow
+      <SelectRow
         label="Übungstyp"
         value={TYPE_LABELS[form.exerciseType]}
-        placeholder="Wählen"
         onPress={() => {
           setSheet('type');
         }}
@@ -157,15 +160,16 @@ export function OwnExerciseForm({
         }}
         multiline
       />
-      <ErrorText>{error}</ErrorText>
+      <LoadError message={error} />
       <View style={styles.actions}>
         <Button
           label={exercise === undefined ? 'Übung speichern' : 'Änderungen speichern'}
           busy={busy}
+          stretch
           onPress={save}
         />
         {onCancel !== undefined && (
-          <Button label="Abbrechen" variant="secondary" onPress={onCancel} />
+          <Button label="Abbrechen" variant="secondary" stretch compact onPress={onCancel} />
         )}
       </View>
 
@@ -219,56 +223,11 @@ export function OwnExerciseForm({
           setSheet(null);
         }}
       />
-    </View>
-  );
-}
-
-/** Zeile wie bei Hevy: Bezeichnung, darunter die Auswahl oder „Wählen“, rechts ein Pfeil. */
-function ChoiceRow({
-  label,
-  value,
-  placeholder,
-  error,
-  onPress,
-}: {
-  label: string;
-  value: string;
-  placeholder: string;
-  error?: string | undefined;
-  onPress: () => void;
-}) {
-  return (
-    <View>
-      <Pressable
-        role="button"
-        aria-label={`${label}: ${value === '' ? placeholder : value}`}
-        onPress={onPress}
-        style={styles.row}
-      >
-        <View style={{ flex: 1, gap: 4 }}>
-          <Label>{label}</Label>
-          <Text style={value === '' ? styles.placeholder : styles.value}>
-            {value === '' ? placeholder : value}
-          </Text>
-        </View>
-        <Icon name="forward" color={colors.muted} size={20} />
-      </Pressable>
-      <ErrorText>{error}</ErrorText>
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  form: { gap: 8 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.surface,
-  },
-  value: { color: colors.text, fontSize: 15 },
-  placeholder: { color: colors.accent, fontSize: 15 },
-  actions: { flexDirection: 'row', gap: 12, flexWrap: 'wrap', paddingTop: 8 },
+  form: { gap: space[4] },
+  actions: { gap: space[2] },
 });

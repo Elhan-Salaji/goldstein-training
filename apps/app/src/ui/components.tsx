@@ -314,6 +314,7 @@ export function Chip({
   check = true,
   raised = false,
   disabled = false,
+  accessibilityLabel,
 }: {
   label: string;
   selected: boolean;
@@ -327,6 +328,7 @@ export function Chip({
   /** Chip auf surface2 oder accentSurface. */
   raised?: boolean;
   disabled?: boolean;
+  accessibilityLabel?: string;
 }) {
   const primary = selected && tone === 'accent';
   const secondary = selected && tone === 'muted';
@@ -334,6 +336,7 @@ export function Chip({
   return (
     <Pressable
       role={single ? 'radio' : 'checkbox'}
+      aria-label={accessibilityLabel}
       aria-checked={selected}
       aria-disabled={disabled}
       disabled={disabled}

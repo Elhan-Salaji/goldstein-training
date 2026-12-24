@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Card } from './Card.tsx';
 import { Button, ErrorText } from './components.tsx';
 import { Icon, type IconName } from './icons.tsx';
+import { noticeKind } from './states.ts';
 import { color, radius, size, space, stroke, type } from './theme.ts';
 
 const NOTICES = {
@@ -32,6 +33,30 @@ export function Notice({
       </Text>
       {action}
     </View>
+  );
+}
+
+/** Fehler oder offline beim Laden bzw. beim Auslöser; ohne Meldung nichts. */
+export function LoadError({
+  message,
+  onRetry,
+}: {
+  message: string;
+  /** Nur, wo die Ladefunktion ohnehin aufrufbar ist. */
+  onRetry?: (() => void) | undefined;
+}) {
+  if (message === '') return null;
+  return (
+    <Notice
+      kind={noticeKind(message)}
+      action={
+        onRetry === undefined ? undefined : (
+          <Button label="Erneut versuchen" variant="secondary" onPress={onRetry} />
+        )
+      }
+    >
+      {message}
+    </Notice>
   );
 }
 
@@ -184,7 +209,7 @@ const styles = StyleSheet.create({
     borderWidth: stroke.thin,
     borderRadius: radius.sm,
   },
-  noticeText: { ...type.bodySmall, color: color.textPrimary, flex: 1 },
+  noticeText: { ...type.bodySmall, color: color.textPrimary, flexGrow: 1, flexBasis: '60%' },
   saved: {
     flexDirection: 'row',
     alignItems: 'center',

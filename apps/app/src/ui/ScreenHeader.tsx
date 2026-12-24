@@ -13,6 +13,8 @@ export function ScreenHeader({
   onBack,
   backLabel = 'Zurück',
   backIcon = 'back',
+  leading,
+  subtitle,
   action,
   children,
 }: {
@@ -20,6 +22,9 @@ export function ScreenHeader({
   onBack: () => void;
   backLabel?: string;
   backIcon?: IconName;
+  /** Vor dem Titel, z. B. das Übungsbild. Der Titel steht dann linksbündig. */
+  leading?: ReactNode;
+  subtitle?: string;
   action?: ReactNode;
   children?: ReactNode;
 }) {
@@ -27,9 +32,22 @@ export function ScreenHeader({
     <View style={styles.header}>
       <View style={styles.row}>
         <IconButton icon={backIcon} label={backLabel} onPress={onBack} />
-        <Text role="heading" aria-level={1} style={styles.title} numberOfLines={2}>
-          {title}
-        </Text>
+        {leading}
+        <View style={styles.text}>
+          <Text
+            role="heading"
+            aria-level={1}
+            style={[styles.title, leading !== undefined && styles.titleStart]}
+            numberOfLines={2}
+          >
+            {title}
+          </Text>
+          {subtitle !== undefined && subtitle !== '' && (
+            <Text style={[styles.subtitle, leading !== undefined && styles.titleStart]}>
+              {subtitle}
+            </Text>
+          )}
+        </View>
         {action}
       </View>
       {children}
@@ -47,5 +65,8 @@ const styles = StyleSheet.create({
     borderBottomColor: color.divider,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  title: { ...type.h3, color: color.textPrimary, flex: 1, textAlign: 'center' },
+  text: { flex: 1, gap: space[1] },
+  title: { ...type.h3, color: color.textPrimary, textAlign: 'center' },
+  titleStart: { textAlign: 'left' },
+  subtitle: { ...type.bodySmall, color: color.textMuted, textAlign: 'center' },
 });

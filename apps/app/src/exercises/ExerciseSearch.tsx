@@ -4,12 +4,14 @@
  */
 import type { ExerciseList, ExerciseSummary, MasterData } from '@gt/contracts';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { api, API_URL, errorText } from '../lib/api.ts';
 import { masterData } from '../lib/master-data.ts';
-import { Body, Button, Chip, colors, ErrorText, Field, Loading } from '../ui/components.tsx';
+import { CardList, ListRow } from '../ui/Card.tsx';
+import { Button, Chip, Field, Loading } from '../ui/components.tsx';
+import { EmptyState, LoadError } from '../ui/feedback.tsx';
 import { Icon } from '../ui/icons.tsx';
-import { color as theme, radius, space } from '../ui/theme.ts';
+import { color, radius, space } from '../ui/theme.ts';
 
 const PAGE = 30;
 
@@ -61,21 +63,28 @@ export function ExerciseSearch({
     [query, scope, group],
   );
 
+  const reload = useCallback(
+    (offset: number) => {
+      setError('');
+      load(offset).catch((caught: unknown) => {
+        setError(errorText(caught));
+      });
+    },
+    [load],
+  );
+
   useEffect(() => {
     // Erst laden, wenn das Tippen kurz pausiert.
     const timer = setTimeout(() => {
-      setError('');
-      load(0).catch((caught: unknown) => {
-        setError(errorText(caught));
-      });
+      reload(0);
     }, 250);
     return () => {
       clearTimeout(timer);
     };
-  }, [load]);
+  }, [reload]);
 
   return (
-    <View style={{ gap: 12 }}>
+    <View style={styles.search}>
       <Field
         label="Übung suchen"
         value={query}
@@ -88,12 +97,14 @@ export function ExerciseSearch({
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          role="radiogroup"
           aria-label="Muskelgruppe"
           // Sonst wächst die Leiste in die Höhe, solange die Liste lädt.
           style={styles.groupBar}
           contentContainerStyle={styles.groups}
         >
           <Chip
+            single
             label="Alle"
             selected={group === null}
             onPress={() => {
@@ -102,6 +113,7 @@ export function ExerciseSearch({
           />
           {groups.map((entry) => (
             <Chip
+              single
               key={entry.id}
               label={entry.name}
               selected={group === entry.id}
@@ -112,41 +124,46 @@ export function ExerciseSearch({
           ))}
         </ScrollView>
       )}
-      <ErrorText>{error}</ErrorText>
+      <LoadError
+        message={error}
+        onRetry={() => {
+          reload(list?.items.length ?? 0);
+        }}
+      />
       {list === null ? (
         error === '' && <Loading />
       ) : list.items.length === 0 ? (
-        <Body muted>Keine Übung gefunden.</Body>
+        <EmptyState icon="search">Keine Übung gefunden.</EmptyState>
       ) : (
-        <View>
-          {list.items.map((exercise) => (
-            <ExerciseRow
-              key={exercise.id}
-              exercise={exercise}
-              trailing={trailing?.(exercise)}
-              {...(onSelect === undefined
-                ? {}
-                : {
-                    onPress: () => {
-                      onSelect(exercise);
-                    },
-                  })}
-            />
-          ))}
-          {list.items.length < list.total && (
-            <View style={{ paddingTop: 12 }}>
-              <Button
-                label="Mehr laden"
-                variant="secondary"
-                onPress={() => {
-                  load(list.items.length).catch((caught: unknown) => {
-                    setError(errorText(caught));
-                  });
-                }}
+        <>
+          <CardList>
+            {list.items.map((exercise) => (
+              <ExerciseRow
+                key={exercise.id}
+                exercise={exercise}
+                trailing={trailing?.(exercise)}
+                onPress={
+                  onSelect === undefined
+                    ? undefined
+                    : () => {
+                        onSelect(exercise);
+                      }
+                }
               />
-            </View>
+            ))}
+          </CardList>
+          {list.items.length < list.total && (
+            <Button
+              label="Mehr laden"
+              variant="secondary"
+              stretch
+              compact
+              onPress={() => {
+                reload(list.items.length);
+              }}
+            />
           )}
-        </View>
+        </>
       )}
     </View>
   );
@@ -158,7 +175,7 @@ export function ExerciseThumb({ path, size = 44 }: { path: string | null; size?:
   if (path === null) {
     return (
       <View style={[styles.placeholder, { width: size, height: size }]} aria-hidden>
-        <Icon name="exercises" color={theme.textMuted} size={Math.round(size * 0.55)} />
+        <Icon name="exercises" color={color.textMuted} size={Math.round(size * 0.55)} />
       </View>
     );
   }
@@ -175,63 +192,42 @@ function ExerciseRow({
   trailing,
 }: {
   exercise: ExerciseSummary;
-  onPress?: () => void;
+  onPress: (() => void) | undefined;
   trailing?: ReactNode;
 }) {
   const muscles = exercise.primaryMuscles.map((muscle) => muscle.name);
   const equipment = exercise.equipment.map((item) => item.name);
-  const content = (
-    <>
-      <ExerciseThumb path={exercise.thumbnail} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={styles.name}>
-          {exercise.name}
-          {exercise.own ? ' · eigene' : ''}
-        </Text>
-        <Text style={styles.meta} numberOfLines={1}>
-          {[...muscles, ...equipment].join(' · ')}
-        </Text>
-      </View>
-      {exercise.favorite && (
-        <View role="img" aria-label="Favorit">
-          <Icon name="star" color={colors.accent} size={18} filled />
-        </View>
-      )}
-      {trailing}
-    </>
-  );
-  if (onPress === undefined) return <View style={styles.row}>{content}</View>;
   return (
-    <Pressable
-      role="button"
+    <ListRow
+      title={exercise.own ? `${exercise.name} · eigene` : exercise.name}
+      meta={[...muscles, ...equipment].join(' · ')}
+      leading={<ExerciseThumb path={exercise.thumbnail} />}
+      trailing={
+        <>
+          {exercise.favorite && (
+            <View role="img" aria-label="Favorit">
+              <Icon name="star" color={color.accent} size={18} filled />
+            </View>
+          )}
+          {trailing}
+        </>
+      }
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
-    >
-      {content}
-    </Pressable>
+    />
   );
 }
 
 const styles = StyleSheet.create({
+  search: { gap: space[4] },
   groupBar: { flexGrow: 0 },
-  groups: { gap: 8, paddingRight: 8, alignItems: 'center' },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.surface,
-  },
+  groups: { gap: space[2], paddingRight: space[2], alignItems: 'center' },
   // Weißer Grund: Viele Übungsbilder sind Strichzeichnungen ohne Hintergrund.
-  thumb: { backgroundColor: theme.imageBackdrop, borderRadius: radius.sm, padding: space[1] },
+  thumb: { backgroundColor: color.imageBackdrop, borderRadius: radius.sm, padding: space[1] },
   thumbImage: { width: '100%', height: '100%' },
   placeholder: {
-    backgroundColor: theme.surface2,
+    backgroundColor: color.surface2,
     borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  name: { color: colors.text, fontSize: 15, fontWeight: '700' },
-  meta: { color: colors.muted, fontSize: 13 },
 });

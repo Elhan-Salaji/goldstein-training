@@ -21,6 +21,7 @@ export function IconButton({
   disabled = false,
   bordered = false,
   expanded,
+  toggled,
 }: {
   icon: IconName;
   /** Zugänglicher Name, Pflicht, weil kein Text sichtbar ist. */
@@ -29,6 +30,8 @@ export function IconButton({
   disabled?: boolean;
   bordered?: boolean;
   expanded?: boolean;
+  /** Umschalter: an heißt gefülltes Symbol in Gold. */
+  toggled?: boolean;
 }) {
   return (
     <Pressable
@@ -36,6 +39,7 @@ export function IconButton({
       aria-label={label}
       aria-disabled={disabled}
       aria-expanded={expanded}
+      aria-pressed={toggled}
       disabled={disabled}
       onPress={onPress}
       style={(state) => {
@@ -47,7 +51,11 @@ export function IconButton({
         ];
       }}
     >
-      <Icon name={icon} color={disabled ? color.textMuted : color.textPrimary} />
+      <Icon
+        name={icon}
+        color={disabled ? color.textMuted : toggled === true ? color.accent : color.textPrimary}
+        filled={toggled === true}
+      />
     </Pressable>
   );
 }
@@ -186,9 +194,12 @@ export function SelectRow({
   error,
   required = false,
   disabled = false,
+  placeholder = 'Wählen',
 }: {
   label: string;
   value: string | undefined;
+  /** Sichtbar, solange nichts gewählt ist. */
+  placeholder?: string;
   onPress: () => void;
   error?: string | undefined;
   required?: boolean;
@@ -203,7 +214,7 @@ export function SelectRow({
       </View>
       <Pressable
         role="button"
-        aria-label={`${label}: ${value ?? 'Wählen'}`}
+        aria-label={`${label}: ${value ?? placeholder}`}
         aria-disabled={disabled}
         disabled={disabled}
         onPress={onPress}
@@ -217,7 +228,7 @@ export function SelectRow({
         }}
       >
         <Text style={[styles.selectValue, (value === undefined || disabled) && styles.placeholder]}>
-          {value ?? 'Wählen'}
+          {value ?? placeholder}
         </Text>
         <Icon name="forward" color={color.textMuted} size={20} />
       </Pressable>

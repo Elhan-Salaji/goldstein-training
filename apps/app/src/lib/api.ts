@@ -19,7 +19,7 @@ export const API_URL =
     : CONFIGURED_API_URL;
 
 export { ApiError, type FieldError } from './errors.ts';
-import { ApiError, type FieldError } from './errors.ts';
+import { ApiError, type FieldError, UNREACHABLE } from './errors.ts';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -78,7 +78,7 @@ export async function network<T>(method: string, path: string, body?: unknown): 
   try {
     response = await fetch(`${API_URL}${path}`, init);
   } catch {
-    throw new ApiError(0, 'Die API ist nicht erreichbar.');
+    throw new ApiError(0, UNREACHABLE);
   }
   const issued = issuedToken(response.headers);
   if (issued !== null) await saveSessionToken(issued);

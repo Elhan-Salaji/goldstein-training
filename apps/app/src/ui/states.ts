@@ -3,6 +3,7 @@
  * Darstellung, damit sie sich ohne Oberfläche prüfen lassen.
  */
 import type { PressableStateCallbackType } from 'react-native';
+import { UNREACHABLE } from '../lib/errors.ts';
 import { color } from './theme.ts';
 
 export interface PressState {
@@ -90,3 +91,7 @@ export function fieldLook({ error, focused, hovered, disabled, raised }: FieldSt
   if (hovered) return thin(color.textMuted);
   return thin(raised ? color.borderControlRaised : color.borderControl);
 }
+
+/** Fehlt nur das Netz, ist das ein Hinweis „offline“, sonst ein Fehler. */
+export const noticeKind = (message: string): 'offline' | 'error' =>
+  message === UNREACHABLE ? 'offline' : 'error';
