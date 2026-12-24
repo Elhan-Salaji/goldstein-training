@@ -2,6 +2,7 @@
  * Profil einer Person (Entwurf „Profil einer anderen Person“): Zahlen,
  * Folgen, sichtbare Workouts. Im „…“-Menü Melden und Blockieren.
  */
+import { PLAIN_HEADER_TITLE } from '../../../ui/header-title.tsx';
 import type { FeedItem, Profile } from '@gt/contracts';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -154,6 +155,7 @@ export default function PersonScreen() {
       <Stack.Screen
         options={{
           title: profile.username === '' ? 'Profil' : `@${profile.username}`,
+          ...PLAIN_HEADER_TITLE,
           ...(relation.self
             ? {}
             : {

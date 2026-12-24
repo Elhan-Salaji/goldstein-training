@@ -100,7 +100,7 @@ function StatsBody({ stats }: { stats: OverviewStats }) {
 
       <Section title="Workouts pro Woche">
         <Card>
-          <View role="img" aria-label={weekDescription(bars)}>
+          <View accessible role="img" aria-label={weekDescription(bars)}>
             {/* Höchstwert als Achsenbeschriftung, falls die Säulen keine Werte tragen. */}
             {!labelled && <Text style={styles.small}>{String(maxWorkouts)}</Text>}
             <View style={styles.bars}>
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   ranges: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   // Platz für den Wert über der höchsten Säule.
   bars: {
-    height: BAR_HEIGHT + space[5],
+    minHeight: BAR_HEIGHT + space[5],
     flexDirection: 'row',
     alignItems: 'flex-end',
     gap: 2,

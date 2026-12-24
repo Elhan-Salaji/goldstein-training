@@ -62,6 +62,7 @@ export function ShareSheet({
           onLayout={(event) => {
             setPreviewWidth(event.nativeEvent.layout.width);
           }}
+          accessible
           role="img"
           aria-label={`Vorschau: ${workout.name} mit Dauer, Volumen, Sätzen und Rekorden`}
         >

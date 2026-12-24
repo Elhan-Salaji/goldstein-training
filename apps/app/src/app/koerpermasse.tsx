@@ -6,6 +6,8 @@ import {
   type Consent,
   HEALTH_DATA_CONSENT,
 } from '@gt/contracts';
+import { useReturnFocus } from '../ui/a11y.ts';
+import { NO_HEADER_TITLE } from '../ui/header-title.tsx';
 import { Redirect, Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -40,6 +42,7 @@ export default function BodyMeasurements() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [confirmRevoke, setConfirmRevoke] = useState(false);
+  const trigger = useReturnFocus(confirmRevoke);
   const reveal = useReveal();
 
   const load = useCallback(async () => {
@@ -93,7 +96,7 @@ export default function BodyMeasurements() {
   if (!consented && !enabled) {
     return (
       <Screen>
-        <Stack.Screen options={{ title: 'Körpermaße' }} />
+        <Stack.Screen options={{ title: 'Körpermaße', ...NO_HEADER_TITLE }} />
         <Heading>Körpermaße</Heading>
         <EmptyState icon="profile">Körpermaße sind gerade nicht verfügbar.</EmptyState>
       </Screen>
@@ -103,7 +106,7 @@ export default function BodyMeasurements() {
   if (!consented) {
     return (
       <Screen>
-        <Stack.Screen options={{ title: 'Körpermaße' }} />
+        <Stack.Screen options={{ title: 'Körpermaße', ...NO_HEADER_TITLE }} />
         <Heading>Körpermaße</Heading>
         <Card style={styles.form}>
           <Body>{HEALTH_DATA_CONSENT.text}</Body>
@@ -150,7 +153,7 @@ export default function BodyMeasurements() {
 
   return (
     <Screen reveal={reveal}>
-      <Stack.Screen options={{ title: 'Körpermaße' }} />
+      <Stack.Screen options={{ title: 'Körpermaße', ...NO_HEADER_TITLE }} />
       <Heading>Körpermaße</Heading>
       <View role="radiogroup" aria-label="Messwert" style={styles.chips}>
         {BODY_METRICS.map((key) => (
@@ -236,6 +239,7 @@ export default function BodyMeasurements() {
           />
         ) : (
           <Button
+            ref={trigger}
             label="Einwilligung widerrufen …"
             variant="danger"
             onPress={() => {

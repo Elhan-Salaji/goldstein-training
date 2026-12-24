@@ -1,5 +1,5 @@
 /** Kleine Bedienelemente: Symbolbutton, Zahlenfeld im Satz, Haken, Auswahlfeld und Reiter. */
-import { type ComponentRef, useRef, useState } from 'react';
+import { type ComponentRef, type Ref, useId, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -10,7 +10,8 @@ import {
   View,
   type ViewInstance,
 } from 'react-native';
-import { ErrorText } from './components.tsx';
+import { spaceKey } from './a11y.ts';
+import { ErrorText, fieldHint } from './components.tsx';
 import { Icon, type IconName } from './icons.tsx';
 import { useRevealTarget } from './reveal.ts';
 import { fieldLook, pressState } from './states.ts';
@@ -25,7 +26,9 @@ export function IconButton({
   expanded,
   toggled,
   danger = false,
+  ref,
 }: {
+  ref?: Ref<ViewInstance>;
   icon: IconName;
   /** Zugänglicher Name, Pflicht, weil kein Text sichtbar ist. */
   label: string;
@@ -40,11 +43,14 @@ export function IconButton({
 }) {
   return (
     <Pressable
+      {...(ref === undefined ? {} : { ref })}
       role="button"
       aria-label={label}
       aria-disabled={disabled}
       aria-expanded={expanded}
       aria-pressed={toggled}
+      // aria-pressed kennen iOS und Android nicht.
+      {...(toggled === undefined ? {} : { accessibilityState: { selected: toggled, disabled } })}
       disabled={disabled}
       onPress={onPress}
       style={(state) => {
@@ -155,6 +161,7 @@ export function CheckToggle({
   const row = text !== undefined;
   return (
     <Pressable
+      {...spaceKey(disabled || busy ? () => undefined : onPress)}
       role="checkbox"
       aria-checked={checked}
       aria-label={label}
@@ -224,14 +231,27 @@ export function SelectRow({
   const invalid = error !== undefined && error !== '';
   const ref = useRef<ViewInstance>(null);
   useRevealTarget(invalid, ref);
+  const requiredId = useId();
+  const errorId = useId();
+  const describedBy = [required ? requiredId : '', invalid ? errorId : ''].join(' ').trim();
   return (
     <View style={styles.select}>
       <View style={styles.selectLabel}>
         <Text style={styles.label}>{label}</Text>
-        {required && <Text style={styles.required}>Pflicht</Text>}
+        {required && (
+          <Text nativeID={requiredId} style={styles.required}>
+            Pflicht
+          </Text>
+        )}
       </View>
       <Pressable
         ref={ref}
+        accessibilityHint={fieldHint(required, invalid ? error : undefined)}
+        {...({
+          'aria-required': required,
+          'aria-invalid': invalid,
+          ...(describedBy === '' ? {} : { 'aria-describedby': describedBy }),
+        } as object)}
         role="button"
         aria-label={`${label}: ${value ?? placeholder}`}
         aria-disabled={disabled}
@@ -251,7 +271,7 @@ export function SelectRow({
         </Text>
         <Icon name="forward" color={color.textMuted} size={20} />
       </Pressable>
-      <ErrorText>{error}</ErrorText>
+      <ErrorText id={errorId}>{error}</ErrorText>
     </View>
   );
 }
@@ -276,6 +296,9 @@ export function Tabs<T extends string>({
         return (
           <Pressable
             key={tab.value}
+            {...spaceKey(() => {
+              onChange(tab.value);
+            })}
             role="tab"
             aria-selected={active}
             onPress={() => {

@@ -4,7 +4,7 @@
  */
 import type { ExerciseList, ExerciseSummary, MasterData } from '@gt/contracts';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { api, API_URL, errorText } from '../lib/api.ts';
 import { masterData } from '../lib/master-data.ts';
 import { CardList, ListRow } from '../ui/Card.tsx';
@@ -94,15 +94,7 @@ export function ExerciseSearch({
         autoCorrect={false}
       />
       {groups.length > 0 && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          role="radiogroup"
-          aria-label="Muskelgruppe"
-          // Sonst wächst die Leiste in die Höhe, solange die Liste lädt.
-          style={styles.groupBar}
-          contentContainerStyle={styles.groups}
-        >
+        <View role="radiogroup" aria-label="Muskelgruppe" style={styles.groups}>
           <Chip
             single
             label="Alle"
@@ -122,7 +114,7 @@ export function ExerciseSearch({
               }}
             />
           ))}
-        </ScrollView>
+        </View>
       )}
       <LoadError
         message={error}
@@ -219,8 +211,7 @@ function ExerciseRow({
 
 const styles = StyleSheet.create({
   search: { gap: space[4] },
-  groupBar: { flexGrow: 0 },
-  groups: { gap: space[2], paddingRight: space[2], alignItems: 'center' },
+  groups: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[2] },
   // Weißer Grund: Viele Übungsbilder sind Strichzeichnungen ohne Hintergrund.
   thumb: { backgroundColor: color.imageBackdrop, borderRadius: radius.sm, padding: space[1] },
   thumbImage: { width: '100%', height: '100%' },

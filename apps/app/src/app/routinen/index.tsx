@@ -2,6 +2,7 @@
  * Routinen: starten, bearbeiten, neu anlegen, in Ordnern ordnen und kopieren.
  * Ordner gehen auf dem Handy auch ohne Netz (lokale API, Sync).
  */
+import { useReturnFocus } from '../../ui/a11y.ts';
 import type { Folder, RoutineDetail, RoutineSummary } from '@gt/contracts';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -38,6 +39,9 @@ export default function RoutineListScreen() {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [naming, setNaming] = useState<Naming | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Folder | null>(null);
+  // Nach „Behalten“ zurück zum Menüknopf des Ordners.
+  const [asked, setAsked] = useState<string | null>(null);
+  const trigger = useReturnFocus(confirmDelete !== null);
 
   const load = useCallback(async () => {
     const [routines, loaded] = await Promise.all([
@@ -105,6 +109,7 @@ export default function RoutineListScreen() {
       setNaming({ folder, name: folder.name });
     },
     remove: (folder) => {
+      setAsked(folder.id);
       setConfirmDelete(folder);
     },
   });
@@ -199,6 +204,7 @@ export default function RoutineListScreen() {
                 </View>
                 {folder !== null && (
                   <IconButton
+                    {...(folder.id === asked ? { ref: trigger } : {})}
                     icon="more"
                     label={`Ordner ${folder.name}: Aktionen`}
                     onPress={() => {

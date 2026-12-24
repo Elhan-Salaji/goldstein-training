@@ -11,6 +11,7 @@ import { Card, CardList, ListRow, StatTile, StatTiles } from '../ui/Card.tsx';
 import { Label, Section } from '../ui/components.tsx';
 import { Icon } from '../ui/icons.tsx';
 import { color, radius, space, type } from '../ui/theme.ts';
+import { longTextProps, longTextStyle } from '../ui/long-text.ts';
 import { formatPrevious, fromDetail, liveVolume, type MetricsByType } from './draft.ts';
 
 export interface Milestone {
@@ -40,7 +41,12 @@ export function WorkoutReport({
     <>
       <View style={styles.head}>
         <Label>{label}</Label>
-        <Text role="heading" aria-level={1} style={styles.title}>
+        <Text
+          role="heading"
+          aria-level={1}
+          {...longTextProps}
+          style={[styles.title, longTextStyle]}
+        >
           {workout.name}
         </Text>
         <Text style={styles.meta}>{formatLongDay(berlinDay(new Date(workout.startedAt)))}</Text>

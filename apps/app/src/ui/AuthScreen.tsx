@@ -1,4 +1,6 @@
 /** Rahmen für Anmeldung, Registrierung und Passwort: Logo, Überschrift, darunter der Inhalt. */
+import { Stack } from 'expo-router';
+import { NO_HEADER_TITLE } from './header-title.tsx';
 import type { ReactNode } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import LOGO from '../../assets/splash-icon.png';
@@ -17,6 +19,7 @@ export function AuthScreen({
 }) {
   return (
     <Screen {...(reveal === undefined ? {} : { reveal })}>
+      <Stack.Screen options={NO_HEADER_TITLE} />
       <View style={styles.head}>
         <Image source={LOGO} style={styles.logo} resizeMode="contain" alt="" aria-hidden />
         <Heading>{title}</Heading>

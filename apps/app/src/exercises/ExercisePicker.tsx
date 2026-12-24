@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../ui/components.tsx';
+import { useReducedMotion } from '../ui/a11y.ts';
 import { ScreenHeader } from '../ui/ScreenHeader.tsx';
 import { color, layout, space } from '../ui/theme.ts';
 import { ExerciseSearch } from './ExerciseSearch.tsx';
@@ -21,6 +22,7 @@ export function ExercisePicker({
   scope?: 'all' | 'global';
 }) {
   const insets = useSafeAreaInsets();
+  const reducedMotion = useReducedMotion();
   // Eigene Übung direkt hier anlegen und gleich übernehmen (#143).
   const [creating, setCreating] = useState(false);
   const close = () => {
@@ -28,13 +30,18 @@ export function ExercisePicker({
     onClose();
   };
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={close}>
+    <Modal
+      visible={visible}
+      animationType={reducedMotion ? 'none' : 'slide'}
+      onRequestClose={close}
+    >
       <View style={[styles.screen, { paddingTop: insets.top }]}>
         <ScreenHeader
           title={creating ? 'Übung erstellen' : 'Übung hinzufügen'}
           onBack={close}
           backLabel="Schließen"
           backIcon="close"
+          level={2}
         />
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.main}>
           <View style={styles.column}>

@@ -3,6 +3,8 @@
  * freigeben, Status sehen, Anfrage zurückziehen oder Verbindung beenden.
  * Beenden widerruft die Freigabe. Geht nur mit Netz.
  */
+import { useReturnFocus } from '../ui/a11y.ts';
+import { PLAIN_HEADER_TITLE } from '../ui/header-title.tsx';
 import { TRAINER_SHARING_CONSENT, type TrainerLink } from '@gt/contracts';
 import { Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -22,6 +24,7 @@ export default function MyTrainerScreen() {
   const [email, setEmail] = useState('');
   const [fields, setFields] = useState<FieldError[]>([]);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const trigger = useReturnFocus(confirmEnd);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [offline, setOffline] = useState(false);
@@ -101,7 +104,7 @@ export default function MyTrainerScreen() {
   if (current === null) {
     return (
       <Screen reveal={reveal}>
-        <Stack.Screen options={{ title: 'Mein Trainer' }} />
+        <Stack.Screen options={{ title: 'Mein Trainer', ...PLAIN_HEADER_TITLE }} />
         <Heading>Trainer anfragen</Heading>
         <Body muted>
           Gib die E-Mail-Adresse deines Trainers ein. Die Anfrage erscheint im Trainer-Bereich und
@@ -130,7 +133,7 @@ export default function MyTrainerScreen() {
   const active = current.status === 'active';
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Mein Trainer' }} />
+      <Stack.Screen options={{ title: 'Mein Trainer', ...PLAIN_HEADER_TITLE }} />
       <Card>
         <Label>{active ? 'Verbunden' : 'Angefragt'}</Label>
         <Heading>{current.partner.name}</Heading>
@@ -166,6 +169,7 @@ export default function MyTrainerScreen() {
         />
       ) : (
         <Button
+          ref={trigger}
           label={active ? 'Verbindung beenden …' : 'Anfrage zurückziehen …'}
           variant="danger"
           onPress={() => {

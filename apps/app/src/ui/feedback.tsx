@@ -1,9 +1,18 @@
 /** Rückmeldungen: Hinweis, Speicherstand, Leerzustand, Rückfrage, Fortschritt und Abzeichen. */
-import type { ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { type ReactNode, useContext, useEffect, useRef } from 'react';
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  type TextInstance,
+  View,
+  type ViewInstance,
+} from 'react-native';
+import { moveFocus, useAnnounce } from './a11y.ts';
 import { Card } from './Card.tsx';
 import { Button, ErrorText } from './components.tsx';
 import { Icon, type IconName } from './icons.tsx';
+import { RevealContext } from './reveal.ts';
 import { noticeKind } from './states.ts';
 import { color, radius, size, space, stroke, type } from './theme.ts';
 
@@ -25,6 +34,7 @@ export function Notice({
   action?: ReactNode;
 }) {
   const look = NOTICES[kind];
+  useAnnounce(children);
   return (
     <View style={[styles.notice, { borderColor: look.tone, backgroundColor: look.fill }]}>
       <Icon name={look.icon} color={look.tone} size={20} />
@@ -90,7 +100,8 @@ export function EmptyState({
     <Card style={styles.empty}>
       <Icon name={icon} color={color.textMuted} size={32} />
       <Text style={styles.emptyText}>{children}</Text>
-      {action}
+      {/* Eigene Hülle: In der zentrierten Karte bleibt der Button so mittig. */}
+      {action !== undefined && <View>{action}</View>}
     </Card>
   );
 }
@@ -113,15 +124,37 @@ export function ConfirmPanel({
   busy?: boolean;
   error?: string;
 }) {
+  const panel = useRef<ViewInstance>(null);
+  const question = useRef<TextInstance>(null);
+  const reveal = useContext(RevealContext);
+  // Die Rückfrage ersetzt ihren Auslöser: Fokus hierher, damit sie angesagt wird.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      moveFocus(question.current);
+      reveal?.show(panel.current);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [reveal]);
   return (
-    <Card variant="danger">
-      <Text style={styles.confirmText}>{text}</Text>
-      <View style={styles.actions}>
-        <Button label={confirmLabel} variant="danger" busy={busy} onPress={onConfirm} />
-        <Button label={cancelLabel} variant="secondary" disabled={busy} onPress={onCancel} />
-      </View>
-      <ErrorText>{error}</ErrorText>
-    </Card>
+    <View ref={panel}>
+      <Card variant="danger">
+        <Text
+          ref={question}
+          accessible
+          {...({ tabIndex: -1 } as object)}
+          style={styles.confirmText}
+        >
+          {text}
+        </Text>
+        <View style={styles.actions}>
+          <Button label={confirmLabel} variant="danger" busy={busy} onPress={onConfirm} />
+          <Button label={cancelLabel} variant="secondary" disabled={busy} onPress={onCancel} />
+        </View>
+        <ErrorText>{error}</ErrorText>
+      </Card>
+    </View>
   );
 }
 

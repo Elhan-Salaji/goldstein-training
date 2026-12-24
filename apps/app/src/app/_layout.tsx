@@ -3,11 +3,11 @@ import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Text } from 'react-native';
 import { SessionProvider } from '../lib/session.tsx';
 import { installFocusRing } from '../ui/focus-ring';
 import { APP_FONTS } from '../ui/fonts.ts';
-import { color, type } from '../ui/theme.ts';
+import { HeaderTitle, PLAIN_HEADER_TITLE } from '../ui/header-title.tsx';
+import { color } from '../ui/theme.ts';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {
   // Ohne angehaltenen Splash sieht man beim Start kurz eine leere Fläche.
@@ -47,20 +47,15 @@ export default function RootLayout() {
             headerStyle: { backgroundColor: color.background },
             headerTintColor: color.textPrimary,
             // Eigener Titel: die Schrift bringt ihr Gewicht selbst mit.
-            headerTitle: ({ children }) => (
-              <Text
-                role="heading"
-                numberOfLines={1}
-                style={[type.h3, { color: color.textPrimary }]}
-              >
-                {children}
-              </Text>
-            ),
+            headerTitle: ({ children }) => <HeaderTitle>{children}</HeaderTitle>,
             contentStyle: { backgroundColor: color.background },
             title: 'Goldstein Training',
           }}
         >
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          {/* Ihre Seiten haben eigene Überschriften. */}
+          <Stack.Screen name="admin" options={PLAIN_HEADER_TITLE} />
+          <Stack.Screen name="trainer" options={PLAIN_HEADER_TITLE} />
         </Stack>
       </ThemeProvider>
     </SessionProvider>

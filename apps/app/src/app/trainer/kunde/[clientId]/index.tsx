@@ -2,6 +2,7 @@
  * Ein Kunde im Trainer-Bereich: Statistik, Routinen (zuweisen, bearbeiten)
  * und Verlauf. Beenden der Verbindung nimmt dem Trainer den Einblick.
  */
+import { useReturnFocus } from '../../../../ui/a11y.ts';
 import type { RoutineSummary, TrainerLink, WorkoutSummary } from '@gt/contracts';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -35,6 +36,7 @@ export default function ClientScreen() {
   const [month, setMonth] = useState(() => berlinDay(new Date()).slice(0, 7));
   const [more, setMore] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const trigger = useReturnFocus(confirmEnd);
   const [error, setError] = useState('');
 
   const loadWorkouts = useCallback(
@@ -173,6 +175,7 @@ export default function ClientScreen() {
         />
       ) : (
         <Button
+          ref={trigger}
           label="Verbindung beenden"
           variant="danger"
           onPress={() => {

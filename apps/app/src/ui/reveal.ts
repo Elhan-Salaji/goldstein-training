@@ -20,12 +20,21 @@ export interface Reveal {
   targets: Set<Target>;
   /** Die Ansicht, die nach dem Rendern den Fehler zeigt. */
   listener: (() => void) | null;
+  /** Ein eben erschienenes Element ins Bild rollen, z. B. eine Rückfrage. */
+  show: (node: unknown) => void;
 }
 
 function createReveal(): Reveal {
   const reveal: Reveal = {
     targets: new Set(),
     listener: null,
+    show: (node) => {
+      if (Platform.OS === 'web') {
+        (node as { scrollIntoView?: (options: object) => void } | null)?.scrollIntoView?.({
+          block: 'nearest',
+        });
+      }
+    },
     request: () => reveal.listener?.(),
   };
   return reveal;
@@ -112,6 +121,13 @@ export function useRevealScope(own: Reveal | undefined) {
     reveal.listener = listener;
     return () => {
       if (reveal.listener === listener) reveal.listener = null;
+    };
+  }, [reveal]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    reveal.show = (node) => {
+      scrollTo({ node: () => node, focus: () => undefined }, scroll.current, content.current);
     };
   }, [reveal]);
 

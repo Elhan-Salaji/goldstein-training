@@ -1,4 +1,5 @@
 import { Redirect, router, Stack } from 'expo-router';
+import { NO_HEADER_TITLE } from '../ui/header-title.tsx';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { download } from '../account/download.ts';
@@ -59,7 +60,7 @@ export default function Account() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Konto' }} />
+      <Stack.Screen options={{ title: 'Konto', ...NO_HEADER_TITLE }} />
       <Heading>Konto</Heading>
       <Card>
         <Body>

@@ -3,6 +3,8 @@
  * und Meilensteine. Auch für ältere Workouts aus dem Verlauf, dann ohne
  * Meilensteine (die liefert nur die Antwort beim Abschließen).
  */
+import { useReturnFocus } from '../../../ui/a11y.ts';
+import { PLAIN_HEADER_TITLE } from '../../../ui/header-title.tsx';
 import type { CommunityWorkout, Feedback, Visibility, WorkoutDetail } from '@gt/contracts';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -28,6 +30,7 @@ export default function SummaryScreen() {
   const [milestones, setMilestones] = useState<Milestone[]>([]);
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const trigger = useReturnFocus(confirmDelete);
   const [sharing, setSharing] = useState(false);
   const [feedback, setFeedback] = useState<Feedback[]>([]);
   const [visibility, setVisibility] = useState<Visibility | null>(null);
@@ -70,7 +73,9 @@ export default function SummaryScreen() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Zusammenfassung' }} />
+      <Stack.Screen
+        options={{ title: 'Zusammenfassung', ...(workout === null ? {} : PLAIN_HEADER_TITLE) }}
+      />
       <WorkoutReport
         workout={workout}
         byType={byType}
@@ -87,7 +92,7 @@ export default function SummaryScreen() {
           <ListRow
             title={`Sichtbar für: ${VISIBILITY_OPTIONS.find((option) => option.value === visibility)?.label ?? ''}`}
             accessibilityLabel="Sichtbarkeit ändern"
-            trailing={<Text style={styles.meta}>Ändern</Text>}
+            trailing={<Text style={styles.change}>Ändern</Text>}
             onPress={() => {
               setChoosing(true);
             }}
@@ -158,6 +163,7 @@ export default function SummaryScreen() {
           />
         ) : (
           <Button
+            ref={trigger}
             label="Workout löschen"
             variant="danger"
             stretch
@@ -174,6 +180,7 @@ export default function SummaryScreen() {
 }
 
 const styles = StyleSheet.create({
+  change: { ...type.bodySmallStrong, color: color.accent, textDecorationLine: 'underline' },
   meta: { ...type.caption, color: color.textMuted },
   delete: { marginTop: space[4] },
 });

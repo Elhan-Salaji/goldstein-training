@@ -36,6 +36,9 @@ export function LikeButton({
     <Pressable
       role="button"
       aria-pressed={state.liked}
+      // aria-pressed kennen iOS und Android nicht.
+      accessibilityState={{ selected: state.liked }}
+      {...({ dataSet: { focus: 'inner' } } as object)}
       aria-label={`Gefällt mir, ${String(state.likes)}`}
       onPress={toggle}
       style={(interaction) => {

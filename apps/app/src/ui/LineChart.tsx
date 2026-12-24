@@ -49,6 +49,7 @@ export function LineChart({
 
   return (
     <View
+      accessible
       role="img"
       aria-label={description}
       style={{ height: HEIGHT }}

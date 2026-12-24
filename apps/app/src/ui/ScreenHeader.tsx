@@ -3,10 +3,14 @@
  * Titel, höchstens eine Aktion, darunter optional Kennzahlen.
  */
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { IconButton } from './controls.tsx';
 import type { IconName } from './icons.tsx';
-import { color, space, stroke, type } from './theme.ts';
+import { longTextProps, longTextStyle } from './long-text.ts';
+import { color, layout, space, stroke, type } from './theme.ts';
+
+/** Bis hierhin passt ein Titel auch bei 320 px zwischen die Buttons. */
+const SHORT_TITLE = 16;
 
 export function ScreenHeader({
   title,
@@ -17,6 +21,7 @@ export function ScreenHeader({
   subtitle,
   action,
   children,
+  level = 1,
 }: {
   title: string;
   onBack: () => void;
@@ -27,29 +32,50 @@ export function ScreenHeader({
   subtitle?: string;
   action?: ReactNode;
   children?: ReactNode;
+  /** 2 in einer Überlagerung, die Ansicht darunter behält ihre Überschrift. */
+  level?: 1 | 2;
 }) {
+  // Schmal bliebe neben Bild oder Aktion kein Platz für lange Titel: eigene Zeile.
+  const narrow = useWindowDimensions().width < layout.narrow;
+  const stacked =
+    narrow && (leading !== undefined || (action !== undefined && title.length > SHORT_TITLE));
+  const titleBlock = (
+    <View style={styles.text}>
+      <Text
+        role="heading"
+        aria-level={level}
+        {...longTextProps}
+        style={[styles.title, leading !== undefined && styles.titleStart, longTextStyle]}
+      >
+        {title}
+      </Text>
+      {subtitle !== undefined && subtitle !== '' && (
+        <Text style={[styles.subtitle, leading !== undefined && styles.titleStart]}>
+          {subtitle}
+        </Text>
+      )}
+    </View>
+  );
   return (
     <View style={styles.header}>
       <View style={styles.row}>
         <IconButton icon={backIcon} label={backLabel} onPress={onBack} />
-        {leading}
-        <View style={styles.text}>
-          <Text
-            role="heading"
-            aria-level={1}
-            style={[styles.title, leading !== undefined && styles.titleStart]}
-            numberOfLines={2}
-          >
-            {title}
-          </Text>
-          {subtitle !== undefined && subtitle !== '' && (
-            <Text style={[styles.subtitle, leading !== undefined && styles.titleStart]}>
-              {subtitle}
-            </Text>
-          )}
-        </View>
+        {stacked ? (
+          <View style={styles.text} />
+        ) : (
+          <>
+            {leading}
+            {titleBlock}
+          </>
+        )}
         {action}
       </View>
+      {stacked && (
+        <View style={styles.row}>
+          {leading}
+          {titleBlock}
+        </View>
+      )}
       {children}
     </View>
   );

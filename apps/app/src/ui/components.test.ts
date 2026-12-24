@@ -6,9 +6,10 @@ import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { CardList, ListRow, StatTile } from './Card.tsx';
-import { Button, Chip, Field, Loading } from './components.tsx';
+import { Button, Chip, Field, fieldHint, Loading } from './components.tsx';
 import { CheckToggle, IconButton, SelectRow, SetCell, Tabs } from './controls.tsx';
 import { Badge, ConfirmPanel, EmptyState, Notice, ProgressBar, SaveStatus } from './feedback.tsx';
+import { HeaderTitle, NO_HEADER_TITLE, PLAIN_HEADER_TITLE } from './header-title.tsx';
 import { ScreenHeader } from './ScreenHeader.tsx';
 
 vi.mock('expo-router', () => ({ Link: () => null }));
@@ -55,6 +56,49 @@ describe('Field', () => {
     const out = html(createElement(Field, { label: 'Name' }));
     expect(out).toContain('aria-invalid="false"');
     expect(out).not.toContain('Pflicht');
+  });
+});
+
+describe('Korrekturen aus der Abnahme', () => {
+  it('SelectRow verbindet Pflicht und Fehlertext mit dem Feld (M3)', () => {
+    const out = html(
+      createElement(SelectRow, {
+        label: 'Muskel',
+        value: undefined,
+        onPress: nothing,
+        required: true,
+        error: 'Bitte wählen',
+      }),
+    );
+    expect(out).toContain('aria-required="true"');
+    expect(out).toContain('aria-invalid="true"');
+    const ids = /aria-describedby="([^"]+)"/.exec(out)?.[1]?.split(' ') ?? [];
+    expect(ids).toHaveLength(2);
+    for (const id of ids) expect(out).toContain(`id="${id}"`);
+  });
+
+  it('Field: nativ stehen Pflicht und Fehler im Hinweis', () => {
+    expect(fieldHint(true, 'Bitte prüfen')).toBe('Pflichtfeld. Bitte prüfen');
+    expect(fieldHint(false, undefined)).toBeUndefined();
+  });
+
+  it('ScreenHeader kürzt den Titel nicht und kennt die zweite Ebene', () => {
+    const title = 'Sehr langer Übungsname '.repeat(6);
+    const out = html(createElement(ScreenHeader, { title, onBack: nothing }));
+    expect(out).toContain(title);
+    expect(out).not.toContain('line-clamp');
+    expect(out.match(/<h1/g)).toHaveLength(1);
+    const inner = html(createElement(ScreenHeader, { title, onBack: nothing, level: 2 }));
+    expect(inner).toContain('<h2');
+    expect(inner).not.toContain('<h1');
+  });
+
+  it('Kopfzeile: Überschrift nur, wo die Seite keine eigene hat', () => {
+    expect(html(createElement(HeaderTitle, { children: 'Routinen' }))).toContain('<h1');
+    const plain = html(createElement(PLAIN_HEADER_TITLE.headerTitle, { children: 'Mein Trainer' }));
+    expect(plain).toContain('Mein Trainer');
+    expect(plain).not.toContain('<h1');
+    expect(NO_HEADER_TITLE.headerTitle()).toBeNull();
   });
 });
 

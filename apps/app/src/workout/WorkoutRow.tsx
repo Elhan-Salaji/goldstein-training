@@ -1,6 +1,7 @@
 /** Eine Zeile im Verlauf: Name, Tag, Dauer, Volumen und Rekorde. Öffnet die Zusammenfassung. */
 import type { WorkoutSummary } from '@gt/contracts';
 import { type Href, router } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 import { berlinDay, countLabel, formatKg, formatMinutes, formatShortDay } from '../lib/format.ts';
 import { ListRow } from '../ui/Card.tsx';
 import { Badge } from '../ui/feedback.tsx';
@@ -23,14 +24,20 @@ export function WorkoutRow({
       role="link"
       title={workout.name}
       meta={meta.join(' · ')}
-      trailing={
-        workout.recordCount > 0 && (
-          <Badge tone="record">{countLabel(workout.recordCount, 'Rekord', 'Rekorde')}</Badge>
-        )
-      }
       onPress={() => {
         router.push(href);
       }}
-    />
+    >
+      {workout.recordCount > 0 && (
+        // Unter der Meta-Zeile: rechts daneben drückte es den Namen zusammen.
+        <View style={styles.badge}>
+          <Badge tone="record">{countLabel(workout.recordCount, 'Rekord', 'Rekorde')}</Badge>
+        </View>
+      )}
+    </ListRow>
   );
 }
+
+const styles = StyleSheet.create({
+  badge: { alignItems: 'flex-start' },
+});

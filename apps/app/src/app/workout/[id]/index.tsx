@@ -3,6 +3,7 @@
  * kurz danach gespeichert (PUT /workouts/:id). Die Offline-Sync aus ADR 0008
  * ersetzt das in der Handy-App später.
  */
+import { useReturnFocus } from '../../../ui/a11y.ts';
 import type {
   ExerciseStats,
   ExerciseSummary,
@@ -13,7 +14,7 @@ import type {
 import type { Bests } from '@gt/domain';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExercisePicker } from '../../../exercises/ExercisePicker.tsx';
 import { api, errorText } from '../../../lib/api.ts';
@@ -84,6 +85,8 @@ export default function WorkoutScreen() {
   const [footerProblem, setFooterProblem] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const trigger = useReturnFocus(confirmDiscard);
   const [finishing, setFinishing] = useState(false);
 
   // Während des Trainings bleibt der Bildschirm an.
@@ -243,7 +246,7 @@ export default function WorkoutScreen() {
     if (!set.completed) {
       const problem = setProblem(metrics, set);
       if (problem !== null) {
-        setProblems({ ...problems, [set.key]: problem });
+        setProblems({ ...problems, [set.key]: `${exercise.name}: ${problem}` });
         setFooterProblem(fromFooter ? set.key : null);
         return;
       }
@@ -365,6 +368,11 @@ export default function WorkoutScreen() {
       {rest !== null && exactHint && <ExactRestHint onAllow={allowExact} onHide={hideExact} />}
 
       <ScrollView
+        ref={scroll}
+        // Die Rückfrage steht am Listenende: ganz ins Bild rollen.
+        onContentSizeChange={() => {
+          if (confirmDiscard) scroll.current?.scrollToEnd();
+        }}
         keyboardShouldPersistTaps="handled"
         style={{ flex: 1 }}
         contentContainerStyle={styles.main}
@@ -434,6 +442,7 @@ export default function WorkoutScreen() {
               />
             ) : (
               <Button
+                ref={trigger}
                 label="Workout verwerfen"
                 variant="danger"
                 stretch
@@ -455,6 +464,7 @@ export default function WorkoutScreen() {
               <>
                 <Button
                   label={`Satz ${setLabel(currentExercise.sets, position.set)} abhaken · Pause ${restLabel}`}
+                  accessibilityLabel={`Satz ${setLabel(currentExercise.sets, position.set)} abhaken · Pause ${restLabel}, ${currentExercise.name}`}
                   stretch
                   onPress={() => {
                     toggle(position.exercise, position.set, true);

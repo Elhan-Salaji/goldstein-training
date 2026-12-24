@@ -3,6 +3,7 @@
  * Person, Kennzahlen, Übungen mit Sätzen (Rekordsätze fett mit Pokal), Like,
  * Kommentare. Eigene Workouts: Sichtbarkeit ändern. Fremde: melden.
  */
+import { PLAIN_HEADER_TITLE } from '../../../ui/header-title.tsx';
 import type { Comment, CommunityWorkout, Visibility } from '@gt/contracts';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -27,6 +28,7 @@ import { IconButton } from '../../../ui/controls.tsx';
 import { EmptyState, LoadError, Notice } from '../../../ui/feedback.tsx';
 import { Icon } from '../../../ui/icons.tsx';
 import { color, space, type } from '../../../ui/theme.ts';
+import { longTextProps, longTextStyle } from '../../../ui/long-text.ts';
 import { formatPrevious, type MetricsByType } from '../../../workout/draft.ts';
 
 type Sheet =
@@ -187,6 +189,7 @@ export default function CommunityWorkoutScreen() {
       <Stack.Screen
         options={{
           title: 'Workout',
+          ...PLAIN_HEADER_TITLE,
           headerRight: () => (
             <IconButton
               icon="more"
@@ -210,7 +213,7 @@ export default function CommunityWorkoutScreen() {
           }}
         />
       </CardList>
-      <Text role="heading" aria-level={1} style={styles.title}>
+      <Text role="heading" aria-level={1} {...longTextProps} style={[styles.title, longTextStyle]}>
         {workout.name}
       </Text>
       <StatTiles>

@@ -24,6 +24,31 @@ export function FeedCard({
   now: Date;
   onError: (message: string) => void;
 }) {
+  const posted = [
+    item.author.username === '' ? null : `@${item.author.username}`,
+    formatWhen(item.startedAt, now),
+    VISIBILITY_SHORT[item.visibility],
+  ].filter((part) => part !== null);
+  const stats: [string, string][] = [
+    ['Dauer', formatMinutes(item.startedAt, item.endedAt) || '–'],
+    ['Volumen', formatKg(item.volumeKg)],
+    item.recordCount > 0
+      ? ['Rekorde', formatNumber(item.recordCount, 0)]
+      : ['Sätze', formatNumber(item.completedSets, 0)],
+  ];
+  const record = item.topRecord === null ? null : formatTopRecord(item.topRecord);
+  const exercises =
+    item.exerciseCount > 0 ? exerciseLine(item.exerciseNames, item.exerciseCount) : null;
+  // Der Name ersetzt für Screenreader den Inhalt der Fläche, deshalb steht alles darin.
+  const summary = [
+    `Workout ${item.name} öffnen`,
+    ...stats.map(([label, value]) => `${label} ${value}`),
+    record,
+    exercises,
+  ]
+    .filter((part) => part !== null)
+    .join(', ');
+
   const open = () => {
     router.push(`/community/workout/${item.id}`);
   };
@@ -31,7 +56,7 @@ export function FeedCard({
     <Card variant="list">
       <Pressable
         role="link"
-        aria-label={`Profil von ${item.author.displayName}`}
+        aria-label={[`Profil von ${item.author.displayName}`, ...posted].join(', ')}
         onPress={() => {
           router.push(`/community/person/${item.author.userId}`);
         }}
@@ -44,15 +69,7 @@ export function FeedCard({
         <Avatar name={item.author.displayName} />
         <View style={styles.flex}>
           <Text style={styles.name}>{item.author.displayName}</Text>
-          <Text style={styles.meta}>
-            {[
-              item.author.username === '' ? null : `@${item.author.username}`,
-              formatWhen(item.startedAt, now),
-              VISIBILITY_SHORT[item.visibility],
-            ]
-              .filter((part) => part !== null)
-              .join(' · ')}
-          </Text>
+          <Text style={styles.meta}>{posted.join(' · ')}</Text>
         </View>
         <Icon name="forward" color={color.textMuted} size={20} />
       </Pressable>
@@ -60,7 +77,7 @@ export function FeedCard({
 
       <Pressable
         role="link"
-        aria-label={`Workout ${item.name} öffnen`}
+        aria-label={summary}
         onPress={open}
         {...({ dataSet: { focus: 'inner' } } as object)}
         style={(state) => {
@@ -75,23 +92,17 @@ export function FeedCard({
           <Icon name="forward" color={color.textMuted} size={20} />
         </View>
         <View style={styles.stats}>
-          <Stat label="Dauer" value={formatMinutes(item.startedAt, item.endedAt) || '–'} />
-          <Stat label="Volumen" value={formatKg(item.volumeKg)} />
-          {item.recordCount > 0 ? (
-            <Stat label="Rekorde" value={formatNumber(item.recordCount, 0)} />
-          ) : (
-            <Stat label="Sätze" value={formatNumber(item.completedSets, 0)} />
-          )}
+          {stats.map(([label, value]) => (
+            <Stat key={label} label={label} value={value} />
+          ))}
         </View>
-        {item.topRecord !== null && (
+        {record !== null && (
           <View style={styles.record}>
             <Icon name="trophy" color={color.accent} size={20} />
-            <Text style={styles.recordText}>{formatTopRecord(item.topRecord)}</Text>
+            <Text style={styles.recordText}>{record}</Text>
           </View>
         )}
-        {item.exerciseCount > 0 && (
-          <Text style={styles.meta}>{exerciseLine(item.exerciseNames, item.exerciseCount)}</Text>
-        )}
+        {exercises !== null && <Text style={styles.meta}>{exercises}</Text>}
       </Pressable>
       <Divider />
 
@@ -106,6 +117,7 @@ export function FeedCard({
           role="button"
           aria-label={`Kommentare, ${String(item.comments)}`}
           onPress={open}
+          {...({ dataSet: { focus: 'inner' } } as object)}
           style={(state) => {
             const { pressed, hovered } = pressState(state);
             return [styles.action, (pressed || hovered === true) && styles.pressed];

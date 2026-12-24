@@ -1,4 +1,5 @@
 /** Pausentimer nach einem abgehakten Satz (Entwurf „Logging (final)“). */
+import { useAnnounce } from '../ui/a11y.ts';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatClock } from '../lib/format.ts';
 import { Button, Label } from '../ui/components.tsx';
@@ -22,6 +23,8 @@ export function RestTimer({
   onChange: (rest: Rest | null) => void;
 }) {
   const left = Math.max(0, Math.ceil((rest.endsAt - now) / 1000));
+  // aria-live sagt iOS nichts, deshalb das Ende zusätzlich ansagen.
+  useAnnounce(left === 0 ? 'Pause vorbei. Weiter.' : '');
   const shift = (seconds: number) => {
     onChange({
       endsAt: Math.max(now, rest.endsAt + seconds * 1000),

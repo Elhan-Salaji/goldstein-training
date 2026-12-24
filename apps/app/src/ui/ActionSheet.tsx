@@ -1,6 +1,7 @@
 /** Auswahl von unten: Titel, Aktionen, Abbrechen. Für „…“-Menüs in Listen. */
 import { Fragment } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { spaceKey } from './a11y.ts';
 import { Button } from './components.tsx';
 import { Icon } from './icons.tsx';
 import { Sheet } from './Sheet.tsx';
@@ -27,13 +28,24 @@ export function ActionSheet({
 }) {
   return (
     <Sheet visible={title !== null} title={title} animation="fade" onClose={onClose}>
-      <ScrollView style={styles.list}>
+      <ScrollView
+        style={styles.list}
+        {...(actions.some((action) => action.selected !== undefined)
+          ? { role: 'radiogroup' as const, 'aria-label': title ?? undefined }
+          : {})}
+      >
         {actions.map((action, index) => {
           const choice = action.selected !== undefined;
           return (
             <Fragment key={action.label}>
               {index > 0 && <View style={styles.divider} />}
               <Pressable
+                {...(choice
+                  ? spaceKey(() => {
+                      onClose();
+                      action.onPress();
+                    })
+                  : {})}
                 role={choice ? 'radio' : 'button'}
                 aria-checked={choice ? action.selected : undefined}
                 onPress={() => {

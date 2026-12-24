@@ -6,6 +6,7 @@ import { type Href, Link } from 'expo-router';
 import {
   type ComponentRef,
   type ReactNode,
+  type Ref,
   type RefObject,
   useId,
   useLayoutEffect,
@@ -22,8 +23,11 @@ import {
   TextInput,
   type TextInputProps,
   View,
+  type ViewInstance,
 } from 'react-native';
+import { spaceKey, useAnnounce } from './a11y.ts';
 import { Icon, type IconName } from './icons.tsx';
+import { longTextProps, longTextStyle } from './long-text.ts';
 import { type Reveal, RevealContext, useRevealScope, useRevealTarget } from './reveal.ts';
 import { type ButtonVariant, buttonLook, fieldLook, pressState, spinnerColor } from './states.ts';
 import { color, layout, radius, size, space, stroke, type } from './theme.ts';
@@ -73,7 +77,7 @@ export function Row({
 /** Seitenüberschrift eines Reiters, rechts höchstens eine Symbol-Aktion. */
 export function Heading({ children, action }: { children: ReactNode; action?: ReactNode }) {
   const title = (
-    <Text role="heading" aria-level={1} style={styles.heading}>
+    <Text role="heading" aria-level={1} {...longTextProps} style={[styles.heading, longTextStyle]}>
       {children}
     </Text>
   );
@@ -91,6 +95,7 @@ export function Body({ children, muted = false }: { children: ReactNode; muted?:
 }
 
 export function ErrorText({ children, id }: { children: ReactNode; id?: string }) {
+  useAnnounce(children);
   if (children === null || children === undefined || children === '') return null;
   return (
     <View style={styles.errorRow}>
@@ -113,9 +118,12 @@ export function Button({
   icon,
   role = 'button',
   accessibilityLabel,
+  ref,
 }: {
   label: string;
   onPress: () => void;
+  /** Z. B. damit eine Rückfrage den Fokus zurückgeben kann. */
+  ref?: Ref<ViewInstance>;
   busy?: boolean;
   disabled?: boolean;
   variant?: ButtonVariant;
@@ -134,6 +142,7 @@ export function Button({
   const tall = stretch && !compact && variant !== 'quiet';
   return (
     <Pressable
+      {...(ref === undefined ? {} : { ref })}
       role={role}
       aria-label={name}
       aria-disabled={locked}
@@ -242,7 +251,7 @@ export function Field({
           // Eine Textarea im Browser ist ohne Angabe zwei Zeilen hoch.
           {...(multiline && Platform.OS === 'web' ? { rows: 1 } : {})}
           {...ariaForField({ invalid, required, errorId })}
-          accessibilityHint={invalid ? error : undefined}
+          accessibilityHint={fieldHint(required, invalid ? error : undefined)}
           {...input}
           onFocus={(event) => {
             setFocused(true);
@@ -264,6 +273,12 @@ export function Field({
       <ErrorText id={errorId}>{error}</ErrorText>
     </View>
   );
+}
+
+/** Nativ gehören „Pflicht“ und Fehlertext nur über den Hinweis zum Feld. */
+export function fieldHint(required: boolean, error: string | undefined): string | undefined {
+  const parts = [required ? 'Pflichtfeld' : undefined, error].filter((part) => part !== undefined);
+  return parts.length === 0 ? undefined : parts.join('. ');
 }
 
 /** Die Zustände eines Felds fehlen in den Typen von React Native, das Web kennt sie. */
@@ -345,6 +360,7 @@ export function Chip({
   const text = secondary ? `${label} (sekundär)` : label;
   return (
     <Pressable
+      {...spaceKey(disabled ? () => undefined : onPress)}
       role={single ? 'radio' : 'checkbox'}
       aria-label={accessibilityLabel}
       aria-checked={selected}

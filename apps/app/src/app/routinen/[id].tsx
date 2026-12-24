@@ -1,4 +1,5 @@
 /** Routine bearbeiten, starten oder löschen. */
+import { useReturnFocus } from '../../ui/a11y.ts';
 import type { RoutineDetail } from '@gt/contracts';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -6,7 +7,8 @@ import { api, ApiError, errorText, type FieldError } from '../../lib/api.ts';
 import { metricsByType } from '../../lib/master-data.ts';
 import { formProblems, fromRoutine, type RoutineForm, toInput } from '../../routines/form.ts';
 import { RoutineEditor } from '../../routines/RoutineEditor.tsx';
-import { Body, Button, Loading, Screen } from '../../ui/components.tsx';
+import { Body, Button, Heading, Loading, Screen } from '../../ui/components.tsx';
+import { NO_HEADER_TITLE } from '../../ui/header-title.tsx';
 import { ConfirmPanel, LoadError, Notice } from '../../ui/feedback.tsx';
 import { useReveal } from '../../ui/reveal.ts';
 import type { MetricsByType } from '../../workout/draft.ts';
@@ -21,6 +23,7 @@ export default function EditRoutineScreen() {
   const [error, setError] = useState('');
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'starting'>('idle');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const trigger = useReturnFocus(confirmDelete);
   const reveal = useReveal();
 
   useEffect(() => {
@@ -87,7 +90,11 @@ export default function EditRoutineScreen() {
 
   return (
     <Screen reveal={reveal}>
-      <Stack.Screen options={{ title: form.name === '' ? 'Routine' : form.name }} />
+      <Stack.Screen
+        options={{ title: form.name === '' ? 'Routine' : form.name, ...NO_HEADER_TITLE }}
+      />
+      {/* Als Seitenüberschrift, die Kopfzeile würde lange Namen kürzen. */}
+      <Heading>{form.name === '' ? 'Routine' : form.name}</Heading>
       {fromTrainer && <Body muted>Diese Routine hat dein Trainer für dich angelegt.</Body>}
       <RoutineEditor
         form={form}
@@ -126,6 +133,7 @@ export default function EditRoutineScreen() {
         />
       ) : (
         <Button
+          ref={trigger}
           label="Routine löschen"
           variant="danger"
           onPress={() => {

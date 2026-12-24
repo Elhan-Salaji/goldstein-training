@@ -282,6 +282,7 @@ function ExerciseCard({
                 ))}
                 <IconButton
                   icon="minus"
+                  bordered
                   label={`Satz ${String(setIndex + 1)} von ${exercise.name} entfernen`}
                   onPress={() => {
                     onChange((current) => ({
@@ -366,7 +367,7 @@ const styles = StyleSheet.create({
   columns: { paddingTop: space[2] },
   columnLabel: { ...type.caption, color: color.textMuted },
   center: { textAlign: 'center' },
-  colSet: { width: 52 },
+  colSet: { minWidth: 52 },
   colInput: { flex: 1, minWidth: 0 },
   colRemove: { width: size.target },
   setButton: {
