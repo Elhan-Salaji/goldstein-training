@@ -60,12 +60,28 @@ jobs:
           ssh_cmd=(ssh -i "$HOME/.ssh/deploy" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=3)
           ziel="deploy@$SSH_HOST"
 
+          # Läuft noch ein Deploy (abgebrochene Verbindung, Lauf von Hand), werden
+          # keine Dateien unter ihm ausgetauscht.
+          code=0
+          "${ssh_cmd[@]}" "$ziel" 'flock -n /srv/goldstein/.deploy.lock true' || code=$?
+          case "$code" in
+            0) ;;
+            1) echo "::error::Auf dem Server läuft noch ein Deploy. Stand: /srv/goldstein/deploy.sh --status"; exit 1 ;;
+            *) echo "::error::Abfrage der Sperre gescheitert (Exit $code). Nichts geändert."; exit 1 ;;
+          esac
+
           # Ohne Wiederholung: Ein halb gelaufener Deploy wird nicht blind neu gestartet.
-          docker save "goldstein-api:$GITHUB_SHA" | gzip | "${ssh_cmd[@]}" "$ziel" 'gunzip | docker load'
+          docker save "goldstein-api:$GITHUB_SHA" | gzip |
+            "${ssh_cmd[@]}" "$ziel" 'bash -o pipefail -c "gunzip | docker load"'
           # Dateien aus dem Repo mit den Rechten aus uebertragen.sh, wie im
           # Probelauf der CI. Die Geheimnisse (*.env, ssh/) bleiben auf dem Server.
           RSYNC_RSH="${ssh_cmd[*]}" infra/server/uebertragen.sh "$ziel:/srv/goldstein/"
-          "${ssh_cmd[@]}" "$ziel" "/srv/goldstein/deploy.sh goldstein-api:$GITHUB_SHA"
+          code=0
+          "${ssh_cmd[@]}" "$ziel" "/srv/goldstein/deploy.sh goldstein-api:$GITHUB_SHA" || code=$?
+          if [[ "$code" == 255 ]]; then
+            echo "::error::Verbindung abgebrochen, Ergebnis unbekannt. Ein gestarteter Deploy läuft auf dem Server weiter. Vor allem Weiteren dort prüfen: /srv/goldstein/deploy.sh --status"
+          fi
+          exit "$code"
 
       - name: Von außen prüfen
         run: >
