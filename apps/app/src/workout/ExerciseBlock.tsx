@@ -5,11 +5,16 @@
 import type { TypeMetric } from '@gt/contracts';
 import type { Bests, Candidate, SetType } from '@gt/domain';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { formatRecordValue, RECORD_SHORT } from '../lib/records.ts';
-import { colors, corner, ErrorText, Label } from '../ui/components.tsx';
-import { Icon } from '../ui/icons.tsx';
+import { StyleSheet, Text, View } from 'react-native';
 import { ExerciseThumb } from '../exercises/ExerciseSearch.tsx';
+import { formatRecordValue, RECORD_SHORT } from '../lib/records.ts';
+import { ActionSheet } from '../ui/ActionSheet.tsx';
+import { Card, Divider } from '../ui/Card.tsx';
+import { Button, Chip, Label } from '../ui/components.tsx';
+import { CheckToggle, IconButton, SetCell } from '../ui/controls.tsx';
+import { Notice } from '../ui/feedback.tsx';
+import { Icon } from '../ui/icons.tsx';
+import { color, size, space, stroke, type } from '../ui/theme.ts';
 import {
   type DraftExercise,
   type DraftSet,
@@ -34,6 +39,8 @@ export interface ExerciseBlockProps {
   currentSet: number | null;
   /** Fehler je Satz-Schlüssel, z. B. fehlende Wiederholungen beim Abhaken. */
   problems: Record<string, string>;
+  /** Satz, dessen Fehler schon in der Fußleiste steht. */
+  footerProblem: string | null;
   onValue: (setIndex: number, key: string, text: string) => void;
   onToggle: (setIndex: number) => void;
   onSetType: (setIndex: number, setType: SetType) => void;
@@ -49,10 +56,10 @@ export function ExerciseBlock(props: ExerciseBlockProps) {
   const best = bests === undefined ? undefined : headline(bests);
 
   return (
-    <View style={styles.block}>
+    <Card variant="list">
       <View style={styles.header}>
         <ExerciseThumb path={exercise.thumbnail} />
-        <View style={{ flex: 1 }}>
+        <View style={styles.headerText}>
           <Text role="heading" aria-level={2} style={styles.name}>
             {exercise.name}
           </Text>
@@ -63,42 +70,40 @@ export function ExerciseBlock(props: ExerciseBlockProps) {
                 .join(' · ')}
             </Text>
           )}
-        </View>
-        {exercise.supersetGroup !== null && (
-          <Label>Supersatz {String.fromCharCode(64 + exercise.supersetGroup)}</Label>
-        )}
-        <Pressable
-          role="button"
-          aria-label={`Optionen für ${exercise.name}`}
-          aria-expanded={menu}
-          onPress={() => {
-            setMenu(!menu);
-          }}
-          style={styles.iconButton}
-        >
-          <Icon name="more" color={colors.text} />
-        </Pressable>
-      </View>
-      {menu && (
-        <View style={styles.menu}>
-          <Pressable role="button" onPress={props.onRemove} style={styles.menuItem}>
-            <Text style={{ color: colors.danger }}>Übung entfernen</Text>
-          </Pressable>
-          {exercise.sets.length > 0 && (
-            <Pressable
-              role="button"
-              onPress={() => {
-                props.onRemoveSet(exercise.sets.length - 1);
-              }}
-              style={styles.menuItem}
-            >
-              <Text style={{ color: colors.text }}>Letzten Satz entfernen</Text>
-            </Pressable>
+          {exercise.supersetGroup !== null && (
+            <Label>Supersatz {String.fromCharCode(64 + exercise.supersetGroup)}</Label>
           )}
         </View>
-      )}
+        <IconButton
+          icon="more"
+          label={`Optionen für ${exercise.name}`}
+          expanded={menu}
+          onPress={() => {
+            setMenu(true);
+          }}
+        />
+      </View>
+      <ActionSheet
+        title={menu ? exercise.name : null}
+        actions={[
+          { label: 'Übung entfernen', danger: true, onPress: props.onRemove },
+          ...(exercise.sets.length > 0
+            ? [
+                {
+                  label: 'Letzten Satz entfernen',
+                  onPress: () => {
+                    props.onRemoveSet(exercise.sets.length - 1);
+                  },
+                },
+              ]
+            : []),
+        ]}
+        onClose={() => {
+          setMenu(false);
+        }}
+      />
 
-      <View style={styles.row}>
+      <View style={[styles.row, styles.columns]}>
         <Text style={[styles.colSet, styles.columnLabel]}>Satz</Text>
         <Text style={[styles.colPrevious, styles.columnLabel]}>Letztes Mal</Text>
         {shown.map((metric) => (
@@ -111,73 +116,71 @@ export function ExerciseBlock(props: ExerciseBlockProps) {
 
       {exercise.sets.map((set, index) => {
         const isCurrent = index === currentSet;
-        const row = (
-          <SetRow
-            label={setLabel(exercise.sets, index)}
-            set={set}
-            previous={exercise.previousSets[index]}
-            metrics={shown}
-            allMetrics={metrics}
-            current={isCurrent}
-            exerciseName={exercise.name}
-            number={index + 1}
-            onValue={(key, text) => {
-              props.onValue(index, key, text);
-            }}
-            onToggle={() => {
-              props.onToggle(index);
-            }}
-          />
-        );
         const problem = props.problems[set.key];
-        if (!isCurrent) {
-          return (
-            <View key={set.key}>
-              {row}
-              <ErrorText>{problem}</ErrorText>
-            </View>
-          );
-        }
-        const preview = bests === undefined ? [] : recordPreview(exercise, index, metrics, bests);
+        const shownProblem = set.key === props.footerProblem ? undefined : problem;
+        const preview =
+          !isCurrent || bests === undefined ? [] : recordPreview(exercise, index, metrics, bests);
         return (
-          <View key={set.key} style={styles.current}>
-            {row}
-            <View style={styles.chips}>
-              {SET_TYPE_LABELS.map(([type, label]) => (
-                <Pressable
-                  key={type}
-                  role="radio"
-                  aria-checked={set.setType === type}
-                  onPress={() => {
-                    props.onSetType(index, type);
-                  }}
-                  style={[styles.chip, set.setType === type && styles.chipOn]}
-                >
-                  <Text style={[styles.chipText, set.setType === type && styles.chipTextOn]}>
-                    {label}
+          <View key={set.key}>
+            <Divider />
+            <View style={isCurrent && styles.current}>
+              {isCurrent && <View style={styles.accentBar} />}
+              <SetRow
+                label={setLabel(exercise.sets, index)}
+                set={set}
+                previous={exercise.previousSets[index]}
+                metrics={shown}
+                allMetrics={metrics}
+                current={isCurrent}
+                invalid={problem !== undefined}
+                exerciseName={exercise.name}
+                number={index + 1}
+                onValue={(key, text) => {
+                  props.onValue(index, key, text);
+                }}
+                onToggle={() => {
+                  props.onToggle(index);
+                }}
+              />
+              {isCurrent && (
+                <View role="radiogroup" aria-label="Satzart" style={styles.chips}>
+                  {SET_TYPE_LABELS.map(([setType, label]) => (
+                    <Chip
+                      key={setType}
+                      label={label}
+                      single
+                      raised
+                      selected={set.setType === setType}
+                      onPress={() => {
+                        props.onSetType(index, setType);
+                      }}
+                    />
+                  ))}
+                </View>
+              )}
+              {preview.length > 0 && (
+                <View style={styles.preview}>
+                  <Icon name="trophy" color={color.accent} size={16} />
+                  <Text style={styles.previewText}>
+                    Mit diesem Satz: neuer Rekord ({previewText(preview)})
                   </Text>
-                </Pressable>
-              ))}
-            </View>
-            {preview.length > 0 && (
-              <View style={styles.preview}>
-                <Icon name="trophy" color={colors.accent} size={16} />
-                <Text style={styles.previewText}>
-                  Mit diesem Satz: neuer Rekord ({previewText(preview)})
-                </Text>
-              </View>
-            )}
-            <View style={{ paddingHorizontal: 8 }}>
-              <ErrorText>{problem}</ErrorText>
+                </View>
+              )}
+              {shownProblem !== undefined && (
+                <View style={styles.problem}>
+                  <Notice kind="error">{shownProblem}</Notice>
+                </View>
+              )}
             </View>
           </View>
         );
       })}
 
-      <Pressable role="button" onPress={props.onAddSet} style={styles.addSet}>
-        <Text style={styles.addSetText}>+ Satz hinzufügen</Text>
-      </Pressable>
-    </View>
+      <Divider />
+      <View style={styles.cardFooter}>
+        <Button label="+ Satz hinzufügen" variant="quiet" stretch onPress={props.onAddSet} />
+      </View>
+    </Card>
   );
 }
 
@@ -209,6 +212,7 @@ function SetRow({
   metrics,
   allMetrics,
   current,
+  invalid,
   exerciseName,
   number,
   onValue,
@@ -220,6 +224,7 @@ function SetRow({
   metrics: TypeMetric[];
   allMetrics: TypeMetric[];
   current: boolean;
+  invalid: boolean;
   exerciseName: string;
   number: number;
   onValue: (key: string, text: string) => void;
@@ -230,9 +235,8 @@ function SetRow({
       <Text
         style={[
           styles.colSet,
-          styles.center,
-          { color: set.setType === 'normal' ? colors.text : colors.accent },
-          (current || set.setType !== 'normal') && { fontWeight: '700' },
+          styles.number,
+          (current || set.setType !== 'normal') && styles.numberStrong,
         ]}
       >
         {label}
@@ -241,7 +245,7 @@ function SetRow({
         {previous === undefined ? '–' : formatPrevious(allMetrics, previous.metrics)}
       </Text>
       {metrics.map((metric) => (
-        <TextInput
+        <SetCell
           key={metric.key}
           aria-label={`${metricLabel(metric)} Satz ${String(number)} ${exerciseName}`}
           value={set.values[metric.key] ?? ''}
@@ -255,7 +259,6 @@ function SetRow({
                 : ''
               : formatPrevious([metric], previous.metrics)
           }
-          placeholderTextColor="#747474"
           keyboardType={
             metric.unitDimension === 'time'
               ? 'numbers-and-punctuation'
@@ -263,102 +266,67 @@ function SetRow({
                 ? 'number-pad'
                 : 'decimal-pad'
           }
-          selectTextOnFocus
-          style={[
-            styles.colInput,
-            styles.cell,
-            current && styles.cellCurrent,
-            set.completed && styles.cellDone,
-          ]}
+          raised={current}
+          done={set.completed}
+          invalid={invalid && (set.values[metric.key] ?? '') === ''}
         />
       ))}
-      <Pressable
-        role="checkbox"
-        aria-checked={set.completed}
-        aria-label={`Satz ${String(number)} ${exerciseName} erledigt`}
-        onPress={onToggle}
-        style={[styles.colCheck, styles.check, set.completed && styles.checkDone]}
-      >
-        <Icon
-          name="check"
-          color={set.completed ? colors.background : colors.muted}
-          size={18}
-          strokeWidth={2.4}
+      <View style={styles.colCheck}>
+        <CheckToggle
+          checked={set.completed}
+          label={`Satz ${String(number)} ${exerciseName} erledigt`}
+          raised={current}
+          onPress={onToggle}
         />
-      </Pressable>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  block: { gap: 9 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  name: {
-    color: colors.accent,
-    fontSize: 15,
-    fontWeight: '700',
-    textTransform: 'uppercase',
+  header: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[3] },
+  headerText: { flex: 1, gap: space[1] },
+  name: { ...type.h3, color: color.textPrimary },
+  meta: { ...type.bodySmall, color: color.textMuted },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+    paddingHorizontal: space[3],
+    paddingVertical: space[1],
   },
-  meta: { color: colors.muted, fontSize: 13 },
-  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  menu: { backgroundColor: colors.surface },
-  menuItem: { paddingVertical: 12, paddingHorizontal: 14 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 0 },
-  columnLabel: { color: colors.muted, fontSize: 11, textTransform: 'uppercase', letterSpacing: 1 },
-  colSet: { width: 34 },
-  colPrevious: { flex: 1.3 },
+  columns: { paddingBottom: space[2] },
+  columnLabel: { ...type.overline, color: color.textMuted },
+  colSet: { width: 32 },
+  colPrevious: { flex: 1.2 },
   colInput: { flex: 1, minWidth: 0 },
-  colCheck: { width: 40 },
+  colCheck: { width: size.target, alignItems: 'center' },
   center: { textAlign: 'center' },
-  previous: { color: colors.muted, fontSize: 13 },
-  cell: {
-    height: 40,
-    borderWidth: 1,
-    borderColor: colors.surface,
-    backgroundColor: 'rgba(37, 41, 43, 0.5)',
-    color: colors.text,
-    textAlign: 'center',
-    fontSize: 15,
+  number: { ...type.data, color: color.textPrimary, textAlign: 'center' },
+  numberStrong: { fontFamily: type.bodyStrong.fontFamily },
+  previous: { ...type.bodySmall, color: color.textMuted, fontVariant: ['tabular-nums'] },
+  current: { backgroundColor: color.accentSurface, paddingVertical: space[2], gap: space[2] },
+  accentBar: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: stroke.accentBar,
+    backgroundColor: color.accent,
   },
-  cellCurrent: { borderColor: colors.accent },
-  cellDone: { borderColor: 'transparent', backgroundColor: 'transparent' },
-  check: {
-    height: 40,
-    borderRadius: corner.check,
-    borderWidth: 1,
-    borderColor: '#747474',
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: space[2],
+    paddingHorizontal: space[3],
+  },
+  preview: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: space[2],
+    paddingHorizontal: space[3],
   },
-  checkDone: { backgroundColor: colors.accent, borderColor: colors.accent },
-  current: {
-    borderWidth: 1,
-    borderColor: colors.accent,
-    backgroundColor: 'rgba(249, 162, 43, 0.10)',
-    paddingTop: 8,
-    paddingBottom: 10,
-    gap: 8,
-  },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 8 },
-  chip: {
-    borderWidth: 1,
-    borderColor: '#747474',
-    borderRadius: corner.pill,
-    height: 30,
-    paddingHorizontal: 10,
-    justifyContent: 'center',
-  },
-  chipOn: { borderColor: colors.accent },
-  chipText: { color: colors.muted, fontSize: 12, textTransform: 'uppercase' },
-  chipTextOn: { color: colors.accent },
-  preview: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8 },
-  previewText: { color: colors.accent, fontSize: 13, flex: 1 },
-  addSet: {
-    backgroundColor: colors.surface,
-    borderRadius: corner.button,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  addSetText: { color: colors.text, fontSize: 13, textTransform: 'uppercase' },
+  previewText: { ...type.bodySmall, color: color.textPrimary, flex: 1 },
+  problem: { paddingHorizontal: space[3] },
+  cardFooter: { padding: space[1] },
 });

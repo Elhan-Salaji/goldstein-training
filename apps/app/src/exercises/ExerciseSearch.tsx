@@ -9,6 +9,7 @@ import { api, API_URL, errorText } from '../lib/api.ts';
 import { masterData } from '../lib/master-data.ts';
 import { Body, Button, Chip, colors, ErrorText, Field, Loading } from '../ui/components.tsx';
 import { Icon } from '../ui/icons.tsx';
+import { color as theme, radius, space } from '../ui/theme.ts';
 
 const PAGE = 30;
 
@@ -157,16 +158,14 @@ export function ExerciseThumb({ path, size = 44 }: { path: string | null; size?:
   if (path === null) {
     return (
       <View style={[styles.placeholder, { width: size, height: size }]} aria-hidden>
-        <Icon name="exercises" color={colors.muted} size={Math.round(size * 0.55)} />
+        <Icon name="exercises" color={theme.textMuted} size={Math.round(size * 0.55)} />
       </View>
     );
   }
   return (
-    <Image
-      source={{ uri: `${API_URL}${path}` }}
-      style={[styles.thumb, { width: size, height: size }]}
-      alt=""
-    />
+    <View style={[styles.thumb, { width: size, height: size }]} aria-hidden>
+      <Image source={{ uri: `${API_URL}${path}` }} style={styles.thumbImage} alt="" />
+    </View>
   );
 }
 
@@ -224,8 +223,15 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.surface,
   },
-  thumb: { backgroundColor: colors.text },
-  placeholder: { backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  // Weißer Grund: Viele Übungsbilder sind Strichzeichnungen ohne Hintergrund.
+  thumb: { backgroundColor: theme.imageBackdrop, borderRadius: radius.sm, padding: space[1] },
+  thumbImage: { width: '100%', height: '100%' },
+  placeholder: {
+    backgroundColor: theme.surface2,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   name: { color: colors.text, fontSize: 15, fontWeight: '700' },
   meta: { color: colors.muted, fontSize: 13 },
 });
