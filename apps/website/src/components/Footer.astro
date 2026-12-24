@@ -70,12 +70,6 @@ const posts = await latestPosts(2);
           Datenschutz
         </a>
       </li>
-      <li>
-        <!-- Abweichung Nr. 15: Auswahl im Cookie-Hinweis jederzeit ändern. Sichtbar erst mit JavaScript. -->
-        <button class="footer-link consent-open" type="button" data-consent-open hidden>
-          Cookie-Einstellungen
-        </button>
-      </li>
     </ul>
   </div>
 </footer>
@@ -172,10 +166,6 @@ const posts = await latestPosts(2);
     min-height: var(--gt-theme-size-target);
   }
 
-  .legal li:has([hidden]) {
-    display: none;
-  }
-
   .social {
     display: flex;
     gap: var(--gt-theme-space-2);
@@ -187,24 +177,5 @@ const posts = await latestPosts(2);
     justify-content: center;
     width: var(--gt-theme-size-target);
     height: var(--gt-theme-size-target);
-  }
-
-  .consent-open {
-    padding-inline: 0;
-    border: 0;
-    background: none;
-    color: var(--gt-theme-color-text-primary);
-    font: inherit;
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-    cursor: pointer;
-  }
-
-  .consent-open[hidden] {
-    display: none;
-  }
-
-  .consent-open:hover {
-    color: var(--gt-theme-color-accent);
   }
 </style>
