@@ -6,6 +6,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- Website mit geschärftem Design, erster Teil: Grundstile, Bausteine und Startseite mit den Tokens `theme`, Inter selbst gehostet, Formulare mit Fehlertext am Feld und Einwilligung vor dem Absende-Button. Die übrigen Seitenarten folgen (#206)
 - Design-Tokens für das geschärfte Design mit Grundton `#141618`, neben den bisherigen und mit geprüften Kontrasten. Website und App sehen unverändert aus (#204)
 - Maestro-Abläufe für eigene Übungen und den Monatsüberblick, achtes Store-Bild mit dem Monatsüberblick (#163)
 - Monatsüberblick auch für Trainer auf der Kundenseite, mit eigener Monatswahl (`GET /trainer/clients/:clientId/stats/month`) (#155)
