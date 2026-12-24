@@ -4,7 +4,7 @@
  * - GET  /kontakt/challenge  ALTCHA-Rätsel (Proof of Work, ohne Drittanbieter)
  * - POST /kontakt            Anfrage prüfen und per Mail zustellen
  *
- * Gespeichert wird nichts. Schutz gegen Spam: Honeypot-Feld, ALTCHA mit
+ * Gespeichert wird nichts, auch nicht bei einem Versandfehler (503). Schutz gegen Spam: Honeypot-Feld, ALTCHA mit
  * Ablaufzeit und Schutz gegen Wiederverwendung, Rate Limit pro IP.
  */
 import { CONTACT_MESSAGES, contactRequestSchema, type ContactRequest } from '@gt/contracts';
@@ -20,6 +20,8 @@ export const HONEYPOT_FIELD = 'website';
 const CHALLENGE_TTL_SECONDS = 10 * 60;
 // Etwa 0,2 s am Desktop, auf älteren Handys bis 2 s.
 const CHALLENGE_COST = 300;
+// Wie MAX_ANFRAGE im PHP-Skript. Das Formular braucht rund 1 KB.
+const MAX_BODY_BYTES = 8 * 1024;
 
 const solutionSchema = z.object({
   challenge: z.object({
@@ -68,9 +70,16 @@ function mailText(request: ContactRequest): string {
     `E-Mail: ${request.email === undefined || request.email === '' ? '(keine)' : request.email}`,
     ...(request.trainingsziel === undefined ? [] : [`Trainingsziel: ${request.trainingsziel}`]),
     '',
-    'Die Person hat der Verarbeitung ihrer Daten zur Bearbeitung der Anfrage zugestimmt.',
-    'Diese Mail ist die einzige Kopie, die API speichert nichts.',
+    'Diese Mail ist die einzige Kopie, gespeichert wird nichts.',
   ].join('\n');
+}
+
+/** Nur die festen Kennungen von nodemailer, ohne Freitext des Servers. */
+function smtpErrorFields(error: unknown) {
+  const { code, command, responseCode } = error as Partial<
+    Record<'code' | 'command' | 'responseCode', unknown>
+  >;
+  return { code, command, responseCode };
 }
 
 export function contactRoutes(
@@ -95,7 +104,7 @@ export function contactRoutes(
 
   app.post(
     '/kontakt',
-    { config: { rateLimit: { max: 5, timeWindow: '1 hour' } } },
+    { bodyLimit: MAX_BODY_BYTES, config: { rateLimit: { max: 5, timeWindow: '1 hour' } } },
     async (request, reply) => {
       const submission = submissionSchema.safeParse(request.body);
       if (!submission.success) {
@@ -135,12 +144,23 @@ export function contactRoutes(
       }
 
       const data = parsed.data;
-      await mailer.send({
-        to,
-        subject: `Anfrage ${FORM_TITLES[data.form]}: ${data.name}`,
-        text: mailText(data),
-        ...(data.email === undefined || data.email === '' ? {} : { replyTo: data.email }),
-      });
+      try {
+        await mailer.send({
+          to,
+          subject: `Anfrage ${FORM_TITLES[data.form]}: ${data.name}`,
+          text: mailText(data),
+          ...(data.email === undefined || data.email === '' ? {} : { replyTo: data.email }),
+        });
+      } catch (error) {
+        // Nie den Fehler selbst loggen: Antworten des Mailservers können Angaben
+        // aus der Anfrage wiederholen.
+        request.log.error(
+          { form: data.form, ...smtpErrorFields(error) },
+          'Kontaktanfrage nicht zugestellt',
+        );
+        // 503: Das Formular der Website zeigt dann die Telefonnummer.
+        return reply.code(503).send({ error: CONTACT_MESSAGES.error });
+      }
       request.log.info({ form: data.form }, 'Kontaktanfrage zugestellt');
       return { ok: true };
     },
