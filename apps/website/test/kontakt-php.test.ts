@@ -186,7 +186,7 @@ describe('kontakt.php', { timeout: 60_000 }, () => {
   beforeAll(async () => {
     server = await startServer();
   }, 120_000);
-  afterAll(() => server.stop());
+  afterAll(() => server?.stop());
 
   it('stellt eine gültige Anfrage per Mail zu', async () => {
     const response = await post(server, { ...ANFRAGE, altcha: await solved(server) });
