@@ -8,22 +8,15 @@ import {
 } from '@gt/contracts';
 import { Redirect, Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { formatDate, formatValue, parseDecimal, valueProblem } from '../body/format.ts';
 import { api, errorText } from '../lib/api.ts';
 import { hasFeature } from '../lib/features.ts';
 import { useSession } from '../lib/session.tsx';
-import {
-  Body,
-  Button,
-  Chip,
-  colors,
-  ErrorText,
-  Field,
-  Heading,
-  Loading,
-  Screen,
-} from '../ui/components.tsx';
+import { Card, CardList } from '../ui/Card.tsx';
+import { Body, Button, Chip, Field, Heading, Loading, Screen, Section } from '../ui/components.tsx';
+import { ConfirmPanel, EmptyState, LoadError } from '../ui/feedback.tsx';
+import { color, size, space, type } from '../ui/theme.ts';
 
 /**
  * Körpermaße (Gesundheitsdaten, Art. 9 DSGVO). Ohne Einwilligung zeigt der
@@ -57,7 +50,23 @@ export default function BodyMeasurements() {
 
   if (me === undefined) return <Loading />;
   if (me === null) return <Redirect href="/anmelden" />;
-  if (consented === undefined) return error === '' ? <Loading /> : <ErrorText>{error}</ErrorText>;
+  if (consented === undefined) {
+    return error === '' ? (
+      <Loading />
+    ) : (
+      <Screen>
+        <LoadError
+          message={error}
+          onRetry={() => {
+            setError('');
+            load().catch((caught: unknown) => {
+              setError(errorText(caught));
+            });
+          }}
+        />
+      </Screen>
+    );
+  }
 
   const run = (action: () => Promise<void>) => {
     setBusy(true);
@@ -78,7 +87,7 @@ export default function BodyMeasurements() {
       <Screen>
         <Stack.Screen options={{ title: 'Körpermaße' }} />
         <Heading>Körpermaße</Heading>
-        <Body muted>Körpermaße sind gerade nicht verfügbar.</Body>
+        <EmptyState icon="profile">Körpermaße sind gerade nicht verfügbar.</EmptyState>
       </Screen>
     );
   }
@@ -88,21 +97,24 @@ export default function BodyMeasurements() {
       <Screen>
         <Stack.Screen options={{ title: 'Körpermaße' }} />
         <Heading>Körpermaße</Heading>
-        <Body>{HEALTH_DATA_CONSENT.text}</Body>
-        <ErrorText>{error}</ErrorText>
-        <Button
-          label="Ich willige ein"
-          busy={busy}
-          onPress={() => {
-            run(async () => {
-              await api('POST', '/consents', {
-                purpose: 'health_data',
-                version: HEALTH_DATA_CONSENT.version,
+        <Card style={styles.form}>
+          <Body>{HEALTH_DATA_CONSENT.text}</Body>
+          <LoadError message={error} />
+          <Button
+            label="Ich willige ein"
+            stretch
+            busy={busy}
+            onPress={() => {
+              run(async () => {
+                await api('POST', '/consents', {
+                  purpose: 'health_data',
+                  version: HEALTH_DATA_CONSENT.version,
+                });
+                await load();
               });
-              await load();
-            });
-          }}
-        />
+            }}
+          />
+        </Card>
         <Body muted>Ohne Einwilligung funktioniert alles andere wie gewohnt.</Body>
       </Screen>
     );
@@ -131,10 +143,11 @@ export default function BodyMeasurements() {
     <Screen>
       <Stack.Screen options={{ title: 'Körpermaße' }} />
       <Heading>Körpermaße</Heading>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      <View role="radiogroup" aria-label="Messwert" style={styles.chips}>
         {BODY_METRICS.map((key) => (
           <Chip
             key={key}
+            single
             label={BODY_METRIC_LIMITS[key].label}
             selected={metric === key}
             onPress={() => {
@@ -145,97 +158,97 @@ export default function BodyMeasurements() {
         ))}
       </View>
       {enabled ? (
-        <>
+        <Card style={styles.form}>
           <Field
             label={`${BODY_METRIC_LIMITS[metric].label} heute`}
+            required
             value={input}
             onChangeText={setInput}
             inputMode="decimal"
             onSubmitEditing={save}
+            // Die Prüfung der Zahl gehört ans Feld, alles andere darunter.
+            error={error !== '' && error === valueProblem(metric, input) ? error : undefined}
           />
-          <ErrorText>{error}</ErrorText>
-          <Button label="Speichern" onPress={save} busy={busy} />
-        </>
+          <LoadError message={error === valueProblem(metric, input) ? '' : error} />
+          <Button label="Speichern" stretch onPress={save} busy={busy} />
+        </Card>
       ) : (
         <>
           <Body muted>
             Neue Werte sind gerade nicht möglich. Deine bisherigen Werte kannst du ansehen und
             löschen.
           </Body>
-          <ErrorText>{error}</ErrorText>
+          <LoadError message={error} />
         </>
       )}
 
       {shown.length === 0 ? (
-        <Body muted>Noch keine Werte.</Body>
+        <EmptyState icon="history">Noch keine Werte.</EmptyState>
       ) : (
-        shown.map((entry) => (
-          <View
-            key={entry.id}
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              borderBottomWidth: 1,
-              borderBottomColor: colors.surface,
-              paddingVertical: 10,
-            }}
-          >
-            <Text style={{ color: colors.text, fontSize: 15 }}>
-              {formatDate(entry.measuredAt)}: {formatValue(entry.value)}
-            </Text>
-            <Pressable
-              role="button"
-              aria-label={`Wert vom ${formatDate(entry.measuredAt)} löschen`}
-              onPress={() => {
-                run(async () => {
-                  await api('DELETE', `/body-measurements/${entry.id}`);
-                  await load();
-                });
-              }}
-              style={{ padding: 8 }}
-            >
-              <Text style={{ color: colors.muted }}>Löschen</Text>
-            </Pressable>
-          </View>
-        ))
+        <CardList>
+          {shown.map((entry) => (
+            <View key={entry.id} style={styles.value}>
+              <Text style={styles.valueText}>
+                {formatDate(entry.measuredAt)}: {formatValue(entry.value)}
+              </Text>
+              <Button
+                label="Löschen"
+                variant="quiet"
+                accessibilityLabel={`Wert vom ${formatDate(entry.measuredAt)} löschen`}
+                onPress={() => {
+                  run(async () => {
+                    await api('DELETE', `/body-measurements/${entry.id}`);
+                    await load();
+                  });
+                }}
+              />
+            </View>
+          ))}
+        </CardList>
       )}
 
-      <Heading>Einwilligung</Heading>
-      {confirmRevoke ? (
-        <>
-          <Body>
-            Beim Widerruf werden alle {values.length} gespeicherten Werte sofort gelöscht.
-          </Body>
-          <Button
-            label="Widerrufen und alles löschen"
-            variant="danger"
+      <Section title="Einwilligung">
+        {confirmRevoke ? (
+          <ConfirmPanel
+            text={`Beim Widerruf werden alle ${String(values.length)} gespeicherten Werte sofort gelöscht.`}
+            confirmLabel="Widerrufen und alles löschen"
+            cancelLabel="Abbrechen"
             busy={busy}
-            onPress={() => {
+            onConfirm={() => {
               run(async () => {
                 await api('DELETE', '/consents/health_data');
                 setConfirmRevoke(false);
                 await load();
               });
             }}
-          />
-          <Button
-            label="Abbrechen"
-            variant="secondary"
-            onPress={() => {
+            onCancel={() => {
               setConfirmRevoke(false);
             }}
           />
-        </>
-      ) : (
-        <Button
-          label="Einwilligung widerrufen …"
-          variant="danger"
-          onPress={() => {
-            setConfirmRevoke(true);
-          }}
-        />
-      )}
+        ) : (
+          <Button
+            label="Einwilligung widerrufen …"
+            variant="danger"
+            onPress={() => {
+              setConfirmRevoke(true);
+            }}
+          />
+        )}
+      </Section>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  form: { gap: space[4] },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  value: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: space[3],
+    minHeight: size.row,
+    paddingHorizontal: space[4],
+  },
+  valueText: { ...type.data, color: color.textPrimary, flex: 1 },
+});
