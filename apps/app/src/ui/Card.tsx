@@ -139,6 +139,9 @@ export function ListRow({
   );
 }
 
+/** Zahl und Einheit bleiben zusammen, umbrochen wird nur zwischen den Teilen. */
+const keepUnits = (value: string): string => value.replace(/(\d) (?=h\b|min\b|kg\b)/g, '$1\u00a0');
+
 /** Zwei Kennzahlen je Zeile. */
 export function StatTiles({ children }: { children: ReactNode }) {
   return <View style={styles.tiles}>{children}</View>;
@@ -156,7 +159,7 @@ export function StatTile({
   return (
     <Card style={styles.tile}>
       <Text style={styles.overline}>{label}</Text>
-      <Text style={styles.value}>{value}</Text>
+      <Text style={styles.value}>{keepUnits(value)}</Text>
       {comparison !== undefined && <Text style={styles.comparison}>{comparison}</Text>}
     </Card>
   );

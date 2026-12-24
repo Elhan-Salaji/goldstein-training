@@ -296,7 +296,8 @@ const styles = StyleSheet.create({
     paddingVertical: space[1],
   },
   columns: { paddingBottom: space[2] },
-  columnLabel: { ...type.overline, color: color.textMuted },
+  // Ohne Versalien: „Letztes Mal“ bräche bei 360 px sonst um.
+  columnLabel: { ...type.caption, color: color.textMuted },
   colSet: { width: 32 },
   colPrevious: { flex: 1.2 },
   colInput: { flex: 1, minWidth: 0 },
