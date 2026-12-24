@@ -17,6 +17,7 @@ import {
   recordTiles,
 } from '../../exercises/progress.ts';
 import { api, API_URL, errorText, network } from '../../lib/api.ts';
+import { httpsUrl } from '../../lib/links.ts';
 import { formatNumber } from '../../lib/format.ts';
 import { metricsByType } from '../../lib/master-data.ts';
 import { formatRecordValue, RECORD_LABELS } from '../../lib/records.ts';
@@ -379,6 +380,7 @@ function HistoryTab({ stats, byType }: { stats: ExerciseStats | null; byType: Me
 
 function GuideTab({ exercise }: { exercise: ExerciseDetail }) {
   const image = exercise.images.find((entry) => entry.main) ?? exercise.images[0];
+  const licenseUrl = httpsUrl(exercise.license?.url);
   return (
     <>
       {image !== undefined && (
@@ -420,12 +422,12 @@ function GuideTab({ exercise }: { exercise: ExerciseDetail }) {
               Bild: {image.license.author}, {image.license.name ?? ''}
             </Text>
           )}
-          {exercise.license.url !== null && (
+          {licenseUrl !== null && (
             <Pressable
               role="link"
               style={styles.linkTarget}
               onPress={() => {
-                if (exercise.license?.url) void Linking.openURL(exercise.license.url);
+                void Linking.openURL(licenseUrl);
               }}
             >
               <Text style={styles.link}>Lizenz ansehen</Text>
