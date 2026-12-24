@@ -325,7 +325,7 @@ function sheetActions(
 }
 
 const styles = StyleSheet.create({
-  toolbar: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2] },
   pair: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   form: { gap: space[4] },
   group: { gap: space[2] },
