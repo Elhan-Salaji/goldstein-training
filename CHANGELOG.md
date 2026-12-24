@@ -12,6 +12,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- API: Kontaktformular für den Echtbetrieb: 503 bei Versandfehler, kurze SMTP-Zeitlimits, Mailtext ohne Zustimmungssatz, höchstens 8 KB je Anfrage (#227)
+- API: Zähler der Rate-Limits löschen IP-Adressen am Ende ihres Zeitfensters; Datenbankfehler stehen ohne Abfrageparameter im Log (#227)
 - Datenschutzerklärung, Cookie-Richtlinie und Verarbeitungsverzeichnis an diesen Stand angepasst, auch die Löschung der Spam-Zähler (#222)
 
 ### Hinzugefügt

@@ -41,3 +41,11 @@ Die Website soll so schnell wie möglich live gehen, noch bevor der Hetzner-Serv
 - Tests mit PHP 8.2 (wie Hostinger) in `apps/website/test/kontakt-php.test.ts`, darunter Rätsel aus altcha-lib, damit beide Seiten zusammenpassen.
 
 Damit gilt für die Übergangszeit, was oben unter „Verworfen“ steht: eine zweite Sprache und eine zweite Angriffsfläche. Das nehmen wir für einen früheren Start in Kauf. Sobald die API läuft, wird das Skript gelöscht (Runbook `docs/runbooks/website-live.md`).
+
+## Nachtrag 24.12.2026
+
+Mit ADR 0017 entfällt das PHP-Skript. Caddy reicht `/kontakt` auf goldsteinpt.de an die API weiter.
+
+- **Versandfehler:** Die API antwortet mit 503, das Formular zeigt dann die Telefonnummer. SMTP hat kurze Zeitlimits (10 s bis zur Begrüßung, 20 s Stille).
+- **Kein Speichern:** Die Anfrage landet weder in der Datenbank noch im Log. Die Mail ist die einzige Kopie, nach einem Versandfehler ist die Anfrage weg.
+- **Zähler:** Je IP 5 Anfragen pro Stunde und 30 Rätsel pro Minute, in festen Zeitfenstern ab der ersten Anfrage (PHP: gleitend). Die IP (bei IPv6 das /64-Netz) steht im Klartext nur im Arbeitsspeicher, nicht im Log. Ein Timer löscht sie am Ende des Fensters, also nach höchstens einer Stunde. Das gilt für alle Limits des Plugins.
