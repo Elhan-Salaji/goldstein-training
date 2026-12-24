@@ -416,7 +416,8 @@ export function Section({
   return (
     <View style={styles.section}>
       <View style={styles.headingRow}>
-        <View style={styles.flex}>
+        {/* Passt die Aktion nicht daneben, bricht sie um statt das Wort zu teilen. */}
+        <View style={styles.sectionHead}>
           <SectionTitle>{title}</SectionTitle>
         </View>
         {action}
@@ -440,6 +441,7 @@ const styles = StyleSheet.create({
   column: { width: '100%', maxWidth: layout.appColumn, gap: space[4] },
   columnWide: { maxWidth: layout.appColumnWide },
   flex: { flex: 1 },
+  sectionHead: { flexGrow: 1, flexShrink: 1 },
   heading: { ...type.h1, color: color.textPrimary, marginBottom: space[2] },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   headingRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space[3] },
@@ -493,7 +495,7 @@ const styles = StyleSheet.create({
     paddingVertical: space[3],
     textAlignVertical: 'top',
   },
-  chipTarget: { minHeight: size.target, justifyContent: 'center' },
+  chipTarget: { minHeight: size.target, maxWidth: '100%', justifyContent: 'center' },
   chip: {
     minHeight: size.chip,
     flexDirection: 'row',
@@ -505,7 +507,7 @@ const styles = StyleSheet.create({
   },
   chipActive: { backgroundColor: color.surface2 },
   chipSecondary: { borderWidth: stroke.strong, borderColor: color.accent },
-  chipText: { ...type.bodySmall },
-  chipTextSelected: { ...type.bodySmallStrong },
+  chipText: { ...type.bodySmall, flexShrink: 1 },
+  chipTextSelected: { ...type.bodySmallStrong, flexShrink: 1 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space[7] },
 });

@@ -144,8 +144,10 @@ export function shareCardSvg(data: ShareData): string {
     family: font.headingSemiBold,
     spacing: 30 * TRACKING,
   });
-  text(MARGIN, 340, fit(data.name.toUpperCase(), 24), {
-    size: 72,
+  // Lange Namen kleiner, damit sie im Bild bleiben.
+  const long = data.name.length > 16;
+  text(MARGIN, 340, fit(data.name.toUpperCase(), long ? 22 : 16), {
+    size: long ? 52 : 72,
     fill: color.textPrimary,
     family: font.headingBold,
   });
@@ -191,7 +193,7 @@ export function shareCardSvg(data: ShareData): string {
   }
   data.exercises.forEach((exercise) => {
     if (y > CARD_HEIGHT - 150) return;
-    text(MARGIN, y, fit(exercise.name, 34), {
+    text(MARGIN, y, fit(exercise.name, 32), {
       size: 32,
       fill: color.textPrimary,
       family: font.bodySemiBold,

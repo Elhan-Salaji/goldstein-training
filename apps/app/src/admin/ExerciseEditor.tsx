@@ -114,7 +114,7 @@ export function ExerciseEditor({ form, onChange, masterData, errors }: Props) {
                 return (
                   <Chip
                     key={muscle.id}
-                    label={role === 'secondary' ? `${muscle.name} (sekundär)` : muscle.name}
+                    label={muscle.name}
                     selected={role !== null}
                     tone={role === 'secondary' ? 'muted' : 'accent'}
                     onPress={() => {

@@ -93,6 +93,12 @@ describe('Teilbares Bild', () => {
     ).toBe(true);
   });
 
+  it('setzt lange Namen kleiner und kürzt sie', () => {
+    const svg = shareCardSvg({ ...data, name: 'Oberkörper Push mit langem Namen' });
+    expect(svg).toContain('font-size="52"');
+    expect(svg).toContain('OBERKÖRPER PUSH MIT L…');
+  });
+
   it('nimmt Grund und Schriften aus dem Thema', () => {
     const svg = shareCardSvg(data);
     expect(svg).toContain(`fill="${color.background}"`);
