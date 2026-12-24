@@ -6,6 +6,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- App: dritter Teil des geschärften Designs: Trainer- und Admin-Bereich, Teilen-Bild mit den Schriften der App und App-Icon sind umgestellt; nach einer fehlgeschlagenen Prüfung springt die App zum ersten fehlerhaften Feld (#209)
 - App: zweiter Teil des geschärften Designs: Übungen, Routinen, Statistik, Community, Profil, Konto, Anmeldung, Körpermaße und Meilensteine sind umgestellt; Ladefehler ohne Netz erscheinen als Hinweis mit „Erneut versuchen“, Pflichtfelder und Fehler stehen am Feld (#209)
 - App: erster Teil des geschärften Designs mit Grundton `#141618`, den Schriften Montserrat und Inter samt Lizenzseite und neuen Bausteinen; Start, Workout, Zusammenfassung und Verlauf sind umgestellt
 - Website mit geschärftem Design, erster Teil: Grundstile, Bausteine und Startseite mit den Tokens `theme`, Inter selbst gehostet, Formulare mit Fehlertext am Feld und Einwilligung vor dem Absende-Button (#206)
