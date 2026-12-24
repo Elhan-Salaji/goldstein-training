@@ -57,7 +57,8 @@ for einstellung in log_error_verbosity log_min_error_statement log_parameter_max
 done
 docker compose logs --no-color --no-log-prefix postgres | grep -E 'ERROR|DETAIL|STATEMENT|CONTEXT' | tee postgres.log
 grep -q '23505 .*probe_email_eindeutig' postgres.log || abbruch 'Fehlermeldung mit SQLSTATE und Name fehlt'
-if docker compose logs --no-color postgres | grep -q '@example\.org'; then abbruch 'PostgreSQL-Log enthält eine Adresse'; fi
+docker compose logs --no-color postgres >postgres.log
+if grep -q '@example\.org' postgres.log; then abbruch 'PostgreSQL-Log enthält eine Adresse'; fi
 rm postgres.log
 
 echo '== CSP der Website: Caddyfile wie .htaccess'
