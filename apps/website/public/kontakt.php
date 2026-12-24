@@ -25,7 +25,6 @@ const ZIELE = [
     'Athletik',
     'Body Toning',
     'Muskelaufbau',
-    'Schmerzreduktion',
     'Bewegungs-Schulung',
 ];
 const MELDUNG = [
@@ -34,7 +33,6 @@ const MELDUNG = [
     'telefon' => 'Bitte gib eine gültige Telefonnummer ein.',
     'email' => 'Bitte gib eine gültige E-Mail-Adresse ein.',
     'ziel' => 'Bitte wähle ein Trainingsziel aus.',
-    'einwilligung' => 'Bitte stimme der Verarbeitung deiner Daten zu.',
 ];
 const RAETSEL_GUELTIG = 600;
 // Wie die API: etwa 0,2 s am Desktop, auf älteren Handys bis 2 s.
@@ -265,9 +263,6 @@ function pruefen(array $eingabe): array
     } elseif ($form === 'paket' && $ziel === null) {
         $fehler[] = ['field' => 'trainingsziel', 'message' => MELDUNG['ziel']];
     }
-    if (($eingabe['einwilligung'] ?? null) !== true) {
-        $fehler[] = ['field' => 'einwilligung', 'message' => MELDUNG['einwilligung']];
-    }
     return [$fehler, ['form' => $form, 'name' => $name, 'telefon' => $telefon, 'email' => $email, 'trainingsziel' => $ziel]];
 }
 
@@ -287,7 +282,6 @@ function zustellen(array $config, array $anfrage): bool
     array_push(
         $zeilen,
         '',
-        'Die Person hat der Verarbeitung ihrer Daten zur Bearbeitung der Anfrage zugestimmt.',
         'Diese Mail ist die einzige Kopie, gespeichert wird nichts.',
     );
     // Betreff und Text kodiert: Zeilenumbrüche aus Eingaben landen nie in den Kopfzeilen.

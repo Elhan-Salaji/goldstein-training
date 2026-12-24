@@ -4,7 +4,6 @@
  * Titel-Schema wie Yoast auf der Live-Seite: "<Seitentitel> - Goldstein Personal Training".
  */
 import '../styles/global.css';
-import CookieBanner from '../components/CookieBanner.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
 import WhatsAppButton from '../components/WhatsAppButton.astro';
@@ -72,8 +71,6 @@ const imageUrl = new URL(image, site.url).toString();
     <a class="skip-link" href="#inhalt">
       Zum Inhalt
     </a>
-    <!-- Vor dem Header, damit der Hinweis in der Tab-Reihenfolge früh erreichbar ist. -->
-    <CookieBanner />
     <Header />
     <main id="inhalt" tabindex="-1">
       <slot />

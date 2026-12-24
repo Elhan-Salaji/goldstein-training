@@ -4,6 +4,16 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unveröffentlicht]
 
+### Entfernt
+
+- Website: Cookie-Hinweis samt Speicherwert `gt-consent` und Footer-Link „Cookie-Einstellungen“, weil nichts von einer Zustimmung abhängt (ADR 0015 ersetzt, #222)
+- Kontaktformulare: Einwilligungs-Checkbox entfällt in Browser, `kontakt.php` und Vertrag; Rechtsgrundlage ist die Anbahnung eines Vertrags, über dem Button steht ein Hinweis mit Link zur Datenschutzerklärung (#222)
+- Kontaktformulare: Trainingsziel „Schmerzreduktion“ (#222)
+
+### Geändert
+
+- Datenschutzerklärung, Cookie-Richtlinie und Verarbeitungsverzeichnis an diesen Stand angepasst, auch die Löschung der Spam-Zähler (#222)
+
 ### Hinzugefügt
 
 - Server: Caddy kann Website, Staging und die Web-App unter `/app` ausliefern, mit den Regeln der `.htaccess`; `deploy.sh` sperrt parallele Läufe, läuft nach einem Verbindungsabbruch weiter, prüft das Caddyfile vor den Migrationen und aktiviert Änderungen (ADR 0017, #224)
@@ -86,6 +96,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Behoben
 
+- App im Web: Schnell getippte Ziffern gehen im Satzfeld nicht mehr verloren (#220)
 - App: Gewichte, Zeiten und Strecken sind auch bei 320 px vollständig lesbar (unter 420 px steht „Letztes Mal“ unter der Zeile), lange Titel brechen um, jede Ansicht hat genau eine Hauptüberschrift (#209)
 - App: Screenreader bekommen Fehler, Rückfragen, Like-Zustand, Feed-Kennzahlen und Diagramme angesagt; die Anmeldung zeigt die Meldung zur E-Mail-Adresse deutsch, Lizenzlinks öffnen nur per https, und ältere Browser starten ohne den Fokusring-Zusatz statt leer zu bleiben (#209)
 - Deploy der Website (Staging und live): Ein Verbindungs-Timeout beim Hochladen lässt den Lauf nicht mehr sofort scheitern, der Upload versucht es bis zu dreimal (#211)

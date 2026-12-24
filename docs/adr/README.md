@@ -16,7 +16,7 @@
 | [0012](0012-erweiterbarkeit.md)        | Erweiterbarkeit über Messgrößen und Feature-Flags       | Vorgeschlagen |
 | [0013](0013-uploads.md)                | Sichere Datei-Uploads                                   | Vorgeschlagen |
 | [0014](0014-kontaktformular.md)        | Kontaktformular ohne Drittanbieter                      | Vorgeschlagen |
-| [0015](0015-cookie-banner.md)          | Eigener Cookie-Banner                                   | Vorgeschlagen |
+| [0015](0015-cookie-banner.md)          | Eigener Cookie-Banner                                   | Ersetzt       |
 | [0016](0016-server-betrieb.md)         | Betrieb des API-Servers                                 | Vorgeschlagen |
 | [0017](0017-website-auf-dem-server.md) | Website auf dem netcup-Server                           | Vorgeschlagen |
 
