@@ -82,6 +82,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Behoben
 
+- Tests: `kontakt-php` wartet bis zu 60 s auf den PHP-Server in Docker statt rund 10 s und räumt auch nach einem gescheiterten Start auf (#212)
 - Tests: Ein Lauf mit Datenbank bekommt keinen Turbo-Cache-Treffer mehr von einem Lauf ohne, bei dem die Datenbanktests übersprungen wurden (`DATABASE_ADMIN_URL` zählt jetzt zum Cache-Schlüssel)
 - App: Läuft die Sitzung ab, während offline Eingetragenes noch nicht übertragen ist, bleibt es auf dem Gerät und geht nach der nächsten Anmeldung mit demselben Konto raus. Vorher löschte die App es. Abmelden mit abgelaufener Sitzung führt jetzt zur Anmeldung (#184)
 - Erster Deploy auf den Server: Caddy kann das Caddyfile lesen, die API ist auch über IPv6 erreichbar, `deploy.sh` bricht ohne ältere Images nicht mehr ab. Der Probelauf in der CI überträgt die Dateien jetzt wie der Deploy und startet über `deploy.sh` (#176)
