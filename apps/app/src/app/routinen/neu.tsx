@@ -8,6 +8,7 @@ import { emptyForm, formProblems, type RoutineForm, toInput } from '../../routin
 import { RoutineEditor } from '../../routines/RoutineEditor.tsx';
 import { Button, Loading, Screen } from '../../ui/components.tsx';
 import { LoadError } from '../../ui/feedback.tsx';
+import { useReveal } from '../../ui/reveal.ts';
 import type { MetricsByType } from '../../workout/draft.ts';
 
 export default function NewRoutineScreen() {
@@ -16,6 +17,7 @@ export default function NewRoutineScreen() {
   const [fields, setFields] = useState<FieldError[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const reveal = useReveal();
 
   useEffect(() => {
     metricsByType()
@@ -34,6 +36,7 @@ export default function NewRoutineScreen() {
     setFields(problems);
     if (problems.length > 0) {
       setError('Bitte prüfe die markierten Felder.');
+      reveal.request();
       return;
     }
     setBusy(true);
@@ -45,12 +48,13 @@ export default function NewRoutineScreen() {
       .catch((caught: unknown) => {
         setError(errorText(caught));
         if (caught instanceof ApiError) setFields(caught.fields);
+        reveal.request();
         setBusy(false);
       });
   };
 
   return (
-    <Screen>
+    <Screen reveal={reveal}>
       <Stack.Screen options={{ title: 'Neue Routine' }} />
       <RoutineEditor form={form} byType={byType} errors={fields} onChange={setForm} />
       <LoadError message={error} />

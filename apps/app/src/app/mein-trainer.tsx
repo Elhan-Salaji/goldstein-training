@@ -13,6 +13,7 @@ import { type ClientLink, currentTrainer } from '../trainer/links.ts';
 import { Card, Divider } from '../ui/Card.tsx';
 import { Body, Button, Field, Heading, Label, Loading, Screen } from '../ui/components.tsx';
 import { ConfirmPanel, LoadError, Notice } from '../ui/feedback.tsx';
+import { useReveal } from '../ui/reveal.ts';
 
 const day = (at: string) => formatLongDay(berlinDay(new Date(at)));
 
@@ -24,11 +25,13 @@ export default function MyTrainerScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [offline, setOffline] = useState(false);
+  const reveal = useReveal();
 
   const fail = (caught: unknown) => {
     setError(errorText(caught));
     setOffline(caught instanceof ApiError && caught.status === 0);
     if (caught instanceof ApiError) setFields(caught.fields);
+    reveal.request();
   };
 
   const load = useCallback(async () => {
@@ -56,6 +59,7 @@ export default function MyTrainerScreen() {
     const problem = emailProblem(email);
     if (problem !== null) {
       setFields([{ field: 'trainerEmail', message: problem }]);
+      reveal.request();
       return;
     }
     run(async () => {
@@ -96,7 +100,7 @@ export default function MyTrainerScreen() {
 
   if (current === null) {
     return (
-      <Screen>
+      <Screen reveal={reveal}>
         <Stack.Screen options={{ title: 'Mein Trainer' }} />
         <Heading>Trainer anfragen</Heading>
         <Body muted>

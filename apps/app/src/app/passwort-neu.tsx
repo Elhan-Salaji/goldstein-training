@@ -7,6 +7,7 @@ import { Card } from '../ui/Card.tsx';
 import { AuthScreen } from '../ui/AuthScreen.tsx';
 import { Button, Field, TextLink } from '../ui/components.tsx';
 import { LoadError, Notice } from '../ui/feedback.tsx';
+import { useReveal } from '../ui/reveal.ts';
 import { space } from '../ui/theme.ts';
 
 /** Ziel des Links aus der Mail: Better Auth hängt ?token=… oder ?error=INVALID_TOKEN an. */
@@ -17,6 +18,7 @@ export default function NewPassword() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
+  const reveal = useReveal();
 
   const usable = token !== undefined && token !== '' && (linkError ?? '') === '';
 
@@ -24,6 +26,7 @@ export default function NewPassword() {
     const problem = passwordProblem(password, repeat);
     if (problem !== null) {
       setError(problem);
+      reveal.request();
       return;
     }
     setBusy(true);
@@ -34,6 +37,7 @@ export default function NewPassword() {
       })
       .catch((caught: unknown) => {
         setError(errorText(caught));
+        reveal.request();
       })
       .finally(() => {
         setBusy(false);
@@ -89,7 +93,7 @@ export default function NewPassword() {
   }
 
   return (
-    <AuthScreen title="Neues Passwort">
+    <AuthScreen title="Neues Passwort" reveal={reveal}>
       <Stack.Screen options={{ title: 'Neues Passwort' }} />
       {content}
     </AuthScreen>

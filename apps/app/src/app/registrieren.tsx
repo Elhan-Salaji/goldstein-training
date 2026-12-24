@@ -15,6 +15,7 @@ import { Card } from '../ui/Card.tsx';
 import { AuthScreen } from '../ui/AuthScreen.tsx';
 import { Body, Button, Field, TextLink } from '../ui/components.tsx';
 import { LoadError, Notice } from '../ui/feedback.tsx';
+import { useReveal } from '../ui/reveal.ts';
 import { space } from '../ui/theme.ts';
 
 export default function SignUp() {
@@ -25,6 +26,7 @@ export default function SignUp() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
+  const reveal = useReveal();
 
   const submit = () => {
     const problem =
@@ -33,6 +35,7 @@ export default function SignUp() {
       passwordProblem(password, repeat);
     if (problem !== null) {
       setError(problem);
+      reveal.request();
       return;
     }
     setBusy(true);
@@ -48,6 +51,7 @@ export default function SignUp() {
       })
       .catch((caught: unknown) => {
         setError(errorText(caught));
+        reveal.request();
       })
       .finally(() => {
         setBusy(false);
@@ -58,7 +62,7 @@ export default function SignUp() {
   const formError = fieldOfProblem(error) === null ? error : '';
 
   return (
-    <AuthScreen title="Registrieren">
+    <AuthScreen title="Registrieren" reveal={reveal}>
       <Stack.Screen options={{ title: 'Registrieren' }} />
       {sent ? (
         <>

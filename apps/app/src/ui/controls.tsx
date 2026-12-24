@@ -1,5 +1,5 @@
 /** Kleine Bedienelemente: Symbolbutton, Zahlenfeld im Satz, Haken, Auswahlfeld und Reiter. */
-import { useState } from 'react';
+import { type ComponentRef, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -8,9 +8,11 @@ import {
   TextInput,
   type TextInputProps,
   View,
+  type ViewInstance,
 } from 'react-native';
 import { ErrorText } from './components.tsx';
 import { Icon, type IconName } from './icons.tsx';
+import { useRevealTarget } from './reveal.ts';
 import { fieldLook, pressState } from './states.ts';
 import { color, radius, size, space, stroke, type } from './theme.ts';
 
@@ -87,6 +89,8 @@ export function SetCell({
   const [focused, setFocused] = useState(false);
   const [hovered, setHovered] = useState(false);
   const disabled = input.editable === false;
+  const ref = useRef<ComponentRef<typeof TextInput>>(null);
+  useRevealTarget(invalid, ref);
   return (
     <View
       style={styles.cellBox}
@@ -98,6 +102,7 @@ export function SetCell({
       }}
     >
       <TextInput
+        ref={ref}
         placeholderTextColor={color.textMuted}
         selectTextOnFocus
         {...({ 'aria-invalid': invalid } as object)}
@@ -217,6 +222,8 @@ export function SelectRow({
   disabled?: boolean;
 }) {
   const invalid = error !== undefined && error !== '';
+  const ref = useRef<ViewInstance>(null);
+  useRevealTarget(invalid, ref);
   return (
     <View style={styles.select}>
       <View style={styles.selectLabel}>
@@ -224,6 +231,7 @@ export function SelectRow({
         {required && <Text style={styles.required}>Pflicht</Text>}
       </View>
       <Pressable
+        ref={ref}
         role="button"
         aria-label={`${label}: ${value ?? placeholder}`}
         aria-disabled={disabled}

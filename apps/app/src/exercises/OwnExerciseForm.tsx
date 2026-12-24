@@ -13,6 +13,7 @@ import { Card } from '../ui/Card.tsx';
 import { Button, Field, Loading } from '../ui/components.tsx';
 import { SelectRow } from '../ui/controls.tsx';
 import { LoadError } from '../ui/feedback.tsx';
+import { useRequestReveal } from '../ui/reveal.ts';
 import { space } from '../ui/theme.ts';
 import {
   emptyForm,
@@ -50,6 +51,7 @@ export function OwnExerciseForm({
   const [fields, setFields] = useState<FieldError[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const requestReveal = useRequestReveal();
 
   useEffect(() => {
     masterData()
@@ -86,7 +88,10 @@ export function OwnExerciseForm({
   const save = () => {
     const problems = ownExerciseProblems(form);
     setFields(problems);
-    if (problems.length > 0) return;
+    if (problems.length > 0) {
+      requestReveal();
+      return;
+    }
     setBusy(true);
     setError('');
     const patch = exercise === undefined ? null : toUpdatePayload(initial, form);
@@ -101,6 +106,7 @@ export function OwnExerciseForm({
       .catch((caught: unknown) => {
         setError(errorText(caught));
         if (caught instanceof ApiError) setFields(caught.fields);
+        requestReveal();
       })
       .finally(() => {
         setBusy(false);

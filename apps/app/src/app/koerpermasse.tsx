@@ -22,6 +22,7 @@ import { useSession } from '../lib/session.tsx';
 import { Card, CardList } from '../ui/Card.tsx';
 import { Body, Button, Chip, Field, Heading, Loading, Screen, Section } from '../ui/components.tsx';
 import { ConfirmPanel, EmptyState, LoadError } from '../ui/feedback.tsx';
+import { useReveal } from '../ui/reveal.ts';
 import { color, size, space, type } from '../ui/theme.ts';
 
 /**
@@ -39,6 +40,7 @@ export default function BodyMeasurements() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [confirmRevoke, setConfirmRevoke] = useState(false);
+  const reveal = useReveal();
 
   const load = useCallback(async () => {
     const consents = await api<Consent[]>('GET', '/consents');
@@ -130,6 +132,7 @@ export default function BodyMeasurements() {
     const problem = valueProblem(metric, input);
     if (problem !== null) {
       setError(problem);
+      reveal.request();
       return;
     }
     run(async () => {
@@ -146,7 +149,7 @@ export default function BodyMeasurements() {
   const shown = values.filter((entry) => entry.metricKey === metric);
 
   return (
-    <Screen>
+    <Screen reveal={reveal}>
       <Stack.Screen options={{ title: 'Körpermaße' }} />
       <Heading>Körpermaße</Heading>
       <View role="radiogroup" aria-label="Messwert" style={styles.chips}>

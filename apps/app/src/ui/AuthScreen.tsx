@@ -3,11 +3,20 @@ import type { ReactNode } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import LOGO from '../../assets/splash-icon.png';
 import { Heading, Screen } from './components.tsx';
+import type { Reveal } from './reveal.ts';
 import { space } from './theme.ts';
 
-export function AuthScreen({ title, children }: { title: string; children: ReactNode }) {
+export function AuthScreen({
+  title,
+  reveal,
+  children,
+}: {
+  title: string;
+  reveal?: Reveal;
+  children: ReactNode;
+}) {
   return (
-    <Screen>
+    <Screen {...(reveal === undefined ? {} : { reveal })}>
       <View style={styles.head}>
         <Image source={LOGO} style={styles.logo} resizeMode="contain" alt="" aria-hidden />
         <Heading>{title}</Heading>

@@ -24,6 +24,7 @@ import {
   View,
 } from 'react-native';
 import { Icon, type IconName } from './icons.tsx';
+import { type Reveal, RevealContext, useRevealScope, useRevealTarget } from './reveal.ts';
 import { type ButtonVariant, buttonLook, fieldLook, pressState, spinnerColor } from './states.ts';
 import { color, layout, radius, size, space, stroke, type } from './theme.ts';
 
@@ -41,23 +42,45 @@ export const colors = {
   danger: color.error,
 };
 
-/** Alte Namen der Eckenradien, wie `colors`. */
-export const corner = {
-  button: radius.md,
-  check: radius.sm,
-  badge: radius.sm,
-  pill: radius.pill,
-} as const;
-
-export function Screen({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
+export function Screen({
+  children,
+  wide = false,
+  reveal,
+}: {
+  children: ReactNode;
+  wide?: boolean;
+  /** Von `useReveal`, wenn das Formular außerhalb der Seite prüft. */
+  reveal?: Reveal;
+}) {
+  const scope = useRevealScope(reveal);
   return (
     <ScrollView
+      ref={scope.scroll}
       keyboardShouldPersistTaps="handled"
       style={styles.screen}
       contentContainerStyle={styles.screenContent}
     >
-      <View style={[styles.column, wide && styles.columnWide]}>{children}</View>
+      <View ref={scope.content} style={[styles.column, wide && styles.columnWide]}>
+        <RevealContext.Provider value={scope.reveal}>{children}</RevealContext.Provider>
+      </View>
     </ScrollView>
+  );
+}
+
+/** Zeile aus Buttons oder Chips, die auf schmalen Bildschirmen umbricht. */
+export function Row({
+  children,
+  label,
+}: {
+  children: ReactNode;
+  /** Mit Namen: Gruppe zur Einfachauswahl. */
+  label?: string;
+}) {
+  const group = label === undefined ? {} : { role: 'radiogroup' as const, 'aria-label': label };
+  return (
+    <View {...group} style={styles.row}>
+      {children}
+    </View>
   );
 }
 
@@ -207,6 +230,7 @@ export function Field({
   const [hovered, setHovered] = useState(false);
   const ref = useRef<ComponentRef<typeof TextInput>>(null);
   useGrowInBrowser(ref, multiline, input.value);
+  useRevealTarget(invalid, ref);
   const look = fieldLook({ error: invalid, focused, hovered, disabled, raised });
   // Der breitere Rahmen darf den Text nicht verschieben.
   const extra = look.borderWidth - stroke.thin;
@@ -431,6 +455,7 @@ const styles = StyleSheet.create({
   columnWide: { maxWidth: layout.appColumnWide },
   flex: { flex: 1 },
   heading: { ...type.h1, color: color.textPrimary, marginBottom: space[2] },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   headingRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space[3] },
   body: { ...type.body, color: color.textSecondary },
   muted: { color: color.textMuted },

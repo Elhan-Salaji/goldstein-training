@@ -7,6 +7,7 @@ import { Card } from '../ui/Card.tsx';
 import { AuthScreen } from '../ui/AuthScreen.tsx';
 import { Body, Button, Field, TextLink } from '../ui/components.tsx';
 import { LoadError, Notice } from '../ui/feedback.tsx';
+import { useReveal } from '../ui/reveal.ts';
 import { space } from '../ui/theme.ts';
 
 export default function ForgotPassword() {
@@ -14,11 +15,13 @@ export default function ForgotPassword() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
+  const reveal = useReveal();
 
   const submit = () => {
     const problem = emailProblem(email);
     if (problem !== null) {
       setError(problem);
+      reveal.request();
       return;
     }
     setBusy(true);
@@ -41,7 +44,7 @@ export default function ForgotPassword() {
   const emailError = fieldOfProblem(error) === 'email' ? error : undefined;
 
   return (
-    <AuthScreen title="Passwort vergessen">
+    <AuthScreen title="Passwort vergessen" reveal={reveal}>
       <Stack.Screen options={{ title: 'Passwort vergessen' }} />
       {sent ? (
         <>

@@ -2,6 +2,7 @@
  * Karten, Listenzeilen und Kennzahlen. Eine Karte ist ein eigenständiges
  * Objekt mit Fläche und Rahmen; Karten stecken nie in Karten.
  */
+import { type Href, Link } from 'expo-router';
 import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Icon } from './icons.tsx';
@@ -58,6 +59,7 @@ export function ListRow({
   leading,
   trailing,
   onPress,
+  href,
   role = 'button',
   accessibilityLabel,
   selected = false,
@@ -74,6 +76,8 @@ export function ListRow({
   trailing?: ReactNode;
   /** Vorhanden: antippbar, rechts mit Pfeil. */
   onPress?: (() => void) | undefined;
+  /** Statt `onPress`: echter Link, im Browser mit eigener Adresse. */
+  href?: Href;
   role?: 'button' | 'link';
   accessibilityLabel?: string;
   selected?: boolean;
@@ -102,7 +106,7 @@ export function ListRow({
       </View>
       {trailing}
       {selected && <Icon name="check" color={color.textPrimary} size={20} />}
-      {onPress !== undefined && !disabled && (
+      {(onPress !== undefined || href !== undefined) && !disabled && (
         <Icon
           name={expanded === undefined ? 'forward' : expanded ? 'up' : 'down'}
           color={color.textMuted}
@@ -111,6 +115,23 @@ export function ListRow({
       )}
     </>
   );
+  if (href !== undefined) {
+    return (
+      <Link href={href} asChild>
+        {/* Link reicht keine Stilfunktion durch, deshalb liegt das Aussehen innen. */}
+        <Pressable aria-label={accessibilityLabel} {...({ dataSet: { focus: 'inner' } } as object)}>
+          {(state) => {
+            const { pressed, hovered } = pressState(state);
+            return (
+              <View style={[styles.row, (pressed || hovered === true) && styles.pressed]}>
+                {content}
+              </View>
+            );
+          }}
+        </Pressable>
+      </Link>
+    );
+  }
   if (onPress === undefined) {
     return <View style={[styles.row, selected && styles.selected]}>{content}</View>;
   }

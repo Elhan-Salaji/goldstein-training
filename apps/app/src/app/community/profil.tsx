@@ -12,6 +12,7 @@ import { useSession } from '../../lib/session.tsx';
 import { Card, CardList, ListRow } from '../../ui/Card.tsx';
 import { Body, Button, Field, Label, Loading, Screen } from '../../ui/components.tsx';
 import { LoadError, Notice } from '../../ui/feedback.tsx';
+import { useReveal } from '../../ui/reveal.ts';
 import { pressState } from '../../ui/states.ts';
 import { color, radius, size, space, stroke, type } from '../../ui/theme.ts';
 
@@ -44,6 +45,7 @@ export default function CommunityProfileScreen() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
+  const reveal = useReveal();
 
   useEffect(() => {
     network<Profile | null>('GET', '/profile')
@@ -84,6 +86,7 @@ export default function CommunityProfileScreen() {
           message: '3 bis 30 Zeichen: Buchstaben, Ziffern, Punkt und Unterstrich.',
         },
       ]);
+      reveal.request();
       return;
     }
     setBusy(true);
@@ -99,6 +102,7 @@ export default function CommunityProfileScreen() {
       .catch((caught: unknown) => {
         setError(errorText(caught));
         if (caught instanceof ApiError) setFields(caught.fields);
+        reveal.request();
       })
       .finally(() => {
         setBusy(false);
@@ -111,7 +115,7 @@ export default function CommunityProfileScreen() {
   };
 
   return (
-    <Screen>
+    <Screen reveal={reveal}>
       <Stack.Screen options={{ title: 'Community-Profil' }} />
       <Card style={styles.fields}>
         <Field

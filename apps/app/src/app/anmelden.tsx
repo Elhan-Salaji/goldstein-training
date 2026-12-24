@@ -9,6 +9,7 @@ import { Card } from '../ui/Card.tsx';
 import { AuthScreen } from '../ui/AuthScreen.tsx';
 import { Body, Button, Field, TextLink } from '../ui/components.tsx';
 import { LoadError } from '../ui/feedback.tsx';
+import { useReveal } from '../ui/reveal.ts';
 import { space } from '../ui/theme.ts';
 
 interface SignInResponse {
@@ -24,6 +25,7 @@ export default function SignIn() {
   const [needsCode, setNeedsCode] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const reveal = useReveal();
 
   const run = (action: () => Promise<void>) => {
     setBusy(true);
@@ -32,6 +34,7 @@ export default function SignIn() {
     action()
       .catch((caught: unknown) => {
         setError(errorText(caught));
+        reveal.request();
         setUnverified(caught instanceof ApiError && caught.code === 'EMAIL_NOT_VERIFIED');
       })
       .finally(() => {
@@ -79,7 +82,7 @@ export default function SignIn() {
   const formError = fieldOfProblem(error) === null ? error : '';
 
   return (
-    <AuthScreen title="Anmelden">
+    <AuthScreen title="Anmelden" reveal={reveal}>
       <Stack.Screen options={{ title: 'Anmelden' }} />
       {needsCode ? (
         <Card style={styles.form}>

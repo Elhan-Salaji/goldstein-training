@@ -8,6 +8,7 @@ import { formProblems, fromRoutine, type RoutineForm, toInput } from '../../rout
 import { RoutineEditor } from '../../routines/RoutineEditor.tsx';
 import { Body, Button, Loading, Screen } from '../../ui/components.tsx';
 import { ConfirmPanel, LoadError, Notice } from '../../ui/feedback.tsx';
+import { useReveal } from '../../ui/reveal.ts';
 import type { MetricsByType } from '../../workout/draft.ts';
 import { startWorkout } from '../../workout/start.ts';
 
@@ -20,6 +21,7 @@ export default function EditRoutineScreen() {
   const [error, setError] = useState('');
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'starting'>('idle');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const reveal = useReveal();
 
   useEffect(() => {
     Promise.all([api<RoutineDetail>('GET', `/routines/${id}`), metricsByType()])
@@ -42,6 +44,7 @@ export default function EditRoutineScreen() {
     setFields(problems);
     if (problems.length > 0) {
       setError('Bitte prüfe die markierten Felder.');
+      reveal.request();
       return false;
     }
     setStatus('saving');
@@ -55,6 +58,7 @@ export default function EditRoutineScreen() {
     } catch (caught) {
       setError(errorText(caught));
       if (caught instanceof ApiError) setFields(caught.fields);
+      reveal.request();
       setStatus('idle');
       return false;
     }
@@ -82,7 +86,7 @@ export default function EditRoutineScreen() {
   };
 
   return (
-    <Screen>
+    <Screen reveal={reveal}>
       <Stack.Screen options={{ title: form.name === '' ? 'Routine' : form.name }} />
       {fromTrainer && <Body muted>Diese Routine hat dein Trainer für dich angelegt.</Body>}
       <RoutineEditor
