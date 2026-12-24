@@ -49,6 +49,8 @@ test('Workout loggen: leer starten, Übung hinzufügen, Sätze abhaken, abschlie
   await expect(visible(page.getByText('2 Sätze: 60 × 8 · 62,5 × 8'))).toBeVisible();
   await expect(visible(page.getByText('980 kg'))).toBeVisible();
 
+  // Die Zeile zur Sichtbarkeit lädt nach und schiebt die Buttons darunter nach unten.
+  await expect(visible(page.getByRole('button', { name: 'Sichtbarkeit ändern' }))).toBeVisible();
   await visible(page.getByRole('button', { name: 'Zur Startseite' })).click();
   await expect(visible(page.getByText('Neuer Rekord', { exact: false }))).toBeVisible();
   expect(errors).toEqual([]);
