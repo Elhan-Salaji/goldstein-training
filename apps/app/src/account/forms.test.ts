@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appUrl, emailProblem, fileNameFrom, passwordProblem } from './forms.ts';
+import { appUrl, emailProblem, fieldOfProblem, fileNameFrom, passwordProblem } from './forms.ts';
 
 describe('Konto-Formulare', () => {
   it('Passwort: Länge und Wiederholung', () => {
@@ -34,5 +34,20 @@ describe('Konto-Formulare', () => {
     expect(appUrl('/passwort-neu', undefined, 'https://goldsteinpt.de/app/')).toBe(
       'https://goldsteinpt.de/app/passwort-neu',
     );
+  });
+});
+
+describe('Meldung am Feld', () => {
+  it('ordnet jede Prüfmeldung ihrem Feld zu', () => {
+    expect(fieldOfProblem(emailProblem('x') ?? '')).toBe('email');
+    expect(fieldOfProblem(passwordProblem('kurz') ?? '')).toBe('password');
+    expect(fieldOfProblem(passwordProblem('x'.repeat(129)) ?? '')).toBe('password');
+    expect(fieldOfProblem(passwordProblem('x'.repeat(12), 'y'.repeat(12)) ?? '')).toBe('repeat');
+    expect(fieldOfProblem('Bitte gib deinen Namen ein.')).toBe('name');
+  });
+
+  it('lässt andere Meldungen beim Formular', () => {
+    expect(fieldOfProblem('E-Mail oder Passwort stimmt nicht.')).toBeNull();
+    expect(fieldOfProblem('')).toBeNull();
   });
 });

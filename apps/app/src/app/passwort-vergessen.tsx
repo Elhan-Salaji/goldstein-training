@@ -1,8 +1,13 @@
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { appUrl, currentLocation, emailProblem } from '../account/forms.ts';
+import { StyleSheet } from 'react-native';
+import { appUrl, currentLocation, emailProblem, fieldOfProblem } from '../account/forms.ts';
 import { api, errorText } from '../lib/api.ts';
-import { Body, Button, ErrorText, Field, Heading, Screen, TextLink } from '../ui/components.tsx';
+import { Card } from '../ui/Card.tsx';
+import { AuthScreen } from '../ui/AuthScreen.tsx';
+import { Body, Button, Field, TextLink } from '../ui/components.tsx';
+import { LoadError, Notice } from '../ui/feedback.tsx';
+import { space } from '../ui/theme.ts';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
@@ -33,37 +38,45 @@ export default function ForgotPassword() {
       });
   };
 
+  const emailError = fieldOfProblem(error) === 'email' ? error : undefined;
+
   return (
-    <Screen>
+    <AuthScreen title="Passwort vergessen">
       <Stack.Screen options={{ title: 'Passwort vergessen' }} />
-      <Heading>Passwort vergessen</Heading>
       {sent ? (
         <>
-          <Body>
-            Wenn es zu {email.trim()} ein Konto gibt, bekommst du gleich eine Mail mit einem Link.
-            Er gilt eine Stunde.
-          </Body>
+          <Notice kind="success">
+            {`Wenn es zu ${email.trim()} ein Konto gibt, bekommst du gleich eine Mail mit einem Link. Er gilt eine Stunde.`}
+          </Notice>
           <TextLink href="/anmelden">Zur Anmeldung</TextLink>
         </>
       ) : (
         <>
-          <Body muted>
-            Gib deine E-Mail-Adresse ein. Wir schicken dir einen Link für ein neues Passwort.
-          </Body>
-          <Field
-            label="E-Mail"
-            value={email}
-            onChangeText={setEmail}
-            inputMode="email"
-            autoComplete="email"
-            autoCapitalize="none"
-            onSubmitEditing={submit}
-          />
-          <ErrorText>{error}</ErrorText>
-          <Button label="Link schicken" onPress={submit} busy={busy} />
+          <Card style={styles.form}>
+            <Body muted>
+              Gib deine E-Mail-Adresse ein. Wir schicken dir einen Link für ein neues Passwort.
+            </Body>
+            <Field
+              label="E-Mail"
+              required
+              value={email}
+              onChangeText={setEmail}
+              inputMode="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              onSubmitEditing={submit}
+              error={emailError}
+            />
+            <LoadError message={emailError === undefined ? error : ''} />
+            <Button label="Link schicken" stretch onPress={submit} busy={busy} />
+          </Card>
           <TextLink href="/anmelden">Zurück zur Anmeldung</TextLink>
         </>
       )}
-    </Screen>
+    </AuthScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  form: { gap: space[4] },
+});

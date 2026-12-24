@@ -1,9 +1,21 @@
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { appUrl, currentLocation, emailProblem, passwordProblem } from '../account/forms.ts';
+import { StyleSheet } from 'react-native';
+import {
+  appUrl,
+  currentLocation,
+  emailProblem,
+  fieldOfProblem,
+  type FormField,
+  passwordProblem,
+} from '../account/forms.ts';
 import { api, errorText } from '../lib/api.ts';
 import { LEGAL_URLS } from '../lib/legal.ts';
-import { Body, Button, ErrorText, Field, Heading, Screen, TextLink } from '../ui/components.tsx';
+import { Card } from '../ui/Card.tsx';
+import { AuthScreen } from '../ui/AuthScreen.tsx';
+import { Body, Button, Field, TextLink } from '../ui/components.tsx';
+import { LoadError, Notice } from '../ui/feedback.tsx';
+import { space } from '../ui/theme.ts';
 
 export default function SignUp() {
   const [name, setName] = useState('');
@@ -42,58 +54,78 @@ export default function SignUp() {
       });
   };
 
+  const errorFor = (field: FormField) => (fieldOfProblem(error) === field ? error : undefined);
+  const formError = fieldOfProblem(error) === null ? error : '';
+
   return (
-    <Screen>
+    <AuthScreen title="Registrieren">
       <Stack.Screen options={{ title: 'Registrieren' }} />
-      <Heading>Registrieren</Heading>
       {sent ? (
         <>
           {/* Gleiche Antwort für neue und bekannte Adressen, damit niemand Konten erraten kann. */}
-          <Body>
-            Fast geschafft. Wir haben dir eine Mail an {email.trim()} geschickt. Bestätige darin
-            deine Adresse, danach kannst du dich anmelden. Der Link gilt eine Stunde.
-          </Body>
+          <Notice kind="success">
+            {`Fast geschafft. Wir haben dir eine Mail an ${email.trim()} geschickt. Bestätige darin deine Adresse, danach kannst du dich anmelden. Der Link gilt eine Stunde.`}
+          </Notice>
           <TextLink href="/anmelden">Zur Anmeldung</TextLink>
         </>
       ) : (
         <>
-          <Field label="Name" value={name} onChangeText={setName} autoComplete="name" />
-          <Field
-            label="E-Mail"
-            value={email}
-            onChangeText={setEmail}
-            inputMode="email"
-            autoComplete="email"
-            autoCapitalize="none"
-          />
-          <Field
-            label="Passwort (mindestens 12 Zeichen)"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            autoComplete="new-password"
-          />
-          <Field
-            label="Passwort wiederholen"
-            value={repeat}
-            onChangeText={setRepeat}
-            secureTextEntry
-            autoComplete="new-password"
-            onSubmitEditing={submit}
-          />
-          <Body muted>Ein langer Satz ist sicherer als ein kurzes Wort mit Sonderzeichen.</Body>
-          <Body muted>
-            Mit der Registrierung bestätigst du, dass du mindestens 16 Jahre alt bist, und
-            akzeptierst die Nutzungsbedingungen. Wie wir mit deinen Daten umgehen, steht in der
-            Datenschutzerklärung.
-          </Body>
-          <TextLink href={LEGAL_URLS.nutzungsbedingungen}>Nutzungsbedingungen lesen</TextLink>
-          <TextLink href={LEGAL_URLS.datenschutz}>Datenschutzerklärung lesen</TextLink>
-          <ErrorText>{error}</ErrorText>
-          <Button label="Konto anlegen" onPress={submit} busy={busy} />
+          <Card style={styles.form}>
+            <Field
+              label="Name"
+              required
+              value={name}
+              onChangeText={setName}
+              autoComplete="name"
+              error={errorFor('name')}
+            />
+            <Field
+              label="E-Mail"
+              required
+              value={email}
+              onChangeText={setEmail}
+              inputMode="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              error={errorFor('email')}
+            />
+            <Field
+              label="Passwort (mindestens 12 Zeichen)"
+              required
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoComplete="new-password"
+              error={errorFor('password')}
+            />
+            <Field
+              label="Passwort wiederholen"
+              required
+              value={repeat}
+              onChangeText={setRepeat}
+              secureTextEntry
+              autoComplete="new-password"
+              onSubmitEditing={submit}
+              error={errorFor('repeat')}
+            />
+            <Body muted>Ein langer Satz ist sicherer als ein kurzes Wort mit Sonderzeichen.</Body>
+            <Body muted>
+              Mit der Registrierung bestätigst du, dass du mindestens 16 Jahre alt bist, und
+              akzeptierst die Nutzungsbedingungen. Wie wir mit deinen Daten umgehen, steht in der
+              Datenschutzerklärung.
+            </Body>
+            <TextLink href={LEGAL_URLS.nutzungsbedingungen}>Nutzungsbedingungen lesen</TextLink>
+            <TextLink href={LEGAL_URLS.datenschutz}>Datenschutzerklärung lesen</TextLink>
+            <LoadError message={formError} />
+            <Button label="Konto anlegen" stretch onPress={submit} busy={busy} />
+          </Card>
           <TextLink href="/anmelden">Ich habe schon ein Konto</TextLink>
         </>
       )}
-    </Screen>
+    </AuthScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  form: { gap: space[4] },
+});

@@ -1,11 +1,15 @@
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { Platform } from 'react-native';
-import { appUrl, currentLocation } from '../account/forms.ts';
+import { Platform, StyleSheet } from 'react-native';
+import { appUrl, currentLocation, fieldOfProblem, type FormField } from '../account/forms.ts';
 import { api, ApiError, errorText } from '../lib/api.ts';
 import { useSession } from '../lib/session.tsx';
 import { usesToken } from '../lib/token.ts';
-import { Body, Button, ErrorText, Field, Heading, Screen, TextLink } from '../ui/components.tsx';
+import { Card } from '../ui/Card.tsx';
+import { AuthScreen } from '../ui/AuthScreen.tsx';
+import { Body, Button, Field, TextLink } from '../ui/components.tsx';
+import { LoadError } from '../ui/feedback.tsx';
+import { space } from '../ui/theme.ts';
 
 interface SignInResponse {
   twoFactorRedirect?: boolean;
@@ -71,15 +75,18 @@ export default function SignIn() {
     });
   };
 
+  const errorFor = (field: FormField) => (fieldOfProblem(error) === field ? error : undefined);
+  const formError = fieldOfProblem(error) === null ? error : '';
+
   return (
-    <Screen>
+    <AuthScreen title="Anmelden">
       <Stack.Screen options={{ title: 'Anmelden' }} />
-      <Heading>Anmelden</Heading>
       {needsCode ? (
-        <>
+        <Card style={styles.form}>
           <Body muted>Gib den sechsstelligen Code aus deiner Authenticator-App ein.</Body>
           <Field
             label="Code"
+            required
             value={code}
             onChangeText={setCode}
             inputMode="numeric"
@@ -87,37 +94,48 @@ export default function SignIn() {
             maxLength={6}
             onSubmitEditing={verify}
             autoFocus
+            error={errorFor('code')}
           />
-          <ErrorText>{error}</ErrorText>
-          <Button label="Bestätigen" onPress={verify} busy={busy} />
-        </>
+          <LoadError message={formError} />
+          <Button label="Bestätigen" stretch onPress={verify} busy={busy} />
+        </Card>
       ) : (
         <>
-          <Field
-            label="E-Mail"
-            value={email}
-            onChangeText={setEmail}
-            inputMode="email"
-            autoComplete="email"
-            autoCapitalize="none"
-          />
-          <Field
-            label="Passwort"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            autoComplete="current-password"
-            onSubmitEditing={signIn}
-          />
-          <ErrorText>{error}</ErrorText>
-          {unverified && (
-            <Body muted>Wir haben dir gerade einen neuen Bestätigungslink geschickt.</Body>
-          )}
-          <Button label="Anmelden" onPress={signIn} busy={busy} />
+          <Card style={styles.form}>
+            <Field
+              label="E-Mail"
+              required
+              value={email}
+              onChangeText={setEmail}
+              inputMode="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              error={errorFor('email')}
+            />
+            <Field
+              label="Passwort"
+              required
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoComplete="current-password"
+              onSubmitEditing={signIn}
+              error={errorFor('password')}
+            />
+            <LoadError message={formError} />
+            {unverified && (
+              <Body muted>Wir haben dir gerade einen neuen Bestätigungslink geschickt.</Body>
+            )}
+            <Button label="Anmelden" stretch onPress={signIn} busy={busy} />
+          </Card>
           <TextLink href="/passwort-vergessen">Passwort vergessen?</TextLink>
           <TextLink href="/registrieren">Neu hier? Konto anlegen</TextLink>
         </>
       )}
-    </Screen>
+    </AuthScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  form: { gap: space[4] },
+});

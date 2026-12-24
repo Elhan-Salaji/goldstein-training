@@ -1,0 +1,23 @@
+/** Rahmen für Anmeldung, Registrierung und Passwort: Logo, Überschrift, darunter der Inhalt. */
+import type { ReactNode } from 'react';
+import { Image, StyleSheet, View } from 'react-native';
+import LOGO from '../../assets/splash-icon.png';
+import { Heading, Screen } from './components.tsx';
+import { space } from './theme.ts';
+
+export function AuthScreen({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Screen>
+      <View style={styles.head}>
+        <Image source={LOGO} style={styles.logo} resizeMode="contain" alt="" aria-hidden />
+        <Heading>{title}</Heading>
+      </View>
+      {children}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  head: { alignItems: 'center', gap: space[3] },
+  logo: { width: 96, height: 72 },
+});
