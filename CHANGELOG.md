@@ -83,6 +83,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Kontaktformular verweist aufs Telefon, wenn der Server den Versand nicht anbietet (#108)
 - Website: aktuelle Telefonnummer 01767466069 in Header, Buttons, Footer und WhatsApp (vorher 015565896413)
 
+### Entfernt
+
+- Design-Tokens aus der Zeit vor dem geschärften Design: Palette, alte Farben, Schriften (Open Sans), Typografie, Button-, Feld-, Layout- und Radiuswerte samt 115 CSS-Variablen. Website und App sehen unverändert aus (#219)
+
 ### Behoben
 
 - App: Gewichte, Zeiten und Strecken sind auch bei 320 px vollständig lesbar (unter 420 px steht „Letztes Mal“ unter der Zeile), lange Titel brechen um, jede Ansicht hat genau eine Hauptüberschrift (#209)
