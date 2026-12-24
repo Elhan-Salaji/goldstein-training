@@ -11,7 +11,7 @@ export const categories: Record<string, string> = {
 
 export const tags: Record<string, string> = {
   '20-rabatt': '20% Rabatt',
-  '2026': '2026',
+  '2027': '2027',
   neujahrsziele: 'Neujahrsziele',
   'reden-ist-silber-taten-sind-gold': 'Reden ist Silber Taten sind Gold',
   weiterbildung: 'Weiterbildung.',
