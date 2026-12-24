@@ -41,3 +41,7 @@ Die Website soll so schnell wie möglich live gehen, noch bevor der Hetzner-Serv
 - Tests mit PHP 8.2 (wie Hostinger) in `apps/website/test/kontakt-php.test.ts`, darunter Rätsel aus altcha-lib, damit beide Seiten zusammenpassen.
 
 Damit gilt für die Übergangszeit, was oben unter „Verworfen“ steht: eine zweite Sprache und eine zweite Angriffsfläche. Das nehmen wir für einen früheren Start in Kauf. Sobald die API läuft, wird das Skript gelöscht (Runbook `docs/runbooks/website-live.md`).
+
+## Nachtrag 24.12.2026
+
+Mit ADR 0017 entfällt das PHP-Skript. Caddy reicht `/kontakt` auf goldsteinpt.de an die API weiter.
