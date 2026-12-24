@@ -31,7 +31,7 @@ export function TabButton({ children, style, ...props }: ComponentProps<typeof P
         setPressed(false);
         props.onPressOut?.(event);
       }}
-      style={[style, pressed && styles.pressed]}
+      style={[style, styles.button, pressed && styles.pressed]}
     >
       {active && <View style={styles.indicator} />}
       <Hover value={hovered}>{children}</Hover>
@@ -58,6 +58,8 @@ export function TabLabel({ title, focused }: { title: string; focused: boolean }
 }
 
 const styles = StyleSheet.create({
+  // Ohne den Seitenabstand der Bibliothek passt „Community“ auch auf 320 px.
+  button: { paddingHorizontal: 0 },
   pressed: { backgroundColor: color.surface2 },
   indicator: {
     position: 'absolute',
