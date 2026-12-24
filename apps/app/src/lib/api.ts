@@ -25,6 +25,7 @@ type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 /** Fehlercodes von Better Auth, die Texte dort sind englisch. */
 const AUTH_MESSAGES: Record<string, string> = {
+  INVALID_EMAIL: 'Bitte gib eine gültige E-Mail-Adresse ein.',
   INVALID_EMAIL_OR_PASSWORD: 'E-Mail oder Passwort stimmt nicht.',
   INVALID_PASSWORD: 'Das Passwort stimmt nicht.',
   EMAIL_NOT_VERIFIED: 'Bitte bestätige zuerst deine E-Mail-Adresse.',
