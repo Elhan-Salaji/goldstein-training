@@ -6,6 +6,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- Design-Tokens für das geschärfte Design mit Grundton `#141618`, neben den bisherigen und mit geprüften Kontrasten. Website und App sehen unverändert aus (#204)
 - Maestro-Abläufe für eigene Übungen und den Monatsüberblick, achtes Store-Bild mit dem Monatsüberblick (#163)
 - Monatsüberblick auch für Trainer auf der Kundenseite, mit eigener Monatswahl (`GET /trainer/clients/:clientId/stats/month`) (#155)
 - Monatsüberblick im Verlauf: Workouts, Zeit, Volumen und Sätze im Vergleich zum Vormonat, Sätze pro Muskelgruppe mit Aufklappen bis zum Muskel. Blättert mit dem Kalender, funktioniert offline (#144)
@@ -79,6 +80,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Behoben
 
+- Tests: Ein Lauf mit Datenbank bekommt keinen Turbo-Cache-Treffer mehr von einem Lauf ohne, bei dem die Datenbanktests übersprungen wurden (`DATABASE_ADMIN_URL` zählt jetzt zum Cache-Schlüssel)
 - App: Läuft die Sitzung ab, während offline Eingetragenes noch nicht übertragen ist, bleibt es auf dem Gerät und geht nach der nächsten Anmeldung mit demselben Konto raus. Vorher löschte die App es. Abmelden mit abgelaufener Sitzung führt jetzt zur Anmeldung (#184)
 - Erster Deploy auf den Server: Caddy kann das Caddyfile lesen, die API ist auch über IPv6 erreichbar, `deploy.sh` bricht ohne ältere Images nicht mehr ab. Der Probelauf in der CI überträgt die Dateien jetzt wie der Deploy und startet über `deploy.sh` (#176)
 - App: Späte Antworten überschreiben keine neueren mehr. Nach schnellem Blättern zeigte der Monatsüberblick sonst den falschen Monat, betroffen waren auch Kalender, Statistik-Zeitraum und Übungssuche (#165)
