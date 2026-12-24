@@ -133,7 +133,7 @@ export default function MyTrainerScreen() {
     <Screen>
       <Stack.Screen options={{ title: 'Mein Trainer' }} />
       <View style={{ gap: 4 }}>
-        <Label accent>{active ? 'Verbunden' : 'Angefragt'}</Label>
+        <Label>{active ? 'Verbunden' : 'Angefragt'}</Label>
         <Heading>{current.partner.name}</Heading>
         <Body muted>{current.partner.email}</Body>
       </View>

@@ -37,7 +37,7 @@ export function WorkoutReport({
   return (
     <>
       <View style={{ gap: 4 }}>
-        <Label accent>{label}</Label>
+        <Label>{label}</Label>
         <Text role="heading" aria-level={1} style={styles.title}>
           {workout.name}
         </Text>

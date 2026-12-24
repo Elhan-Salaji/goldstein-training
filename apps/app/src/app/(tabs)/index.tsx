@@ -284,7 +284,7 @@ function RecordBlock({ record }: { record: LatestRecord }) {
     <View style={styles.record}>
       <Icon name="trophy" color={colors.accent} size={30} strokeWidth={1.6} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Label accent>Neuer Rekord · {formatWeekday(record.day)}</Label>
+        <Label>Neuer Rekord · {formatWeekday(record.day)}</Label>
         <Text style={styles.strong}>
           {record.exerciseName}: {detail}
         </Text>

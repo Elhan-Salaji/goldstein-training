@@ -1,10 +1,17 @@
 /**
- * Grundbausteine im Stil von goldsteinpt.de: dunkler Grund, Gold als Akzent,
- * abgerundete Buttons in Großbuchstaben.
+ * Grundbausteine nach den Design-Vorgaben „Schärfen“: Seite, Überschriften,
+ * Buttons, Felder und Chips. Farben und Maße kommen aus ui/theme.ts.
  */
-import { palette } from '@gt/design-tokens';
 import { type Href, Link } from 'expo-router';
-import { type ComponentRef, type ReactNode, type RefObject, useLayoutEffect, useRef } from 'react';
+import {
+  type ComponentRef,
+  type ReactNode,
+  type RefObject,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -16,19 +23,31 @@ import {
   type TextInputProps,
   View,
 } from 'react-native';
+import { Icon, type IconName } from './icons.tsx';
+import { type ButtonVariant, buttonLook, fieldLook, pressState, spinnerColor } from './states.ts';
+import { color, layout, radius, size, space, stroke, type } from './theme.ts';
 
+/**
+ * Alte Namen für die Ansichten, die noch nicht umgestellt sind. Neue Stellen
+ * nutzen `color` aus ui/theme.ts.
+ */
 export const colors = {
-  background: palette.carbon,
-  surface: palette.graphite,
-  text: palette.white,
-  muted: palette.silver,
-  accent: palette.gold,
-  border: palette.graphite,
-  danger: '#ff6b6b',
+  background: color.background,
+  surface: color.surface1,
+  text: color.textPrimary,
+  muted: color.textSecondary,
+  accent: color.accent,
+  border: color.borderSubtle,
+  danger: color.error,
 };
 
-/** Eckenradien: Buttons abgerundet, Haken und Abzeichen etwas weniger, Chips als Pille (#139). */
-export const corner = { button: 10, check: 8, badge: 6, pill: 999 } as const;
+/** Alte Namen der Eckenradien, wie `colors`. */
+export const corner = {
+  button: radius.md,
+  check: radius.sm,
+  badge: radius.sm,
+  pill: radius.pill,
+} as const;
 
 export function Screen({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   return (
@@ -42,11 +61,19 @@ export function Screen({ children, wide = false }: { children: ReactNode; wide?:
   );
 }
 
-export function Heading({ children }: { children: ReactNode }) {
-  return (
-    <Text role="heading" style={styles.heading}>
+/** Seitenüberschrift eines Reiters, rechts höchstens eine Symbol-Aktion. */
+export function Heading({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  const title = (
+    <Text role="heading" aria-level={1} style={styles.heading}>
       {children}
     </Text>
+  );
+  if (action === undefined) return title;
+  return (
+    <View style={styles.headingRow}>
+      <View style={styles.flex}>{title}</View>
+      {action}
+    </View>
   );
 }
 
@@ -54,12 +81,15 @@ export function Body({ children, muted = false }: { children: ReactNode; muted?:
   return <Text style={[styles.body, muted && styles.muted]}>{children}</Text>;
 }
 
-export function ErrorText({ children }: { children: ReactNode }) {
+export function ErrorText({ children, id }: { children: ReactNode; id?: string }) {
   if (children === null || children === undefined || children === '') return null;
   return (
-    <Text role="alert" style={styles.error}>
-      {children}
-    </Text>
+    <View style={styles.errorRow}>
+      <Icon name="alert" color={color.error} size={16} />
+      <Text role="alert" nativeID={id} style={styles.error}>
+        {children}
+      </Text>
+    </View>
   );
 }
 
@@ -67,50 +97,77 @@ export function Button({
   label,
   onPress,
   busy = false,
+  disabled = false,
   variant = 'primary',
   stretch = false,
+  compact = false,
+  icon,
+  role = 'button',
   accessibilityLabel,
 }: {
   label: string;
   onPress: () => void;
   busy?: boolean;
-  variant?: 'primary' | 'secondary' | 'danger' | 'quiet';
+  disabled?: boolean;
+  variant?: ButtonVariant;
   /** Volle Breite bzw. restlicher Platz in einer Zeile. */
   stretch?: boolean;
+  /** 44 statt 52 hoch, auch wenn der Button die volle Breite hat. */
+  compact?: boolean;
+  icon?: IconName;
+  role?: 'button' | 'link';
   accessibilityLabel?: string;
 }) {
+  const name = accessibilityLabel ?? label;
+  const locked = busy || disabled;
+  // Stille Buttons sind unterstrichen, außer ein Symbol oder „+“ kennzeichnet sie.
+  const underline = variant === 'quiet' && icon === undefined && !label.startsWith('+');
+  const tall = stretch && !compact && variant !== 'quiet';
   return (
     <Pressable
-      role="button"
-      aria-label={accessibilityLabel}
+      role={role}
+      aria-label={name}
+      aria-disabled={locked}
+      aria-busy={busy}
       // Feste Kennung für UI-Tests (Maestro), auch wenn eine Überschrift gleich lautet.
-      testID={`button:${accessibilityLabel ?? label}`}
-      accessibilityState={{ disabled: busy, busy }}
-      disabled={busy}
+      testID={`button:${name}`}
+      disabled={locked}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        stretch && styles.buttonStretch,
-        variant === 'secondary' && styles.buttonSecondary,
-        variant === 'danger' && styles.buttonDanger,
-        variant === 'quiet' && styles.buttonQuiet,
-        (pressed || busy) && styles.buttonPressed,
-      ]}
+      style={(state) => {
+        const look = buttonLook(variant, { ...pressState(state), disabled });
+        return [
+          styles.button,
+          tall && styles.buttonTall,
+          stretch && styles.buttonStretch,
+          { backgroundColor: look.background, borderColor: look.border },
+          look.shrink && styles.shrink,
+        ];
+      }}
     >
-      {busy ? (
-        <ActivityIndicator color={variant === 'primary' ? colors.background : colors.text} />
-      ) : (
-        <Text
-          style={[
-            styles.buttonText,
-            variant === 'secondary' && styles.buttonTextSecondary,
-            variant === 'danger' && styles.buttonTextDanger,
-            variant === 'quiet' && styles.buttonTextQuiet,
-          ]}
-        >
-          {label}
-        </Text>
-      )}
+      {(state) => {
+        const look = buttonLook(variant, { ...pressState(state), disabled });
+        return (
+          <>
+            <View style={[styles.buttonContent, busy && styles.hidden]}>
+              {icon !== undefined && <Icon name={icon} color={look.text} size={20} />}
+              <Text
+                style={[
+                  variant === 'quiet' ? styles.buttonTextQuiet : styles.buttonText,
+                  { color: look.text },
+                  underline && styles.underline,
+                ]}
+              >
+                {label}
+              </Text>
+            </View>
+            {busy && (
+              <View style={styles.spinner}>
+                <ActivityIndicator color={spinnerColor[variant]} />
+              </View>
+            )}
+          </>
+        );
+      }}
     </Pressable>
   );
 }
@@ -125,34 +182,95 @@ export function TextLink({ href, children }: { href: Href; children: ReactNode }
 }
 
 /** Höhe eines einzeiligen Felds, zugleich Mindesthöhe mehrzeiliger Felder. */
-const FIELD_HEIGHT = 45;
+const FIELD_HEIGHT = size.field;
 /** Bis hierhin wächst ein mehrzeiliges Feld mit dem Text, danach scrollt es (#140). */
 const MULTILINE_MAX_HEIGHT = 200;
 
 export function Field({
   label,
   error,
+  required = false,
+  raised = false,
   ...input
-}: TextInputProps & { label: string; error?: string | undefined }) {
+}: TextInputProps & {
+  label: string;
+  error?: string | undefined;
+  required?: boolean;
+  /** Feld auf surface2, z. B. in einer Überlagerung. */
+  raised?: boolean;
+}) {
   const multiline = input.multiline === true;
+  const disabled = input.editable === false;
+  const invalid = error !== undefined && error !== '';
+  const errorId = useId();
+  const [focused, setFocused] = useState(false);
+  const [hovered, setHovered] = useState(false);
   const ref = useRef<ComponentRef<typeof TextInput>>(null);
   useGrowInBrowser(ref, multiline, input.value);
+  const look = fieldLook({ error: invalid, focused, hovered, disabled, raised });
+  // Der breitere Rahmen darf den Text nicht verschieben.
+  const extra = look.borderWidth - stroke.thin;
   return (
     <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
-      <TextInput
-        ref={ref}
-        aria-label={label}
-        testID={`field:${label}`}
-        placeholderTextColor={colors.muted}
-        // Eine Textarea im Browser ist ohne Angabe zwei Zeilen hoch.
-        {...(multiline && Platform.OS === 'web' ? { rows: 1 } : {})}
-        style={[styles.input, multiline ? styles.inputMultiline : styles.inputSingleLine]}
-        {...input}
-      />
-      <ErrorText>{error}</ErrorText>
+      <View style={styles.labelRow}>
+        <Text style={styles.fieldLabel}>{label}</Text>
+        {required && <Text style={styles.required}>Pflicht</Text>}
+      </View>
+      <View
+        onPointerEnter={() => {
+          setHovered(true);
+        }}
+        onPointerLeave={() => {
+          setHovered(false);
+        }}
+      >
+        <TextInput
+          ref={ref}
+          aria-label={label}
+          testID={`field:${label}`}
+          placeholderTextColor={color.textMuted}
+          // Eine Textarea im Browser ist ohne Angabe zwei Zeilen hoch.
+          {...(multiline && Platform.OS === 'web' ? { rows: 1 } : {})}
+          {...ariaForField({ invalid, required, errorId })}
+          accessibilityHint={invalid ? error : undefined}
+          {...input}
+          onFocus={(event) => {
+            setFocused(true);
+            input.onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setFocused(false);
+            input.onBlur?.(event);
+          }}
+          style={[
+            styles.input,
+            multiline ? styles.inputMultiline : null,
+            look,
+            { paddingHorizontal: space[3] - extra },
+            disabled && styles.muted,
+          ]}
+        />
+      </View>
+      <ErrorText id={errorId}>{error}</ErrorText>
     </View>
   );
+}
+
+/** Die Zustände eines Felds fehlen in den Typen von React Native, das Web kennt sie. */
+function ariaForField({
+  invalid,
+  required,
+  errorId,
+}: {
+  invalid: boolean;
+  required: boolean;
+  errorId: string;
+}): object {
+  return {
+    'aria-invalid': invalid,
+    'aria-required': required,
+    ...(invalid ? { 'aria-describedby': errorId } : {}),
+  };
 }
 
 /** Was vom DOM-Element einer Textarea gebraucht wird, ohne die DOM-Typen einzubinden. */
@@ -192,32 +310,74 @@ export function Chip({
   selected,
   onPress,
   tone = 'accent',
+  single = false,
+  check = true,
+  raised = false,
+  disabled = false,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
+  /** „muted“ kennzeichnet die zweitrangige Wahl, z. B. den sekundären Muskel. */
   tone?: 'accent' | 'muted';
+  /** Einfachauswahl (radio) statt Mehrfachauswahl (checkbox). */
+  single?: boolean;
+  /** Häkchen vor der Auswahl; Zeitraum-Chips kommen ohne aus. */
+  check?: boolean;
+  /** Chip auf surface2 oder accentSurface. */
+  raised?: boolean;
+  disabled?: boolean;
 }) {
+  const primary = selected && tone === 'accent';
+  const secondary = selected && tone === 'muted';
+  const text = secondary ? `${label} (sekundär)` : label;
   return (
     <Pressable
-      role="checkbox"
+      role={single ? 'radio' : 'checkbox'}
       aria-checked={selected}
+      aria-disabled={disabled}
+      disabled={disabled}
       onPress={onPress}
-      style={[
-        styles.chip,
-        selected && (tone === 'accent' ? styles.chipSelected : styles.chipSecondary),
-      ]}
+      style={styles.chipTarget}
     >
-      <Text style={[styles.chipText, selected && tone === 'accent' && styles.chipTextSelected]}>
-        {label}
-      </Text>
+      {(state) => {
+        const { pressed, hovered } = pressState(state);
+        const active = !disabled && (pressed || hovered === true);
+        const textColor = disabled
+          ? color.textMuted
+          : selected || active
+            ? color.textPrimary
+            : color.textSecondary;
+        return (
+          <View
+            style={[
+              styles.chip,
+              { borderColor: raised ? color.borderControlRaised : color.borderControl },
+              active && styles.chipActive,
+              primary && {
+                backgroundColor: raised ? color.background : color.accentSurface,
+                borderColor: color.accent,
+              },
+              secondary && styles.chipSecondary,
+              disabled && { borderColor: color.divider },
+            ]}
+          >
+            {primary && check && <Icon name="check" color={color.textPrimary} size={16} />}
+            <Text
+              style={[selected ? styles.chipTextSelected : styles.chipText, { color: textColor }]}
+            >
+              {text}
+            </Text>
+          </View>
+        );
+      }}
     </Pressable>
   );
 }
 
-/** Kleine Überschrift in Großbuchstaben, z. B. „Diese Woche“. */
-export function Label({ children, accent = false }: { children: ReactNode; accent?: boolean }) {
-  return <Text style={[styles.label, accent && styles.labelAccent]}>{children}</Text>;
+/** Kleine Überschrift in Großbuchstaben (höchstens drei Wörter), z. B. „Diese Woche“. */
+export function Label({ children }: { children: ReactNode }) {
+  return <Text style={styles.overline}>{children}</Text>;
 }
 
 /** Abschnittsüberschrift innerhalb eines Screens. */
@@ -229,89 +389,109 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   );
 }
 
+/** Abschnitt mit Überschrift: 32 px zum vorigen Block, 8 px zum Inhalt. */
+export function Section({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  /** Rechts neben der Überschrift, z. B. ein Textlink. */
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <View style={styles.section}>
+      <View style={styles.headingRow}>
+        <View style={styles.flex}>
+          <SectionTitle>{title}</SectionTitle>
+        </View>
+        {action}
+      </View>
+      {children}
+    </View>
+  );
+}
+
 export function Loading() {
   return (
     <View style={styles.loading}>
-      <ActivityIndicator color={colors.accent} size="large" />
+      <ActivityIndicator aria-label="Lädt" color={color.accent} size="large" />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  screenContent: { padding: 16, alignItems: 'center' },
-  column: { width: '100%', maxWidth: 480, gap: 16 },
-  columnWide: { maxWidth: 1100 },
-  heading: {
-    color: colors.text,
-    fontSize: 28,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    marginBottom: 8,
-  },
-  body: { color: colors.text, fontSize: 15, lineHeight: 24 },
-  muted: { color: colors.muted },
-  error: { color: colors.danger, fontSize: 14 },
+  screen: { flex: 1, backgroundColor: color.background },
+  screenContent: { padding: space[4], alignItems: 'center' },
+  column: { width: '100%', maxWidth: layout.appColumn, gap: space[4] },
+  columnWide: { maxWidth: layout.appColumnWide },
+  flex: { flex: 1 },
+  heading: { ...type.h1, color: color.textPrimary, marginBottom: space[2] },
+  headingRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space[3] },
+  body: { ...type.body, color: color.textSecondary },
+  muted: { color: color.textMuted },
+  errorRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space[1] },
+  error: { ...type.bodySmall, color: color.error, flexShrink: 1 },
   button: {
-    backgroundColor: colors.accent,
-    borderRadius: corner.button,
-    paddingVertical: 14,
-    paddingHorizontal: 28,
+    minHeight: size.buttonCompact,
+    minWidth: size.target,
+    borderRadius: radius.md,
+    borderWidth: stroke.thin,
+    paddingVertical: space[2],
+    paddingHorizontal: space[4],
     alignItems: 'center',
+    justifyContent: 'center',
     alignSelf: 'flex-start',
   },
-  buttonStretch: { alignSelf: 'stretch', flexGrow: 1, justifyContent: 'center' },
-  buttonSecondary: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.accent },
-  buttonQuiet: { backgroundColor: colors.surface },
-  buttonPressed: { opacity: 0.7 },
-  // Dunkle Schrift auf Gold (Entwürfe, Kontrast 8,6:1 statt 2,1:1 mit Weiß).
-  buttonText: {
-    color: colors.background,
-    fontSize: 16,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
+  buttonTall: { minHeight: size.button },
+  buttonStretch: { alignSelf: 'stretch', flexGrow: 1 },
+  buttonContent: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  buttonText: { ...type.button, textAlign: 'center', flexShrink: 1 },
+  buttonTextQuiet: { ...type.bodySmallStrong, textAlign: 'center', flexShrink: 1 },
+  underline: { textDecorationLine: 'underline' },
+  shrink: { transform: [{ scale: 0.98 }] },
+  hidden: { opacity: 0 },
+  spinner: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  link: {
+    ...type.bodySmallStrong,
+    color: color.accent,
+    textDecorationLine: 'underline',
+    paddingVertical: space[3],
   },
-  buttonTextQuiet: { color: colors.text, fontWeight: '400' },
-  buttonTextSecondary: { color: colors.accent, fontWeight: '400' },
-  buttonDanger: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.danger },
-  buttonTextDanger: { color: colors.danger, fontWeight: '400' },
-  link: { color: colors.accent, fontSize: 15, paddingVertical: 6 },
-  field: { gap: 6 },
-  label: { color: colors.muted, fontSize: 12, textTransform: 'uppercase', letterSpacing: 1.4 },
-  labelAccent: { color: colors.accent },
-  sectionTitle: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
-  },
+  field: { gap: space[2] },
+  labelRow: { flexDirection: 'row', justifyContent: 'space-between', gap: space[2] },
+  fieldLabel: { ...type.bodySmallStrong, color: color.textSecondary, flexShrink: 1 },
+  required: { ...type.caption, color: color.textMuted },
+  overline: { ...type.overline, color: color.textMuted },
+  section: { gap: space[2], marginTop: space[4] },
+  sectionTitle: { ...type.h2, color: color.textPrimary },
   input: {
-    color: colors.text,
-    backgroundColor: 'rgba(37, 41, 43, 0.5)',
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 12,
-    fontSize: 15,
-  },
-  inputSingleLine: { height: FIELD_HEIGHT },
-  inputMultiline: {
+    // Ohne Zeilenhöhe, sonst sitzt einzeiliger Text unter iOS zu tief.
+    fontFamily: type.body.fontFamily,
+    fontSize: type.body.fontSize,
+    color: color.textPrimary,
+    borderRadius: radius.sm,
     minHeight: FIELD_HEIGHT,
+  },
+  inputMultiline: {
     maxHeight: MULTILINE_MAX_HEIGHT,
-    paddingVertical: 10,
+    paddingVertical: space[3],
     textAlignVertical: 'top',
   },
+  chipTarget: { minHeight: size.target, justifyContent: 'center' },
   chip: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: corner.pill,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
+    minHeight: size.chip,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[1],
+    borderWidth: stroke.thin,
+    borderRadius: radius.pill,
+    paddingHorizontal: space[3],
   },
-  chipSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
-  chipSecondary: { borderColor: colors.accent },
-  chipText: { color: colors.muted, fontSize: 13 },
-  chipTextSelected: { color: colors.background, fontWeight: '700' },
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40 },
+  chipActive: { backgroundColor: color.surface2 },
+  chipSecondary: { borderWidth: stroke.strong, borderColor: color.accent },
+  chipText: { ...type.bodySmall },
+  chipTextSelected: { ...type.bodySmallStrong },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space[7] },
 });

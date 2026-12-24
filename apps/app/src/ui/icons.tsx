@@ -23,7 +23,9 @@ export type IconName =
   | 'community'
   | 'heart'
   | 'comment'
-  | 'search';
+  | 'search'
+  | 'alert'
+  | 'up';
 
 const SHAPES: Record<IconName, React.ReactNode> = {
   start: <Path d="M3 11l9-7 9 7v9H3z" />,
@@ -51,6 +53,7 @@ const SHAPES: Record<IconName, React.ReactNode> = {
   back: <Path d="M15 5l-7 7 7 7" />,
   forward: <Path d="M9 5l7 7-7 7" />,
   down: <Path d="M6 9l6 6 6-6" />,
+  up: <Path d="M6 15l6-6 6 6" />,
   more: (
     <>
       <Circle cx="5" cy="12" r="1.2" />
@@ -70,6 +73,12 @@ const SHAPES: Record<IconName, React.ReactNode> = {
   ),
   heart: <Path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />,
   comment: <Path d="M4 5h16v11H9l-5 4z" />,
+  alert: (
+    <>
+      <Path d="M12 3l10 17H2z" />
+      <Path d="M12 10v4M12 17v.5" />
+    </>
+  ),
   search: (
     <>
       <Circle cx="11" cy="11" r="7" />

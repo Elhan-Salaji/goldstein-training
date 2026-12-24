@@ -27,7 +27,7 @@ export function RestTimer({
   };
   return (
     <View role="timer" aria-live="polite" style={styles.bar}>
-      <Label accent>{left === 0 ? 'Weiter' : 'Pause'}</Label>
+      <Label>{left === 0 ? 'Weiter' : 'Pause'}</Label>
       <View style={styles.track}>
         <View style={[styles.fill, { width: `${String(Math.round(ratio * 100))}%` }]} />
       </View>
