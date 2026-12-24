@@ -21,10 +21,10 @@
     "@gt/config-eslint": "workspace:*",
     "@types/node": "26.6.12",
     "eslint": "10.17.0",
-    "lefthook": "2.3.2",
+    "lefthook": "2.3.3",
     "prettier": "3.10.3",
     "prettier-plugin-astro": "1.1.2",
-    "turbo": "2.11.14",
+    "turbo": "2.11.17",
     "typescript": "6.0.3"
   }
 }
