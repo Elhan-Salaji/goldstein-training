@@ -28,20 +28,6 @@ import { type Reveal, RevealContext, useRevealScope, useRevealTarget } from './r
 import { type ButtonVariant, buttonLook, fieldLook, pressState, spinnerColor } from './states.ts';
 import { color, layout, radius, size, space, stroke, type } from './theme.ts';
 
-/**
- * Alte Namen für die Ansichten, die noch nicht umgestellt sind. Neue Stellen
- * nutzen `color` aus ui/theme.ts.
- */
-export const colors = {
-  background: color.background,
-  surface: color.surface1,
-  text: color.textPrimary,
-  muted: color.textSecondary,
-  accent: color.accent,
-  border: color.borderSubtle,
-  danger: color.error,
-};
-
 export function Screen({
   children,
   wide = false,
