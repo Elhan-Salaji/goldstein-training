@@ -18,13 +18,27 @@ services:
       - '443:443/udp'
     environment:
       API_DOMAIN: ${API_DOMAIN:-api.goldsteinpt.de}
+      # "internal", solange der DNS-Eintrag nicht auf den Server zeigt, danach
+      # "force_automate" (ADR 0017). Wert in .env.
+      LIVE_TLS: ${LIVE_TLS:-internal}
+      STAGING_TLS: ${STAGING_TLS:-internal}
+    # deploy.sh trägt die Prüfsumme des Caddyfiles in .env ein. Ändert sie sich,
+    # erstellt "up" den Container neu.
+    labels:
+      goldstein.caddyfile: ${CADDYFILE_SHA256:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Website und Staging (ADR 0017). Außerhalb von /srv/goldstein: keine
+      # Geheimnisse und nicht in der Sicherung.
+      - /srv/goldstein-web:/srv/goldstein-web:ro
       - caddy-data:/data
       - caddy-config:/config
-    depends_on:
-      api:
-        condition: service_healthy
+    # Kein depends_on: Die Website startet auch, wenn die API nicht läuft.
+    healthcheck:
+      test: ['CMD', 'nc', '-z', '127.0.0.1', '443']
+      interval: 5s
+      timeout: 3s
+      retries: 10
     restart: unless-stopped
     read_only: true
     tmpfs:

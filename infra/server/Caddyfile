@@ -1,8 +1,213 @@
-# TLS-Zertifikat holt Caddy selbst bei Let's Encrypt, sobald der DNS-Eintrag
-# für die Domain auf den Server zeigt. Sicherheits-Header setzt die API (helmet).
+# API, Website, Staging und Web-App (ADR 0016 und 0017). Änderungen werden mit
+# „API deploy“ aktiv: deploy.sh prüft die Datei und erstellt Caddy neu.
+#
+# TLS: API_DOMAIN holt sein Zertifikat bei Let's Encrypt. Für die Website steht
+# LIVE_TLS bzw. STAGING_TLS auf "internal" (eigene Test-CA), solange der
+# DNS-Eintrag nicht auf den Server zeigt, danach auf "force_automate".
 {
 	# Keine Admin-Schnittstelle. Änderungen am Caddyfile: docker compose restart caddy
 	admin off
+	# Die Test-CA für "internal" lässt sich im schreibgeschützten Container nicht
+	# ins System eintragen und meldete das bei jedem Start als Fehler.
+	skip_install_trust
+
+	# Fehler ab Status 500 schreibt Caddy mit der ganzen Anfrage ins Protokoll.
+	# IP-Adressen und Kopfzeilen bleiben draußen, auch im Text der Fehlermeldung.
+	log {
+		format filter {
+			request>remote_ip delete
+			request>remote_port delete
+			request>client_ip delete
+			request>headers delete
+			resp_headers delete
+			error regexp "(tcp|udp)[46]? [^ ]+" "$1 [entfernt]"
+		}
+	}
+}
+
+# Sicherheits-Header wie in apps/website/public/.htaccess, ohne die CSP.
+(kopf) {
+	# Ohne includeSubDomains, solange nicht jede Subdomain sicher HTTPS hat.
+	Strict-Transport-Security "max-age=31536000"
+	X-Content-Type-Options "nosniff"
+	X-Frame-Options "DENY"
+	Referrer-Policy "strict-origin-when-cross-origin"
+	Permissions-Policy "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()"
+	Cross-Origin-Opener-Policy "same-origin"
+}
+
+# CSP der Website. Gleicher Wortlaut wie in apps/website/public/.htaccess.
+(website_csp) {
+	Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.goldsteinpt.de; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests"
+}
+
+# CSP der Web-App unter /app. apps/app/scripts/check-csp.mts liest sie beim Build
+# von hier und vergleicht sie mit apps/app/public/.htaccess.
+# style-src: Der erste Hash gehört zum Reset-Style von Expo in index.html, der
+# zweite zum leeren <style>, in das React Native Web seine Regeln per CSSOM
+# schreibt. So geht es ohne 'unsafe-inline'.
+(app_csp) {
+	header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'sha256-+R/ZCHnQviXyQb4aRG+FfnYnvSs95Sh3781AvYd08wc=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='; img-src 'self' data: https://api.goldsteinpt.de; font-src 'self'; connect-src 'self' https://api.goldsteinpt.de; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests"
+}
+
+# Regeln für Live und Staging, übersetzt aus beiden .htaccess. {args[0]} ist der
+# Ordner unter /srv/goldstein-web. /kontakt und /kontakt/challenge lässt das
+# Snippet durch, darum kümmert sich der jeweilige Block.
+(website) {
+	root * /srv/goldstein-web/{args[0]}
+	encode zstd gzip
+	header -Server
+
+	@dateien not path /kontakt /kontakt/challenge
+	header @dateien {
+		import kopf
+		import website_csp
+	}
+
+	# route: Die Reihenfolge zählt, wie bei den RewriteRules.
+	route {
+		# Alte WordPress-Adressen. {?query} behält die Query wie Apache.
+		@home path_regexp ^/home/?$
+		redir @home /{?query} 301
+		@tag path_regexp ^/tag/2026/?$
+		redir @tag /tag/2027/{?query} 301
+		@autor path_regexp ^/author/furkan/?$
+		redir @autor /uber-mich/{?query} 301
+		@altfeed path_regexp ^/(comments|home)/feed/?$
+		redir @altfeed /feed/{?query} 301
+		# Avada-Demo-Inhalte
+		@avada path_regexp ^/(slide-page|fusion_tb_category|element_category)(/.*)?$
+		redir @avada /{?query} 301
+		# Yoast-Teil-Sitemaps auf die eine Sitemap
+		@yoast path_regexp ^/(post|page|category|post_tag|fusion_tb_category|element_category|slide-page|author)-sitemap\.xml$
+		redir @yoast /sitemap.xml{?query} 301
+
+		# WordPress-Endpunkte gibt es nicht mehr
+		@ordner path_regexp ^/(wp-admin|wp-includes|wp-json)(/.*)?$
+		respond @ordner 410
+		@skripte path_regexp ^/(wp-login|xmlrpc|wp-cron|wp-signup|wp-trackback)\.php$
+		respond @skripte 410
+
+		# Punktdateien versteckt Caddy nicht, PHP gäbe es als Text aus.
+		@gesperrt path_regexp (?i)(/\.|\.php$)
+		error @gesperrt 404
+
+		# Feed unter der alten Adresse ausliefern
+		@feed path_regexp ^/feed/?$
+		rewrite @feed /feed.xml
+
+		# Web-App: vorhandene Dateien direkt, alles andere ist eine Route der App.
+		@appOhne path_regexp ^/app$
+		redir @appOhne /app/{?query} 301
+		@app path_regexp ^/app/
+		route @app {
+			import app_csp
+		}
+		@appRoute {
+			path_regexp ^/app/
+			not file
+		}
+		rewrite @appRoute /app/index.html
+
+		# Cache: alles immer neu prüfen (/blog/ endet nicht auf .html). Länger nur
+		# für vorhandene Dateien, sonst bliebe eine Fehlerseite im Browser.
+		header @dateien Cache-Control "no-cache"
+		@medien {
+			path_regexp \.(woff2|jpe?g|png|webp|svg|ico)$
+			file
+		}
+		header @medien Cache-Control "public, max-age=2592000"
+		@hash {
+			path_regexp \.[A-Za-z0-9_-]{8}\.(js|css)$
+			file
+		}
+		header @hash Cache-Control "public, max-age=31536000, immutable"
+		@appHash {
+			path_regexp ^/app/.*-[0-9a-f]{32}\.js$
+			file
+		}
+		header @appHash Cache-Control "public, max-age=31536000, immutable"
+
+		# UTF-8 für XML und TXT, der Feed mit seinem Typ.
+		@xml {
+			path *.xml
+			file
+		}
+		header @xml Content-Type "application/xml; charset=utf-8"
+		@txt {
+			path *.txt
+			file
+		}
+		header @txt Content-Type "text/plain; charset=utf-8"
+		@feedxml {
+			path_regexp /feed\.xml$
+			file
+		}
+		header @feedxml Content-Type "application/rss+xml; charset=utf-8"
+
+		file_server @dateien {
+			index index.html
+		}
+	}
+
+	handle_errors {
+		header -Server
+		# API nicht erreichbar: 503 mit JSON, dann zeigt das Formular die Telefonnummer.
+		@formularFehler path /kontakt /kontakt/challenge
+		handle @formularFehler {
+			header Content-Type "application/json; charset=utf-8"
+			respond `{"error":"Senden nicht möglich"}` 503
+		}
+		@fehlt expression {err.status_code} == 404
+		handle @fehlt {
+			header {
+				import kopf
+				import website_csp
+				Cache-Control "no-cache"
+			}
+			rewrite * /404.html
+			file_server
+		}
+	}
+}
+
+goldsteinpt.de {
+	tls {$LIVE_TLS:internal}
+	import website live
+	@formular path /kontakt /kontakt/challenge
+	reverse_proxy @formular api:3000
+}
+
+www.goldsteinpt.de {
+	tls {$LIVE_TLS:internal}
+	header {
+		import kopf
+		import website_csp
+		-Server
+	}
+	redir https://goldsteinpt.de{uri} 301
+}
+
+# Gleiche Regeln wie live, aber nicht indexierbar und ohne Versand: Testanfragen
+# sollen keine Mails auslösen.
+staging.goldsteinpt.de {
+	tls {$STAGING_TLS:internal}
+	header X-Robots-Tag "noindex, nofollow"
+	import website staging
+	@formular path /kontakt*
+	header @formular Content-Type "application/json; charset=utf-8"
+	respond @formular `{"error":"Senden nicht möglich"}` 503
+}
+
+# Eigener Block, weil Caddys automatische Umleitung 308 statt 301 schickt.
+http://goldsteinpt.de, http://www.goldsteinpt.de, http://staging.goldsteinpt.de {
+	header {
+		import kopf
+		-Server
+	}
+	@www host www.goldsteinpt.de
+	redir @www https://goldsteinpt.de{uri} 301
+	redir https://{host}{uri} 301
 }
 
 {$API_DOMAIN} {
@@ -17,4 +222,11 @@
 	}
 	# Ohne log-Block schreibt Caddy keine Zugriffsprotokolle, also keine IP-Adressen.
 	reverse_proxy api:3000
+	# Fehlerrouten gelten in Caddy für den ganzen Server. Seit die Website eine
+	# eigene Fehlerseite hat, stünden Fehler der API nur noch als Debug im
+	# Protokoll. Der erneute Fehler hält 500er darin, wie vorher.
+	handle_errors {
+		@server expression {err.status_code} >= 500
+		error @server "{err.message}" {err.status_code}
+	}
 }
