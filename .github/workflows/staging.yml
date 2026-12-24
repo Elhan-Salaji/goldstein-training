@@ -69,25 +69,9 @@ jobs:
           # Der Schlüssel verschwindet bei jedem Ende des Schritts, auch bei Fehlern.
           trap 'rm -f ~/.ssh/deploy' EXIT
 
-          # Wiederholt nur Verbindungs- und Zeitfehler: 10 (Socket), 12 (Datenstrom
-          # abgerissen), 30 und 35 (Zeitüberschreitung), 255 (ssh). ssh meldet mit
-          # 255 auch Anmelde- und Hostkey-Fehler; die lassen sich am Code nicht
-          # trennen und enden nach drei Versuchen rot. Alles andere bricht sofort ab.
-          wiederholen() {
-            local code pause
-            for pause in 15 45 ''; do
-              code=0
-              "$@" || code=$?
-              case "$code" in
-                10 | 12 | 30 | 35 | 255) ;;
-                *) return "$code" ;;
-              esac
-              [[ -n "$pause" ]] || break
-              echo "::warning::Verbindungsfehler (Exit $code), neuer Versuch in $pause s." >&2
-              sleep "$pause"
-            done
-            return "$code"
-          }
+          # Funktion "wiederholen": drei Versuche bei Verbindungs- und Zeitfehlern.
+          # shellcheck source=tools/staging/wiederholen.sh
+          source tools/staging/wiederholen.sh
 
           install -m 700 -d ~/.ssh
           install -m 600 /dev/null ~/.ssh/deploy
