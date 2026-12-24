@@ -1,6 +1,6 @@
 # Server für die API
 
-Ein netcup-VPS mit Debian 13 (2 vCPU x86, 4 GB RAM, 64 GB, Standort Nürnberg) trägt die API unter https://api.goldsteinpt.de. Website und Web-App bleiben statisch bei Hostinger. Hintergrund: [ADR 0016](../adr/0016-server-betrieb.md).
+Ein netcup-VPS mit Debian 13 (2 vCPU x86, 4 GB RAM, 64 GB, Standort Nürnberg) trägt die API unter https://api.goldsteinpt.de. Caddy kann von dort auch Website, Staging und Web-App ausliefern. Bis zum Umschalten des DNS liegen diese bei Hostinger. Hintergrund: [ADR 0016](../adr/0016-server-betrieb.md), [ADR 0017](../adr/0017-website-auf-dem-server.md).
 
 ```
 Internet ─► 80/443 ─► Caddy (TLS) ─► API (Node) ─► PostgreSQL (internes Netz)
@@ -9,7 +9,7 @@ Internet ─► 80/443 ─► Caddy (TLS) ─► API (Node) ─► PostgreSQL (i
 Nachts: Dump + Medien + Konfiguration ─► restic ─► Hetzner Storage Box
 ```
 
-Alle Dateien liegen auf dem Server in `/srv/goldstein`. Aus dem Repo kommen `compose.yaml`, `Caddyfile`, `deploy.sh`, `einrichten.sh`, `sicherung/` und `systemd/`; der Deploy-Workflow kopiert sie jedes Mal neu, mit den Rechten aus `uebertragen.sh`. Nur auf dem Server liegen `.env`, `api.env`, `werkzeug.env`, `sicherung.env` und `ssh/`.
+Alle Dateien liegen auf dem Server in `/srv/goldstein`. Aus dem Repo kommen `compose.yaml`, `Caddyfile`, `deploy.sh`, `einrichten.sh`, `sicherung/` und `systemd/`; der Deploy-Workflow kopiert sie jedes Mal neu, mit den Rechten aus `uebertragen.sh`. Das Caddyfile kommt als `Caddyfile.neu` an, `deploy.sh` setzt es nach der Prüfung ein. Nur auf dem Server liegen `.env`, `api.env`, `werkzeug.env`, `sicherung.env` und `ssh/`.
 
 ## Einmalige Einrichtung
 
@@ -152,6 +152,47 @@ Updates von Debian und Docker spielt der Server selbst ein und startet bei Bedar
 Ändert ein Deploy die Netze in `compose.yaml`, baut Compose das Netz neu und verbindet die Container ohne ihre Dienstnamen. Caddy findet `api` dann nicht mehr und antwortet mit 502. Abhilfe in `/srv/goldstein`: `docker compose up -d --force-recreate`.
 
 Migrationen laufen nur vorwärts. Ein Zurück auf eine ältere Version klappt nur, wenn deren Code zum aktuellen Schema passt. Im Zweifel die Datenbank aus der Sicherung vor dem Deploy zurückholen.
+
+## Deploy: Sperre und Abbruch
+
+`deploy.sh goldstein-api:<commit>` prüft das Caddyfile, spielt die Migrationen ein und startet die Dienste. Ist das Caddyfile fehlerhaft, endet der Lauf vor den Migrationen, das alte bleibt in Kraft. Ändert sich das Caddyfile, erstellt Compose den Caddy-Container neu (Website und API sind dann wenige Sekunden weg), sonst läuft er weiter.
+
+Ein zweiter Lauf zur selben Zeit endet mit „Es läuft schon ein Deploy“ (Exit 75). Der Lauf hängt nicht an der SSH-Sitzung. Bricht die Verbindung ab, meldet der Workflow „Verbindung abgebrochen, Ergebnis unbekannt“ und ist rot, der Deploy läuft auf dem Server weiter. Das Ergebnis:
+
+```sh
+cd /srv/goldstein && ./deploy.sh --status
+```
+
+| Ausgabe                       | Exit | Bedeutung                                               |
+| ----------------------------- | ---- | ------------------------------------------------------- |
+| `Ein Deploy läuft: …`         | 75   | warten, nichts anfassen                                 |
+| `beendet exit=0 …`            | 0    | erfolgreich                                             |
+| `beendet exit=<n> …`          | n    | gescheitert, Ursache steht im Protokoll (`.deploy.log`) |
+| `Abgebrochen ohne Ergebnis …` | 1    | Server neu gestartet oder Prozess beendet: neu deployen |
+
+**Vor jedem Neustart des Servers** und vor Arbeiten in `/srv/goldstein` von Hand: `./deploy.sh --status`. Läuft ein Deploy, erst das Ende abwarten. Ein Neustart mitten in den Migrationen hinterlässt einen halben Stand.
+
+## Website, Staging und TLS
+
+Die Dateien liegen in `/srv/goldstein-web/live` und `/srv/goldstein-web/staging`, Caddy liest sie nur. Ordner brauchen Modus 755, Dateien 644, weil Caddy ohne Capabilities läuft. Außerhalb von `/srv/goldstein`, damit die Sicherung sie nicht mitnimmt. Die Website startet unabhängig von der API. Ist die API weg, antwortet das Kontaktformular mit 503.
+
+Die Zertifikate der Website steuern zwei Werte in `/srv/goldstein/.env`:
+
+| Variable      | Hosts                  | Vorgabe    |
+| ------------- | ---------------------- | ---------- |
+| `LIVE_TLS`    | goldsteinpt.de, www    | `internal` |
+| `STAGING_TLS` | staging.goldsteinpt.de | `internal` |
+
+`internal` ist eine eigene Test-CA von Caddy. Zeigt der DNS-Eintrag auf den Server, den Wert auf `force_automate` setzen und `docker compose up -d caddy` ausführen. Vorher nicht: Let's Encrypt erlaubt nur wenige Fehlversuche je Name und Stunde.
+
+Prüfen ohne DNS, vom Mac aus im Repo (`<IP>` ist die IPv4, für IPv6 in eckigen Klammern):
+
+```sh
+PRUEFE_CADDY=1 tools/staging/pruefen.sh https://goldsteinpt.de --insecure \
+  --connect-to goldsteinpt.de:443:<IP>:443 --connect-to goldsteinpt.de:80:<IP>:80
+```
+
+Mit `PRUEFE_APP=1` prüft das Skript auch `/app`.
 
 ## Wiederherstellung nach einem Totalausfall
 
