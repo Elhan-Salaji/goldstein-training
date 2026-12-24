@@ -71,25 +71,9 @@ jobs:
           # Der Schlüssel verschwindet bei jedem Ende des Schritts, auch bei Fehlern.
           trap 'rm -f ~/.ssh/deploy' EXIT
 
-          # Wiederholt nur Verbindungs- und Zeitfehler: 10 (Socket), 12 (Datenstrom
-          # abgerissen), 30 und 35 (Zeitüberschreitung), 255 (ssh). ssh meldet mit
-          # 255 auch Anmelde- und Hostkey-Fehler; die lassen sich am Code nicht
-          # trennen und enden nach drei Versuchen rot. Alles andere bricht sofort ab.
-          wiederholen() {
-            local code pause
-            for pause in 15 45 ''; do
-              code=0
-              "$@" || code=$?
-              case "$code" in
-                10 | 12 | 30 | 35 | 255) ;;
-                *) return "$code" ;;
-              esac
-              [[ -n "$pause" ]] || break
-              echo "::warning::Verbindungsfehler (Exit $code), neuer Versuch in $pause s." >&2
-              sleep "$pause"
-            done
-            return "$code"
-          }
+          # Funktion "wiederholen": drei Versuche bei Verbindungs- und Zeitfehlern.
+          # shellcheck source=tools/staging/wiederholen.sh
+          source tools/staging/wiederholen.sh
 
           install -m 700 -d ~/.ssh
           install -m 600 /dev/null ~/.ssh/deploy
@@ -104,7 +88,10 @@ jobs:
           case "$stand" in
             bereit) ;;
             wordpress) echo "::error::Im Webroot liegt noch das WordPress. Erst Runbook-Schritt 3 ausführen."; exit 1 ;;
-            *) echo "::error::~/goldstein-kontakt/config.php fehlt. Erst Runbook-Schritt 2 ausführen."; exit 1 ;;
+            ohne-konfiguration) echo "::error::~/goldstein-kontakt/config.php fehlt. Erst Runbook-Schritt 2 ausführen."; exit 1 ;;
+            # Etwa nach einem Abbruch mitten in der Antwort: dann stehen die
+            # Ausgaben mehrerer Versuche hintereinander.
+            *) echo "::error::Unerwartete Antwort der Abfrage: '${stand//$'\n'/ }'. Nichts hochgeladen, Log prüfen."; exit 1 ;;
           esac
 
           # Was gelöscht würde, steht im Log, bevor etwas passiert.
