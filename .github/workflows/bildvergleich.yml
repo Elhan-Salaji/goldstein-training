@@ -1,14 +1,9 @@
 name: Bildvergleich
 
-# Vergleicht den Neubau mit der Live-Seite (Screenshots, Abweichungsbild, Prozentwert).
-# Nur Bericht, kein Pflicht-Check: Änderungen an der Live-Seite sollen keine PRs blockieren.
+# Vergleicht den Neubau mit der alten Live-Seite (Screenshots, Abweichungsbild, Prozentwert).
+# Nur von Hand startbar: Seit dem geschärften Design weicht die Optik absichtlich ab,
+# der Bericht dient nur noch der Inhaltskontrolle (Texte, Bilder, Reihenfolge).
 on:
-  pull_request:
-    paths:
-      - 'apps/website/**'
-      - 'packages/design-tokens/**'
-      - 'tools/visual-regression/**'
-      - '.github/workflows/bildvergleich.yml'
   workflow_dispatch:
 
 permissions:
