@@ -22,6 +22,7 @@ export function IconButton({
   bordered = false,
   expanded,
   toggled,
+  danger = false,
 }: {
   icon: IconName;
   /** Zugänglicher Name, Pflicht, weil kein Text sichtbar ist. */
@@ -32,6 +33,8 @@ export function IconButton({
   expanded?: boolean;
   /** Umschalter: an heißt gefülltes Symbol in Gold. */
   toggled?: boolean;
+  /** Entfernen: Symbol in der Fehlerfarbe. */
+  danger?: boolean;
 }) {
   return (
     <Pressable
@@ -53,7 +56,15 @@ export function IconButton({
     >
       <Icon
         name={icon}
-        color={disabled ? color.textMuted : toggled === true ? color.accent : color.textPrimary}
+        color={
+          disabled
+            ? color.textMuted
+            : danger
+              ? color.error
+              : toggled === true
+                ? color.accent
+                : color.textPrimary
+        }
         filled={toggled === true}
       />
     </Pressable>

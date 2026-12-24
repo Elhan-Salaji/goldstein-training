@@ -6,7 +6,8 @@ import { api, ApiError, errorText, type FieldError } from '../../lib/api.ts';
 import { metricsByType } from '../../lib/master-data.ts';
 import { emptyForm, formProblems, type RoutineForm, toInput } from '../../routines/form.ts';
 import { RoutineEditor } from '../../routines/RoutineEditor.tsx';
-import { Button, ErrorText, Loading, Screen } from '../../ui/components.tsx';
+import { Button, Loading, Screen } from '../../ui/components.tsx';
+import { LoadError } from '../../ui/feedback.tsx';
 import type { MetricsByType } from '../../workout/draft.ts';
 
 export default function NewRoutineScreen() {
@@ -25,7 +26,7 @@ export default function NewRoutineScreen() {
   }, []);
 
   if (byType === null) {
-    return <Screen>{error === '' ? <Loading /> : <ErrorText>{error}</ErrorText>}</Screen>;
+    return <Screen>{error === '' ? <Loading /> : <LoadError message={error} />}</Screen>;
   }
 
   const save = () => {
@@ -52,7 +53,7 @@ export default function NewRoutineScreen() {
     <Screen>
       <Stack.Screen options={{ title: 'Neue Routine' }} />
       <RoutineEditor form={form} byType={byType} errors={fields} onChange={setForm} />
-      <ErrorText>{error}</ErrorText>
+      <LoadError message={error} />
       <Button label="Routine speichern" stretch busy={busy} onPress={save} />
     </Screen>
   );

@@ -25,7 +25,8 @@ export type IconName =
   | 'comment'
   | 'search'
   | 'alert'
-  | 'up';
+  | 'up'
+  | 'minus';
 
 const SHAPES: Record<IconName, React.ReactNode> = {
   start: <Path d="M3 11l9-7 9 7v9H3z" />,
@@ -63,6 +64,7 @@ const SHAPES: Record<IconName, React.ReactNode> = {
   ),
   star: <Path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.2L12 17.4l-5.6 2.9 1.1-6.2L3 9.7l6.2-.9z" />,
   plus: <Path d="M12 5v14M5 12h14" />,
+  minus: <Path d="M5 12h14" />,
   close: <Path d="M6 6l12 12M18 6L6 18" />,
   community: (
     <>
