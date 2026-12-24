@@ -1,6 +1,6 @@
 import { CONTACT_MESSAGES } from '@gt/contracts';
 import { describe, expect, it } from 'vitest';
-import { checkRequest } from '../src/components/forms/contact-validation.ts';
+import { checkRequest, fieldMessage } from '../src/components/forms/contact-validation.ts';
 
 function form(values: Record<string, string>): FormData {
   const data = new FormData();
@@ -44,5 +44,22 @@ describe('Prüfung des Anfrageformulars', () => {
       name: 'Erika Muster',
       einwilligung: true,
     });
+  });
+});
+
+describe('Trainingsziel und eigene Texte', () => {
+  it('meldet das Trainingsziel auch, wenn andere Felder ungültig sind', () => {
+    const result = checkRequest(form({}), 'paket');
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.errors.trainingsziel).toBe(CONTACT_MESSAGES.goal);
+  });
+
+  it('zeigt eigene Texte, wenn nur der Browser ein Feld beanstandet', () => {
+    const missing = { valid: false, valueMissing: true, typeMismatch: false };
+    const mismatch = { valid: false, valueMissing: false, typeMismatch: true };
+    expect(fieldMessage('trainingsziel', missing, undefined)).toBe(CONTACT_MESSAGES.goal);
+    expect(fieldMessage('einwilligung', missing, undefined)).toBe(CONTACT_MESSAGES.consent);
+    expect(fieldMessage('name', missing, undefined)).toBe(CONTACT_MESSAGES.required);
+    expect(fieldMessage('email', mismatch, undefined)).toBe(CONTACT_MESSAGES.email);
   });
 });
