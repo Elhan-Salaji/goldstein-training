@@ -1,36 +1,32 @@
 ---
-/** "DEIN INDIVIDUELLER TRAININGSWEG": 75 % breite Spalte, mittig, 140/110px Abstand. */
+/** "DEIN INDIVIDUELLER TRAININGSWEG": eine Textspalte in der Mitte. */
 import XDivider from '../XDivider.astro';
-import Column from '../layout/Column.astro';
 import Container from '../layout/Container.astro';
-import Row from '../layout/Row.astro';
 ---
 
-<Container class="intro">
-  <Row justifyCenter>
-    <Column large={75} flush>
-      <h2 class="awb-title rt rt-36 text-center">DEIN INDIVIDUELLER TRAININGSWEG</h2>
-      <XDivider class="intro__x" />
-      <div class="text-center">
-        <p>
-          Jeder Körper ist einzigartig – deshalb verdient dein Training eine maßgeschneiderte
-          Lösung. Mit individuell abgestimmten Übungen wir helfen dir, deinen Traumkörper zu
-          erreichen, deine Fitness zu steigern und Schmerzen dauerhaft zu lindern. Starte noch heute
-          deinen Weg zu einem schmerzfreien Leben!
-        </p>
-      </div>
-    </Column>
-  </Row>
+<Container class="intro section">
+  <div class="section-head">
+    <h2>DEIN INDIVIDUELLER TRAININGSWEG</h2>
+    <XDivider class="intro__x" />
+    <p class="intro__text">
+      Jeder Körper ist einzigartig – deshalb verdient dein Training eine maßgeschneiderte Lösung.
+      Mit individuell abgestimmten Übungen wir helfen dir, deinen Traumkörper zu erreichen, deine
+      Fitness zu steigern und Schmerzen dauerhaft zu lindern. Starte noch heute deinen Weg zu einem
+      schmerzfreien Leben!
+    </p>
+  </div>
 </Container>
 
 <style>
-  .intro {
-    padding-block: 140px 110px;
-    background: var(--gt-color-surface);
+  .intro .section-head {
+    margin-bottom: 0;
   }
 
-  /* Unsichtbarer Avada-Trenner unter dem X mit 24px Abstand. */
-  .intro__x {
-    margin-bottom: 24px;
+  .intro :global(.intro__x) {
+    margin-bottom: var(--gt-theme-space-5);
+  }
+
+  .intro__text {
+    text-align: left;
   }
 </style>

@@ -1,13 +1,7 @@
 ---
-/**
- * "DER TRAININGSORT LIEGT GANZ BEI DIR" mit vier Orten. Gemessen bei 1440px:
- * Kopfspalte 60px Abstand nach unten, Karten 25 % mit 3,5 % Abstand nach
- * unten, Bild 16:9 mit 10px Abstand, H3 22px mit 16,5px Abstand.
- */
+/** "DER TRAININGSORT LIEGT GANZ BEI DIR": vier Orte als Karten, Bild oben. */
 import XDivider from '../XDivider.astro';
-import Column from '../layout/Column.astro';
 import Container from '../layout/Container.astro';
-import Row from '../layout/Row.astro';
 
 const base = '/wp-content/uploads/2025/12';
 const locations = [
@@ -34,23 +28,21 @@ const locations = [
 ];
 ---
 
-<Container class="locations">
-  <Row>
-    <Column large={100} class="locations__head">
-      <h2 class="awb-title rt rt-36 text-center text-brand">DER TRAININGSORT LIEGT GANZ BEI DIR</h2>
-      <div class="text-center">
-        <p>
-          Bei Goldstein Personal Training bist du flexibel in der Wahl von Ort und Zeit für dein
-          individuelles Training.
-        </p>
-      </div>
-      <XDivider />
-    </Column>
+<Container class="locations section section--surface">
+  <div class="section-head">
+    <h2>DER TRAININGSORT LIEGT GANZ BEI DIR</h2>
+    <p>
+      Bei Goldstein Personal Training bist du flexibel in der Wahl von Ort und Zeit für dein
+      individuelles Training.
+    </p>
+    <XDivider />
+  </div>
 
+  <ul class="card-grid">
     {locations.map((location) => (
-      <Column large={25} class="location">
+      <li class="location card card--media">
         <img
-          class="location__image"
+          class="card__image"
           src={location.image}
           alt=""
           width="2560"
@@ -58,39 +50,11 @@ const locations = [
           loading="lazy"
           decoding="async"
         />
-        <div>
-          <h3 class="location__title">{location.title}</h3>
+        <div class="card__body">
+          <h3 class="card__title">{location.title}</h3>
           <p>{location.text}</p>
         </div>
-      </Column>
+      </li>
     ))}
-  </Row>
+  </ul>
 </Container>
-
-<style>
-  .locations {
-    padding-block: 50px;
-    background: var(--gt-color-surface);
-  }
-
-  .locations__head {
-    margin-bottom: 60px;
-  }
-
-  .location {
-    margin-bottom: 3.5%;
-  }
-
-  .location__image {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-    margin-bottom: 10px;
-  }
-
-  .location__title {
-    margin-bottom: 16.5px;
-    font-size: 22px;
-    line-height: 1.2;
-  }
-</style>

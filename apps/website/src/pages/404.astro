@@ -1,21 +1,24 @@
 ---
 /**
- * Fehlerseite. Layout wie die Avada-404-Seite (gemessen bei 1440px): 228px
- * Abstand oben (Header-Höhe + 100px), 80px seitlich, Inhalt auf 1170px begrenzt,
- * unten 100px (bis 800px 150px) wie der Seiteninhalt live, drei Spalten 44 / 28 / 28 %,
- * "404" in 120px (responsiv). Avada-Titel sind live 11px höher als die
- * Überschrift darin, das steckt in den Abständen.
+ * Fehlerseite mit zwei Linklisten.
  * Freigegebene Abweichung Nr. 12: Texte auf Deutsch statt der englischen
  * Avada-Demo, statt des WordPress-Suchfelds Links zu den Hauptseiten
  * (eine Suche gibt es auf der statischen Seite nicht).
  */
-import Column from '../components/layout/Column.astro';
 import Container from '../components/layout/Container.astro';
-import Row from '../components/layout/Row.astro';
 import { mainNav } from '../data/site.ts';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
-const pages = mainNav.filter((item) => item.href !== '/app/');
+const groups = [
+  {
+    title: 'Hilfreiche Links',
+    links: [
+      { href: '/datenschutzerklarung/', label: 'Datenschutzerklärung' },
+      { href: '/cookie-richtlinie/', label: 'Cookie-Richtlinie' },
+    ],
+  },
+  { title: 'Weiter zu', links: mainNav.filter((item) => item.href !== '/app/') },
+];
 ---
 
 <BaseLayout
@@ -23,97 +26,62 @@ const pages = mainNav.filter((item) => item.href !== '/app/');
   description="Diese Seite gibt es bei Goldstein Personal Training nicht."
   noindex
 >
-  <Container class="not-found">
-    <Row>
-      <Column large={44} medium={33.33} flush>
-        <h3 class="not-found__title not-found__title--big">
-          Diese Seite wurde leider nicht gefunden!
-        </h3>
-        <h1 class="not-found__code rt rt-120">404</h1>
-      </Column>
-      <Column large={28} medium={33.33} flush>
-        <h3 class="not-found__title not-found__title--small">Hilfreiche Links</h3>
-        <ul class="not-found__links">
-          <li>
-            <a href="/datenschutzerklarung/">Datenschutzerklärung</a>
-          </li>
-          <li>
-            <a href="/cookie-richtlinie/">Cookie-Richtlinie</a>
-          </li>
-        </ul>
-      </Column>
-      <Column large={28} medium={33.33} flush>
-        <h3 class="not-found__title not-found__title--small">Weiter zu</h3>
-        <ul class="not-found__links">
-          {pages.map((item) => (
-            <li>
-              <a href={item.href}>{item.label}</a>
-            </li>
-          ))}
-        </ul>
-      </Column>
-    </Row>
+  <Container class="not-found page-top">
+    <div class="not-found__head">
+      <h1 class="not-found__code">404</h1>
+      <p>Diese Seite wurde leider nicht gefunden!</p>
+    </div>
+    <div class="not-found__groups">
+      {groups.map((group) => (
+        <section class="not-found__group card">
+          <h2 class="card__title">{group.title}</h2>
+          <ul>
+            {group.links.map((item) => (
+              <li>
+                <a href={item.href}>{item.label}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
   </Container>
 </BaseLayout>
 
 <style>
-  .not-found {
-    margin-bottom: 70px;
-    padding: 228px 80px 100px;
-  }
-
-  .not-found__title {
-    margin-bottom: 31px;
-    font-size: 22px;
-  }
-
-  .not-found__title--big {
-    margin-bottom: 41px;
+  .not-found__head {
+    margin-bottom: var(--gt-theme-space-7);
+    text-align: center;
   }
 
   .not-found__code {
-    margin-bottom: 41px;
-    line-height: 1;
+    margin-bottom: var(--gt-theme-space-4);
+    font-size: var(--gt-theme-type-display-desktop-size);
+    line-height: var(--gt-theme-type-display-desktop-line);
   }
 
-  .not-found__links {
+  .not-found__groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: var(--gt-theme-space-5);
+    width: 100%;
+    max-width: var(--gt-theme-layout-form-width);
+    margin-inline: auto;
+  }
+
+  .not-found__group {
+    padding: var(--gt-theme-space-5);
+  }
+
+  .not-found__group ul {
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .not-found__links li {
-    font-size: 16px;
-    line-height: 32px;
-  }
-
-  .not-found__links li + li {
-    margin-top: 15px;
-  }
-
-  @media (max-width: 1099px) {
-    .not-found {
-      padding-top: 195.6px;
-    }
-  }
-
-  @media (max-width: 800px) {
-    .not-found {
-      padding-top: 188px;
-      padding-bottom: 150px;
-    }
-
-    .not-found :global(.awb-col) {
-      margin-bottom: 41.6px;
-    }
-
-    .not-found :global(.awb-col:last-child) {
-      margin-bottom: 0;
-    }
-
-    .not-found__title--big,
-    .not-found__code {
-      margin-bottom: 31px;
-    }
+  .not-found__group a {
+    display: flex;
+    align-items: center;
+    min-height: var(--gt-theme-size-target);
   }
 </style>

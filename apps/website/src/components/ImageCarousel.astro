@@ -1,12 +1,9 @@
 ---
 /**
- * Bildkarussell wie Avada Image Carousel auf /mein-angebot/. Gemessen bei 390
- * bis 1440px:
- * - ab 1100px fünf Bilder nebeneinander, (Breite − 4 × 10px) / 5,
- * - bis 1099px ein Bild über die volle Breite, Höhe folgt dem aktiven Bild
- *   (Avada "autoheight"), darunter 16px für die Punkte.
- * Autoplay um je ein Bild. Die Liste läuft doppelt, damit der Übergang ans Ende
- * nahtlos ist. Bei reduzierter Bewegung steht das Karussell still.
+ * Bildkarussell auf /mein-angebot/: ab 1100px fünf Bilder, darunter eines. Es
+ * rückt alle drei Sekunden um ein Bild weiter. Die Liste läuft doppelt, damit
+ * der Übergang nahtlos ist. Der Schalter hält an, Mauszeiger und Tastaturfokus
+ * pausieren, bei reduzierter Bewegung steht es still.
  */
 interface Image {
   src: string;
@@ -39,47 +36,53 @@ const loop = [...images, ...images];
       ))}
     </ul>
   </div>
-  <div class="carousel__dots" aria-hidden="true">
-    {images.map((_, index) => (
-      <span class:list={['carousel__dot', { 'is-active': index === 0 }]} />
-    ))}
+  <div class="carousel__controls">
+    <button type="button" class="gt-button gt-button--secondary gt-button--small" hidden>
+      Bewegung anhalten
+    </button>
   </div>
 </div>
 
 <script>
+  import { type CarouselState, buttonLabel, isRunning, toggle } from './carousel-state.ts';
+
   const DELAY = 3000;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const single = window.matchMedia('(max-width: 1099px)');
 
   for (const carousel of document.querySelectorAll<HTMLElement>('[data-carousel]')) {
     const viewport = carousel.querySelector<HTMLElement>('.carousel__viewport');
     const track = carousel.querySelector<HTMLElement>('.carousel__track');
+    const button = carousel.querySelector<HTMLButtonElement>('button');
     const items = [...carousel.querySelectorAll<HTMLElement>('.carousel__item')];
-    const dots = [...carousel.querySelectorAll<HTMLElement>('.carousel__dot')];
-    if (!viewport || !track || items.length === 0) continue;
+    if (!viewport || !track || !button || items.length === 0 || reduced) continue;
     const half = items.length / 2;
     let position = 0;
+    let state: CarouselState = { stopped: false, focused: false, hovered: false };
 
-    const step = () => (items[1]?.offsetLeft ?? 0) - (items[0]?.offsetLeft ?? 0);
-
-    // Bis 1099px folgt die Höhe dem aktiven Bild.
-    const fitHeight = () => {
-      viewport.style.height = single.matches ? `${items[position]?.offsetHeight ?? 0}px` : '';
+    const update = (next: CarouselState): void => {
+      state = next;
+      button.textContent = buttonLabel(state);
     };
 
+    const step = () => (items[1]?.offsetLeft ?? 0) - (items[0]?.offsetLeft ?? 0);
     const show = (animate: boolean) => {
       track.style.transition = animate ? 'transform 0.6s ease' : 'none';
       track.style.transform = `translateX(${-position * step()}px)`;
-      dots.forEach((dot, index) => dot.classList.toggle('is-active', index === position % half));
-      fitHeight();
     };
 
+    button.hidden = false;
+    button.addEventListener('click', () => update(toggle(state)));
+    button.addEventListener('focus', () => {
+      // Nur Tastaturfokus: Ein Mausklick soll anhalten, nicht sofort fortsetzen.
+      if (button.matches(':focus-visible')) update({ ...state, focused: true });
+    });
+    button.addEventListener('blur', () => update({ ...state, focused: false }));
+    viewport.addEventListener('mouseenter', () => update({ ...state, hovered: true }));
+    viewport.addEventListener('mouseleave', () => update({ ...state, hovered: false }));
     window.addEventListener('resize', () => show(false));
-    for (const img of carousel.querySelectorAll('img')) img.addEventListener('load', fitHeight);
-    fitHeight();
 
-    if (reduced) continue;
     setInterval(() => {
+      if (!isRunning(state)) return;
       position += 1;
       show(true);
       if (position === half) {
@@ -93,62 +96,39 @@ const loop = [...images, ...images];
 </script>
 
 <style>
-  .carousel {
-    margin-bottom: 40px;
-  }
-
   .carousel__viewport {
     overflow: hidden;
-    transition: height 0.3s ease;
   }
 
   .carousel__track {
+    --gap: var(--gt-theme-space-4);
     display: flex;
-    align-items: center;
-    gap: 10px;
+    gap: var(--gap);
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
   .carousel__item {
-    flex: 0 0 calc((100% - 40px) / 5);
+    flex: 0 0 calc((100% - 4 * var(--gap)) / 5);
   }
 
   .carousel__item img {
     width: 100%;
+    aspect-ratio: 3 / 2;
+    border-radius: var(--gt-theme-radius-sm);
+    object-fit: cover;
   }
 
-  .carousel__dots {
-    display: none;
+  .carousel__controls {
+    display: flex;
+    justify-content: center;
+    margin-top: var(--gt-theme-space-4);
   }
 
   @media (max-width: 1099px) {
-    .carousel__track {
-      align-items: flex-start;
-    }
-
     .carousel__item {
       flex-basis: 100%;
-    }
-
-    .carousel__dots {
-      display: flex;
-      justify-content: center;
-      gap: 8px;
-      height: 16px;
-      padding-top: 6px;
-    }
-
-    .carousel__dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.4);
-    }
-
-    .carousel__dot.is-active {
-      background: #ffffff;
     }
   }
 </style>

@@ -1,12 +1,8 @@
 ---
-/**
- * Kategorie- und Schlagwort-Archiv wie live: Karten auf Seitenbreite (1170px),
- * 160px unter dem üblichen Abstand zum Header, keine Überschrift.
- * Unten 20px Spaltenabstand plus der Abstand unter dem Seiteninhalt
- * (100px, bis 800px 150px).
- */
+/** Kategorie- und Schlagwort-Archiv: Archivname als Titel, darunter die Karten. */
 import type { Post } from '../../data/posts.ts';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Container from '../layout/Container.astro';
 import PostGrid from './PostGrid.astro';
 
 interface Props {
@@ -21,33 +17,14 @@ const { name, posts } = Astro.props;
   title={`${name} Archiv`}
   description={`Beiträge zum Thema ${name} von Goldstein Personal Training, Stuttgart.`}
 >
-  <div class="archive">
-    <div class="archive__inner">
-      <PostGrid posts={posts} spacing="narrow" />
-    </div>
-  </div>
+  <Container class="archive page-top">
+    <h1 class="archive__title">{name}</h1>
+    <PostGrid posts={posts} />
+  </Container>
 </BaseLayout>
 
 <style>
-  .archive {
-    padding: 388px var(--gt-layout-full-width-padding) 120px;
-  }
-
-  .archive__inner {
-    max-width: var(--gt-layout-site-width);
-    margin-inline: auto;
-  }
-
-  @media (max-width: 1099px) {
-    .archive {
-      padding-top: 356px;
-    }
-  }
-
-  @media (max-width: 800px) {
-    .archive {
-      padding-top: 348px;
-      padding-bottom: 170px;
-    }
+  .archive__title {
+    margin-bottom: var(--gt-theme-space-7);
   }
 </style>

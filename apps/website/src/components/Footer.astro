@@ -1,193 +1,202 @@
 ---
 /**
- * Footer wie das Avada-Layout "Global Footer": vier Spalten auf Seitenbreite.
- * Gemessen bei 1440, 834 und 390px. Telefonnummer korrigiert (Abweichung Nr. 4).
+ * Fußzeile mit vier Spalten. Telefonnummer korrigiert (Abweichung Nr. 4).
  * "Phone:" und "Email:" stehen live englisch und bleiben so.
  */
 import { faWhatsapp, faInstagram } from '@fortawesome/free-brands-svg-icons';
 import { latestPosts, postHref } from '../data/posts.ts';
 import { site } from '../data/site.ts';
-import Button from './Button.astro';
 import Icon from './Icon.astro';
-import Column from './layout/Column.astro';
-import Container from './layout/Container.astro';
-import Row from './layout/Row.astro';
 
 const posts = await latestPosts(2);
 ---
 
-<footer>
-  <Container class="site-footer">
-    <Row>
-      <Column large={25} medium={50}>
-        <h4 class="footer-title">KOMM ZU UNS</h4>
-        <div class="contact">
-          <p>
-            <span class="contact__label">Phone:</span>
-            <a href={site.phoneHref}>{site.phoneFooter}</a>
-          </p>
-          <p>
-            <span class="contact__label">Email:</span>
-            <a href={`mailto:${site.email}`}>{site.email}</a>
-          </p>
-        </div>
-      </Column>
+<footer class="site-footer">
+  <div class="site-footer__grid">
+    <div>
+      <h2 class="footer-title">KOMM ZU UNS</h2>
+      <p>
+        Phone:
+        <a class="footer-link" href={site.phoneHref}>
+          {site.phoneFooter}
+        </a>
+      </p>
+      <p>
+        Email:
+        <a class="footer-link" href={`mailto:${site.email}`}>
+          {site.email}
+        </a>
+      </p>
+    </div>
 
-      <Column large={25} medium={50}>
-        <h4 class="footer-title">LETZTE MITTEILUNGEN</h4>
-        <ul class="recent">
-          {posts.map((post) => (
-            <li>
-              <a href={postHref(post)}>{post.data.title}</a>
-            </li>
-          ))}
-        </ul>
-      </Column>
+    <div>
+      <h2 class="footer-title">LETZTE MITTEILUNGEN</h2>
+      <ul class="recent">
+        {posts.map((post) => (
+          <li>
+            <a class="footer-link" href={postHref(post)}>
+              {post.data.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
 
-      <Column large={25} medium={50}>
-        <h4 class="footer-title footer-title--social">MEINE SOCIAL-MEDIA-KONTEN</h4>
-        <div class="social">
-          <a
-            href={site.instagramHref}
-            rel="noopener noreferrer"
-            target="_blank"
-            aria-label="Instagram"
-          >
-            <Icon icon={faInstagram} size="16px" />
-          </a>
-          <a
-            href={site.whatsappHref}
-            rel="noopener noreferrer"
-            target="_blank"
-            aria-label="WhatsApp"
-          >
-            <Icon icon={faWhatsapp} size="16px" />
-          </a>
-        </div>
-      </Column>
+    <div>
+      <h2 class="footer-title">MEINE SOCIAL-MEDIA-KONTEN</h2>
+      <div class="social">
+        <a
+          href={site.instagramHref}
+          rel="noopener noreferrer"
+          target="_blank"
+          aria-label="Instagram"
+        >
+          <Icon icon={faInstagram} size="24px" />
+        </a>
+        <a href={site.whatsappHref} rel="noopener noreferrer" target="_blank" aria-label="WhatsApp">
+          <Icon icon={faWhatsapp} size="24px" />
+        </a>
+      </div>
+    </div>
 
-      <Column large={25} medium={50}>
-        <div class="legal">
-          <Button href="/impressum/" size="small" block>
-            Impressum
-          </Button>
-          <Button href="/datenschutzerklarung/" size="small" block>
-            Datenschutz
-          </Button>
-        </div>
+    <ul class="legal">
+      <li>
+        <a class="footer-link" href="/impressum/">
+          Impressum
+        </a>
+      </li>
+      <li>
+        <a class="footer-link" href="/datenschutzerklarung/">
+          Datenschutz
+        </a>
+      </li>
+      <li>
         <!-- Abweichung Nr. 15: Auswahl im Cookie-Hinweis jederzeit ändern. Sichtbar erst mit JavaScript. -->
-        <button class="consent-open" type="button" data-consent-open hidden>
+        <button class="footer-link consent-open" type="button" data-consent-open hidden>
           Cookie-Einstellungen
         </button>
-      </Column>
-    </Row>
-  </Container>
+      </li>
+    </ul>
+  </div>
 </footer>
 
 <style>
+  /* Unten bleibt Platz für den schwebenden WhatsApp-Button. */
   .site-footer {
-    padding-block: 86px;
-    background: var(--gt-color-surface);
+    padding: var(--gt-theme-space-8) var(--gt-theme-layout-gutter)
+      calc(var(--gt-theme-space-8) + var(--gt-theme-space-5));
+    border-top: var(--gt-theme-stroke-strong) solid var(--gt-theme-color-border-control);
+    background: var(--gt-theme-color-surface1);
+    overflow-wrap: anywhere;
+  }
+
+  .site-footer__grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--gt-theme-space-6);
+    max-width: var(--gt-theme-layout-site-width);
+    margin-inline: auto;
   }
 
   @media (max-width: 1099px) {
-    .site-footer {
-      padding-block: 48px 36px;
+    .site-footer__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
-  /* Gemessen: 30px unter den Überschriften, 16px bei "Social-Media". */
-  .footer-title {
-    margin: 0 0 30px;
-    font-family: var(--gt-type-subheading-font-family);
-    font-size: 15px;
-    font-weight: 300;
-    line-height: 1.1;
-    letter-spacing: 1px;
-    color: rgba(255, 255, 255, 0.4);
-  }
-
-  .footer-title--social {
-    margin-bottom: 16px;
-  }
-
-  /* Avada title_margin_mobile: bis 800px 20px unter allen Überschriften. */
   @media (max-width: 800px) {
-    .footer-title,
-    .footer-title--social {
-      margin-bottom: 20px;
+    .site-footer {
+      padding-inline: var(--gt-theme-layout-gutter-mobile);
     }
   }
 
-  .contact p {
-    margin: 0;
+  @media (max-width: 600px) {
+    .site-footer__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
-  .contact__label {
-    color: var(--gt-color-text);
+  .footer-title {
+    margin-bottom: var(--gt-theme-space-4);
+    color: var(--gt-theme-color-text-secondary);
+    font-family: var(--gt-theme-type-overline-family);
+    font-size: var(--gt-theme-type-overline-web-size);
+    font-weight: var(--gt-theme-type-overline-weight);
+    line-height: var(--gt-theme-type-overline-web-line);
+    letter-spacing: var(--gt-theme-type-overline-tracking-em);
+    text-transform: uppercase;
   }
 
-  .recent {
+  .site-footer p {
+    margin: 0 0 var(--gt-theme-space-2);
+  }
+
+  .recent,
+  .legal {
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  /* Wie das WordPress-Widget "Neueste Beiträge": Innenabstand 0 10 10 12px. */
   .recent li {
-    position: relative;
-    padding: 0 10px 10px 12px;
-    border-bottom: 1px solid var(--gt-color-surface);
+    padding-block: var(--gt-theme-space-3);
   }
 
-  .recent li::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 12px;
-    width: 5px;
-    height: 5px;
-    border-right: 1.5px solid currentColor;
-    border-bottom: 1.5px solid currentColor;
-    transform: rotate(-45deg);
-    color: var(--gt-color-heading);
+  .recent li:first-child {
+    padding-top: 0;
   }
 
-  /* Gemessen: Icons 16px, 7px Versatz oben, 14px Abstand unten, 30,9px Raster. */
+  .recent li + li {
+    border-top: var(--gt-theme-stroke-thin) solid var(--gt-theme-color-divider);
+  }
+
+  .footer-link {
+    display: inline-block;
+    padding-block: var(--gt-theme-space-1);
+  }
+
+  /* Die erste Zeile steht auf der Höhe der Spaltenüberschriften. */
+  .legal {
+    margin-top: calc(-1 * var(--gt-theme-space-3));
+  }
+
+  @media (max-width: 1099px) {
+    .legal {
+      margin-top: 0;
+    }
+  }
+
+  .legal li {
+    display: flex;
+    align-items: center;
+    min-height: var(--gt-theme-size-target);
+  }
+
+  .legal li:has([hidden]) {
+    display: none;
+  }
+
   .social {
     display: flex;
-    gap: 14.9px;
-    padding-top: 7px;
-    margin-bottom: 14px;
+    gap: var(--gt-theme-space-2);
   }
 
   .social a {
     display: inline-flex;
+    align-items: center;
     justify-content: center;
-    height: 16px;
-    color: #bebdbd;
-    line-height: 16px;
-  }
-
-  .social a:first-child {
-    width: 16px;
-  }
-
-  .social a:hover,
-  .social a:focus-visible {
-    color: var(--gt-color-brand);
+    width: var(--gt-theme-size-target);
+    height: var(--gt-theme-size-target);
   }
 
   .consent-open {
-    margin-top: 10px;
-    padding: 0;
+    padding-inline: 0;
     border: 0;
     background: none;
-    color: var(--gt-color-text);
+    color: var(--gt-theme-color-text-primary);
     font: inherit;
-    font-size: 13px;
-    line-height: 18px;
     text-decoration: underline;
+    text-underline-offset: 0.2em;
     cursor: pointer;
   }
 
@@ -195,15 +204,7 @@ const posts = await latestPosts(2);
     display: none;
   }
 
-  .consent-open:hover,
-  .consent-open:focus-visible {
-    color: var(--gt-color-brand);
-  }
-
-  .legal {
-    display: flex;
-    flex-direction: column;
-    gap: 51px;
-    padding-top: 1px;
+  .consent-open:hover {
+    color: var(--gt-theme-color-accent);
   }
 </style>
