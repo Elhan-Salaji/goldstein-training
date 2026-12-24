@@ -2,7 +2,8 @@ name: API-Image
 
 # Baut das Server-Image der API, prüft es mit Trivy und startet den ganzen
 # Server-Stack einmal zur Probe: Caddy mit TLS, API, PostgreSQL, Migrationen,
-# Registrierung mit Bestätigungsmail (#109, ADR 0016).
+# Registrierung mit Bestätigungsmail (#109, ADR 0016), dazu Website, Staging,
+# /app und das Verhalten von deploy.sh (ADR 0017).
 on:
   pull_request:
     paths:
@@ -10,6 +11,7 @@ on:
       - 'packages/contracts/**'
       - 'packages/domain/**'
       - 'infra/server/**'
+      - 'tools/staging/**'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - '.dockerignore'
@@ -21,6 +23,7 @@ on:
       - 'packages/contracts/**'
       - 'packages/domain/**'
       - 'infra/server/**'
+      - 'tools/staging/**'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - '.dockerignore'
@@ -74,6 +77,7 @@ jobs:
           mkdir -p "$probe"
           infra/server/uebertragen.sh "$probe/"
           cp infra/server/compose.probe.yaml "$probe/"
+          tools/staging/testbaum.sh "$probe/web"
           cd "$probe"
           ./einrichten.sh
           sed -i 's|^SMTP_URL=.*|SMTP_URL=smtp://mailpit:1025|; s|^PUBLIC_API_URL=.*|PUBLIC_API_URL=https://localhost:8443|' api.env
@@ -96,6 +100,7 @@ jobs:
           done
           test "$anzahl" -gt 0
           echo "Registrierung und Bestätigungsmail ok."
+          "$GITHUB_WORKSPACE/tools/staging/probelauf.sh" "$probe" "goldstein-api:$GITHUB_SHA"
 
       - name: Logs bei Fehler
         if: failure()
