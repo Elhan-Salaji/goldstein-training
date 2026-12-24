@@ -16,7 +16,8 @@ cd "$(dirname "$0")"
 rsync -rt --chmod=F640 compose.yaml "$ziel/"
 # Caddy liest das Caddyfile im Container als root ohne Capabilities, also wie
 # ein fremder Benutzer. Ohne Leserecht für alle startet Caddy nicht.
-rsync -rt --chmod=F644 Caddyfile "$ziel/"
+# Unter anderem Namen: deploy.sh prüft die Datei, erst dann ersetzt sie die alte.
+rsync -rt --chmod=F644 Caddyfile "$ziel/Caddyfile.neu"
 rsync -rt --chmod=F750 deploy.sh einrichten.sh "$ziel/"
 rsync -rt --delete --chmod=D750,F750 sicherung/ "$ziel/sicherung/"
 rsync -rt --delete --chmod=D750,F640 systemd/ "$ziel/systemd/"
