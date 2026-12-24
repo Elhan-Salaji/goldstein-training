@@ -2,6 +2,7 @@
 import { type ComponentRef, type Ref, useId, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -14,6 +15,7 @@ import { spaceKey } from './a11y.ts';
 import { ErrorText, fieldHint } from './components.tsx';
 import { Icon, type IconName } from './icons.tsx';
 import { useRevealTarget } from './reveal.ts';
+import { type SelectableField, selectUnlessTyped } from './select-on-focus.ts';
 import { fieldLook, pressState } from './states.ts';
 import { color, radius, size, space, stroke, type } from './theme.ts';
 
@@ -110,11 +112,15 @@ export function SetCell({
       <TextInput
         ref={ref}
         placeholderTextColor={color.textMuted}
-        selectTextOnFocus
+        // Im Web übernimmt das `selectUnlessTyped`, damit keine Ziffer verloren geht.
+        selectTextOnFocus={Platform.OS !== 'web'}
         {...({ 'aria-invalid': invalid } as object)}
         {...input}
         onFocus={(event) => {
           setFocused(true);
+          if (Platform.OS === 'web') {
+            selectUnlessTyped(event.target as unknown as SelectableField);
+          }
           input.onFocus?.(event);
         }}
         onBlur={(event) => {
