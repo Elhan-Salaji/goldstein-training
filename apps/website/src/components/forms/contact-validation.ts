@@ -1,13 +1,7 @@
 import { CONTACT_MESSAGES, contactRequestSchema, type ContactRequest } from '@gt/contracts';
 
 /** Geprüfte Felder in der Reihenfolge des Formulars. */
-export const CONTACT_FIELDS = [
-  'name',
-  'telefon',
-  'email',
-  'trainingsziel',
-  'einwilligung',
-] as const;
+export const CONTACT_FIELDS = ['name', 'telefon', 'email', 'trainingsziel'] as const;
 
 export type ContactField = (typeof CONTACT_FIELDS)[number];
 
@@ -24,7 +18,6 @@ export function checkRequest(data: FormData, form: string): CheckResult {
     telefon: data.get('telefon') ?? '',
     email: data.get('email') ?? '',
     trainingsziel: typeof goal === 'string' && goal !== '' ? goal : undefined,
-    einwilligung: data.get('einwilligung') === 'on',
   });
   if (result.success) return { success: true, data: result.data };
 
@@ -53,6 +46,5 @@ export function fieldMessage(
   if (validity.valid) return '';
   if (validity.typeMismatch) return CONTACT_MESSAGES.email;
   if (validity.valueMissing && name === 'trainingsziel') return CONTACT_MESSAGES.goal;
-  if (validity.valueMissing && name === 'einwilligung') return CONTACT_MESSAGES.consent;
   return CONTACT_MESSAGES.required;
 }
