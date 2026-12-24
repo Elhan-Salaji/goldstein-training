@@ -19,7 +19,7 @@ Entscheidung vom 05.12.2026: kein Anwalt, damit Website und App schnell starten.
 2. Furkan prüft auf staging.goldsteinpt.de die Angaben zu seiner Person und gibt frei. Offen von Furkan:
    - Geschäftsbezeichnung: steht so „Goldstein Personal Training“?
    - Umsatzsteuer-Identifikationsnummer, falls vorhanden (gehört dann ins Impressum)
-   - Sagt er zu, Anfragen ohne Vertrag monatlich zu prüfen und nach spätestens sechs Monaten zu löschen? Erst dann nennt die Datenschutzerklärung (3.3 und 7) wieder eine Frist
+   - Schriftliche Zusage, erledigte Anfragen aus dem Postfach zu löschen (beantwortet, Absage oder keine Rückmeldung; Datenschutzerklärung 3.3 und 7)
    - Nutzt er WhatsApp Business oder privates WhatsApp für Anfragen?
 3. Vor der Veröffentlichung prüfen:
    - Anschriften von Hostinger und netcup gegen deren Impressum

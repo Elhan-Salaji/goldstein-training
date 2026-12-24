@@ -113,4 +113,10 @@ describe('Rechtstexte nach dem Umzug', () => {
   it('versprechen keine Frist und keine Unumkehrbarkeit, die nicht belegt sind', () => {
     expect(privacy()).not.toMatch(/sechs Monate|nicht umkehrbar/);
   });
+
+  it('nennen für Anfragen ein Kriterium, wann gelöscht wird', () => {
+    expect(privacy()).toContain('sobald sie erledigt ist: wenn wir geantwortet haben');
+    expect(privacy()).toContain('bis zur Erledigung (Abschnitt 3.3)');
+    expect(privacy()).not.toMatch(/solange wir sie zur Bearbeitung brauchen|richtet sich danach/);
+  });
 });
