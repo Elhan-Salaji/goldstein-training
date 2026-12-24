@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { toCss } from './css.ts';
-import { theme } from './tokens.ts';
+import { breakpoint, theme } from './tokens.ts';
 
 type ColorName = keyof typeof theme.color;
 type Rgb = [number, number, number];
@@ -63,7 +63,7 @@ const cases = pairings.flatMap(([foregrounds, backgrounds, minimum]) =>
   ),
 );
 
-describe('Kontraste des neuen Designs', () => {
+describe('Kontraste', () => {
   it('rechnet Schwarz gegen Weiß als 21:1', () => {
     expect(contrast(parseHex('#000000'), parseHex('#ffffff'))).toBeCloseTo(21, 5);
   });
@@ -88,7 +88,7 @@ describe('Kontraste des neuen Designs', () => {
   });
 });
 
-describe('Werte des neuen Designs', () => {
+describe('Werte', () => {
   it('hält die Farben fest', () => {
     expect(theme.color).toEqual({
       background: '#141618',
@@ -148,6 +148,10 @@ describe('Werte des neuen Designs', () => {
     });
   });
 
+  it('hält die Breakpoints fest', () => {
+    expect(breakpoint).toEqual({ content: 800, grid: 1099, header: 1100 });
+  });
+
   it('hält die Schriften fest', () => {
     expect(theme.font).toEqual({
       webHeading: 'Montserrat, Arial, Helvetica, sans-serif',
@@ -204,7 +208,7 @@ describe('Werte des neuen Designs', () => {
   });
 });
 
-describe('CSS-Ausgabe des neuen Designs', () => {
+describe('CSS-Ausgabe', () => {
   const css = toCss();
 
   it.each([
@@ -227,6 +231,15 @@ describe('CSS-Ausgabe des neuen Designs', () => {
     '--gt-theme-type-display-web-line: 1.15;',
   ])('enthält %s', (declaration) => {
     expect(css).toContain(`  ${declaration}\n`);
+  });
+
+  it('schreibt ausschließlich Variablen von theme unter :root', () => {
+    expect(css).toMatch(/^\/\*.*\*\/\n:root \{\n( {2}--gt-theme-[a-z0-9-]+: [^\n]+;\n)+\}\n$/);
+  });
+
+  it('erzeugt jeden Variablennamen nur einmal', () => {
+    const names = [...css.matchAll(/(--gt-[a-z0-9-]+):/g)].map((match) => match[1]);
+    expect(new Set(names).size).toBe(names.length);
   });
 
   it('gibt Schriftnamen der App, Schnitte und Schalter nicht aus', () => {
