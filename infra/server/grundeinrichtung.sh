@@ -12,6 +12,9 @@
 #
 #   ssh root@<IP> bash grundeinrichtung.sh elhan.pub deploy.pub web-live.pub web-staging.pub
 #
+# Das Journal hält rund 7 Tage. Auf einem schon eingerichteten Server löscht ein
+# erneuter Lauf deshalb ältere Einträge (docs/runbooks/server.md, „Journal“).
+#
 # Ergebnis: Updates laufen automatisch (mit Neustart um 04:30), SSH nur mit
 # Schlüssel und nur für elhan (sudo) und deploy (Docker), root kommt per SSH
 # nicht mehr herein. Die Firewall lässt 22, 80 und 443 durch, Docker kommt aus
@@ -139,6 +142,17 @@ Unattended-Upgrade::Remove-Unused-Dependencies "true";
 Unattended-Upgrade::Automatic-Reboot "true";
 Unattended-Upgrade::Automatic-Reboot-Time "04:30";
 EOF
+
+echo '== Journal höchstens rund 7 Tage'
+# Es enthält IP-Adressen (SSH-Anmeldungen, Meldungen der Firewall). Gelöscht wird
+# dateiweise, ohne tägliche Rotation bliebe eine Datei bis zu einen Monat liegen.
+install -d -m 0755 /etc/systemd/journald.conf.d
+cat > /etc/systemd/journald.conf.d/50-goldstein.conf <<'EOF'
+[Journal]
+MaxRetentionSec=7day
+MaxFileSec=1day
+EOF
+systemctl restart systemd-journald
 
 echo '== Docker'
 install -d -m 0755 /etc/docker

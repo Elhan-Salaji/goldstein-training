@@ -71,15 +71,17 @@ else
   fehler=1
 fi
 
-# Mit always() oder !cancelled() liefe ein Job trotz gescheiterter Prüfung. Das
-# darf keiner, der "production" oder Secrets nutzt.
+# Eine Statusfunktion in der Bedingung eines Jobs (always, failure, cancelled,
+# auch in "success() || failure()") hebt das eingebaute success() auf: Der Job
+# liefe trotz gescheiterter Prüfung. Das darf keiner, der "production" oder
+# Secrets nutzt. GitHub liest die Namen ohne Rücksicht auf Groß und klein.
 offen="$(awk '
   function pruefen() { if (geschuetzt && offen) print job }
   /^jobs:$/ { jobs = 1; next }
   jobs && /^  [A-Za-z0-9_-]+:$/ { pruefen(); job = $1; geschuetzt = 0; offen = 0; bedingung = 0 }
   /environment:|secrets\./ { geschuetzt = 1 }
   /^    [^ ]/ { bedingung = /^    if:/ }
-  bedingung && /always\(\)|!cancelled\(\)/ { offen = 1 }
+  bedingung && tolower($0) ~ /(always|failure|cancelled|success)[[:space:]]*\(/ { offen = 1 }
   END { pruefen() }' "$workflow")"
 if [[ -z "$offen" ]]; then
   echo 'ok      kein geschützter Job läuft an einem Fehlschlag vorbei'
