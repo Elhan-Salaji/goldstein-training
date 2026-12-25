@@ -4,6 +4,7 @@
  * Community stehen nie Notizen und nie Körperdaten.
  */
 import * as z from 'zod';
+import { userNameSchema } from './names.ts';
 import { RECORD_TYPES, workoutDetailSchema, workoutSummarySchema } from './workouts.ts';
 
 const id = z.uuid();
@@ -24,7 +25,7 @@ export const profileInputSchema = z.strictObject({
     .string()
     .trim()
     .regex(USERNAME_PATTERN, '3 bis 30 Zeichen: Buchstaben, Ziffern, Punkt und Unterstrich.'),
-  displayName: z.string().trim().min(1, 'Bitte gib einen Namen ein.').max(60),
+  displayName: userNameSchema,
   bio: z.string().trim().max(500).default(''),
   /**
    * Öffentlich: Folgen ohne Bestätigung. Neue Workouts übernehmen diese

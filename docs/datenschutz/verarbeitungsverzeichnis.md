@@ -1,6 +1,6 @@
 # Verzeichnis der Verarbeitungstätigkeiten
 
-Nach Art. 30 Abs. 1 DSGVO. Internes Dokument, nicht zur Veröffentlichung. Stand 24.12.2026, Entwurf zur Freigabe durch Furkan.
+Nach Art. 30 Abs. 1 DSGVO. Internes Dokument, nicht zur Veröffentlichung. Stand 25.12.2026, Entwurf zur Freigabe durch Furkan.
 
 **Verantwortlicher:** M. Furkan Altuntas, Goldstein Personal Training, Balthasar-Neumann-Str. 67, 70437 Stuttgart, info@goldsteinpt.de, +49 176 7466069.
 

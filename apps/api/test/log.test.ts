@@ -171,21 +171,23 @@ describe('SMTP_URL in Produktion', () => {
     ['smtp://127.0.0.1:1025', false],
     ['smtp://[::1]:1025', false],
     ['smtp://[2001:db8::1]:25', true],
+    ['smtp://167772161:25', true],
+    ['smtp://0x0a000001:25', true],
   ])('startet mit %s, STARTTLS Pflicht: %s', (url, required) => {
     expect(requiresStartTls(production(url))).toBe(required);
   });
 
   it.each([
     'ignoreTLS=true',
-    'opportunisticTLS=true',
-    'requireTLS=false',
     'secure=false',
-    'tls.rejectUnauthorized=false',
     'host=evil.example',
-    'service=gmail',
-  ])('startet nicht mit ?%s und nennt den Wert nicht', (parameter) => {
-    const url = `smtps://user:geheimwort@smtp.hostinger.com:465?${parameter}`;
-    expect(() => production(url)).toThrow(/Ungültige Konfiguration: SMTP_URL \(/);
+    'requireTLS=true',
+    'logger=true&debug=true',
+    'url=smtp%3A%2F%2Fevil.example',
+    '',
+  ])('startet nicht mit ?%s und nennt den Wert nicht', (query) => {
+    const url = `smtps://user:geheimwort@smtp.hostinger.com:465?${query}`;
+    expect(() => production(url)).toThrow(/SMTP_URL \(.*Punycode.*keine Query/);
     expect(() => production(url)).not.toThrow(/geheimwort|hostinger/);
   });
 
