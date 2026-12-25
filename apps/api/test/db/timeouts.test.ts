@@ -1,7 +1,8 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { sql } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../../src/app.ts';
 import { createAuth } from '../../src/auth/auth.ts';
-import { createAppDatabase, type DatabaseHandle } from '../../src/db/client.ts';
+import { asUser, createAppDatabase, type DatabaseHandle } from '../../src/db/client.ts';
 import { MemoryMailer } from '../../src/mail.ts';
 import { inlineOutbox } from '../../src/outbox.ts';
 import { testConfig } from '../config.ts';
@@ -38,6 +39,61 @@ describe.skipIf(!hasDatabase)('Zeitlimits der App-Pools', () => {
     expect((await app.query('SHOW statement_timeout')).rows).toEqual([
       { statement_timeout: '15s' },
     ]);
+  });
+
+  const USER = '0199aaaa-0000-7000-8000-000000000001';
+
+  /** Die nächste Ausleihe darf weder fremden Nutzer noch offene Transaktion erben. */
+  const expectClean = async ({ pool: app }: DatabaseHandle) => {
+    const { rows } = await app.query<{ user: string | null; pid: number }>(
+      "SELECT current_setting('app.user_id', true) AS user, pg_backend_pid() AS pid",
+    );
+    expect(rows[0]?.user ?? '').toBe('');
+    const state = await t.admin.query('SELECT state FROM pg_stat_activity WHERE pid = $1', [
+      rows[0]?.pid,
+    ]);
+    expect(state.rows).toEqual([{ state: 'idle' }]);
+    // Was jetzt geschrieben wird, ist für andere sofort da.
+    await app.query('INSERT INTO probe VALUES (1)');
+    expect((await t.admin.query('DELETE FROM probe RETURNING n')).rowCount).toBe(1);
+  };
+
+  it('hinterlassen nach statement_timeout eine saubere Verbindung', async () => {
+    await t.admin.query('CREATE TABLE IF NOT EXISTS probe (n int); GRANT INSERT ON probe TO api');
+    const database = pool('api', { statement_timeout: 200 });
+    await expect(
+      asUser(database.db, USER, (tx) => tx.execute(sql`select pg_sleep(2)`)),
+    ).rejects.toThrow();
+    await expectClean(database);
+  });
+
+  it('brechen keine Transaktion auf der Seite des Clients ab', async () => {
+    await t.admin.query('CREATE TABLE IF NOT EXISTS probe (n int); GRANT INSERT ON probe TO api');
+    const database = pool('api');
+    await database.pool.query('SELECT 1');
+    // Die Uhr des Clients vorstellen, während PostgreSQL noch arbeitet.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    let result: Promise<string>;
+    try {
+      result = asUser(database.db, USER, (tx) => tx.execute(sql`select pg_sleep(1)`)).then(
+        () => 'ok',
+        () => 'abgebrochen',
+      );
+      for (let running = 0; running === 0;) {
+        const found = await t.admin.query(
+          "SELECT 1 FROM pg_stat_activity WHERE query = 'select pg_sleep(1)' AND state = 'active'",
+        );
+        running = found.rowCount ?? 0;
+      }
+      // Zweimal: erst für die Abfrage, dann für das Rollback dahinter.
+      for (let i = 0; i < 2; i += 1) {
+        await vi.advanceTimersByTimeAsync(60_000);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await result).toBe('ok');
+    await expectClean(database);
   });
 
   it('brechen das Warten auf eine Verbindung bei vollem Pool ab', async () => {
