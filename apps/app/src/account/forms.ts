@@ -2,6 +2,12 @@
  * Prüfungen und Hilfen für Registrierung, Passwort und Konto. Die API prüft
  * dasselbe noch einmal, hier geht es um schnelle Rückmeldung.
  */
+import { NAME_MESSAGE, userNameSchema } from '@gt/contracts';
+
+/** Meldung des gemeinsamen Schemas, das auch die API prüft, sonst null. */
+export function nameProblem(name: string): string | null {
+  return userNameSchema.safeParse(name).error?.issues[0]?.message ?? null;
+}
 
 /** Wie in der API (NIST SP 800-63B): Länge statt Zeichenregeln. */
 export const MIN_PASSWORD_LENGTH = 12;
@@ -63,7 +69,7 @@ export type FormField = 'name' | 'email' | 'password' | 'repeat' | 'code';
  * den Prüfungen; unbekannte Meldungen (null) stehen über dem Button.
  */
 export function fieldOfProblem(message: string): FormField | null {
-  if (message === 'Bitte gib deinen Namen ein.') return 'name';
+  if (message === NAME_MESSAGE || message === nameProblem('')) return 'name';
   if (message === 'Bitte gib eine gültige E-Mail-Adresse ein.') return 'email';
   if (message === 'Die Passwörter stimmen nicht überein.') return 'repeat';
   if (message.startsWith('Das Passwort braucht') || message.startsWith('Das Passwort darf')) {

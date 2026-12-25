@@ -1,5 +1,13 @@
+import { NAME_MESSAGE } from '@gt/contracts';
 import { describe, expect, it } from 'vitest';
-import { appUrl, emailProblem, fieldOfProblem, fileNameFrom, passwordProblem } from './forms.ts';
+import {
+  appUrl,
+  emailProblem,
+  fieldOfProblem,
+  fileNameFrom,
+  nameProblem,
+  passwordProblem,
+} from './forms.ts';
 
 describe('Konto-Formulare', () => {
   it('Passwort: Länge und Wiederholung', () => {
@@ -43,11 +51,21 @@ describe('Meldung am Feld', () => {
     expect(fieldOfProblem(passwordProblem('kurz') ?? '')).toBe('password');
     expect(fieldOfProblem(passwordProblem('x'.repeat(129)) ?? '')).toBe('password');
     expect(fieldOfProblem(passwordProblem('x'.repeat(12), 'y'.repeat(12)) ?? '')).toBe('repeat');
-    expect(fieldOfProblem('Bitte gib deinen Namen ein.')).toBe('name');
+    expect(fieldOfProblem('Bitte gib einen Namen ein.')).toBe('name');
   });
 
   it('lässt andere Meldungen beim Formular', () => {
     expect(fieldOfProblem('E-Mail oder Passwort stimmt nicht.')).toBeNull();
     expect(fieldOfProblem('')).toBeNull();
+  });
+
+  it('Name: Meldung des Schemas, sie gehört ans Namensfeld', () => {
+    expect(nameProblem('Anna Meier')).toBeNull();
+    expect(nameProblem('Dr. Meier')).toBeNull();
+    expect(nameProblem('Anna.Meier')).toBe(NAME_MESSAGE);
+    expect(nameProblem('x'.repeat(61))).toBe(NAME_MESSAGE);
+    expect(nameProblem('   ')).toBe('Bitte gib einen Namen ein.');
+    expect(fieldOfProblem(NAME_MESSAGE)).toBe('name');
+    expect(fieldOfProblem('Bitte gib einen Namen ein.')).toBe('name');
   });
 });
