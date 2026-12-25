@@ -5,6 +5,7 @@
 import { sql } from 'drizzle-orm';
 import type { FastifyBaseLogger } from 'fastify';
 import type { Database } from './db/client.ts';
+import { loggableError } from './log.ts';
 
 const EINE_STUNDE = 60 * 60 * 1000;
 
@@ -16,7 +17,7 @@ export async function cleanUp(db: Database): Promise<void> {
 export function startMaintenance(db: Database, log: FastifyBaseLogger): () => void {
   const run = () => {
     cleanUp(db).catch((error: unknown) => {
-      log.error({ err: error }, 'Aufräumen fehlgeschlagen');
+      log.error({ err: loggableError(error) }, 'Aufräumen fehlgeschlagen');
     });
   };
   run();

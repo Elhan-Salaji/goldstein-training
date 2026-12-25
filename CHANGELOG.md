@@ -15,6 +15,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 - Website und Staging werden auf den eigenen Server geladen statt zu Hostinger, erst wenn die Variable `WEBSITE_ZIEL` auf `server` steht; neuer Benutzer `web` nur zum Schreiben, Workflow zur Überwachung (#232)
 - Server: `deploy.sh --zurueck` für den Rückweg, ehrliche Meldung bei unvollständiger Rücknahme; PostgreSQL protokolliert keine Werte aus Anfragen; die Rücknahme startet auch `postgres` wieder, `deploy.sh` verlangt Compose 2.38 (#232)
+- Datenschutzerklärung, Seite zum Konto-Löschen und Verarbeitungsverzeichnis beschreiben den Betrieb auf dem eigenen Server bei netcup: Hostinger nur noch für E-Mail, Spam-Zähler im Arbeitsspeicher, keine Sicherung, Anfragen werden nach Erledigung statt nach fester Frist gelöscht (#228)
+- Kontaktformulare: Ohne JavaScript stehen statt der Felder Telefon und E-Mail da, bisher ging eine Anfrage verloren (#228)
+- API: Kontaktformular für den Echtbetrieb: 503 bei Versandfehler, kurze SMTP-Zeitlimits, Mailtext ohne Zustimmungssatz, höchstens 8 KB je Anfrage (#227)
+- API: Zähler der Rate-Limits löschen IP-Adressen am Ende ihres Zeitfensters (#227)
+- API: Im Log der API stehen keine Abfrageparameter, Meldungen aus der Datenbank, Antworten des Mailservers, Query-Strings oder Reset-Codes mehr, auch nicht in Fehlern von Better Auth (#227)
+- API: Versand bricht nach 45 s ab, `smtp://` zu fremden Servern nur mit STARTTLS, `no-store` und einzeilige Felder im Kontaktformular (#227)
+- API: nodemailer 10.6.7 (#227)
 - Datenschutzerklärung, Cookie-Richtlinie und Verarbeitungsverzeichnis an diesen Stand angepasst, auch die Löschung der Spam-Zähler (#222)
 
 ### Hinzugefügt

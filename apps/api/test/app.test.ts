@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.ts';
@@ -59,6 +60,37 @@ describe('Grundgerüst', () => {
     const response = await app.inject({ method: 'GET', url: '/test/fehler' });
     expect(response.statusCode).toBe(500);
     expect(response.body).not.toContain('geheimes Detail');
+  });
+
+  it('loggt bei Datenbankfehlern keine Abfrageparameter', async () => {
+    let log = '';
+    const logged = await buildApp({
+      config,
+      logger: { level: 'info', stream: { write: (line: string) => void (log += line) } },
+    });
+    logged.get('/test/datenbank', () => {
+      const cause = Object.assign(new Error('Wert "geheime Notiz" ist ungültig'), {
+        code: '23505',
+        constraint: 'user_email_unique',
+        detail: 'Key (email)=(person@example.org) already exists.',
+      });
+      throw new DrizzleQueryError(
+        'insert into "user" ("email", "note") values ($1, $2)',
+        ['person@example.org', 'geheime Notiz\n    at Kniebeuge'],
+        cause,
+      );
+    });
+    const response = await logged.inject({ method: 'GET', url: '/test/datenbank' });
+    await logged.close();
+
+    expect(response.statusCode).toBe(500);
+    expect(log).not.toContain('person@example.org');
+    expect(log).not.toContain('geheime Notiz');
+    expect(log).not.toContain('Kniebeuge');
+    expect(log).toContain('values ($1, $2)');
+    expect(log).toContain('"code":"23505"');
+    expect(log).toContain('user_email_unique');
+    expect(log).toContain('app.test.ts');
   });
 
   it('begrenzt Anfragen pro Minute', async () => {
