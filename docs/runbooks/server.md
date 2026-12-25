@@ -190,7 +190,11 @@ cd /srv/goldstein && ./deploy.sh --status
    Bei `0` die Zeile im Editor prüfen: Sonderzeichen in Name und Passwort prozentkodiert (`@` als `%40`, `:` als `%3A`, `/` als `%2F`, `?` als `%3F`, `#` als `%23`), nichts hinter einem `?`, und statt des Platzhalters `PASSWORT` steht das echte Passwort. Sonst startet die API nicht oder verschickt keine Mails. Den Grund nennt `docker compose logs api` ohne den Wert.
 3. Einmal die Datenbank sichern und außerhalb des Servers ablegen, vom Mac aus in einem Ordner außerhalb des Repos. Der Abzug enthält alle Nutzerdaten und die Passwort-Hashes. `<IP>` zweimal durch die IPv4 ersetzen. Vorher im Passwort-Manager eine lange Zufallspassphrase anlegen (mindestens 30 Zeichen) und erst eingeben, wenn `openssl` danach fragt, nie in der Befehlszeile. Den Block am Stück einfügen: Er sichert, liest den ganzen Abzug zur Kontrolle, verschlüsselt und löscht erst dann den Klartext.
    ```sh
-   (umask 077 &&
+   (umask 077
+     [ ! -e goldstein-vor-deploy.dump ] ||
+       { echo 'goldstein-vor-deploy.dump gibt es schon, nichts getan'; exit 1; }
+     trap 'rm -f goldstein-vor-deploy.dump' EXIT
+     trap 'exit 130' INT HUP TERM
      ssh -i ~/.ssh/goldstein_server_deploy "deploy@<IP>" \
        'cd /srv/goldstein && docker compose exec -T postgres pg_dump -U postgres -d goldstein --format=custom' \
        > goldstein-vor-deploy.dump &&
@@ -202,17 +206,20 @@ cd /srv/goldstein && ./deploy.sh --status
      rm goldstein-vor-deploy.dump &&
      echo 'Abzug geprueft und verschluesselt')
    ```
-   Fehlt die letzte Zeile der Ausgabe, ist etwas gescheitert. Dann liegt eventuell noch der Klartext da: Ursache beheben und den Block erneut ausführen, oder `goldstein-vor-deploy.dump` löschen. Entschlüsseln, ebenfalls am Stück und mit ersetztem `<IP>`. Die Datei `goldstein-vor-deploy.dump` entsteht nur, wenn die Passphrase stimmt und der Abzug sich ganz lesen lässt, sonst bleibt nichts liegen:
+   Fehlt die letzte Zeile der Ausgabe, ist etwas gescheitert. Der Block löscht dann den Klartext selbst, auch nach Strg-C oder beim Schließen des Fensters: Ursache beheben und den Block erneut ausführen. Nur wenn der Prozess hart beendet wird (`kill -9`, Absturz), bleibt die Datei liegen und ist von Hand zu löschen. Entschlüsseln, ebenfalls am Stück und mit ersetztem `<IP>`. Die Datei `goldstein-vor-deploy.dump` entsteht nur, wenn die Passphrase stimmt und der Abzug sich ganz lesen lässt, sonst bleibt nichts liegen. Gibt es die Datei schon, bricht der Block ab:
    ```sh
    (umask 077
+     [ ! -e goldstein-vor-deploy.dump ] ||
+       { echo 'goldstein-vor-deploy.dump gibt es schon, nichts getan'; exit 1; }
+     trap 'rm -f goldstein-vor-deploy.dump.teil' EXIT
+     trap 'exit 130' INT HUP TERM
      openssl enc -d -aes-256-cbc -md sha256 -pbkdf2 -iter 600000 \
        -in goldstein-vor-deploy.dump.enc -out goldstein-vor-deploy.dump.teil &&
      ssh -i ~/.ssh/goldstein_server_deploy "deploy@<IP>" \
        'cd /srv/goldstein && docker compose exec -T postgres pg_restore -f /dev/null' \
        < goldstein-vor-deploy.dump.teil &&
      mv goldstein-vor-deploy.dump.teil goldstein-vor-deploy.dump &&
-     echo 'Abzug entschluesselt und geprueft' ||
-     { rm -f goldstein-vor-deploy.dump.teil; false; })
+     echo 'Abzug entschluesselt und geprueft')
    ```
    Auch die verschlüsselte Datei wird gelöscht, sobald der neue Stand läuft und die nächtliche Sicherung eingerichtet ist.
 4. `docker ps -a --no-trunc` festhalten.
@@ -253,7 +260,18 @@ Jeder Container muss nach dem Zeitpunkt des Deploys erstellt sein. Steht ein äl
 
 ### Fehlerbilder
 
-**Erster Deploy: „Das Volume kann halb angelegt sein“.** Bricht `postgres` beim allerersten Start ab, etwa wegen eines Tippfehlers im `command`, ist das Datenverzeichnis schon angelegt, die Datenbank `goldstein` aber nicht. Spätere Starts überspringen das Anlegen, die Migrationen scheitern dann mit `database "goldstein" does not exist`. Zuerst die Ursache in `compose.yaml` beheben (`docker compose logs postgres`). Dann das leere Volume entfernen. **Das ist eine Löschung:** nur beim allerersten Deploy, wenn nie Daten darin waren, und nur mit Freigabe des Auftraggebers. `deploy.sh` löscht nichts selbst.
+**Erster Deploy: „Das Volume kann halb angelegt sein“.** Bricht `postgres` beim allerersten Start ab, etwa wegen eines Tippfehlers im `command`, ist das Datenverzeichnis schon angelegt, die Datenbank `goldstein` aber nicht. Spätere Starts überspringen das Anlegen, die Migrationen scheitern dann mit `database "goldstein" does not exist`. Die Meldung erscheint auch, wenn PostgreSQL nur kurz nicht antwortet. Deshalb erst prüfen:
+
+1. Die Ursache in `docker compose logs postgres` bestätigen und in `compose.yaml` beheben.
+2. Startet PostgreSQL, muss `goldstein` in der Liste wirklich fehlen:
+   ```sh
+   cd /srv/goldstein
+   docker compose up -d --wait postgres
+   docker compose exec -T postgres psql -U postgres -l
+   ```
+   Steht `goldstein` da, **nichts löschen**, sondern den Workflow „API deploy“ erneut starten.
+
+Nur wenn die Datenbank fehlt, das leere Volume entfernen. **Das ist eine Löschung:** nur beim allerersten Deploy, wenn nie Daten darin waren, und nur mit Freigabe des Auftraggebers. `deploy.sh` löscht nichts selbst.
 
 ```sh
 cd /srv/goldstein
@@ -265,9 +283,23 @@ Danach den Workflow „API deploy“ erneut starten.
 
 ## Journal des Servers
 
-Das Journal enthält IP-Adressen, zum Beispiel aus SSH-Anmeldungen und Meldungen der Firewall. `grundeinrichtung.sh` begrenzt es auf rund 7 Tage (höchstens 8, weil journald ganze Tagesdateien löscht). Die Container schreiben nicht ins Journal.
+Das Journal enthält IP-Adressen, zum Beispiel aus SSH-Anmeldungen und Meldungen der Firewall. `grundeinrichtung.sh` begrenzt es auf rund 7 Tage (höchstens 8, weil journald ganze Tagesdateien löscht). Die Container schreiben nicht ins Journal. Ohne `sudo` zeigt `journalctl` diese Einträge nicht und wirkt leer.
 
-Auf einem schon eingerichteten Server einmal nachholen, vom Mac aus, `<IP>` ersetzen. **Dabei werden alle Journal-Einträge gelöscht, die älter als 7 Tage sind. Das ist eine Löschung und braucht vorher die Freigabe des Auftraggebers.** Ein zweiter Lauf schadet nicht.
+Bei einem Sicherheitsvorfall vor Ablauf der Frist nur die betroffenen Einträge exportieren (`sudo journalctl -u <Dienst> --since <Beginn> --until <Ende>`), geschützt und außerhalb des Repos ablegen (`umask 077`, verschlüsselt wie der Datenbankabzug) und nach der Klärung löschen.
+
+### Auf einem schon eingerichteten Server nachholen
+
+**1. Vorher ansehen**, auf dem Server:
+
+```sh
+sudo journalctl | head -n 3; sudo journalctl --list-boots
+sudo journalctl -u ssh -g Accepted
+sudo journalctl -t sudo
+```
+
+Die erste Zeile zeigt, wie weit das Journal zurückreicht. Erwartet sind Anmeldungen mit Schlüssel für `elhan`, `deploy` (Deploys aus GitHub Actions, deshalb wechselnde Adressen) und später `web`, dazu `root` nur am Tag der Grundeinrichtung, und `sudo`-Aufrufe nur von `elhan`. Bei einem unbekannten Eintrag **nichts löschen**, sondern den Auftraggeber informieren.
+
+**2. Nachholen**, vom Mac aus, `<IP>` ersetzen. **Dabei werden alle Journal-Einträge gelöscht, die älter als 7 Tage sind. Das ist eine Löschung und braucht vorher die Freigabe des Auftraggebers.** Ein zweiter Lauf schadet nicht.
 
 ```sh
 printf '[Journal]\nMaxRetentionSec=7day\nMaxFileSec=1day\n' |
@@ -277,7 +309,19 @@ printf '[Journal]\nMaxRetentionSec=7day\nMaxFileSec=1day\n' |
      sudo journalctl --rotate && sudo journalctl --vacuum-time=7d'
 ```
 
-Prüfen: `journalctl --list-boots` und `journalctl | head -n 3` zeigen nichts Älteres. Liegt zusätzlich `rsyslog` auf dem Server (`dpkg -s rsyslog`), führt es eigene Dateien unter `/var/log`, die diese Einstellung nicht erfasst.
+Danach zeigen `sudo journalctl | head -n 3` und `sudo journalctl --list-boots` nichts Älteres.
+
+**3. Weitere Kopien mit IP-Adressen ansehen**, auf dem Server:
+
+```sh
+sudo ufw status verbose
+dpkg -s rsyslog; systemctl is-active rsyslog
+sudo ls -l /var/log /var/lib/wtmpdb
+```
+
+- Die Firewall protokolliert auf Stufe `low` (`Logging: on (low)`), `grundeinrichtung.sh` legt das fest. Sonst `sudo ufw logging low`.
+- `rsyslog` installiert die Grundeinrichtung nicht. Läuft es trotzdem, liegen unter `/var/log` Textdateien (`auth.log`, `ufw.log`, `syslog`) mit eigener Aufbewahrung, die die Journal-Frist nicht erfasst.
+- `btmp*` und `wtmp*` unter `/var/log` sowie `wtmp.db` unter `/var/lib/wtmpdb` halten Anmeldungen fest, soweit es sie gibt. Ihre Aufbewahrung legt die Grundeinrichtung nicht fest: Alter der Dateien festhalten und dem Auftraggeber melden, wenn sie älter als 7 Tage sind.
 
 ## Website, Staging und TLS
 
