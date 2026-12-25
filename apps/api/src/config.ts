@@ -17,23 +17,9 @@ const origins = z
 /** Docker-Dienstnamen (ohne Punkt) und der eigene Rechner: kein Weg über fremde Netze. */
 function isLocalHost(host: string): boolean {
   if (host.startsWith('[')) return host === '[::1]';
+  // Eine Zahl ohne Punkt ist eine IPv4-Adresse, kein Dienstname.
+  if (/^(\d+|0x[\da-f]*)$/i.test(host)) return false;
   return !host.includes('.') || host.startsWith('127.');
-}
-
-/** Parameter in der URL gehen vor unseren Optionen und könnten TLS abschalten. */
-function weakensTls(url: URL): boolean {
-  const unless = (name: string, allowed: string) =>
-    url.searchParams.getAll(name).some((value) => value !== allowed);
-  return (
-    unless('requireTLS', 'true') ||
-    unless('secure', 'true') ||
-    unless('tls.rejectUnauthorized', 'true') ||
-    unless('ignoreTLS', 'false') ||
-    unless('opportunisticTLS', 'false') ||
-    // Ersetzen den Host, nach dem sich die Ausnahme für lokale Server richtet.
-    url.searchParams.has('host') ||
-    url.searchParams.has('service')
-  );
 }
 
 /** In Produktion sendet smtp:// an fremde Server nur mit STARTTLS. */
@@ -44,8 +30,8 @@ export function requiresStartTls(config: { NODE_ENV: string; SMTP_URL: string })
 
 /** Feste Meldung für jeden Fehler an SMTP_URL. Der Wert enthält das Passwort. */
 const SMTP_RULE =
-  'erwartet smtp:// oder smtps:// mit Host, Sonderzeichen im Passwort prozentkodiert, ' +
-  'in Produktion ohne Parameter, die TLS abschalten';
+  'erwartet smtp:// oder smtps:// mit Host (Umlaute als Punycode), Sonderzeichen im ' +
+  'Passwort prozentkodiert, in Produktion keine Query (nichts ab einem ?)';
 
 /**
  * Ein rohes ?, # oder / im Passwort beendet die Autorität: Aus smtp://u:12#…
@@ -98,7 +84,9 @@ const configSchema = z.object({
 const checkedSchema = configSchema.superRefine((config, context) => {
   // Läuft auch, wenn das Feld schon abgelehnt ist. new URL würfe dann mit dem Wert.
   if (config.NODE_ENV !== 'production' || !isSmtpUrl(config.SMTP_URL)) return;
-  if (weakensTls(new URL(config.SMTP_URL))) {
+  // nodemailer liest jede Query als Option, auch url= (ersetzt das Ziel) und
+  // logger=true (SMTP-Verkehr mit Adressen auf stdout).
+  if (config.SMTP_URL.includes('?')) {
     context.addIssue({ code: 'custom', path: ['SMTP_URL'] });
   }
 });
