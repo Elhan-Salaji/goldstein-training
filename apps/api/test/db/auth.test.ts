@@ -370,7 +370,7 @@ describe.skipIf(!hasDatabase)('Anmeldung: Namen und fehlende Anmeldung (#239)', 
   it('speichert gültige Namen ohne Leerzeichen am Rand', async () => {
     expect((await signUp('  Nora  ', 'nora@example.org')).statusCode).toBe(200);
     expect(await nameOf('nora@example.org')).toBe('Nora');
-    expect(mailer.lastTo('nora@example.org')?.text).toMatch(/^Hallo Nora,\n/);
+    expect(mailer.lastTo('nora@example.org')?.text).toMatch(/^Hallo,\n/);
   });
 
   it('antwortet bei bekannter Adresse wie bei neuer', async () => {

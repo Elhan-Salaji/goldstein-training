@@ -24,7 +24,8 @@ import {
   user,
   verification,
 } from '../db/schema/index.ts';
-import { greeting, type Mailer } from '../mail.ts';
+import { greeting, type Mailer, type MailMessage } from '../mail.ts';
+import { createMailLimit, type MailKind } from './mail-limit.ts';
 import { hashPassword, verifyPassword } from './password.ts';
 
 /** Diesen Header setzt nur unser Fastify-Handler, Werte vom Client werden ersetzt. */
@@ -80,6 +81,15 @@ export function createAuth({
     });
   };
 
+  const mailAllowed = createMailLimit(db, config.BETTER_AUTH_SECRET);
+  // Über dem Limit passiert nichts, die Antwort nach außen bleibt dieselbe.
+  const sendLimited = async (kind: MailKind, mail: MailMessage): Promise<void> => {
+    if (await mailAllowed(kind, mail.to)) await mailer.send(mail);
+  };
+  // Eine unbestätigte Adresse kann fremd sein: dort kein frei gewählter Name.
+  const greetingFor = (u: { name: string; emailVerified: boolean }) =>
+    greeting(u.emailVerified ? u.name : '');
+
   return betterAuth({
     appName: 'Goldstein Training',
     baseURL: config.PUBLIC_API_URL,
@@ -115,19 +125,19 @@ export function createAuth({
       revokeSessionsOnPasswordReset: true,
       resetPasswordTokenExpiresIn: 60 * MINUTE,
       sendResetPassword: ({ user: u, url }) =>
-        mailer.send({
+        sendLimited('passwort', {
           to: u.email,
           subject: 'Passwort zurücksetzen',
-          text: `${greeting(u.name)}\n\nüber diesen Link setzt du ein neues Passwort für Goldstein Training:\n${url}\n\nDer Link gilt eine Stunde. Wenn du das nicht angefordert hast, ignoriere diese Mail. Dein Passwort bleibt dann unverändert.\n\nGoldstein Personal Training`,
+          text: `${greetingFor(u)}\n\nüber diesen Link setzt du ein neues Passwort für Goldstein Training:\n${url}\n\nDer Link gilt eine Stunde. Wenn du das nicht angefordert hast, ignoriere diese Mail. Dein Passwort bleibt dann unverändert.\n\nGoldstein Personal Training`,
         }),
       onPasswordReset: ({ user: u }) => audit('passwort_zurueckgesetzt', u.id),
       // Registrierung mit bekannter Adresse: gleiche Antwort wie bei neuer Adresse,
       // der Inhaber bekommt einen Hinweis statt einer zweiten Bestätigung.
       onExistingUserSignUp: ({ user: u }) =>
-        mailer.send({
+        sendLimited('konto-vorhanden', {
           to: u.email,
           subject: 'Du hast schon ein Konto',
-          text: `${greeting(u.name)}\n\njemand wollte mit deiner E-Mail-Adresse ein neues Konto bei Goldstein Training anlegen. Du hast schon eins. Wenn du dein Passwort vergessen hast, setze es in der App zurück.\n\nGoldstein Personal Training`,
+          text: `${greetingFor(u)}\n\njemand wollte mit deiner E-Mail-Adresse ein neues Konto bei Goldstein Training anlegen. Du hast schon eins. Wenn du dein Passwort vergessen hast, setze es in der App zurück.\n\nGoldstein Personal Training`,
         }),
     },
     emailVerification: {
@@ -137,10 +147,10 @@ export function createAuth({
       autoSignInAfterVerification: false,
       expiresIn: 60 * MINUTE,
       sendVerificationEmail: ({ user: u, url }) =>
-        mailer.send({
+        sendLimited('bestaetigung', {
           to: u.email,
           subject: 'Bitte bestätige deine E-Mail-Adresse',
-          text: `${greeting(u.name)}\n\nbitte bestätige deine E-Mail-Adresse für Goldstein Training:\n${url}\n\nDer Link gilt eine Stunde. Wenn du dich nicht registriert hast, ignoriere diese Mail.\n\nGoldstein Personal Training`,
+          text: `${greetingFor(u)}\n\nbitte bestätige deine E-Mail-Adresse für Goldstein Training:\n${url}\n\nDer Link gilt eine Stunde. Wenn du dich nicht registriert hast, ignoriere diese Mail.\n\nGoldstein Personal Training`,
         }),
     },
     user: {
