@@ -1,45 +1,50 @@
-import { sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
+import type pg from 'pg';
 import type { Database } from '../db/client.ts';
 
 /** So lange wartet die Bereitschaftsprüfung auf die Datenbank. */
 export const READY_TIMEOUT_MS = 2000;
 
+const ping = (db: Database) =>
+  (db as Database & { $client: pg.Pool }).$client.query({
+    text: 'select 1',
+    // Beendet auch die Abfrage und verwirft die Verbindung.
+    query_timeout: READY_TIMEOUT_MS,
+  } as pg.QueryConfig);
+
 /** Lebenszeichen für Docker und Monitoring. Liefert keine Details über den Server. */
-export function healthRoutes(app: FastifyInstance, { db }: { db?: Database | undefined }): void {
+export function healthRoutes(app: FastifyInstance, { databases }: { databases: Database[] }): void {
   app.get('/health', { config: { rateLimit: false } }, () => ({ status: 'ok' }));
 
-  if (db === undefined) return;
+  if (databases.length === 0) return;
 
-  // Höchstens eine Abfrage gleichzeitig: Viele Aufrufe belegen den Pool nicht.
-  let running: Promise<boolean> | undefined;
-  const query = (): Promise<boolean> => {
-    running ??= db
-      .execute(sql`select 1`)
-      .then(
-        () => true,
-        (error: unknown) => {
-          app.log.warn({ err: error }, 'Datenbank nicht bereit');
-          return false;
-        },
-      )
-      .finally(() => {
-        running = undefined;
-      });
-    return running;
+  const check = async (): Promise<boolean> => {
+    let timer: NodeJS.Timeout | undefined;
+    const deadline = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(reject, READY_TIMEOUT_MS, new Error('Zeitlimit'));
+    });
+    try {
+      await Promise.race([Promise.all(databases.map(ping)), deadline]);
+      return true;
+    } catch (error) {
+      app.log.warn({ err: error }, 'Datenbank nicht bereit');
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
   };
+
+  // Höchstens eine Prüfung gleichzeitig. Nach dem Zeitlimit beginnt eine neue.
+  let running: Promise<boolean> | undefined;
 
   app.get(
     '/health/bereit',
     { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } },
     async (_request, reply) => {
-      let timer: NodeJS.Timeout | undefined;
-      const timeout = new Promise<boolean>((resolve) => {
-        timer = setTimeout(resolve, READY_TIMEOUT_MS, false);
+      running ??= check().finally(() => {
+        running = undefined;
       });
-      const ready = await Promise.race([query(), timeout]);
-      clearTimeout(timer);
-      return ready ? { status: 'ok' } : reply.code(503).send({ status: 'nicht bereit' });
+      return (await running) ? { status: 'ok' } : reply.code(503).send({ status: 'nicht bereit' });
     },
   );
 }

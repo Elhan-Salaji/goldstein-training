@@ -160,6 +160,13 @@ describe('Versand', () => {
   });
 });
 
+describe('WEB_APP_URL', () => {
+  it('muss zu WEB_ORIGINS gehören', () => {
+    expect(testConfig({ WEB_APP_URL: 'https://goldsteinpt.de/app' }).WEB_APP_URL).toBeDefined();
+    expect(() => testConfig({ WEB_APP_URL: 'https://boese.example/app' })).toThrow(/WEB_APP_URL/);
+  });
+});
+
 describe('SMTP_URL in Produktion', () => {
   const production = (url: string) => testConfig({ NODE_ENV: 'production', SMTP_URL: url });
 

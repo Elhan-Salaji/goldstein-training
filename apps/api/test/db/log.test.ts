@@ -2,6 +2,7 @@
 import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../../src/app.ts';
+import { inlineOutbox } from '../../src/outbox.ts';
 import { createAuth } from '../../src/auth/auth.ts';
 import { MemoryMailer } from '../../src/mail.ts';
 import { testConfig } from '../config.ts';
@@ -23,7 +24,13 @@ describe.skipIf(!hasDatabase)('Protokoll bei Anmeldung und Passwort-Reset', () =
 
   beforeAll(async () => {
     t = await createTestDatabase();
-    const auth = createAuth({ config, db: t.auth.db, mailer, rateLimit: false });
+    const auth = createAuth({
+      config,
+      db: t.auth.db,
+      mailer,
+      rateLimit: false,
+      outbox: inlineOutbox,
+    });
     app = await buildApp({
       config,
       logger: { level: 'trace', stream: { write: (line: string) => void (output += line) } },

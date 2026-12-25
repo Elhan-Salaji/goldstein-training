@@ -38,6 +38,8 @@ export interface AppServices {
   /** Verbindung als Rolle api. Ohne db und auth gibt es keine Anmeldung. */
   db?: Database;
   auth?: Auth;
+  /** Verbindung als Rolle auth, nur für die Bereitschaftsprüfung. */
+  authDb?: Database;
   /** Ablage der Mediendateien. Ohne sie gibt es keine Bilder. */
   storage?: MediaStorage;
 }
@@ -172,7 +174,9 @@ export async function buildApp({ config, logger, services }: AppOptions): Promis
     void reply.code(status).send({ error: error.message });
   });
 
-  await app.register(healthRoutes, { db: services?.db });
+  await app.register(healthRoutes, {
+    databases: [services?.db, services?.authDb].filter((db) => db !== undefined),
+  });
   openApiRoutes(app);
 
   if (services !== undefined) {

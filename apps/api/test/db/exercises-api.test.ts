@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.ts';
+import { inlineOutbox } from '../../src/outbox.ts';
 import { createAuth } from '../../src/auth/auth.ts';
 import { MemoryMailer } from '../../src/mail.ts';
 import { MemoryStorage } from '../../src/media/storage.ts';
@@ -80,7 +81,13 @@ describe.skipIf(!hasDatabase)('Übungs-API', () => {
     const { rows } = await t.admin.query<{ id: string }>(`SELECT id FROM exercise`);
     wgerId = rows[0]?.id ?? '';
 
-    const auth = createAuth({ config, db: t.auth.db, mailer, rateLimit: false });
+    const auth = createAuth({
+      config,
+      db: t.auth.db,
+      mailer,
+      rateLimit: false,
+      outbox: inlineOutbox,
+    });
     app = await buildApp({
       config,
       logger: false,

@@ -53,6 +53,9 @@ const configSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   // Erlaubte Origins für CORS mit Credentials, kommagetrennt.
   WEB_ORIGINS: origins,
+  // Adresse der Web-App, Ziel der Links in Mails. Ohne Angabe die erste aus
+  // WEB_ORIGINS mit /app.
+  WEB_APP_URL: z.url({ protocol: /^https?$/ }).optional(),
   // Anzahl vertrauenswürdiger Proxys vor der API (Caddy = 1). 0 lokal.
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(3).default(0),
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(120),
@@ -79,6 +82,14 @@ const configSchema = z.object({
 });
 
 const checkedSchema = configSchema.superRefine((config, context) => {
+  // Better Auth leitet nur zu Adressen aus WEB_ORIGINS weiter.
+  const { WEB_APP_URL: app, WEB_ORIGINS: allowed } = config;
+  if (app !== undefined && URL.canParse(app) && Array.isArray(allowed)) {
+    const origin = new URL(app).origin;
+    if (!allowed.some((entry) => URL.canParse(entry) && new URL(entry).origin === origin)) {
+      context.addIssue({ code: 'custom', path: ['WEB_APP_URL'] });
+    }
+  }
   // Läuft auch, wenn das Feld schon abgelehnt ist. new URL würfe dann mit dem Wert.
   if (config.NODE_ENV !== 'production' || !isSmtpUrl(config.SMTP_URL)) return;
   // nodemailer liest jede Query als Option, auch url= (ersetzt das Ziel) und

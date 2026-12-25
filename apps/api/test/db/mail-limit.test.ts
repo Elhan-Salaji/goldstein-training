@@ -4,6 +4,7 @@ import { buildApp } from '../../src/app.ts';
 import { type Auth, CLIENT_IP_HEADER, createAuth } from '../../src/auth/auth.ts';
 import { MAIL_WINDOW_MS } from '../../src/auth/mail-limit.ts';
 import { MemoryMailer } from '../../src/mail.ts';
+import { inlineOutbox } from '../../src/outbox.ts';
 import { testConfig } from '../config.ts';
 import { createTestDatabase, hasDatabase, type TestDatabase } from './harness.ts';
 import { ORIGIN, TEST_PASSWORD } from './session.ts';
@@ -38,7 +39,7 @@ describe.skipIf(!hasDatabase)('Mails an fremde Adressen', () => {
 
   beforeAll(async () => {
     t = await createTestDatabase();
-    auth = createAuth({ config, db: t.auth.db, mailer, rateLimit: false });
+    auth = createAuth({ config, db: t.auth.db, mailer, rateLimit: false, outbox: inlineOutbox });
     app = await buildApp({ config, logger: false, services: { db: t.api.db, auth, mailer } });
   });
 
@@ -171,7 +172,7 @@ describe.skipIf(!hasDatabase)('Mails an fremde Adressen', () => {
         logger: false,
         services: {
           db: t.api.db,
-          auth: createAuth({ config, db: t.auth.db, mailer }),
+          auth: createAuth({ config, db: t.auth.db, mailer, outbox: inlineOutbox }),
           mailer,
         },
       });

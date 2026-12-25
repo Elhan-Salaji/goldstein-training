@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.ts';
+import { inlineOutbox } from '../../src/outbox.ts';
 import { createAuth } from '../../src/auth/auth.ts';
 import { MemoryMailer } from '../../src/mail.ts';
 import { importExercises, importMasterData } from '../../src/wger/import.ts';
@@ -58,7 +59,13 @@ describe.skipIf(!hasDatabase)('Routinen-API', () => {
     bench = rows[0]?.id ?? '';
 
     const config = testConfig();
-    const auth = createAuth({ config, db: t.auth.db, mailer, rateLimit: false });
+    const auth = createAuth({
+      config,
+      db: t.auth.db,
+      mailer,
+      rateLimit: false,
+      outbox: inlineOutbox,
+    });
     app = await buildApp({ config, logger: false, services: { db: t.api.db, auth, mailer } });
     await app.ready();
     cookies.anna = (await signUpAndIn(app, mailer, 'anna@example.org')).cookie;
