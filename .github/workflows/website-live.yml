@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       mit_app:
-        description: 'Web-App unter /app veröffentlichen und Menüpunkt APP zeigen (nur mit Freigabe des Aufsichtsrats). Aus: /app wird vom Server entfernt'
+        description: 'Web-App unter /app veröffentlichen und Menüpunkt APP zeigen (nur mit Freigabe des Aufsichtsrats). Aus: ein vorhandenes /app bleibt unverändert'
         type: boolean
         default: false
       vor_dns:
@@ -37,14 +37,16 @@ jobs:
     permissions:
       actions: read
     steps:
-      - name: Umgebung "production" verlangt eine Freigabe
+      - name: Umgebung "production" verlangt Freigabe und nur main
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          regeln="$(gh api "repos/$GITHUB_REPOSITORY/environments/production" --jq '[.protection_rules[]?.type] | join(" ")')" || regeln=''
-          if [[ " $regeln " != *' required_reviewers '* ]]; then
-            echo '::error::Die Umgebung "production" fehlt oder verlangt keine Freigabe (docs/runbooks/server.md). Nichts hochgeladen.'
+          umgebung="repos/$GITHUB_REPOSITORY/environments/production"
+          regeln="$(gh api "$umgebung" --jq '([.protection_rules[]?.type] + [if .deployment_branch_policy.custom_branch_policies then "eigene_branches" else empty end]) | join(" ")')" || regeln=''
+          zweige="$(gh api "$umgebung/deployment-branch-policies" --jq '[.branch_policies[] | .type + ":" + .name] | join(" ")')" || zweige=''
+          if [[ " $regeln " != *' required_reviewers '* || " $regeln " != *' eigene_branches '* || "$zweige" != 'branch:main' ]]; then
+            echo '::error::Die Umgebung "production" fehlt, verlangt keine Freigabe oder ist nicht auf den Branch main beschränkt (docs/runbooks/server.md). Nichts hochgeladen.'
             exit 1
           fi
 
