@@ -147,11 +147,19 @@ zuruecknehmen() {
   # Ein neuer postgres-Container kann mit der verworfenen Definition in der
   # Neustartschleife hängen. "up" erstellt neu, was von der alten abweicht, und
   # wartet, bis die Dienste gesund sind.
-  if [[ -n "$db_beruehrt" ]] && ((!fehler)) && docker image inspect "$vorher" >/dev/null 2>&1; then
-    echo 'Dienste auf dem alten Stand starten'
-    if ! docker compose up -d --wait --wait-timeout 180 postgres api caddy; then
-      echo 'postgres, api und caddy sind nicht alle gesund: docker compose ps' >&2
+  # .stand/compose.yaml fehlt nur, solange noch nie ein Start gelungen ist. Dann
+  # gibt es keinen alten Stand, zu dem man zurück könnte.
+  if [[ -n "$db_beruehrt" && -f "$stand/compose.yaml" ]] && ((!fehler)); then
+    if ! docker image inspect "$vorher" >/dev/null 2>&1; then
+      echo "Das alte Image $vorher fehlt, die Dienste laufen nicht sicher auf dem alten Stand." >&2
+      echo 'postgres neu erstellen: docker compose up -d postgres, danach den Workflow „API deploy“ starten.' >&2
       fehler=1
+    else
+      echo 'Dienste auf dem alten Stand starten'
+      if ! docker compose up -d --wait --wait-timeout 180 postgres api caddy; then
+        echo 'postgres, api und caddy sind nicht alle gesund: docker compose ps' >&2
+        fehler=1
+      fi
     fi
   fi
   if ((fehler)); then

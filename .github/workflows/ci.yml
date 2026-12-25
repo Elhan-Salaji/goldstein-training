@@ -72,6 +72,9 @@ jobs:
       - name: Wiederholung beim Upload
         run: tools/staging/wiederholen.test.sh
 
+      - name: Freigaberegel für "Website live"
+        run: tools/staging/schutz.test.sh
+
       - name: Typecheck
         run: pnpm typecheck
 

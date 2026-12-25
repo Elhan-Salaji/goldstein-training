@@ -78,6 +78,11 @@ for modus in '' --ausfuehren; do
     bash "$einrichten" $modus /tmp/k/live.pub /tmp/k/staging.pub
   if ! grep -q 'rsync ist zu alt' /tmp/aus; then nein 'Meldung zur rsync-Version fehlt'; fi
 done
+# rrsync ohne Debian-Paket: dpkg kennt keine Version
+printf '#!/bin/sh\nexit 1\n' >/tmp/alt/dpkg-query
+scheitert 'rrsync ohne Paketversion wird abgewiesen' env PATH="/tmp/alt:$PATH" \
+  bash "$einrichten" --ausfuehren /tmp/k/live.pub /tmp/k/staging.pub
+if ! grep -q 'ohne Debian-Paket' /tmp/aus; then nein 'Meldung zum fehlenden Paket fehlt'; fi
 if id web &>/dev/null; then nein 'trotzdem geändert'; fi
 scheitert 'zweimal derselbe Schlüssel wird abgewiesen' bash "$einrichten" /tmp/k/live.pub /tmp/k/live.pub
 printf 'GibtEsNicht ja\n' >/etc/ssh/sshd_config.d/99-kaputt.conf
@@ -169,6 +174,14 @@ echo alt >/tmp/seite-mit-app/app/alt.js
 MIT_APP=true gelingt 'Upload mit App' hochladen live /tmp/seite-mit-app
 gelingt 'Upload ohne App' hochladen live /tmp/seite
 if [[ -f "$wurzel/live/app/index.html" && -f "$wurzel/live/app/alt.js" ]]; then ok '/app bleibt stehen'; else nein '/app gelöscht'; fi
+echo datei >/tmp/seite/app
+gelingt 'Upload ohne App mit einer Datei "app"' hochladen live /tmp/seite
+if [[ -d "$wurzel/live/app" && -f "$wurzel/live/app/index.html" ]]; then
+  ok '/app bleibt trotz der Datei stehen'
+else
+  nein 'die Datei hat /app ersetzt'
+fi
+rm /tmp/seite/app
 rm /tmp/seite-mit-app/app/alt.js
 echo zweite >/tmp/seite-mit-app/app/index.html
 MIT_APP=true gelingt 'neue App' hochladen live /tmp/seite-mit-app
