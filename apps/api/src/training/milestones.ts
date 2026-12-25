@@ -22,7 +22,10 @@ export interface AchievedMilestone {
 }
 
 /** Bedingung für zählende Sätze abgeschlossener Workouts (Aliase w, we, s). */
+// we.user_id und s.user_id ändern nichts am Ergebnis (Fremdschlüssel), sparen
+// aber das Lesen aller Konten samt Policy-Prüfung pro Zeile.
 const COUNTING = sql`w.user_id = app.current_user_id() and w.ended_at is not null and w.deleted_at is null
+  and we.user_id = app.current_user_id() and s.user_id = app.current_user_id()
   and we.deleted_at is null and s.deleted_at is null
   and s.completed_at is not null and s.set_type <> 'warmup'`;
 

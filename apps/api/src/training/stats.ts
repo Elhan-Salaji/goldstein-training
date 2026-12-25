@@ -20,7 +20,7 @@ import {
   parseRule,
   totalVolume,
 } from '@gt/domain';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, isNull, type SQL, sql } from 'drizzle-orm';
 import type { Transaction } from '../db/client.ts';
 import { milestoneDefinition, personalRecord, userMilestone } from '../db/schema/index.ts';
 import { exerciseLabels } from '../exercises/repository.ts';
@@ -167,6 +167,13 @@ const inMonth = (userId: string, month: string) => {
 const countingSet = sql`we.deleted_at is null and s.deleted_at is null
   and s.completed_at is not null and s.set_type <> 'warmup'`;
 
+/**
+ * Sätze und Übungen desselben Nutzers. Am Ergebnis ändert das nichts, weil der
+ * Fremdschlüssel (id, user_id) das erzwingt. Ohne die Bedingung liest Postgres
+ * aber alle Zeilen aller Konten und prüft für jede die Policies.
+ */
+const setsOf = (userId: SQL) => sql`we.user_id = ${userId} and s.user_id = ${userId}`;
+
 async function monthTotals(tx: Transaction, userId: string, month: string): Promise<MonthTotals> {
   const finished = inMonth(userId, month);
   const [workouts] = (
@@ -181,7 +188,7 @@ async function monthTotals(tx: Transaction, userId: string, month: string): Prom
       from workout_set s
       join workout_exercise we on we.id = s.workout_exercise_id
       join workout w on w.id = we.workout_id
-      where ${finished} and ${countingSet}`)
+      where ${finished} and ${countingSet} and ${setsOf(sql`${userId}::uuid`)}`)
   ).rows;
   return {
     workouts: Number(workouts?.n ?? 0),
@@ -210,7 +217,7 @@ export async function monthStats(
     join workout w on w.id = we.workout_id
     join exercise_muscle em on em.exercise_id = we.exercise_id
     join muscle m on m.id = em.muscle_id
-    where ${inMonth(userId, month)} and ${countingSet}
+    where ${inMonth(userId, month)} and ${countingSet} and ${setsOf(sql`${userId}::uuid`)}
     group by m.id, m.group_id, m.name_de
     order by sets desc, m.name_de`);
   const groups = await tx.execute<{ id: number; name: string }>(sql`
@@ -251,8 +258,7 @@ export async function overviewStats(
     start === null ? sql`true` : sql`w.started_at >= ${start.toISOString()}::timestamptz`;
   const finished = sql`w.user_id = ${userId}::uuid and w.ended_at is not null
     and w.deleted_at is null and ${inRange}`;
-  const counting = sql`we.deleted_at is null and s.deleted_at is null
-    and s.completed_at is not null and s.set_type <> 'warmup'`;
+  const own = sql`${userId}::uuid`;
 
   const [workoutTotals] = (
     await tx.execute<{ n: string; seconds: string | null }>(sql`
@@ -266,16 +272,16 @@ export async function overviewStats(
       from workout_set s
       join workout_exercise we on we.id = s.workout_exercise_id
       join workout w on w.id = we.workout_id
-      where ${finished} and ${counting}`)
+      where ${finished} and ${countingSet} and ${setsOf(own)}`)
   ).rows;
   const weeks = await tx.execute<{ week: string; workouts: string; kg: string | null }>(sql`
     select to_char(date_trunc('week', w.started_at at time zone ${TIME_ZONE}), 'YYYY-MM-DD') as week,
            count(distinct w.id) as workouts,
            sum(s.weight_kg * s.reps) filter (
-             where ${counting} and s.weight_kg > 0 and s.reps > 0) as kg
+             where ${countingSet} and s.weight_kg > 0 and s.reps > 0) as kg
     from workout w
-    left join workout_exercise we on we.workout_id = w.id
-    left join workout_set s on s.workout_exercise_id = we.id
+    left join workout_exercise we on we.workout_id = w.id and we.user_id = ${own}
+    left join workout_set s on s.workout_exercise_id = we.id and s.user_id = ${own}
     where ${finished}
     group by week
     order by week`);
@@ -287,7 +293,7 @@ export async function overviewStats(
     join workout w on w.id = we.workout_id
     join exercise_muscle em on em.exercise_id = we.exercise_id
     join muscle m on m.id = em.muscle_id
-    where ${finished} and ${counting}
+    where ${finished} and ${countingSet} and ${setsOf(own)}
     group by m.id, m.name_de
     order by sets desc, m.name_de`);
 
