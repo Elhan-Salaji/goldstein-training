@@ -19,6 +19,8 @@ Der SSH-Schlüssel darf nur in den Staging-Ordner schreiben: keine Shell, kein L
 
 Die Seite hat keinen Passwortschutz (Entscheidung Elhan, 03.12.2026). Das Formular ist auf Staging abgeschaltet.
 
+Den früheren Zugang zu Hostinger direkt nach dem Merge entfernen ([server.md](server.md), „Vom Aufsichtsrat einmalig zu tun“). Die Staging-Kopie bei Hostinger wird vor der Kündigung gelöscht ([website-live.md](website-live.md), „Löschen bei Hostinger“).
+
 ## Schlüssel tauschen
 
 1. Neues Paar wie in [server.md](server.md) erzeugen.

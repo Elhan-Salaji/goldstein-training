@@ -54,7 +54,7 @@ pnpm --filter @gt/app dev                                # http://localhost:8081
 
 Fürs Training reicht ein normales Konto. Die Zeile mit `role grant` braucht es nur für den Admin-Bereich.
 
-Im Browser `localhost` verwenden, nicht `127.0.0.1`. Nur dann liegen App und API auf derselben Site und das Sitzungs-Cookie geht mit. Der Dev-Server liefert die Seiten ohne `/app` aus. Der Export (`pnpm --filter @gt/app build`, Ordner `apps/app/dist`) erwartet `/app` als Pfad. Er enthält eine `.htaccess`, die unbekannte Pfade unter `/app/` auf `/app/index.html` umleitet und die CSP der App setzt (API in `connect-src` und `img-src`, Hashes statt `'unsafe-inline'` für die Styles). Auf dem netcup-Server setzt Caddy dieselbe CSP (`infra/server/Caddyfile`, Snippet `app_csp`). Der Build prüft, dass beide gleich sind und die Hashes zum Export passen, und bricht sonst ab.
+Im Browser `localhost` verwenden, nicht `127.0.0.1`. Nur dann liegen App und API auf derselben Site und das Sitzungs-Cookie geht mit. Der Dev-Server liefert die Seiten ohne `/app` aus. Der Export (`pnpm --filter @gt/app build`, Ordner `apps/app/dist`) erwartet `/app` als Pfad. Auf dem Server leitet Caddy unbekannte Pfade unter `/app/` auf `index.html` und setzt die CSP der App (`infra/server/Caddyfile`, Snippet `app_csp`: API in `connect-src` und `img-src`, Hashes statt `'unsafe-inline'` für die Styles). Der Build prüft, dass die Hashes zum Export passen, und bricht sonst ab.
 
 ### App auf dem iOS-Simulator
 

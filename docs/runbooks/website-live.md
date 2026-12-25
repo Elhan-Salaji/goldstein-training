@@ -1,6 +1,6 @@
 # Website live schalten
 
-Die neue Website ersetzt das WordPress auf goldsteinpt.de. Sie läuft auf dem eigenen Server (ADR 0017), die Kontaktformulare gehen über Caddy an die API. Mail und Domain bleiben bei Hostinger. Das WordPress dort bleibt unberührt und ist bis zur Kündigung der Rückweg.
+Die neue Website ersetzt das WordPress auf goldsteinpt.de. Sie läuft auf dem eigenen Server (ADR 0017), die Kontaktformulare gehen über Caddy an die API. Mail und Domain bleiben bei Hostinger. Das WordPress dort bleibt nach dem Livegang noch vier Wochen als Rückweg unberührt, danach wird es gelöscht, in jedem Fall vor der Kündigung.
 
 Die Reihenfolge und die Werte fürs DNS stehen im Umschaltplan von [ADR 0017](../adr/0017-website-auf-dem-server.md).
 
@@ -35,18 +35,25 @@ hPanel → Websites → goldsteinpt.de → Dateien → Sicherungen: neue Sicheru
 
 Erst mit Freigabe des Aufsichtsrats und erst, wenn die Sicherung des Servers läuft: Workflow **Website live** mit `mit_app` an. Damit kommt die Web-App unter /app dazu und der Menüpunkt APP erscheint.
 
-`mit_app` bei jedem späteren Lauf wieder anschalten: Ein Lauf ohne den Haken entfernt `/app` vom Server.
+Ein Lauf ohne `mit_app` lässt ein vorhandenes `/app` unverändert stehen, baut die Website aber ohne den Menüpunkt APP. Nach der Veröffentlichung der App deshalb `mit_app` anlassen. Entfernen lässt sich `/app` nur von Hand auf dem Server.
 
 ## Zurück
 
 - **Neuer Stand fehlerhaft:** den letzten guten Stand erneut ausliefern, also den Fehler auf `main` zurücknehmen und den Workflow starten.
-- **Zurück zum alten WordPress:** in hPanel A und AAAA bei `@` auf die alten Werte setzen (ADR 0017, Tabelle „DNS am Umschalttag“). Das geht, solange das alte Zertifikat gilt und der Vertrag läuft.
+- **Zurück zum alten WordPress:** in hPanel A und AAAA bei `@` auf die alten Werte setzen (ADR 0017, Tabelle „DNS am Umschalttag“). Das geht in den vier Wochen nach dem Livegang, solange das alte Zertifikat gilt.
 
-## Nach vier Wochen: WordPress aufräumen
+## Löschen bei Hostinger
 
-Die Datenbank des alten WordPress enthält die Anfragen aus den Avada-Formularen mit Namen, Telefonnummern und IP-Adressen. Ohne Zweck dürfen sie nicht liegen bleiben (Art. 5 Abs. 1 lit. e DSGVO).
+Vor der Kündigung wird bei Hostinger gelöscht, was Personendaten enthält oder enthalten kann. Jeder Schritt braucht die Freigabe des Aufsichtsrats und einen Beleg: Datum, wer, was, Bildschirmfoto oder Ausgabe ohne Personendaten.
 
-1. Furkan entscheidet, ob er alte Anfragen noch braucht. Wenn ja, exportiert er sie und legt sie zu seinen Kundenunterlagen.
-2. Mit seinem OK: in hPanel die WordPress-Datenbank und die Dateien löschen und die heruntergeladenen Sicherungen vernichten.
+Die Datenbank des alten WordPress enthält die Anfragen aus den Avada-Formularen mit Namen, Telefonnummern und IP-Adressen. Ohne Zweck dürfen sie nicht liegen bleiben (Art. 5 Abs. 1 lit. e DSGVO). Vorher entscheidet Furkan, ob er alte Anfragen noch braucht. Wenn ja, exportiert er sie und legt sie zu seinen Kundenunterlagen.
 
-Ab dann gibt es keinen Weg zurück zum WordPress mehr.
+| Was                                                                                                                   | Wann                                                                                             | Beleg                             |
+| --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------- |
+| WordPress: Dateien, Datenbank, der Ordner `~/wordpress-alt-…`, falls vorhanden, und die heruntergeladenen Sicherungen | vier Wochen nach dem Livegang                                                                    | hPanel ohne Datenbank und Dateien |
+| Staging-Kopie `domains/goldsteinpt.de/public_html/staging`                                                            | nach Umschaltplan Schritt 4                                                                      | `ls` des Webroots                 |
+| `~/goldstein-kontakt` samt Zählern und `mail_log`                                                                     | nach dem Livegang                                                                                | `ls -a ~`                         |
+| Sicherungen in hPanel                                                                                                 | unmittelbar vor der Kündigung                                                                    | Liste der Sicherungen             |
+| Postfächer                                                                                                            | nach dem Umzug der Mails und einer Woche ohne Störung ([umzug-hostinger.md](umzug-hostinger.md)) | Liste der Postfächer              |
+
+Ab der ersten Zeile gibt es keinen Weg zurück zum WordPress mehr.

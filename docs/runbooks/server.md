@@ -155,7 +155,7 @@ Migrationen laufen nur vorwärts. Ein Zurück auf eine ältere Version klappt nu
 
 ## Deploy: Sperre und Abbruch
 
-`deploy.sh goldstein-api:<commit>` prüft das Caddyfile, spielt die Migrationen ein und startet die Dienste. Scheitert die Prüfung oder die Migration, bleiben `compose.yaml`, Caddyfile und `API_IMAGE` beim alten Stand. Die neuen Dateien heißen dann `*.abgelehnt`, ein `./deploy.sh goldstein-api:<alter commit>` geht ohne weitere Handgriffe. Ändert sich das Caddyfile, erstellt Compose den Caddy-Container neu (Website und API sind dann wenige Sekunden weg), sonst läuft er weiter.
+`deploy.sh goldstein-api:<commit>` prüft das Caddyfile, spielt die Migrationen ein und startet die Dienste. Scheitert die Prüfung oder die Migration, bleiben `compose.yaml`, Caddyfile und `API_IMAGE` beim alten Stand. Die neuen Dateien heißen dann `*.abgelehnt`, ein `./deploy.sh goldstein-api:<alter commit>` geht ohne weitere Handgriffe. War `postgres` schon neu erstellt, startet das Skript `postgres`, `api` und `caddy` wieder mit der alten `compose.yaml` und prüft, ob alle drei gesund sind. Gelingt das nicht, endet es mit „UNVOLLSTÄNDIG“ und Exit 70. Ändert sich das Caddyfile, erstellt Compose den Caddy-Container neu (Website und API sind dann wenige Sekunden weg), sonst läuft er weiter.
 
 Ein zweiter Lauf zur selben Zeit endet mit „Es läuft schon ein Deploy“ (Exit 75). Der Lauf hängt nicht an der SSH-Sitzung. Bricht die Verbindung ab, meldet der Workflow „Verbindung abgebrochen, Ergebnis unbekannt“ und ist rot, der Deploy läuft auf dem Server weiter. Das Ergebnis:
 
@@ -176,8 +176,36 @@ cd /srv/goldstein && ./deploy.sh --status
 ### Einmalig beim ersten Deploy mit den Website-Blöcken
 
 - `api`, `caddy` und `postgres` werden neu erstellt. Die API ist rund 3 bis 4 s nicht erreichbar.
+- **Dabei verschwinden die bisherigen Protokolle aller drei Container.** Die Freigabe des Aufsichtsrats für diesen Deploy nennt das ausdrücklich. Wer aus den alten Protokollen noch etwas braucht, klärt das vorher.
 - `postgres` bekommt neue Protokoll-Einstellungen. Compose erstellt den Container schon vor den Migrationen neu und startet ihn auf demselben Volume, die Datenbank wird nicht neu angelegt. Anfragen mit Datenbankzugriff scheitern in diesem Moment.
 - Docker legt `/srv/goldstein-web` als `root:root` mit 755 an, falls es fehlt. Die Unterordner `live` und `staging` legt `upload-benutzer.sh` an (unten). Bis dahin antworten die Website-Hosts mit 404.
+
+**Vor dem Deploy**, auf dem Server in `/srv/goldstein`:
+
+1. `docker compose version` zeigt mindestens 2.38. Ältere Versionen weist `deploy.sh` ab, mit 2.26 aus dem Debian-Paket scheitert schon die Prüfung des Caddyfiles. Nötig ist `docker-compose-plugin` aus dem Docker-Repository (`grundeinrichtung.sh`).
+2. `SMTP_URL` prüfen, ohne den Wert anzuzeigen. Die Ausgabe muss `1` sein:
+   ```sh
+   grep -cE '^SMTP_URL=smtps?://[^:/?#@ ]+:[^:/?#@ ]+@[A-Za-z0-9.-]+(:[0-9]+)?/?$' api.env
+   ```
+   Bei `0` die Zeile im Editor prüfen: Sonderzeichen in Name und Passwort prozentkodiert (`@` als `%40`, `:` als `%3A`, `/` als `%2F`, `?` als `%3F`, `#` als `%23`), nichts hinter einem `?`. Sonst startet die API nicht. Den Grund nennt `docker compose logs api` ohne den Wert.
+3. Einmal die Datenbank sichern und außerhalb des Servers ablegen, vom Mac aus, nicht ins Repo:
+   ```sh
+   ssh -i ~/.ssh/goldstein_server_deploy deploy@<IP> \
+     'cd /srv/goldstein && docker compose exec -T postgres pg_dump -U postgres -d goldstein --format=custom' \
+     > goldstein-vor-deploy.dump
+   ```
+   Die Datei enthält Personendaten. Sie wird gelöscht, sobald der neue Stand läuft und die nächtliche Sicherung eingerichtet ist.
+4. `docker ps -a --no-trunc` festhalten.
+
+**Nach dem Deploy** festhalten: Name, Beginn und Ende, URL des Workflow-Laufs, Commit, `docker ps -a --no-trunc` vorher und nachher, dazu die Ausgabe dieser zwei Befehle. Keine Protokollinhalte in den Beleg.
+
+```sh
+docker compose exec -T postgres psql -U postgres -d goldstein -Atc 'show log_error_verbosity' \
+  -c 'show log_min_error_statement' -c 'show log_parameter_max_length_on_error'
+# erwartet: terse, panic, 0
+journalctl CONTAINER_NAME=goldstein-api-1 + CONTAINER_NAME=goldstein-caddy-1 + CONTAINER_NAME=goldstein-postgres-1
+# erwartet: keine Einträge, die Container schreiben nicht ins Journal
+```
 
 ### Rückweg auf den vorigen Stand
 
@@ -186,10 +214,14 @@ Für den Fall, dass ein Deploy durchlief oder beim Starten scheiterte und der ne
 ```sh
 cd /srv/goldstein
 ./deploy.sh --zurueck
+# Nur wenn auch die API ungesund ist: erst das alte Image (docker image ls goldstein-api)
+./deploy.sh goldstein-api:<alter commit>
 curl --fail --retry 10 --retry-all-errors https://api.goldsteinpt.de/health
 ```
 
-`--zurueck` läuft unter derselben Sperre wie ein Deploy, prüft das alte Caddyfile, setzt beide Dateien zurück und erstellt nur Caddy neu. Soll auch die API zurück, danach `./deploy.sh goldstein-api:<alter commit>` (`docker image ls goldstein-api`). Der nächste „API deploy“ bringt wieder den Stand aus dem Repo.
+`--zurueck` läuft unter derselben Sperre wie ein Deploy, prüft das alte Caddyfile, setzt beide Dateien zurück und erstellt nur Caddy neu. Der nächste „API deploy“ bringt wieder den Stand aus dem Repo.
+
+**Achtung:** `--zurueck` holt Caddyfile und `compose.yaml` so zurück, wie sie waren. Stammen sie von vor den Protokollfiltern, protokollieren Caddy und PostgreSQL wieder ungefiltert. Nach dem nächsten erfolgreichen Deploy die Schritte „Nach dem Deploy“ oben wiederholen.
 
 ### Alte Container-Protokolle
 
@@ -235,7 +267,14 @@ Website und Staging kommen nicht über `deploy`, dessen Schlüssel faktisch root
 
 ### Vom Aufsichtsrat einmalig zu tun
 
-In dieser Reihenfolge, vor dem Umschalten (ADR 0017, Umschaltplan Schritt 1):
+**Direkt nach dem Merge: alten Hostinger-Zugang entfernen.** Die Workflows nutzen ihn nicht mehr, der Schlüssel öffnet aber weiter das ganze Hosting-Konto samt Live-WordPress.
+
+1. `gh secret delete STAGING_SSH_KEY --env staging`, ebenso `STAGING_SSH_HOST`, `STAGING_SSH_USER` und `STAGING_KNOWN_HOSTS`. Vorhandene `LIVE_*`-Secrets genauso löschen (`gh secret list`, `gh secret list --env production`).
+2. In hPanel unter SSH-Zugang den Schlüssel `github-deploy` entfernen, auch einen für den Live-Deploy, falls eingetragen.
+3. Auf dem Mac `~/.ssh/goldstein_staging_deploy` und `.pub` löschen, ebenso `goldstein_live_deploy`, falls vorhanden.
+4. Beleg: Datum, Ausgabe von `gh secret list --env staging`, Bildschirmfoto der Schlüsselliste in hPanel.
+
+Dann in dieser Reihenfolge, vor dem Umschalten (ADR 0017, Umschaltplan Schritt 1):
 
 1. **Schlüsselpaare auf dem Mac erzeugen**, je eines für live und Staging, ohne Passphrase, weil GitHub Actions sie nutzt:
    ```sh
@@ -243,14 +282,14 @@ In dieser Reihenfolge, vor dem Umschalten (ADR 0017, Umschaltplan Schritt 1):
    ssh-keygen -t ed25519 -N "" -C goldstein-web-staging -f ~/.ssh/goldstein_web_staging
    ```
    Die `.pub`-Dateien gehen auf den Server, die Dateien ohne Endung nur in GitHub.
-2. **Benutzer auf dem Server anlegen.** Vom Mac aus im Repo, erst ansehen, dann ausführen:
+2. **Benutzer auf dem Server anlegen.** Vom Mac aus im Repo, erst ansehen, dann ausführen. Das Skript nennt die Version von `rsync` und bricht unter `3.5.0+ds1-0+deb13u1` ab (CVE-2026-53783, DSA-6527-1: Ausbruch aus dem Ordner). Dann erst `sudo apt-get update && sudo apt-get install --only-upgrade rsync`.
    ```sh
    scp infra/server/upload-benutzer.sh ~/.ssh/goldstein_web_live.pub ~/.ssh/goldstein_web_staging.pub elhan@<IP>:
    ssh elhan@<IP> sudo bash upload-benutzer.sh goldstein_web_live.pub goldstein_web_staging.pub
    ssh elhan@<IP> sudo bash upload-benutzer.sh --ausfuehren goldstein_web_live.pub goldstein_web_staging.pub
    ```
    Der erste Aufruf zeigt nur, was sich ändert. Der zweite ändert, prüft die SSH-Konfiguration vor dem Neuladen und gibt am Ende aus, was gilt. Danach in einem neuen Fenster `ssh elhan@<IP> sudo true`.
-3. **Umgebung `production` in GitHub anlegen**, vor dem ersten Lauf von „Website live“: Settings → Environments → New environment `production`, „Required reviewers“ mit Elhan, „Deployment branches“ nur `main`. Die Umgebung `staging` gibt es schon (nur `main`). Der Workflow bricht ab, wenn `production` fehlt oder keine Freigabe verlangt.
+3. **Umgebung `production` in GitHub anlegen**, vor dem ersten Lauf von „Website live“: Settings → Environments → New environment `production`, „Required reviewers“ mit Elhan, „Deployment branches“ nur `main`. Die Umgebung `staging` gibt es schon (nur `main`). Der Workflow bricht ab, wenn `production` fehlt, keine Freigabe verlangt oder außer `main` weitere Branches zulässt.
 4. **Secrets**, je Umgebung dieselben Namen mit eigenen Werten:
 
    | Secret            | `staging`                                 | `production`                           |
@@ -274,6 +313,18 @@ In dieser Reihenfolge, vor dem Umschalten (ADR 0017, Umschaltplan Schritt 1):
 8. **Nach dem Livegang** (Umschaltplan Schritt 10): Variable `WEBSITE_LIVE_AUF_SERVER` = `ja`.
 
 Bei einem Neuaufbau erledigt `grundeinrichtung.sh` Schritt 2 mit, wenn die beiden `.pub`-Dateien und `upload-benutzer.sh` dabei sind.
+
+### Offene Entscheidung: Platzgrenze für `web`
+
+`web` kann beliebig viel in seine zwei Ordner schreiben. Wer einen der Schlüssel hat, kann die Platte füllen und damit auch die Datenbank anhalten. Der Aufsichtsrat entscheidet, ob eine Grenze kommt. Gebaut ist keine.
+
+| Weg                                                                                           | Aufwand                                                                                       | Wirkung und Risiko                                                                                                                     |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Eigenes Dateisystem fester Größe (Abbilddatei, rund 1 GB, auf `/srv/goldstein-web` gemountet) | gering: kleines Skript und ein Eintrag in `/etc/fstab`                                        | Harte Grenze für Bytes und Dateien. Der Mount muss vor Docker stehen, sonst liefert Caddy nach einem Neustart einen leeren Ordner aus. |
+| Quota für den Benutzer `web`                                                                  | mittel bis hoch: Quota auf dem Wurzeldateisystem lässt sich nur im Rettungssystem einschalten | Harte Grenze, aber ein Eingriff an der Systemplatte.                                                                                   |
+| Freien Platz im Workflow prüfen                                                               | gering                                                                                        | Schützt nur vor Versehen. Wer den Schlüssel hat, umgeht den Workflow.                                                                  |
+
+Empfehlung: das eigene Dateisystem, vor dem Umschalten.
 
 ## Überwachung
 
@@ -309,4 +360,4 @@ Der Workflow „Überwachung“ prüft alle zwei Stunden von außen `/health` un
 
 - Ein Server, eine Datenbank. Fällt der Server aus, ist die App bis zur Wiederherstellung offline. Verlust höchstens die Daten seit der letzten Nacht.
 - Der Deploy-Schlüssel darf Docker steuern und ist damit faktisch root auf dem Server. Er liegt nur in der GitHub-Umgebung `production-api`, die nur `main` nutzen darf und eine Freigabe verlangt.
-- SSH ist aus dem Internet erreichbar, aber nur mit Schlüssel und nur für zwei Benutzer.
+- SSH ist aus dem Internet erreichbar, aber nur mit Schlüssel und nur für drei Benutzer (`elhan`, `deploy`, `web`).

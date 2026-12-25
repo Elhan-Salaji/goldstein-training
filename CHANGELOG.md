@@ -14,7 +14,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 ### Geändert
 
 - Website und Staging werden auf den eigenen Server geladen statt zu Hostinger, erst wenn die Variable `WEBSITE_ZIEL` auf `server` steht; neuer Benutzer `web` nur zum Schreiben, Workflow zur Überwachung (#232)
-- Server: `deploy.sh --zurueck` für den Rückweg, ehrliche Meldung bei unvollständiger Rücknahme; PostgreSQL protokolliert keine Werte aus Anfragen (#232)
+- Server: `deploy.sh --zurueck` für den Rückweg, ehrliche Meldung bei unvollständiger Rücknahme; PostgreSQL protokolliert keine Werte aus Anfragen; die Rücknahme startet auch `postgres` wieder, `deploy.sh` verlangt Compose 2.38 (#232)
 - Datenschutzerklärung, Cookie-Richtlinie und Verarbeitungsverzeichnis an diesen Stand angepasst, auch die Löschung der Spam-Zähler (#222)
 
 ### Hinzugefügt
