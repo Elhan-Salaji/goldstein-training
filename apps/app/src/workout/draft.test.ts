@@ -10,8 +10,10 @@ import {
   formatMetric,
   formatPrevious,
   fromDetail,
+  hasEntries,
   liveVolume,
   type MetricsByType,
+  openSets,
   parseMetric,
   recordPreview,
   setLabel,
@@ -246,5 +248,45 @@ describe('setLegend', () => {
     expect(setLegend([set('failure'), set('normal'), set('warmup')])).toBe(
       'A = Aufwärmen · V = Versagen',
     );
+  });
+});
+
+describe('Rückfragen im Workout (#220)', () => {
+  const set = (completed: boolean, values: Record<string, string> = {}) => ({
+    key: `${String(completed)}-${JSON.stringify(values)}`,
+    setType: 'normal' as const,
+    values,
+    completed,
+  });
+  const exercise = (...sets: ReturnType<typeof set>[]) => ({
+    key: 'e',
+    exerciseId: 'e',
+    name: 'Bankdrücken',
+    exerciseType: 'weight_reps' as const,
+    thumbnail: null,
+    supersetGroup: null,
+    restSeconds: null,
+    notes: '',
+    previousSets: [],
+    sets,
+  });
+  const draft = (...exercises: ReturnType<typeof exercise>[]) => ({
+    name: '',
+    notes: '',
+    startedAt: '2026-12-24T10:00:00.000Z',
+    exercises,
+  });
+
+  it('zählt offene Sätze über alle Übungen', () => {
+    expect(openSets(draft(exercise(set(true), set(false)), exercise(set(false))))).toBe(2);
+    expect(openSets(draft(exercise(set(true))))).toBe(0);
+    expect(openSets(draft())).toBe(0);
+  });
+
+  it('erkennt Eingetragenes und Abgehaktes, leere Sätze nicht', () => {
+    expect(hasEntries(exercise())).toBe(false);
+    expect(hasEntries(exercise(set(false), set(false, { weight_kg: ' ' })))).toBe(false);
+    expect(hasEntries(exercise(set(false, { weight_kg: '60' })))).toBe(true);
+    expect(hasEntries(exercise(set(true)))).toBe(true);
   });
 });

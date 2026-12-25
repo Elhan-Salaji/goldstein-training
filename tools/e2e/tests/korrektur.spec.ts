@@ -216,6 +216,14 @@ test('Verspätetes „Letztes Mal“ lässt Fokus und Eingabe im Feld', async ({
   await expect(visible(page.getByText('Letztes Mal: 100 × 5'))).toBeVisible();
   await expect(weight).toBeFocused();
   await expect(weight).toHaveValue('77');
+
+  // Die Umbruchgrenze liegt bei 420 px: ab dort in der Spalte, darunter unter dem Satz.
+  // Erst 420: So wartet jede Prüfung auf einen Wechsel und nicht auf den alten Stand.
+  await page.setViewportSize({ width: 420, height: 740 });
+  await expect(page.getByText('Letztes Mal: 100 × 5')).toHaveCount(0);
+  await expect(visible(page.getByText('100 × 5', { exact: true }))).toBeVisible();
+  await page.setViewportSize({ width: 412, height: 740 });
+  await expect(visible(page.getByText('Letztes Mal: 100 × 5'))).toBeVisible();
 });
 
 test('Rückfrage aus einem Menü bekommt den Fokus und gibt ihn zurück', async ({ page }) => {
@@ -236,6 +244,59 @@ test('Rückfrage aus einem Menü bekommt den Fokus und gibt ihn zurück', async 
   await expect(question).toBeFocused();
   await visible(page.getByRole('button', { name: 'Behalten' })).click();
   await expect(menu).toBeFocused();
+
+  // Zweiter Ordner bei offener Rückfrage: neue Frage mit Fokus (#220).
+  await call(page, 'POST', '/routine-folders', { name: 'Arme', position: 1 });
+  await page.reload();
+  const ask = async (folder: string) => {
+    await visible(page.getByRole('button', { name: `Ordner ${folder}: Aktionen` })).press('Enter');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await visible(page.getByRole('button', { name: 'Löschen' })).press('Enter');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(
+      visible(page.getByText(`Ordner „${folder}“ löschen?`, { exact: false })),
+    ).toBeFocused();
+  };
+  await ask('Beine');
+  await ask('Arme');
+});
+
+test('Routine bearbeiten: Zielwerte passen samt Innenabstand in die Felder', async ({ page }) => {
+  const account = await confirmedAccount('Rosa Routine');
+  await signIn(page, account);
+  const create = (name: string, exerciseType: string) =>
+    call<{ id: string }>(page, 'POST', '/exercises', {
+      translations: { de: { name } },
+      exerciseType,
+    });
+  const press = await create('E2E Beinpresse', 'weight_reps');
+  const hold = await create('E2E Stütz', 'duration');
+  const block = (exerciseId: string, targetMetrics: Record<string, number>) => ({
+    exerciseId,
+    supersetGroup: null,
+    restSeconds: 3600,
+    notes: '',
+    sets: [{ setType: 'normal', targetMetrics }],
+  });
+  const routine = await call<{ id: string }>(page, 'POST', '/routines', {
+    name: 'Breite',
+    notes: '',
+    folderId: null,
+    exercises: [
+      block(press.id, { weight_kg: 222.25, reps: 100 }),
+      block(hold.id, { duration_s: 7199 }),
+    ],
+  });
+  for (const width of [320, 360, 412]) {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto(`routinen/${routine.id}`);
+    const time = visible(page.getByLabel('Ziel Zeit Satz 1 E2E Stütz', { exact: true }));
+    await expect(time).toHaveValue('119:59');
+    await time.fill('1:59:59');
+    await time.blur();
+    expect(await clipped(page), String(width)).toEqual([]);
+    expect(await intoPadding(page), String(width)).toEqual([]);
+  }
 });
 
 test('Tippen direkt nach dem Antippen verliert keine Ziffer', async ({ page }) => {

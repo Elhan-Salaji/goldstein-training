@@ -273,6 +273,19 @@ export function currentPosition(draft: Draft): Position | null {
   return null;
 }
 
+/** Noch nicht abgehakte Sätze, für die Rückfrage vor dem Beenden. */
+export const openSets = (draft: Draft): number =>
+  draft.exercises.reduce(
+    (total, exercise) => total + exercise.sets.filter((set) => !set.completed).length,
+    0,
+  );
+
+/** Ginge beim Entfernen der Übung etwas Eingetragenes oder Abgehaktes verloren? */
+export const hasEntries = (exercise: DraftExercise): boolean =>
+  exercise.sets.some(
+    (set) => set.completed || Object.values(set.values).some((value) => value.trim() !== ''),
+  );
+
 /** Übungen, deren Sätze alle abgehakt sind. */
 export const finishedExercises = (draft: Draft): number =>
   draft.exercises.filter(

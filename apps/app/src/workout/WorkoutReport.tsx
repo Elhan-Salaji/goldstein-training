@@ -7,7 +7,7 @@ import type { WorkoutDetail } from '@gt/contracts';
 import { StyleSheet, Text, View } from 'react-native';
 import { berlinDay, countLabel, formatKg, formatLongDay, formatMinutes } from '../lib/format.ts';
 import { formatRecordValue, RECORD_LABELS } from '../lib/records.ts';
-import { Card, CardList, ListRow, StatTile, StatTiles } from '../ui/Card.tsx';
+import { Card, CardList, ListRow, StatTile, StatTiles, keepUnits } from '../ui/Card.tsx';
 import { Label, Section } from '../ui/components.tsx';
 import { Icon } from '../ui/icons.tsx';
 import { color, radius, space, type } from '../ui/theme.ts';
@@ -86,7 +86,8 @@ export function WorkoutReport({
                 <View style={styles.recordText}>
                   <Text style={styles.strong}>{names.get(record.exerciseId) ?? ''}</Text>
                   <Text style={styles.body}>
-                    {RECORD_LABELS[record.type]}: {formatRecordValue(record.type, record.value)}
+                    {RECORD_LABELS[record.type]}:{' '}
+                    {keepUnits(formatRecordValue(record.type, record.value))}
                   </Text>
                 </View>
               </View>

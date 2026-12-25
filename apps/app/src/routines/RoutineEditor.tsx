@@ -3,7 +3,7 @@
  * Supersätzen. Speichern übernimmt der Screen (neu oder vorhanden).
  */
 import type { FieldError } from '../lib/api.ts';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useState } from 'react';
 import { ExercisePicker } from '../exercises/ExercisePicker.tsx';
 import { ExerciseThumb } from '../exercises/ExerciseSearch.tsx';
@@ -13,7 +13,7 @@ import { IconButton, SetCell } from '../ui/controls.tsx';
 import { EmptyState } from '../ui/feedback.tsx';
 import { Icon } from '../ui/icons.tsx';
 import { pressState } from '../ui/states.ts';
-import { color, radius, size, space, stroke, type } from '../ui/theme.ts';
+import { color, layout, radius, size, space, stroke, type } from '../ui/theme.ts';
 import { metricLabel, type MetricsByType } from '../workout/draft.ts';
 import {
   addExercise,
@@ -169,6 +169,8 @@ function ExerciseCard({
   const metrics = (byType[exercise.exerciseType] ?? []).filter((metric) => metric.required);
   const prefix = `exercises.${String(index)}`;
   let normal = 0;
+  // Schmal engere Lücken, sonst ragt „222,25“ bei 320 px in den Innenabstand.
+  const narrow = useWindowDimensions().width < layout.narrow;
 
   return (
     <View aria-label={`Übung ${String(index + 1)}: ${exercise.name}`}>
@@ -215,7 +217,7 @@ function ExerciseCard({
         </View>
 
         <Divider />
-        <View style={[styles.row, styles.columns]}>
+        <View style={[styles.row, narrow && styles.rowNarrow, styles.columns]}>
           <Text style={[styles.colSet, styles.columnLabel]}>Satz</Text>
           {metrics.map((metric) => (
             <Text key={metric.key} style={[styles.colInput, styles.columnLabel, styles.center]}>
@@ -229,7 +231,7 @@ function ExerciseCard({
           const label = set.setType === 'normal' ? String(normal) : SET_TYPE_SHORT[set.setType];
           return (
             <View key={set.key}>
-              <View style={styles.row}>
+              <View style={[styles.row, narrow && styles.rowNarrow]}>
                 <Pressable
                   role="button"
                   aria-label={`${SET_TYPE_NAMES[set.setType]} ${String(setIndex + 1)} ${exercise.name}, Satzart wechseln`}
@@ -364,6 +366,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[3],
     paddingVertical: space[1],
   },
+  rowNarrow: { gap: space[1] },
   columns: { paddingTop: space[2] },
   columnLabel: { ...type.caption, color: color.textMuted },
   center: { textAlign: 'center' },
