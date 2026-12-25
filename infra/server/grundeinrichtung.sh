@@ -7,6 +7,11 @@
 #     ~/.ssh/goldstein_server_deploy.pub root@<IP>:
 #   ssh root@<IP> bash grundeinrichtung.sh goldstein_server.pub goldstein_server_deploy.pub
 #
+# Mit zwei weiteren öffentlichen Schlüsseln (live, staging) richtet es auch den
+# Upload der Website ein (ADR 0017). Dafür upload-benutzer.sh mitkopieren:
+#
+#   ssh root@<IP> bash grundeinrichtung.sh elhan.pub deploy.pub web-live.pub web-staging.pub
+#
 # Ergebnis: Updates laufen automatisch (mit Neustart um 04:30), SSH nur mit
 # Schlüssel und nur für elhan (sudo) und deploy (Docker), root kommt per SSH
 # nicht mehr herein. Die Firewall lässt 22, 80 und 443 durch, Docker kommt aus
@@ -43,6 +48,16 @@ if [[ "$schluessel_elhan" == "$schluessel_deploy" ]]; then
   exit 1
 fi
 
+upload_skript="$(dirname "$0")/upload-benutzer.sh"
+if (($# != 2 && $# != 4)); then
+  echo 'Aufruf: grundeinrichtung.sh <elhan.pub> <deploy.pub> [<web-live.pub> <web-staging.pub>]' >&2
+  exit 1
+fi
+if (($# == 4)) && [[ ! -f "$upload_skript" ]]; then
+  echo "$upload_skript fehlt." >&2
+  exit 1
+fi
+
 export DEBIAN_FRONTEND=noninteractive
 apt_get() {
   apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$@"
@@ -51,7 +66,7 @@ apt_get() {
 echo '== Pakete'
 apt_get update
 apt_get full-upgrade
-apt_get install ca-certificates curl gnupg openssl rsync sudo ufw unattended-upgrades
+apt_get install ca-certificates curl gnupg openssl python3 rsync sudo ufw unattended-upgrades
 # Genaue Uhrzeit für TLS und die Codes der Zwei-Faktor-Anmeldung
 if ! systemctl is-active --quiet systemd-timesyncd chrony ntpsec; then
   apt_get install systemd-timesyncd
@@ -92,6 +107,10 @@ X11Forwarding no
 AllowAgentForwarding no
 AllowTcpForwarding no
 EOF
+# upload-benutzer.sh hat "web" ergänzt. Ein erneuter Lauf darf es nicht streichen.
+if id web &>/dev/null; then
+  sed -i '/^AllowUsers /s/$/ web/' /etc/ssh/sshd_config.d/10-goldstein.conf
+fi
 sshd -t
 # Bei sshd gewinnt die erste Angabe. Steht etwas vom Anbieter weiter vorn,
 # greift die Datei oben nicht.
@@ -159,6 +178,11 @@ ufw allow 443/udp
 ufw --force enable
 
 systemctl reload ssh
+
+if (($# == 4)); then
+  echo '== Upload der Website'
+  bash "$upload_skript" --ausfuehren "$3" "$4"
+fi
 
 echo
 echo 'Grundeinrichtung fertig. root kommt per SSH nicht mehr herein.'

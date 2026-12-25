@@ -44,10 +44,22 @@ ohne_reste() {
 }
 protokoll() { docker compose logs --no-color --no-log-prefix caddy | grep '"level":"error"' >fehler.log || true; }
 
-echo '== CSP der Website: Caddyfile wie .htaccess'
-csp_caddy="$(sed -n '/^(website_csp) {/,/^}/s/^[[:space:]]*Content-Security-Policy "\(.*\)"$/\1/p' Caddyfile)"
-csp_apache="$(sed -n 's/^[[:space:]]*Header always set Content-Security-Policy "\(.*\)"$/\1/p' "$tools/../../apps/website/public/.htaccess")"
-[[ -n "$csp_caddy" && "$csp_caddy" == "$csp_apache" ]] || abbruch 'CSP der Website weicht ab'
+echo '== PostgreSQL protokolliert keine Werte'
+sql() { docker compose exec -T postgres psql -U postgres -d goldstein -qtA "$@"; }
+sql <<'SQL' >/dev/null 2>&1 || true
+create temporary table probe(email text constraint probe_email_eindeutig unique, n int not null);
+insert into probe values ('pg-probe@example.org', 1);
+insert into probe values ('pg-probe@example.org', 1);
+insert into probe values ('pg-zweite@example.org', null);
+SQL
+for einstellung in log_error_verbosity log_min_error_statement log_parameter_max_length_on_error log_statement log_min_duration_statement; do
+  echo "$einstellung=$(sql -c "show $einstellung")"
+done
+docker compose logs --no-color --no-log-prefix postgres | grep -E 'ERROR|DETAIL|STATEMENT|CONTEXT' | tee postgres.log
+grep -q '23505 .*probe_email_eindeutig' postgres.log || abbruch 'Fehlermeldung mit SQLSTATE und Name fehlt'
+docker compose logs --no-color postgres >postgres.log
+if grep -q '@example\.org' postgres.log; then abbruch 'PostgreSQL-Log enthält eine Adresse'; fi
+rm postgres.log
 
 echo '== Website, www und Staging'
 warte_auf_website
@@ -108,6 +120,109 @@ code=0
 echo '-- danach geht ein Deploy ohne Handarbeit'
 ./deploy.sh "$image"
 
+echo '== Abbruch zwischen Sicherung und Tausch: *.vorher bleibt der laufende Stand'
+# Nur der letzte Schritt, das Einsetzen des Caddyfiles, scheitert hart.
+mkdir -p attrappe
+cat >attrappe/mv <<ATTRAPPE
+#!/bin/sh
+if [ "\$1 \$2" = 'Caddyfile.neu Caddyfile' ]; then kill -9 "\$PPID"; exit 1; fi
+exec $(command -v mv) "\$@"
+ATTRAPPE
+chmod +x attrappe/mv
+sed 's/^name: goldstein$/name: goldstein\nx-probe: neu/' compose.gut >compose.neuer
+sed 's/^\timport website live$/\timport website live\n\theader X-Probe eins/' Caddyfile.gut >Caddyfile.eins
+hochladen compose.neuer Caddyfile.eins
+code=0
+PATH="$ordner/attrappe:$PATH" ./deploy.sh "$image" || code=$?
+rm attrappe/mv
+[[ "$code" != 0 ]] || abbruch 'Abbruch sollte scheitern'
+code=0
+./deploy.sh --status || code=$?
+[[ "$code" == 1 ]] || abbruch "--status nach SIGKILL: erwartet 1, ist $code"
+hochladen compose.neuer Caddyfile.eins
+./deploy.sh "$image"
+cmp -s compose.yaml.vorher compose.gut || abbruch 'compose.yaml.vorher trägt den neuen Stand'
+cmp -s Caddyfile.vorher Caddyfile.gut || abbruch 'Caddyfile.vorher trägt den neuen Stand'
+./deploy.sh --zurueck
+
+echo '== Unvollständige Rücknahme wird so gemeldet'
+cat >attrappe/mv <<ATTRAPPE
+#!/bin/sh
+if [ "\$2" = 'Caddyfile.abgelehnt' ]; then exit 1; fi
+exec $(command -v mv) "\$@"
+ATTRAPPE
+chmod +x attrappe/mv
+hochladen compose.gut Caddyfile.kaputt
+code=0
+PATH="$ordner/attrappe:$PATH" ./deploy.sh "$image" >kaputt.log 2>&1 || code=$?
+rm attrappe/mv
+cat kaputt.log
+[[ "$code" == 70 ]] || abbruch "unvollständige Rücknahme: erwartet 70, ist $code"
+grep -q 'UNVOLLSTÄNDIG' kaputt.log || abbruch 'Meldung fehlt'
+if grep -q '^Zurückgenommen' kaputt.log; then abbruch 'meldet trotz Fehler Erfolg'; fi
+rm -f Caddyfile.neu
+
+echo '== postgres startet mit der neuen compose.yaml nicht: Rücknahme erstellt ihn neu'
+sql() { docker compose exec -T postgres psql -U postgres -d goldstein -qtA "$@"; }
+sql -c 'create table probe_marke(n int); insert into probe_marke values (7)'
+sed 's/log_error_verbosity=terse/log_error_verbosity=gibtesnicht/' compose.gut >compose.kaputt-pg
+hochladen compose.kaputt-pg Caddyfile.gut
+code=0
+./deploy.sh "$image" >pg.log 2>&1 || code=$?
+tail -n 12 pg.log
+[[ "$code" != 0 && "$code" != 70 ]] || abbruch "erwartet Fehler mit vollständiger Rücknahme, Exit $code"
+[[ "$(curl -s -k -o /dev/null -w '%{http_code}' --max-time 10 https://localhost:8443/health)" == 200 ]] ||
+  abbruch 'health nach der Rücknahme nicht 200'
+[[ "$(sql -c 'select n from probe_marke')" == 7 ]] || abbruch 'Daten fehlen'
+[[ "$(sql -c 'show log_error_verbosity')" == terse ]] || abbruch 'postgres läuft nicht mit der alten Definition'
+cmp -s compose.yaml compose.gut || abbruch 'compose.yaml nicht zurückgenommen'
+
+echo '== Scheitert dabei auch der Start der alten Dienste, ist die Rücknahme unvollständig'
+mkdir -p attrappe
+cat >attrappe/docker <<ATTRAPPE
+#!/bin/sh
+case "\$*" in *db-setup.ts* | *'--wait-timeout'*) echo 'scheitert (Attrappe)' >&2; exit 1 ;; esac
+exec $(command -v docker) "\$@"
+ATTRAPPE
+chmod +x attrappe/docker
+hochladen compose.gut Caddyfile.gut
+code=0
+PATH="$ordner/attrappe:$PATH" ./deploy.sh "$image" >pg.log 2>&1 || code=$?
+[[ "$code" == 70 ]] || abbruch "erwartet 70, ist $code"
+grep -q 'UNVOLLSTÄNDIG' pg.log || abbruch 'Meldung fehlt'
+sql -c 'drop table probe_marke'
+rm pg.log compose.kaputt-pg
+
+echo '== Harter Abbruch in den Migrationen: Die nächste Rücknahme kennt das alte Image'
+cat >attrappe/docker <<ATTRAPPE
+#!/bin/sh
+case "\$*" in *db-setup.ts*) if [ -e attrappe/toeten ]; then kill -9 "\$PPID"; fi; exit 1 ;; esac
+exec $(command -v docker) "\$@"
+ATTRAPPE
+docker tag "$image" goldstein-api:11111111
+docker tag "$image" goldstein-api:22222222
+touch attrappe/toeten
+PATH="$ordner/attrappe:$PATH" ./deploy.sh goldstein-api:11111111 >/dev/null 2>&1 || true
+[[ "$(env_wert API_IMAGE)" == goldstein-api:11111111 ]] || abbruch 'Abbruch nicht nachgestellt'
+rm attrappe/toeten
+PATH="$ordner/attrappe:$PATH" ./deploy.sh goldstein-api:22222222 >/dev/null 2>&1 || true
+[[ "$(env_wert API_IMAGE)" == "$image" ]] || abbruch ".env nach der Rücknahme: $(env_wert API_IMAGE)"
+docker rmi goldstein-api:11111111 goldstein-api:22222222 >/dev/null
+
+echo '== Zu altes Compose: Abbruch vor jeder Änderung'
+cat >attrappe/docker <<ATTRAPPE
+#!/bin/sh
+case "\$*" in 'compose version --short') echo 2.26.1; exit 0 ;; esac
+exec $(command -v docker) "\$@"
+ATTRAPPE
+hochladen compose.neuer Caddyfile.gut
+code=0
+PATH="$ordner/attrappe:$PATH" ./deploy.sh "$image" >pg.log 2>&1 || code=$?
+[[ "$code" != 0 && "$code" != 70 ]] || abbruch "alte Compose-Version: Exit $code"
+grep -q 'ist zu alt' pg.log || abbruch 'alte Compose-Version angenommen'
+cmp -s compose.yaml compose.gut || abbruch 'compose.yaml trotz alter Version ersetzt'
+rm -f pg.log compose.yaml.abgelehnt Caddyfile.abgelehnt
+
 echo '== Gescheiterte Migration: .env und Dateien wie vorher'
 # Attrappe: Nur der Aufruf der Migrationen scheitert, alles andere ist echtes Docker.
 mkdir -p attrappe
@@ -147,14 +262,20 @@ hochladen compose.neuer Caddyfile.eins
 cmp -s Caddyfile.vorher Caddyfile.gut || abbruch 'Caddyfile.vorher überschrieben'
 ./deploy.sh --status
 
-echo '== Rückweg wie im Runbook, mit Image'
-cp -p compose.yaml.vorher compose.yaml
-cp -p Caddyfile.vorher Caddyfile
-rm -f Caddyfile.neu compose.yaml.neu
-docker compose up -d --force-recreate caddy
+echo '== Rückweg mit --zurueck, danach derselbe Stand noch einmal, dann das Image'
+./deploy.sh --zurueck
 gesund
 warte_auf_website
 [[ -z "$(probe_header)" ]] || abbruch 'alter Stand ist nicht aktiv'
+# Nur das Caddyfile unterscheidet sich: Der erneute Deploy muss es aktivieren.
+hochladen compose.gut Caddyfile.eins
+./deploy.sh "$anderes"
+warte_auf_website
+[[ "$(probe_header)" == eins ]] || abbruch 'nach dem Rückweg bleibt der alte Stand aktiv'
+cmp -s Caddyfile.vorher Caddyfile.gut || abbruch 'Caddyfile.vorher nach dem Rückweg falsch'
+./deploy.sh --zurueck
+warte_auf_website
+[[ -z "$(probe_header)" ]] || abbruch 'zweiter Rückweg wirkt nicht'
 ./deploy.sh "$image"
 gesund
 [[ "$(env_wert API_IMAGE)" == "$image" ]] || abbruch 'Image nicht zurück'
@@ -232,6 +353,6 @@ if grep -Eq 'remote_ip|client_ip|remote_port|"headers"|resp_headers|merkmal-4711
 fi
 docker compose start api
 docker compose up -d --wait
-rm -rf attrappe fehler.log kaputt.log compose.gut compose.neuer Caddyfile.gut Caddyfile.eins \
+rm -rf attrappe .stand fehler.log kaputt.log compose.gut compose.neuer Caddyfile.gut Caddyfile.eins \
   Caddyfile.kaputt compose.yaml.abgelehnt Caddyfile.abgelehnt compose.yaml.vorher Caddyfile.vorher
 echo 'Probelauf bestanden.'

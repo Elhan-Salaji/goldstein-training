@@ -1,82 +1,59 @@
 # Website live schalten
 
-Die neue Website ersetzt das WordPress auf goldsteinpt.de. Sie läuft auf demselben Hostinger-Paket, DNS und Mail bleiben unverändert. Bis der API-Server läuft, schickt ein kleines PHP-Skript (`apps/website/public/kontakt.php`) die Kontaktanfragen per Mail an info@goldsteinpt.de.
+Die neue Website ersetzt das WordPress auf goldsteinpt.de. Sie läuft auf dem eigenen Server (ADR 0017), die Kontaktformulare gehen über Caddy an die API. Mail und Domain bleiben bei Hostinger. Das WordPress dort bleibt nach dem Livegang noch vier Wochen als Rückweg unberührt, danach wird es gelöscht, in jedem Fall vor der Kündigung.
 
-Voraussetzungen: Furkan hat die Website und die Rechtstexte (`apps/website/src/content/legal/README.md`) auf Staging freigegeben, der Menüpunkt APP ist ausgeblendet (`APP_LIVE = false` in `apps/website/src/data/site.ts`), Elhan hat dem Termin zugestimmt.
+Die Reihenfolge und die Werte fürs DNS stehen im Umschaltplan von [ADR 0017](../adr/0017-website-auf-dem-server.md).
 
-## 1. Sicherung
+Voraussetzungen:
 
-1. hPanel → Websites → goldsteinpt.de → Dateien → Sicherungen: neue Sicherung von Dateien und Datenbank anlegen.
-2. Beide Teile herunterladen und außerhalb des Repos aufheben, bis die neue Seite mindestens vier Wochen problemlos läuft.
+- Furkan hat Website und Rechtstexte (`apps/website/src/content/legal/README.md`) auf Staging freigegeben.
+- Die Einrichtung in [server.md](server.md), Abschnitt „Upload der Website“, ist erledigt, `WEBSITE_ZIEL` steht auf `server`.
+- In `api.env` steht das SMTP-Passwort, eine Testmail über die API ist angekommen.
+- Elhan hat dem Termin zugestimmt.
 
-## 2. Konfiguration fürs Kontaktformular
+## 1. Sicherung des alten Stands
 
-Per SSH (Zugang wie in [staging.md](staging.md)):
+hPanel → Websites → goldsteinpt.de → Dateien → Sicherungen: neue Sicherung von Dateien und Datenbank anlegen, beide Teile herunterladen und außerhalb des Repos aufheben.
 
-```sh
-mkdir -m 700 ~/goldstein-kontakt ~/goldstein-kontakt/daten
-cd ~/goldstein-kontakt
-php -r '$c = ["secret" => bin2hex(random_bytes(32)), "to" => "info@goldsteinpt.de", "from" => "info@goldsteinpt.de", "data_dir" => getcwd() . "/daten"];
-file_put_contents("config.php", "<?php\nreturn " . var_export($c, true) . ";\n"); chmod("config.php", 0600);'
-php -r 'var_dump(is_array(require "config.php"));'
-```
+## 2. Hochladen, noch ohne DNS
 
-Das Geheimnis entsteht auf dem Server, steht in keiner Befehlszeile und verlässt den Server nicht. `from` muss ein Postfach der Domain sein, sonst stellt Hostinger nicht zu.
+1. GitHub → Actions → Website live → Run workflow (Branch `main`): `vor_dns` an, `mit_app` aus.
+2. Die Umgebung `production` fragt nach der Freigabe.
+3. Der Workflow prüft danach über die IPv4 des Servers (`tools/staging/pruefen.sh`, mit `--insecure`, weil das Zertifikat erst nach dem DNS kommt). IPv6 vom Mac aus prüfen, die Runner von GitHub haben keines ([server.md](server.md), „Website, Staging und TLS“).
 
-Für einen Test auf Staging dieselbe Datei als `staging.php` anlegen, mit eigenem Geheimnis und eigenem `data_dir`. Mit dem Eintrag `'mail_log' => '<Pfad>'` schreibt das Skript Mails in eine Datei statt sie zu senden. Nach dem Test die Datei wieder löschen, sonst meldet Staging Besuchern einen Versand, der nie ankommt.
+## 3. Livegang
 
-## 3. WordPress aus dem Webroot verschieben
+1. Restlaufzeit des Zertifikats auf dem alten goldsteinpt.de notieren. Sie begrenzt den Rückweg.
+2. In hPanel bei `@` den A- **und** den AAAA-Eintrag auf den Server ändern.
+3. Zeigen die Nameserver die neuen Werte: in `/srv/goldstein/.env` `LIVE_TLS=force_automate` setzen, dann `./deploy.sh --tls`.
+4. `tools/staging/pruefen.sh https://goldsteinpt.de` über IPv4 und IPv6, mit `PRUEFE_CADDY=1`.
+5. Formular auf der Startseite und auf /mein-angebot/ selbst absenden, Mail bei info@goldsteinpt.de prüfen (auch im Spam-Ordner).
+6. Die Repository-Variable `WEBSITE_LIVE_AUF_SERVER` auf `ja` setzen. Ab dann prüft die Überwachung auch Website, Formular und deren Zertifikate.
+7. Google Search Console: Sitemap `https://goldsteinpt.de/sitemap_index.xml` neu einreichen.
 
-Nichts wird gelöscht. Die Datenbank bleibt unberührt.
+## Web-App unter /app
 
-```sh
-cd ~/domains/goldsteinpt.de/public_html
-alt=~/wordpress-alt-$(date +%F)
-mkdir -m 700 "$alt"
-mv .htaccess index.php license.txt readme.html __MACOSX wp-* xmlrpc.php "$alt"/
-ls -A   # erwartet: nur noch staging (und eventuell .well-known)
-```
+Erst mit Freigabe des Aufsichtsrats und erst, wenn die Sicherung des Servers läuft: Workflow **Website live** mit `mit_app` an. Damit kommt die Web-App unter /app dazu und der Menüpunkt APP erscheint.
 
-Ab hier zeigt goldsteinpt.de einen Fehler, bis Schritt 4 durch ist. Zeitbedarf etwa 5 Minuten.
+Ein Lauf ohne `mit_app` lässt ein vorhandenes `/app` unverändert stehen, baut die Website aber ohne den Menüpunkt APP. Nach der Veröffentlichung der App deshalb `mit_app` anlassen. Entfernen lässt sich `/app` nur von Hand auf dem Server.
 
-## 4. Deploy
+## Zurück
 
-1. GitHub → Actions → Website live → Run workflow (Branch `main`). Eingabe `mit_app` beim ersten Mal **aus** lassen. Erst wenn api.goldsteinpt.de läuft ([server.md](server.md)), den Workflow mit `mit_app` an wiederholen: Dann kommt die Web-App unter /app dazu und der Menüpunkt APP erscheint.
-2. Die Umgebung `production` fragt nach der Freigabe. Im Log stehen vor dem Hochladen die Dateien, die gelöscht würden. Erwartet: keine.
-3. Der Workflow prüft danach Statuscodes, Weiterleitungen, Header und das Kontaktformular (`tools/staging/pruefen.sh https://goldsteinpt.de`).
+- **Neuer Stand fehlerhaft:** den letzten guten Stand erneut ausliefern, also den Fehler auf `main` zurücknehmen und den Workflow starten.
+- **Zurück zum alten WordPress:** in hPanel A und AAAA bei `@` auf die alten Werte setzen (ADR 0017, Tabelle „DNS am Umschalttag“). Das geht in den vier Wochen nach dem Livegang, solange das alte Zertifikat gilt.
 
-## 5. Nach dem Deploy
+## Löschen bei Hostinger
 
-1. Formular auf der Startseite und auf /mein-angebot/ einmal selbst absenden, Mail bei info@goldsteinpt.de prüfen (auch im Spam-Ordner).
-2. hPanel → Leistung: LiteSpeed-Cache und, falls aktiv, CDN-Cache leeren.
-3. Google Search Console: Sitemap `https://goldsteinpt.de/sitemap_index.xml` neu einreichen.
-4. Die alte Telefonnummer steht danach nirgends mehr.
+Vor der Kündigung wird bei Hostinger gelöscht, was Personendaten enthält oder enthalten kann. Jeder Schritt braucht die Freigabe des Aufsichtsrats und einen Beleg: Datum, wer, was, Bildschirmfoto oder Ausgabe ohne Personendaten.
 
-## Nach vier Wochen: WordPress aufräumen
+Die Datenbank des alten WordPress enthält die Anfragen aus den Avada-Formularen mit Namen, Telefonnummern und IP-Adressen. Ohne Zweck dürfen sie nicht liegen bleiben (Art. 5 Abs. 1 lit. e DSGVO). Vorher entscheidet Furkan, ob er alte Anfragen noch braucht. Wenn ja, exportiert er sie und legt sie zu seinen Kundenunterlagen.
 
-Läuft die neue Website vier Wochen ohne Probleme, braucht es das alte WordPress nicht mehr. Seine Datenbank enthält die Anfragen aus den Avada-Formularen mit Namen, Telefonnummern und IP-Adressen. Ohne Zweck dürfen sie nicht liegen bleiben (Art. 5 Abs. 1 lit. e DSGVO).
+| Was                                                                                                                   | Wann                                                                                             | Beleg                             |
+| --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------- |
+| WordPress: Dateien, Datenbank, der Ordner `~/wordpress-alt-…`, falls vorhanden, und die heruntergeladenen Sicherungen | vier Wochen nach dem Livegang                                                                    | hPanel ohne Datenbank und Dateien |
+| Staging-Kopie `domains/goldsteinpt.de/public_html/staging`                                                            | nach Umschaltplan Schritt 4                                                                      | `ls` des Webroots                 |
+| `~/goldstein-kontakt` samt Zählern und `mail_log`                                                                     | nach dem Livegang                                                                                | `ls -a ~`                         |
+| Sicherungen in hPanel                                                                                                 | unmittelbar vor der Kündigung                                                                    | Liste der Sicherungen             |
+| Postfächer                                                                                                            | nach dem Umzug der Mails und einer Woche ohne Störung ([umzug-hostinger.md](umzug-hostinger.md)) | Liste der Postfächer              |
 
-1. Furkan entscheidet, ob er alte Anfragen noch braucht. Wenn ja, exportiert er sie und legt sie zu seinen Kundenunterlagen.
-2. Mit seinem OK: in hPanel die WordPress-Datenbank löschen, den Ordner `~/wordpress-alt-<Datum>` löschen und die heruntergeladenen Sicherungen vernichten.
-
-Ab dann gibt es keinen Weg zurück zum WordPress mehr.
-
-## Zurück zum WordPress
-
-```sh
-cd ~/domains/goldsteinpt.de/public_html
-find . -mindepth 1 -maxdepth 1 ! -name staging ! -name .well-known -exec rm -rf {} +
-mv ~/wordpress-alt-<Datum>/* ~/wordpress-alt-<Datum>/.htaccess .
-```
-
-Danach LiteSpeed-Cache leeren. Die Datenbank war nie betroffen.
-
-## Einrichtung des Workflows (einmalig)
-
-1. Eigenes Schlüsselpaar: `ssh-keygen -t ed25519 -N "" -C goldstein-live-deploy -f ~/.ssh/goldstein_live_deploy`, öffentlichen Teil in hPanel unter SSH-Zugang eintragen.
-2. GitHub-Umgebung `production` anlegen: nur Branch `main`, Freigabe durch Elhan.
-3. Secrets in der Umgebung: `LIVE_SSH_KEY`, `LIVE_SSH_HOST`, `LIVE_SSH_USER`, `LIVE_KNOWN_HOSTS` (Werte wie bei Staging, nur mit dem neuen Schlüssel).
-
-## Später: Umstellung auf die API
-
-Sobald api.goldsteinpt.de läuft, baut der Workflow mit `PUBLIC_CONTACT_ENDPOINT=https://api.goldsteinpt.de/kontakt`. Dann `kontakt.php` und die beiden Regeln in `.htaccess` löschen, `~/goldstein-kontakt` auf dem Server entfernen.
+Ab der ersten Zeile gibt es keinen Weg zurück zum WordPress mehr.

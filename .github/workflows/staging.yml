@@ -1,8 +1,12 @@
 name: Staging
 
-# Baut die Website und lädt sie nach staging.goldsteinpt.de (Hostinger, eigener
-# Ordner neben dem Live-WordPress). Die Umgebung "staging" lässt nur main zu,
-# die Secrets sind nur dort hinterlegt.
+# Baut die Website und lädt sie nach staging.goldsteinpt.de auf den eigenen
+# Server (ADR 0017). Hochgeladen wird erst, wenn die Repository-Variable
+# WEBSITE_ZIEL auf "server" steht (Umschaltplan Schritt 4). Bis dahin baut der
+# Workflow nur und zeigt das im Namen des Laufs. Die Umgebung "staging" lässt
+# nur main zu, die Secrets liegen nur dort.
+run-name: "Staging: ${{ vars.WEBSITE_ZIEL == 'server' && 'Upload auf den Server' || 'nur Build, Upload ÜBERSPRUNGEN' }}"
+
 on:
   push:
     branches: [main]
@@ -23,13 +27,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Website auf Staging
+  bauen:
+    name: Website bauen
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    environment:
-      name: staging
-      url: https://staging.goldsteinpt.de/
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,40 +47,73 @@ jobs:
 
       - name: Website bauen
         env:
-          # Übergang per PHP (#108). Ohne Konfiguration auf dem Server meldet
-          # das Formular, dass der Versand nicht möglich ist.
           PUBLIC_CONTACT_ENDPOINT: /kontakt
         run: pnpm exec turbo run build --filter=@gt/website...
 
-      # Gleicher Build wie für live, nur Suchmaschinen werden ausgesperrt.
+      # Gleicher Build wie für live, nur Suchmaschinen werden ausgesperrt. Den
+      # Header X-Robots-Tag setzt Caddy.
       - name: Für Staging sperren
-        working-directory: apps/website/dist
         run: |
-          printf 'User-agent: *\nDisallow: /\n' > robots.txt
-          printf '\n# Staging: nicht indexieren\n<IfModule mod_headers.c>\n  Header always set X-Robots-Tag "noindex, nofollow"\n</IfModule>\n' >> .htaccess
+          printf 'User-agent: *\nDisallow: /\n' > apps/website/dist/robots.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: vars.WEBSITE_ZIEL == 'server'
+        with:
+          name: website-staging
+          path: apps/website/dist
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  hochladen:
+    name: Website auf Staging
+    needs: bauen
+    if: vars.WEBSITE_ZIEL == 'server'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: staging
+      url: https://staging.goldsteinpt.de/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: website-staging
+          path: dist
 
       - name: Hochladen
         env:
-          SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
-          SSH_HOST: ${{ secrets.STAGING_SSH_HOST }}
-          SSH_USER: ${{ secrets.STAGING_SSH_USER }}
-          KNOWN_HOSTS: ${{ secrets.STAGING_KNOWN_HOSTS }}
-        run: |
-          set -euo pipefail
-          # Der Schlüssel verschwindet bei jedem Ende des Schritts, auch bei Fehlern.
-          trap 'rm -f ~/.ssh/deploy' EXIT
-
-          # Funktion "wiederholen": drei Versuche bei Verbindungs- und Zeitfehlern.
-          # shellcheck source=tools/staging/wiederholen.sh
-          source tools/staging/wiederholen.sh
-
-          install -m 700 -d ~/.ssh
-          install -m 600 /dev/null ~/.ssh/deploy
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          wiederholen rsync -rlptz --delete --exclude=.well-known/ --chmod=D755,F644 \
-            -e "ssh -p 65002 -i $HOME/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=3" \
-            apps/website/dist/ "$SSH_USER@$SSH_HOST:domains/goldsteinpt.de/public_html/staging/"
+          SSH_KEY: ${{ secrets.WEB_SSH_KEY }}
+          SSH_HOST: ${{ secrets.WEB_SSH_HOST }}
+          KNOWN_HOSTS: ${{ secrets.WEB_KNOWN_HOSTS }}
+        run: tools/staging/hochladen.sh dist
 
       - name: Auf dem Server prüfen
+        env:
+          PRUEFE_CADDY: 1
         run: tools/staging/pruefen.sh https://staging.goldsteinpt.de
+
+  uebersprungen:
+    name: Upload ÜBERSPRUNGEN, Staging unverändert
+    needs: bauen
+    if: vars.WEBSITE_ZIEL != 'server'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Hinweis
+        env:
+          ZIEL: ${{ vars.WEBSITE_ZIEL }}
+        run: |
+          text='Nichts hochgeladen: Die Repository-Variable WEBSITE_ZIEL steht nicht auf "server" (docs/runbooks/staging.md).'
+          echo "::warning title=Upload übersprungen::$text"
+          echo "## Upload übersprungen" >> "$GITHUB_STEP_SUMMARY"
+          echo "$text" >> "$GITHUB_STEP_SUMMARY"
+          # Ein Tippfehler im Wert soll auffallen.
+          if [[ -n "$ZIEL" ]]; then
+            echo "::error::Unbekannter Wert für WEBSITE_ZIEL: $ZIEL"
+            exit 1
+          fi

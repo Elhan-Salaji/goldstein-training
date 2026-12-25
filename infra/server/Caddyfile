@@ -31,7 +31,7 @@
 	}
 }
 
-# Sicherheits-Header wie in apps/website/public/.htaccess, ohne die CSP.
+# Sicherheits-Header für alle Website-Antworten, ohne die CSP.
 (kopf) {
 	# Ohne includeSubDomains, solange nicht jede Subdomain sicher HTTPS hat.
 	Strict-Transport-Security "max-age=31536000"
@@ -42,13 +42,14 @@
 	Cross-Origin-Opener-Policy "same-origin"
 }
 
-# CSP der Website. Gleicher Wortlaut wie in apps/website/public/.htaccess.
+# CSP der Website. Die Seite lädt nichts von fremden Servern und hat keine
+# Inline-Skripte oder -Styles, daher reicht 'self'. Die API steht in connect-src.
 (website_csp) {
 	Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.goldsteinpt.de; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests"
 }
 
 # CSP der Web-App unter /app. apps/app/scripts/check-csp.mts liest sie beim Build
-# von hier und vergleicht sie mit apps/app/public/.htaccess.
+# von hier und prüft sie gegen die exportierte index.html.
 # style-src: Der erste Hash gehört zum Reset-Style von Expo in index.html, der
 # zweite zum leeren <style>, in das React Native Web seine Regeln per CSSOM
 # schreibt. So geht es ohne 'unsafe-inline'.
@@ -56,7 +57,7 @@
 	header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'sha256-+R/ZCHnQviXyQb4aRG+FfnYnvSs95Sh3781AvYd08wc=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='; img-src 'self' data: https://api.goldsteinpt.de; font-src 'self'; connect-src 'self' https://api.goldsteinpt.de; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests"
 }
 
-# Regeln für Live und Staging, übersetzt aus beiden .htaccess. {args[0]} ist der
+# Regeln für Live und Staging. {args[0]} ist der
 # Ordner unter /srv/goldstein-web. /kontakt und /kontakt/challenge lässt das
 # Snippet durch, darum kümmert sich der jeweilige Block.
 (website) {
