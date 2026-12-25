@@ -218,7 +218,8 @@ ATTRAPPE
 hochladen compose.neuer Caddyfile.gut
 code=0
 PATH="$ordner/attrappe:$PATH" ./deploy.sh "$image" >pg.log 2>&1 || code=$?
-[[ "$code" != 0 && "$code" != 70 ]] && grep -q 'ist zu alt' pg.log || abbruch 'alte Compose-Version angenommen'
+[[ "$code" != 0 && "$code" != 70 ]] || abbruch "alte Compose-Version: Exit $code"
+grep -q 'ist zu alt' pg.log || abbruch 'alte Compose-Version angenommen'
 cmp -s compose.yaml compose.gut || abbruch 'compose.yaml trotz alter Version ersetzt'
 rm -f pg.log compose.yaml.abgelehnt Caddyfile.abgelehnt
 
