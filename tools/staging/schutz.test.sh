@@ -35,12 +35,12 @@ ohne='{"protection_rules":[{"type":"branch_policy"}],"deployment_branch_policy":
 main='{"branch_policies":[{"type":"branch","name":"main"}]}'
 
 fehler=0
-# pruefe <Fall> <erwarteter Exit> <Meldung> <Umgebung> <Branches>
+# pruefe <Fall> <erwarteter Exit> <Meldung> <Umgebung> <Branches> [<darf nicht vorkommen>]
 pruefe() {
   local code=0
   PATH="$tmp/bin:$PATH" UMGEBUNG="$4" ZWEIGE="$5" GITHUB_REPOSITORY=o/r \
     bash --noprofile --norc -eo pipefail "$tmp/schutz.sh" >"$tmp/aus" 2>&1 || code=$?
-  if [[ "$code" == "$2" ]] && grep -qF "$3" "$tmp/aus"; then
+  if [[ "$code" == "$2" ]] && grep -qF "$3" "$tmp/aus" && { [[ -z "${6:-}" ]] || ! grep -qE "$6" "$tmp/aus"; }; then
     echo "ok      $1"
   else
     echo "FEHLER  $1: Exit $code, erwartet $2 mit \"$3\""
@@ -56,15 +56,35 @@ pruefe 'zweiter Branch' 1 'nicht auf den Branch main' "$gut" \
 pruefe 'Muster statt main' 1 'nicht auf den Branch main' "$gut" '{"branch_policies":[{"type":"branch","name":"*"}]}'
 pruefe 'Tag namens main' 1 'nicht auf den Branch main' "$gut" '{"branch_policies":[{"type":"tag","name":"main"}]}'
 pruefe 'ohne Freigabe' 1 'keine Freigabe' "$ohne" "$main"
-pruefe 'Umgebung fehlt' 1 'fehlt' 'HTTP 404' "$main"
-pruefe 'Umgebung nicht lesbar' 1 'ließen sich nicht lesen' 'HTTP 403' "$main"
-pruefe 'Branches nicht lesbar' 1 'ließen sich nicht lesen' "$gut" 'HTTP 403'
+# Nach einem Lesefehler darf kein Urteil über die Regeln folgen: Das hieße, der
+# Schritt hat mit leerer Antwort weitergemacht.
+urteil='keine Freigabe|main beschränkt'
+pruefe 'Umgebung fehlt' 1 'fehlt' 'HTTP 404' "$main" "$urteil"
+pruefe 'Umgebung nicht lesbar' 1 'ließen sich nicht lesen' 'HTTP 403' "$main" "$urteil"
+pruefe 'Branches nicht lesbar' 1 'ließen sich nicht lesen' "$gut" 'HTTP 403' "$urteil"
 
 # Ohne diese Abhängigkeit liefe der Upload an der Prüfung vorbei.
 if grep -qF 'needs: [schutz, bauen]' "$workflow"; then
   echo 'ok      Upload wartet auf die Prüfung'
 else
   echo 'FEHLER  Upload hängt nicht an "schutz"'
+  fehler=1
+fi
+
+# Mit always() oder !cancelled() liefe ein Job trotz gescheiterter Prüfung. Das
+# darf keiner, der "production" oder Secrets nutzt.
+offen="$(awk '
+  function pruefen() { if (geschuetzt && offen) print job }
+  /^jobs:$/ { jobs = 1; next }
+  jobs && /^  [A-Za-z0-9_-]+:$/ { pruefen(); job = $1; geschuetzt = 0; offen = 0; bedingung = 0 }
+  /environment:|secrets\./ { geschuetzt = 1 }
+  /^    [^ ]/ { bedingung = /^    if:/ }
+  bedingung && /always\(\)|!cancelled\(\)/ { offen = 1 }
+  END { pruefen() }' "$workflow")"
+if [[ -z "$offen" ]]; then
+  echo 'ok      kein geschützter Job läuft an einem Fehlschlag vorbei'
+else
+  echo "FEHLER  Job läuft trotz gescheiterter Prüfung: $offen"
   fehler=1
 fi
 
