@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../../src/app.ts';
 import { createAuth } from '../../src/auth/auth.ts';
 import { asUser } from '../../src/db/client.ts';
@@ -245,5 +245,77 @@ describe.skipIf(!hasDatabase)('Anmeldung', () => {
 
     const me = await app.inject({ method: 'GET', url: '/me', headers: { cookie: a.cookie } });
     expect(me.statusCode).toBe(401);
+  });
+});
+
+describe.skipIf(!hasDatabase)('Anmeldung: Protokoll bei Fehlern der Datenbank (#227)', () => {
+  let t: TestDatabase;
+  let app: FastifyInstance;
+  let output = '';
+  const config = testConfig();
+
+  const signUp = (name: string, email: string) =>
+    app.inject({
+      method: 'POST',
+      url: '/api/auth/sign-up/email',
+      payload: { name, email, password: PASSWORT },
+      headers: ORIGIN,
+    });
+
+  beforeAll(async () => {
+    t = await createTestDatabase();
+    const auth = createAuth({
+      config,
+      db: t.auth.db,
+      mailer: new MemoryMailer(),
+      rateLimit: false,
+    });
+    app = await buildApp({
+      config,
+      logger: { level: 'trace', stream: { write: (line: string) => void (output += line) } },
+      services: { db: t.api.db, auth, mailer: new MemoryMailer() },
+    });
+    const collect = (...args: unknown[]) => void (output += args.map(String).join(' '));
+    for (const method of ['log', 'info', 'warn', 'error', 'debug'] as const) {
+      vi.spyOn(console, method).mockImplementation(collect);
+    }
+    for (const stream of [process.stdout, process.stderr]) {
+      vi.spyOn(stream, 'write').mockImplementation((chunk) => {
+        output += String(chunk);
+        return true;
+      });
+    }
+  });
+
+  afterAll(async () => {
+    vi.restoreAllMocks();
+    await app.close();
+    await t.drop();
+  });
+
+  it('nennt weder E-Mail noch Name, wenn PostgreSQL sie in der Meldung wiederholt', async () => {
+    await t.admin.query(`
+      CREATE FUNCTION echo_email() RETURNS trigger LANGUAGE plpgsql AS
+        $$ BEGIN RAISE EXCEPTION 'abgelehnt: % %', new.email, new.name; END $$;
+      CREATE TRIGGER echo_email BEFORE INSERT ON "user" FOR EACH ROW EXECUTE FUNCTION echo_email();
+    `);
+    output = '';
+    try {
+      const response = await signUp('Zora Kennwort', 'zora.kennwort@example.org');
+      expect(response.statusCode).toBe(422);
+    } finally {
+      await t.admin.query('DROP TRIGGER echo_email ON "user"; DROP FUNCTION echo_email()');
+    }
+    expect(output).toContain('Failed to create user');
+    expect(output).not.toMatch(/zora|Kennwort/i);
+  });
+
+  it('nennt sie auch nicht beim Wettlauf um dieselbe Adresse', async () => {
+    output = '';
+    const responses = await Promise.all(
+      Array.from({ length: 8 }, () => signUp('Wim Wettlauf', 'wim.wettlauf@example.org')),
+    );
+    for (const response of responses) expect([200, 422]).toContain(response.statusCode);
+    expect(output).not.toMatch(/wim\.wettlauf|Wim Wettlauf|params:/i);
   });
 });

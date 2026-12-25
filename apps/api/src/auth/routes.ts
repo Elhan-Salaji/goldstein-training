@@ -62,6 +62,10 @@ export function authRoutes(
         init.body = JSON.stringify(request.body);
       }
       const response = await auth.handler(new Request(url, init));
+      // Mit onAPIError.throw meldet Better Auth eigene 500er nicht mehr selbst.
+      if (response.status >= 500) {
+        request.log.error({ statusCode: response.status }, 'Better Auth meldet einen Fehler');
+      }
 
       void reply.status(response.status);
       response.headers.forEach((value, name) => {
