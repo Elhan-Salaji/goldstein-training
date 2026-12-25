@@ -188,18 +188,25 @@ cd /srv/goldstein && ./deploy.sh --status
    grep -E '^SMTP_URL=smtps?://[^:/?#@ ]+:[^:/?#@ ]+@[A-Za-z0-9.-]+(:[0-9]+)?/?$' api.env | grep -vc ':PASSWORT@'
    ```
    Bei `0` die Zeile im Editor prüfen: Sonderzeichen in Name und Passwort prozentkodiert (`@` als `%40`, `:` als `%3A`, `/` als `%2F`, `?` als `%3F`, `#` als `%23`), nichts hinter einem `?`, und statt des Platzhalters `PASSWORT` steht das echte Passwort. Sonst startet die API nicht oder verschickt keine Mails. Den Grund nennt `docker compose logs api` ohne den Wert.
-3. Einmal die Datenbank sichern und außerhalb des Servers ablegen, vom Mac aus, nicht ins Repo. Der Abzug enthält alle Nutzerdaten und die Passwort-Hashes.
+3. Einmal die Datenbank sichern und außerhalb des Servers ablegen, vom Mac aus in einem Ordner außerhalb des Repos. Der Abzug enthält alle Nutzerdaten und die Passwort-Hashes. `<IP>` zweimal durch die IPv4 ersetzen. Vorher im Passwort-Manager eine lange Zufallspassphrase anlegen (mindestens 30 Zeichen) und erst eingeben, wenn `openssl` danach fragt, nie in der Befehlszeile. Den Block am Stück einfügen: Er sichert, liest den ganzen Abzug zur Kontrolle, verschlüsselt und löscht erst dann den Klartext.
    ```sh
-   umask 077
-   ssh -i ~/.ssh/goldstein_server_deploy deploy@<IP> \
-     'cd /srv/goldstein && docker compose exec -T postgres pg_dump -U postgres -d goldstein --format=custom' \
-     > goldstein-vor-deploy.dump
-   # Lesbar? Gibt das Inhaltsverzeichnis des Abzugs aus.
-   ssh -i ~/.ssh/goldstein_server_deploy deploy@<IP> \
-     'cd /srv/goldstein && docker compose exec -T postgres pg_restore -l' < goldstein-vor-deploy.dump
-   # Verschlüsselt ablegen, die Passphrase gehört in den Passwort-Manager.
-   openssl enc -aes-256-cbc -pbkdf2 -salt -in goldstein-vor-deploy.dump -out goldstein-vor-deploy.dump.enc &&
-     rm goldstein-vor-deploy.dump
+   (umask 077 &&
+     ssh -i ~/.ssh/goldstein_server_deploy "deploy@<IP>" \
+       'cd /srv/goldstein && docker compose exec -T postgres pg_dump -U postgres -d goldstein --format=custom' \
+       > goldstein-vor-deploy.dump &&
+     ssh -i ~/.ssh/goldstein_server_deploy "deploy@<IP>" \
+       'cd /srv/goldstein && docker compose exec -T postgres pg_restore -f /dev/null' \
+       < goldstein-vor-deploy.dump &&
+     openssl enc -aes-256-cbc -md sha256 -pbkdf2 -iter 600000 -salt \
+       -in goldstein-vor-deploy.dump -out goldstein-vor-deploy.dump.enc &&
+     rm goldstein-vor-deploy.dump &&
+     echo 'Abzug geprueft und verschluesselt')
+   ```
+   Fehlt die letzte Zeile der Ausgabe, ist etwas gescheitert. Dann liegt eventuell noch der Klartext da: Ursache beheben und den Block erneut ausführen, oder `goldstein-vor-deploy.dump` löschen. Entschlüsseln:
+   ```sh
+   (umask 077 &&
+     openssl enc -d -aes-256-cbc -md sha256 -pbkdf2 -iter 600000 \
+       -in goldstein-vor-deploy.dump.enc -out goldstein-vor-deploy.dump)
    ```
    Auch die verschlüsselte Datei wird gelöscht, sobald der neue Stand läuft und die nächtliche Sicherung eingerichtet ist.
 4. `docker ps -a --no-trunc` festhalten.
