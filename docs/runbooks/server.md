@@ -185,26 +185,31 @@ cd /srv/goldstein && ./deploy.sh --status
 1. `docker compose version` zeigt mindestens 2.38. Ältere Versionen weist `deploy.sh` ab, mit 2.26 aus dem Debian-Paket scheitert schon die Prüfung des Caddyfiles. Nötig ist `docker-compose-plugin` aus dem Docker-Repository (`grundeinrichtung.sh`).
 2. `SMTP_URL` prüfen, ohne den Wert anzuzeigen. Die Ausgabe muss `1` sein:
    ```sh
-   grep -cE '^SMTP_URL=smtps?://[^:/?#@ ]+:[^:/?#@ ]+@[A-Za-z0-9.-]+(:[0-9]+)?/?$' api.env
+   grep -E '^SMTP_URL=smtps?://[^:/?#@ ]+:[^:/?#@ ]+@[A-Za-z0-9.-]+(:[0-9]+)?/?$' api.env | grep -vc ':PASSWORT@'
    ```
-   Bei `0` die Zeile im Editor prüfen: Sonderzeichen in Name und Passwort prozentkodiert (`@` als `%40`, `:` als `%3A`, `/` als `%2F`, `?` als `%3F`, `#` als `%23`), nichts hinter einem `?`. Sonst startet die API nicht. Den Grund nennt `docker compose logs api` ohne den Wert.
-3. Einmal die Datenbank sichern und außerhalb des Servers ablegen, vom Mac aus, nicht ins Repo:
+   Bei `0` die Zeile im Editor prüfen: Sonderzeichen in Name und Passwort prozentkodiert (`@` als `%40`, `:` als `%3A`, `/` als `%2F`, `?` als `%3F`, `#` als `%23`), nichts hinter einem `?`, und statt des Platzhalters `PASSWORT` steht das echte Passwort. Sonst startet die API nicht oder verschickt keine Mails. Den Grund nennt `docker compose logs api` ohne den Wert.
+3. Einmal die Datenbank sichern und außerhalb des Servers ablegen, vom Mac aus, nicht ins Repo. Der Abzug enthält alle Nutzerdaten und die Passwort-Hashes.
    ```sh
+   umask 077
    ssh -i ~/.ssh/goldstein_server_deploy deploy@<IP> \
      'cd /srv/goldstein && docker compose exec -T postgres pg_dump -U postgres -d goldstein --format=custom' \
      > goldstein-vor-deploy.dump
+   # Lesbar? Gibt das Inhaltsverzeichnis des Abzugs aus.
+   ssh -i ~/.ssh/goldstein_server_deploy deploy@<IP> \
+     'cd /srv/goldstein && docker compose exec -T postgres pg_restore -l' < goldstein-vor-deploy.dump
+   # Verschlüsselt ablegen, die Passphrase gehört in den Passwort-Manager.
+   openssl enc -aes-256-cbc -pbkdf2 -salt -in goldstein-vor-deploy.dump -out goldstein-vor-deploy.dump.enc &&
+     rm goldstein-vor-deploy.dump
    ```
-   Die Datei enthält Personendaten. Sie wird gelöscht, sobald der neue Stand läuft und die nächtliche Sicherung eingerichtet ist.
+   Auch die verschlüsselte Datei wird gelöscht, sobald der neue Stand läuft und die nächtliche Sicherung eingerichtet ist.
 4. `docker ps -a --no-trunc` festhalten.
 
-**Nach dem Deploy** festhalten: Name, Beginn und Ende, URL des Workflow-Laufs, Commit, `docker ps -a --no-trunc` vorher und nachher, dazu die Ausgabe dieser zwei Befehle. Keine Protokollinhalte in den Beleg.
+**Nach dem Deploy** festhalten: Name, Beginn und Ende, URL des Workflow-Laufs, Commit, `docker ps -a --no-trunc` vorher und nachher, dazu die Ausgabe dieses Befehls. Keine Protokollinhalte in den Beleg. Dass die alten Protokolle weg sind, belegt `docker ps`: `api`, `caddy` und `postgres` sind jünger als der Beginn des Deploys. `journalctl` taugt dafür nicht, die Container schreiben mit dem Treiber `local` nicht ins Journal.
 
 ```sh
 docker compose exec -T postgres psql -U postgres -d goldstein -Atc 'show log_error_verbosity' \
   -c 'show log_min_error_statement' -c 'show log_parameter_max_length_on_error'
 # erwartet: terse, panic, 0
-journalctl CONTAINER_NAME=goldstein-api-1 + CONTAINER_NAME=goldstein-caddy-1 + CONTAINER_NAME=goldstein-postgres-1
-# erwartet: keine Einträge, die Container schreiben nicht ins Journal
 ```
 
 ### Rückweg auf den vorigen Stand
@@ -282,7 +287,7 @@ Dann in dieser Reihenfolge, vor dem Umschalten (ADR 0017, Umschaltplan Schritt 1
    ssh-keygen -t ed25519 -N "" -C goldstein-web-staging -f ~/.ssh/goldstein_web_staging
    ```
    Die `.pub`-Dateien gehen auf den Server, die Dateien ohne Endung nur in GitHub.
-2. **Benutzer auf dem Server anlegen.** Vom Mac aus im Repo, erst ansehen, dann ausführen. Das Skript nennt die Version von `rsync` und bricht unter `3.5.0+ds1-0+deb13u1` ab (CVE-2026-53783, DSA-6527-1: Ausbruch aus dem Ordner). Dann erst `sudo apt-get update && sudo apt-get install --only-upgrade rsync`.
+2. **Benutzer auf dem Server anlegen**, erst nach der Entscheidung zur Platzgrenze (unten). Vom Mac aus im Repo, erst ansehen, dann ausführen. Das Skript nennt die Version von `rsync` und bricht unter `3.5.0+ds1-0+deb13u1` ab (CVE-2026-53783, DSA-6527-1: Ausbruch aus dem Ordner). Dann erst `sudo apt-get update && sudo apt-get install --only-upgrade rsync`.
    ```sh
    scp infra/server/upload-benutzer.sh ~/.ssh/goldstein_web_live.pub ~/.ssh/goldstein_web_staging.pub elhan@<IP>:
    ssh elhan@<IP> sudo bash upload-benutzer.sh goldstein_web_live.pub goldstein_web_staging.pub
@@ -290,6 +295,9 @@ Dann in dieser Reihenfolge, vor dem Umschalten (ADR 0017, Umschaltplan Schritt 1
    ```
    Der erste Aufruf zeigt nur, was sich ändert. Der zweite ändert, prüft die SSH-Konfiguration vor dem Neuladen und gibt am Ende aus, was gilt. Danach in einem neuen Fenster `ssh elhan@<IP> sudo true`.
 3. **Umgebung `production` in GitHub anlegen**, vor dem ersten Lauf von „Website live“: Settings → Environments → New environment `production`, „Required reviewers“ mit Elhan, „Deployment branches“ nur `main`. Die Umgebung `staging` gibt es schon (nur `main`). Der Workflow bricht ab, wenn `production` fehlt, keine Freigabe verlangt oder außer `main` weitere Branches zulässt.
+
+   **Freigaberegel prüfen**, einmal vor dem Umschalttag: Actions → Website live → Run workflow (Branch `main`) mit `nur_pruefen`. Es wird nichts gebaut und nichts hochgeladen, der Lauf muss grün sein. Meldet er, dass sich die Regeln nicht lesen ließen (HTTP 403), liegt es am Recht des Workflow-Tokens, nicht an der Umgebung: devops melden. GitHub nennt für [diese Endpunkte](https://docs.github.com/en/rest/deployments/environments) nur Lesezugriff aufs Repository.
+
 4. **Secrets**, je Umgebung dieselben Namen mit eigenen Werten:
 
    | Secret            | `staging`                                 | `production`                           |
@@ -324,7 +332,7 @@ Bei einem Neuaufbau erledigt `grundeinrichtung.sh` Schritt 2 mit, wenn die beide
 | Quota für den Benutzer `web`                                                                  | mittel bis hoch: Quota auf dem Wurzeldateisystem lässt sich nur im Rettungssystem einschalten | Harte Grenze, aber ein Eingriff an der Systemplatte.                                                                                   |
 | Freien Platz im Workflow prüfen                                                               | gering                                                                                        | Schützt nur vor Versehen. Wer den Schlüssel hat, umgeht den Workflow.                                                                  |
 
-Empfehlung: das eigene Dateisystem, vor dem Umschalten.
+Empfehlung: das eigene Dateisystem. Die Entscheidung fällt vor Schritt 2: Die Grenze muss stehen, bevor `web` und die Ordner angelegt werden.
 
 ## Überwachung
 
