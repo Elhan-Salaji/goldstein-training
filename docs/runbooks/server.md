@@ -202,11 +202,17 @@ cd /srv/goldstein && ./deploy.sh --status
      rm goldstein-vor-deploy.dump &&
      echo 'Abzug geprueft und verschluesselt')
    ```
-   Fehlt die letzte Zeile der Ausgabe, ist etwas gescheitert. Dann liegt eventuell noch der Klartext da: Ursache beheben und den Block erneut ausführen, oder `goldstein-vor-deploy.dump` löschen. Entschlüsseln:
+   Fehlt die letzte Zeile der Ausgabe, ist etwas gescheitert. Dann liegt eventuell noch der Klartext da: Ursache beheben und den Block erneut ausführen, oder `goldstein-vor-deploy.dump` löschen. Entschlüsseln, ebenfalls am Stück und mit ersetztem `<IP>`. Die Datei `goldstein-vor-deploy.dump` entsteht nur, wenn die Passphrase stimmt und der Abzug sich ganz lesen lässt, sonst bleibt nichts liegen:
    ```sh
-   (umask 077 &&
+   (umask 077
      openssl enc -d -aes-256-cbc -md sha256 -pbkdf2 -iter 600000 \
-       -in goldstein-vor-deploy.dump.enc -out goldstein-vor-deploy.dump)
+       -in goldstein-vor-deploy.dump.enc -out goldstein-vor-deploy.dump.teil &&
+     ssh -i ~/.ssh/goldstein_server_deploy "deploy@<IP>" \
+       'cd /srv/goldstein && docker compose exec -T postgres pg_restore -f /dev/null' \
+       < goldstein-vor-deploy.dump.teil &&
+     mv goldstein-vor-deploy.dump.teil goldstein-vor-deploy.dump &&
+     echo 'Abzug entschluesselt und geprueft' ||
+     { rm -f goldstein-vor-deploy.dump.teil; false; })
    ```
    Auch die verschlüsselte Datei wird gelöscht, sobald der neue Stand läuft und die nächtliche Sicherung eingerichtet ist.
 4. `docker ps -a --no-trunc` festhalten.
@@ -244,6 +250,34 @@ docker ps -a --format 'table {{.Names}}\t{{.CreatedAt}}\t{{.Status}}'
 ```
 
 Jeder Container muss nach dem Zeitpunkt des Deploys erstellt sein. Steht ein älterer da, ihn samt Protokoll erst nach ausdrücklicher Freigabe von Hand löschen: `docker rm <Name>`. Einen laufenden Dienst vorher nicht löschen, sondern mit `docker compose up -d --force-recreate <Dienst>` neu erstellen.
+
+### Fehlerbilder
+
+**Erster Deploy: „Das Volume kann halb angelegt sein“.** Bricht `postgres` beim allerersten Start ab, etwa wegen eines Tippfehlers im `command`, ist das Datenverzeichnis schon angelegt, die Datenbank `goldstein` aber nicht. Spätere Starts überspringen das Anlegen, die Migrationen scheitern dann mit `database "goldstein" does not exist`. Zuerst die Ursache in `compose.yaml` beheben (`docker compose logs postgres`). Dann das leere Volume entfernen. **Das ist eine Löschung:** nur beim allerersten Deploy, wenn nie Daten darin waren, und nur mit Freigabe des Auftraggebers. `deploy.sh` löscht nichts selbst.
+
+```sh
+cd /srv/goldstein
+docker compose rm -sf postgres
+docker volume rm goldstein_postgres-data
+```
+
+Danach den Workflow „API deploy“ erneut starten.
+
+## Journal des Servers
+
+Das Journal enthält IP-Adressen, zum Beispiel aus SSH-Anmeldungen und Meldungen der Firewall. `grundeinrichtung.sh` begrenzt es auf rund 7 Tage (höchstens 8, weil journald ganze Tagesdateien löscht). Die Container schreiben nicht ins Journal.
+
+Auf einem schon eingerichteten Server einmal nachholen, vom Mac aus, `<IP>` ersetzen. **Dabei werden alle Journal-Einträge gelöscht, die älter als 7 Tage sind. Das ist eine Löschung und braucht vorher die Freigabe des Auftraggebers.** Ein zweiter Lauf schadet nicht.
+
+```sh
+printf '[Journal]\nMaxRetentionSec=7day\nMaxFileSec=1day\n' |
+  ssh -i ~/.ssh/goldstein_server "elhan@<IP>" \
+    'sudo install -D -m 644 /dev/stdin /etc/systemd/journald.conf.d/50-goldstein.conf &&
+     sudo systemctl restart systemd-journald &&
+     sudo journalctl --rotate && sudo journalctl --vacuum-time=7d'
+```
+
+Prüfen: `journalctl --list-boots` und `journalctl | head -n 3` zeigen nichts Älteres. Liegt zusätzlich `rsyslog` auf dem Server (`dpkg -s rsyslog`), führt es eigene Dateien unter `/var/log`, die diese Einstellung nicht erfasst.
 
 ## Website, Staging und TLS
 
