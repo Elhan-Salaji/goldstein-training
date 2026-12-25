@@ -12,7 +12,6 @@ on:
       - 'packages/domain/**'
       - 'infra/server/**'
       - 'tools/staging/**'
-      - 'apps/website/public/.htaccess'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - '.dockerignore'
@@ -25,7 +24,6 @@ on:
       - 'packages/domain/**'
       - 'infra/server/**'
       - 'tools/staging/**'
-      - 'apps/website/public/.htaccess'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - '.dockerignore'
@@ -103,6 +101,10 @@ jobs:
           test "$anzahl" -gt 0
           echo "Registrierung und Bestätigungsmail ok."
           "$GITHUB_WORKSPACE/tools/staging/probelauf.sh" "$probe" "goldstein-api:$GITHUB_SHA"
+
+      # Was die Schlüssel für den Website-Upload dürfen, gegen echtes OpenSSH.
+      - name: Upload-Schlüssel (rrsync) prüfen
+        run: tools/staging/upload-pruefen.sh
 
       - name: Logs bei Fehler
         if: failure()

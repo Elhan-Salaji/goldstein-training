@@ -1,7 +1,7 @@
 /**
  * Sitemap mit allen Seiten, die live in den Yoast-Sitemaps stehen (ohne die
  * Avada-Demo-Seiten und die Autorenseite, die per 301 weiterleiten).
- * Die alten Teil-Sitemaps leiten in der .htaccess hierher.
+ * Die alten Teil-Sitemaps leiten im Caddyfile hierher.
  */
 import type { APIRoute } from 'astro';
 import { categories, tags } from '../data/blog-taxonomy.ts';

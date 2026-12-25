@@ -1,6 +1,6 @@
 # Go-Live: der Weg zum Start
 
-Stand 13.12.2026. Alles im Repo ist fertig und getestet. Offen sind nur Konten, Verträge, Bestellungen und die Deploys. Die Schritte im Detail stehen in den verlinkten Runbooks. Wer was macht: **F** = Furkan, **E** = Elhan.
+Stand 25.12.2026. Alles im Repo ist fertig und getestet. Offen sind nur Konten, Verträge, Bestellungen und die Deploys. Die Schritte im Detail stehen in den verlinkten Runbooks. Wer was macht: **F** = Furkan, **E** = Elhan.
 
 ## A. Konten und Verträge
 
@@ -19,13 +19,13 @@ Kostet Geld oder schließt Verträge. Erst nach Furkans Freigabe.
 
 ## B. Website live
 
-Braucht keinen Server und kann sofort laufen. Runbook: [website-live.md](website-live.md).
+Braucht den API-Server (C). Runbook: [website-live.md](website-live.md), Reihenfolge im Umschaltplan von ADR 0017.
 
-1. F gibt Website und Rechtstexte auf staging.goldsteinpt.de frei (offene Punkte: `apps/website/src/content/legal/README.md`).
-2. E gleicht Datenschutzerklärung und Impressum mit einem Generator einer Fachkanzlei ab.
-3. Sicherung in hPanel, Konfiguration für das Kontaktformular, WordPress aus dem Webroot verschieben.
-4. Workflow **Website live** mit `mit_app = false`.
-5. Formulare testen, LiteSpeed-Cache leeren, Sitemap in der Search Console einreichen.
+1. E erledigt die einmalige Einrichtung des Uploads ([server.md](server.md), „Vom Aufsichtsrat einmalig zu tun“): Benutzer `web`, Schlüssel, Umgebung `production` mit Freigabe, Secrets, SMTP, DNS, Variablen.
+2. F gibt Website und Rechtstexte auf staging.goldsteinpt.de frei (offene Punkte: `apps/website/src/content/legal/README.md`).
+3. E gleicht Datenschutzerklärung und Impressum mit einem Generator einer Fachkanzlei ab.
+4. Sicherung in hPanel, Workflow **Website live** mit `vor_dns`, dann DNS umstellen.
+5. Formulare testen, Sitemap in der Search Console einreichen.
 
 ## C. API-Server
 
@@ -40,7 +40,7 @@ Runbook: [server.md](server.md), Hintergrund in ADR 0016.
 
 ## D. Web-App unter /app
 
-Workflow **Website live** erneut, diesmal mit `mit_app = true`. Das bringt die Web-App unter goldsteinpt.de/app und den Menüpunkt APP.
+Mit Freigabe des Aufsichtsrats und laufender Sicherung: Workflow **Website live** mit `mit_app = true`. Das bringt die Web-App unter goldsteinpt.de/app und den Menüpunkt APP.
 
 ## E. Apps in den Stores
 
@@ -55,7 +55,6 @@ Runbook: [app-release.md](app-release.md), Texte: [docs/store/eintraege.md](../s
 ## F. Nach dem Start
 
 - Körpermaße bleiben aus, bis F entscheidet. Einschalten im Admin-Bereich unter „Funktionen“, vorher Datenschutzerklärung 4.4 und die Store-Angaben (Gesundheitsdaten) anpassen.
-- Kontaktformular auf die API umstellen, sobald sie läuft: `PUBLIC_CONTACT_ENDPOINT=https://api.goldsteinpt.de/kontakt` im Workflow, `kontakt.php` löschen (siehe [website-live.md](website-live.md)).
 - Vier Wochen nach dem Livegang der Website: altes WordPress mit den Formular-Anfragen löschen (mit Furkans OK, [website-live.md](website-live.md)).
 - Vor Ende des Hostinger-Vertrags 2027: Umzug von Website, Mail und Domain ([umzug-hostinger.md](umzug-hostinger.md), #119).
 - Monatlich: Mail der Wiederherstellungsprobe prüfen, offene Meldungen im Admin-Bereich bearbeiten.

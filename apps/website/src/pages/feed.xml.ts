@@ -1,7 +1,7 @@
 /**
  * RSS-Feed wie WordPress: Titel, Link, Datum, Kategorien und Schlagwörter,
- * Auszug und voller Inhalt. Die alte Adresse /feed/ zeigt per Rewrite in der
- * .htaccess hierher (Issue #16).
+ * Auszug und voller Inhalt. Die alte Adresse /feed/ zeigt per Rewrite im
+ * Caddyfile hierher (Issue #16).
  */
 import type { APIRoute } from 'astro';
 import { categories, tags } from '../data/blog-taxonomy.ts';

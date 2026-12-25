@@ -3,8 +3,8 @@
  * Anfrageformular wie Avada Forms auf der Live-Seite (Erstgespräch auf der
  * Startseite, Paket auf /mein-angebot/). Pflichtfelder prüft der Browser wie
  * live, danach das gemeinsame Schema aus @gt/contracts. Gesendet wird an
- * PUBLIC_CONTACT_ENDPOINT (ADR 0014): bis zum API-Server /kontakt auf Hostinger
- * (public/kontakt.php), danach die API. Ohne Endpunkt, oder wenn der Server
+ * PUBLIC_CONTACT_ENDPOINT (ADR 0014): /kontakt, das Caddy an die API
+ * weiterreicht (ADR 0017). Ohne Endpunkt, oder wenn der Server
  * mit 503 meldet, dass der Versand nicht eingerichtet ist, erscheint ein
  * Hinweis mit der Telefonnummer.
  * Reihenfolge: Felder, Datenschutzhinweis, Button, Meldung. Der Fehlertext steht am

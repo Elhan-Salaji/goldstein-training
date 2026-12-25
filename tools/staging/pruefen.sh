@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Prüft, ob der Webserver die Weiterleitungen, Statuscodes und Header
-# ausliefert: LiteSpeed bei Hostinger (.htaccess) oder Caddy (ADR 0017).
+# Prüft, ob der Webserver (Caddy, ADR 0017) Weiterleitungen, Statuscodes und
+# Header ausliefert.
 # Aufruf: tools/staging/pruefen.sh [https://staging.goldsteinpt.de] [curl-Optionen …]
 #
 # Weitere Argumente gehen an jeden curl-Aufruf. So läuft die Prüfung ohne DNS:
@@ -8,8 +8,8 @@
 #     --connect-to goldsteinpt.de:443:127.0.0.1:8443 \
 #     --connect-to goldsteinpt.de:80:127.0.0.1:8480
 #
-# PRUEFE_CADDY=1  zusätzliche Fälle, die nur für Caddy belegt sind. Ein Aufruf
-#                 mit https://www.… prüft dann nur die Weiterleitung.
+# PRUEFE_CADDY=1  alle Fälle, auch Weiterleitungen und Cache. Ein Aufruf mit
+#                 https://www.… prüft dann nur die Weiterleitung.
 # PRUEFE_APP=1    mit PRUEFE_CADDY: auch die Web-App unter /app
 set -euo pipefail
 
@@ -63,7 +63,7 @@ pruefe 'HSTS' 'max-age=31536000' "$(header "$BASE/" strict-transport-security)"
 pruefe 'X-Frame-Options' 'DENY' "$(header "$BASE/" x-frame-options)"
 pruefe 'nosniff' 'nosniff' "$(header "$BASE/" x-content-type-options)"
 
-# Kontaktformular (#108): PHP läuft, Weiterleitung ohne 301, JSON statt Quelltext.
+# Kontaktformular (#108): Weiterleitung an die API ohne 301, Antwort als JSON.
 # Live muss der Versand eingerichtet sein, auf Staging reicht 503.
 kontakt="$(status "$BASE/kontakt/challenge")"
 if [[ "$HOST" == 'goldsteinpt.de' || "$kontakt" == 200 ]]; then
@@ -75,10 +75,8 @@ pruefe 'Kontakt: JSON' 'application/json; charset=utf-8' \
   "$(curl -s -o /dev/null -w '%{content_type}' "$BASE/kontakt/challenge")"
 pruefe 'Kontakt: POST ohne Umleitung' 1 \
   "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' "$BASE/kontakt" | grep -c '^\(400\|503\)$' || true)"
-pruefe 'Kontakt: kein PHP-Quelltext' 0 "$(curl -s "$BASE/kontakt.php" | grep -c '<?php' || true)"
 
-# Ab hier Fälle, die nur gegen Caddy laufen: Apache antwortet anders (308 beim
-# Schrägstrich, 404 für Punktdateien und PHP) oder LiteSpeed ist nicht belegt.
+# Ab hier die ausführlichen Fälle.
 caddy_faelle() {
   local paar von nach name pfad datei bild
 
