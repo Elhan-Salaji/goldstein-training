@@ -13,6 +13,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- API: Reset- und Bestätigungsmails führen immer in die App, das Ziel vom Client wird ignoriert; neue optionale Variable `WEB_APP_URL` (#247)
+- API: Mails gehen neben der Anfrage raus, die Antwortzeit verrät weder Konten noch das Mail-Limit; gescheiterte Sendungen zählen nicht, `+Zusätze` teilen sich den Zähler (#247)
+- API: Die Bestätigungsmail nennt Löschfrist und Datenschutzerklärung (#247)
+- API: Zeitlimits für Datenbankverbindungen; `/health/bereit` prüft beide Pools und erholt sich nach verworfenen Verbindungen (#247)
+- Namen ohne lesbares Zeichen werden abgelehnt (#247)
 - API: Mails an unbestätigte Adressen beginnen ohne Namen; je Adresse und Art gehen höchstens 3 Mails je Stunde raus, die Antwort bleibt gleich (#243)
 - API: Neue Route `/health/bereit` meldet 503, wenn die Datenbank nicht antwortet (#243)
 - Namen mit unsichtbaren Zeichen oder IPv4-Adressen werden abgelehnt, auch Links mit kombinierenden Zeichen oder Emoji; die Fehlermeldung zeigt, wie es geht (#243)
