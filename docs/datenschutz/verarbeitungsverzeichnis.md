@@ -8,11 +8,12 @@ Nach Art. 30 Abs. 1 DSGVO. Internes Dokument, nicht zur Veröffentlichung. Stand
 
 **Auftragsverarbeiter:**
 
-| Dienstleister                                 | Leistung                                 | Ort                                 | Vertrag (Art. 28)      |
-| --------------------------------------------- | ---------------------------------------- | ----------------------------------- | ---------------------- |
-| Hostinger International Ltd., Larnaka, Zypern | Website, Postfächer, Mailversand der App | EU (Rechenzentrum in hPanel prüfen) | liegt vor (laut Kunde) |
-| netcup GmbH, Karlsruhe                        | Server der App                           | Deutschland (Nürnberg)              | liegt vor (laut Kunde) |
-| Hetzner Online GmbH, Gunzenhausen             | Storage Box für Sicherungen              | Deutschland                         | liegt vor (laut Kunde) |
+| Dienstleister                                 | Leistung                                               | Ort                            | Vertrag (Art. 28)      |
+| --------------------------------------------- | ------------------------------------------------------ | ------------------------------ | ---------------------- |
+| netcup GmbH, Karlsruhe                        | Server der Website, der Web-App und der API            | Deutschland (Nürnberg)         | liegt vor (laut Kunde) |
+| Hostinger International Ltd., Larnaka, Zypern | Postfächer und Mailversand (Anfragen, E-Mails der App) | Sitz Zypern, Speicherort offen | liegt vor (laut Kunde) |
+
+Die Listen der Unterauftragnehmer von netcup und Hostinger liegen nicht vor (offen). Eine Sicherung bei Hetzner ist nicht eingerichtet, Hetzner kommt erst mit ihr in diese Liste.
 
 Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde.
 
@@ -22,21 +23,21 @@ Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde
 
 - **Zweck:** Website ausliefern, Betrieb und Sicherheit
 - **Betroffene:** Besucherinnen und Besucher
-- **Daten:** IP-Adresse, Zeitpunkt, aufgerufene Adresse, Browser, Betriebssystem
+- **Daten:** IP-Adresse, aufgerufene Adresse, Browser und Betriebssystem zur Auslieferung, ohne Zugriffsprotokoll. Protokolliert werden beim Webserver Fehler ab Status 500 und abgebrochene Antworten (Zeitpunkt, Methode, Host, Adresse ohne Query und ohne Reset-Code, Fehlertext), bei der API Methode und Pfad jeder Anfrage. Keine IP-Adressen und keine Kopfzeilen
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f
-- **Empfänger:** Hostinger
+- **Empfänger:** netcup
 - **Speicher im Browser:** keiner, die Website setzt keine Cookies und hat keinen Cookie-Banner
-- **Löschung:** Server-Protokolle nach den Fristen von Hostinger (in hPanel prüfen)
+- **Löschung:** Protokolle je Container höchstens 5 Dateien zu 10 MB, ältere Einträge werden überschrieben
 
 ### 2. Anfragen
 
 - **Zweck:** Anfragen über Formulare, E-Mail, Telefon und WhatsApp beantworten, Angebote machen
 - **Betroffene:** Interessentinnen und Interessenten
-- **Daten:** Name, Telefon, E-Mail (freiwillig), Trainingsziel, Nachricht. Formulare ohne Einwilligung, mit Hinweis auf die Datenschutzerklärung; zusätzlich: HMAC der IP-Adresse für das Rate-Limit
+- **Daten:** Name, Telefon, E-Mail (freiwillig), Trainingsziel, Nachricht. Formulare ohne Einwilligung, mit Hinweis auf die Datenschutzerklärung; zusätzlich: IP-Adresse im Arbeitsspeicher der API für das Rate-Limit
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b, für den Spamschutz lit. f
-- **Empfänger:** Hostinger (Postfach), bei WhatsApp die WhatsApp Ireland Ltd.
-- **Drittland:** USA nur bei WhatsApp (Data Privacy Framework)
-- **Löschung:** nach Erledigung, höchstens sechs Monate ohne Vertrag. Rate-Limit-Zähler gelten eine Stunde und werden beim nächsten Absenden eines Formulars danach gelöscht
+- **Empfänger:** netcup (die API nimmt die Anfrage an und speichert sie nicht), Hostinger (Mailversand und Postfach), bei WhatsApp die WhatsApp Ireland Ltd.
+- **Drittland:** USA bei WhatsApp (Data Privacy Framework). Ob Unterauftragnehmer von netcup oder Hostinger außerhalb der EU sitzen, ist offen
+- **Löschung:** nach Erledigung (beantwortet, Absage oder keine Rückmeldung), von Hand im Postfach, mit Vertrag nach den gesetzlichen Fristen. Offen: schriftliche Löschzusage des Verantwortlichen. Rate-Limit: IP-Adresse höchstens eine Stunde im Arbeitsspeicher
 
 ### 3. Konto und Anmeldung in der App
 
@@ -54,7 +55,7 @@ Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde
 - **Daten:** Workouts, Sätze, Notizen (können Gesundheitsangaben enthalten), Routinen, eigene Übungen, Favoriten, Rekorde, Meilensteine
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b
 - **Empfänger:** netcup. Trainer nur nach Freigabe (Tätigkeit 6), Community nur nach Einstellung (Tätigkeit 7), Notizen nie
-- **Löschung:** bei Kontolöschung sofort, in Sicherungen nach höchstens drei Monaten
+- **Löschung:** bei Kontolöschung sofort
 
 ### 5. Körpermaße
 
@@ -81,7 +82,7 @@ Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde
 - **Betroffene:** Nutzerinnen und Nutzer mit Community-Profil
 - **Daten:** Nutzername, Anzeigename, Profiltext, Sichtbarkeit, Follows, Likes, Kommentare, Blockierungen, geteilte Workouts (ohne Notizen)
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b
-- **Empfänger:** andere Nutzer nach der gewählten Sichtbarkeit
+- **Empfänger:** netcup (Server), andere Nutzer nach der gewählten Sichtbarkeit
 - **Löschung:** bei Löschung des Inhalts oder Kontos
 
 ### 8. Moderation
@@ -90,24 +91,20 @@ Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde
 - **Betroffene:** meldende und gemeldete Personen
 - **Daten:** Meldung mit Grund, gemeldeter Inhalt, Entscheidung, Sperren mit Begründung, Protokoll der Admin-Aktionen, Name und E-Mail der Beteiligten für die Benachrichtigung (Art. 16 Abs. 5 und Art. 17 DSA)
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. c (DSA) und lit. f
-- **Empfänger:** Admins
+- **Empfänger:** Admins, netcup (Server), Hostinger (Mailversand der Benachrichtigungen)
 - **Löschung:** mit dem Konto der meldenden oder gemeldeten Person, Protokoll nach einem Jahr
 
 ### 9. Sicherungen
 
-- **Zweck:** Wiederherstellung nach Ausfall oder Fehler
-- **Daten:** alle Daten der App, Konfiguration des Servers
-- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f, Art. 32
-- **Empfänger:** Hetzner (Storage Box, verschlüsselt mit restic)
-- **Löschung:** restic 7 tägliche, 4 wöchentliche, 3 monatliche Stände
+- **Stand:** nicht eingerichtet, es findet keine Verarbeitung statt. Vor dem Einschalten Empfänger, Vertrag nach Art. 28 und Löschfristen hier und in der Datenschutzerklärung ergänzen
 
 ## Technische und organisatorische Maßnahmen (Art. 32)
 
-- **Verschlüsselung:** TLS für Website, Web-App und API. Sicherungen mit restic verschlüsselt, Schlüssel zusätzlich im Passwort-Manager. 2FA-Geheimnisse verschlüsselt, Passwörter als Hash (Better Auth).
+- **Verschlüsselung:** TLS für Website, Web-App und API. 2FA-Geheimnisse verschlüsselt, Passwörter als Hash (Better Auth).
 - **Zugriffskontrolle:** Row Level Security in PostgreSQL und Prüfung in der API (ADR 0007). Admins und Trainer nur mit Zwei-Faktor-Anmeldung. Datenbank ohne Zugang aus dem Internet.
 - **Server:** SSH nur mit Schlüssel für zwei Benutzer, Firewall, automatische Sicherheitsupdates, Container ohne root und mit schreibgeschütztem Dateisystem (ADR 0016).
 - **Datensparsamkeit:** keine IP-Adressen in Programm-Logs, keine Zugriffsprotokolle in Caddy, automatische Löschfristen (`app.aufraeumen`), keine Analyse- und Werbedienste.
-- **Verfügbarkeit:** nächtliche Sicherung, monatliche Probe der Wiederherstellung, Alarm per Mail.
+- **Verfügbarkeit:** Keine Sicherung. Bei Ausfall können Konten und Trainingsdaten endgültig verloren gehen (Art. 32 Abs. 1 lit. b und c). Offen: Die Risikoannahme durch den Verantwortlichen steht noch aus. Die Sicherung wird vor Öffnung der Web-App eingerichtet.
 - **Entwicklung:** Code-Review per Pull Request, automatische Prüfungen (Tests, SAST, Abhängigkeiten, Secrets), keine echten Daten in Tests.
 - **Vorfälle:** Meldung an den LfDI Baden-Württemberg innerhalb von 72 Stunden (Art. 33), Ablauf in `SECURITY.md`.
 

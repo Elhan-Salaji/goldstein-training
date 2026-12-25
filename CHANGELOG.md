@@ -12,6 +12,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- Datenschutzerklärung, Seite zum Konto-Löschen und Verarbeitungsverzeichnis beschreiben den Betrieb auf dem eigenen Server bei netcup: Hostinger nur noch für E-Mail, Spam-Zähler im Arbeitsspeicher, keine Sicherung, Anfragen werden nach Erledigung statt nach fester Frist gelöscht (#228)
+- Kontaktformulare: Ohne JavaScript stehen statt der Felder Telefon und E-Mail da, bisher ging eine Anfrage verloren (#228)
 - API: Kontaktformular für den Echtbetrieb: 503 bei Versandfehler, kurze SMTP-Zeitlimits, Mailtext ohne Zustimmungssatz, höchstens 8 KB je Anfrage (#227)
 - API: Zähler der Rate-Limits löschen IP-Adressen am Ende ihres Zeitfensters (#227)
 - API: Im Log der API stehen keine Abfrageparameter, Meldungen aus der Datenbank, Antworten des Mailservers, Query-Strings oder Reset-Codes mehr, auch nicht in Fehlern von Better Auth (#227)
