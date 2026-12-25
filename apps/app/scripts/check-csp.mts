@@ -2,8 +2,7 @@
  * Prüft nach dem Web-Export, dass die CSP aus infra/server/Caddyfile zur
  * index.html passt: Jeder Inline-Style braucht seinen Hash in style-src, Inline-Skripte darf es
  * nicht geben. Ändert Expo den Reset-Style, schlägt der Build fehl statt die
- * App später ungestylt auszuliefern. Solange Hostinger die App ausliefert, muss
- * dist/.htaccess dieselbe CSP tragen.
+ * App später ungestylt auszuliefern.
  *
  * node scripts/check-csp.mts [dist]
  */
@@ -14,14 +13,8 @@ import { readAppCsp } from './csp.mts';
 
 const dist = process.argv[2] ?? 'dist';
 const html = await readFile(join(dist, 'index.html'), 'utf8');
-const htaccess = await readFile(join(dist, '.htaccess'), 'utf8');
 
 const csp = await readAppCsp();
-if (/Content-Security-Policy "([^"]+)"/.exec(htaccess)?.[1] !== csp) {
-  throw new Error(
-    'CSP in apps/app/public/.htaccess und im Snippet (app_csp) des Caddyfiles weichen ab',
-  );
-}
 const styleSrc = csp.split(';').find((part) => part.trim().startsWith('style-src')) ?? '';
 
 const problems: string[] = [];

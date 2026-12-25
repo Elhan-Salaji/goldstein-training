@@ -61,11 +61,6 @@ docker compose logs --no-color postgres >postgres.log
 if grep -q '@example\.org' postgres.log; then abbruch 'PostgreSQL-Log enthält eine Adresse'; fi
 rm postgres.log
 
-echo '== CSP der Website: Caddyfile wie .htaccess'
-csp_caddy="$(sed -n '/^(website_csp) {/,/^}/s/^[[:space:]]*Content-Security-Policy "\(.*\)"$/\1/p' Caddyfile)"
-csp_apache="$(sed -n 's/^[[:space:]]*Header always set Content-Security-Policy "\(.*\)"$/\1/p' "$tools/../../apps/website/public/.htaccess")"
-[[ -n "$csp_caddy" && "$csp_caddy" == "$csp_apache" ]] || abbruch 'CSP der Website weicht ab'
-
 echo '== Website, www und Staging'
 warte_auf_website
 for host in goldsteinpt.de www.goldsteinpt.de staging.goldsteinpt.de; do

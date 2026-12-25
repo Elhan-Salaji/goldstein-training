@@ -140,7 +140,7 @@ docs/            Analyse, ADRs, Runbooks, Store-Texte, Verarbeitungsverzeichnis
 
 ## Architektur
 
-Website und Web-App liegen als statische Dateien bei Hostinger. Die API läuft auf einem eigenen Server in Deutschland (Docker mit Caddy, PostgreSQL mit Row Level Security, ADR 0016). Die App für iOS, Android und Web entsteht mit Expo aus einer Codebasis. Begründungen und Alternativen stehen in den Architekturentscheidungen.
+Website, Web-App und API laufen auf einem eigenen Server in Deutschland (Docker mit Caddy, PostgreSQL mit Row Level Security, ADR 0016 und 0017). Website und Web-App sind statische Dateien, die Caddy ausliefert. Bis zum Umschalttag steht unter goldsteinpt.de noch die alte Seite bei Hostinger. Die App für iOS, Android und Web entsteht mit Expo aus einer Codebasis. Begründungen und Alternativen stehen in den Architekturentscheidungen.
 
 | Dokument                                                          | Inhalt                                                                                     |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
