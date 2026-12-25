@@ -13,6 +13,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- Datenschutzerklärung und Verarbeitungsverzeichnis beschreiben das Journal des Servers mit IP-Adressen samt Löschfrist und geben die Mailgrenze genauer an (#253)
 - Datenschutzerklärung und Verarbeitungsverzeichnis beschreiben den Zähler je Zieladresse gegen Mailflut und seine Speicherdauer (#245)
 - API: Mails an unbestätigte Adressen beginnen ohne Namen; je Adresse und Art gehen höchstens 3 Mails je Stunde raus, die Antwort bleibt gleich (#243)
 - API: Neue Route `/health/bereit` meldet 503, wenn die Datenbank nicht antwortet (#243)

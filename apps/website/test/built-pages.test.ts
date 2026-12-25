@@ -121,6 +121,13 @@ describe('Rechtstexte nach dem Umzug', () => {
     );
   });
 
+  it('nennen die Löschfrist für Protokolle mit IP-Adresse', () => {
+    expect(privacy()).toContain('Diese Einträge löschen wir nach spätestens acht Tagen');
+    expect(read('datenschutzerklarung/index.html')).toContain(
+      '<td>Anmeldungen und Anmeldeversuche am Server selbst, abgewiesene Verbindungen (mit IP-Adresse)</td><td>höchstens acht Tage, bei einem Sicherheitsvorfall bis zu seiner Klärung</td>',
+    );
+  });
+
   it('versprechen keine Frist und keine Unumkehrbarkeit, die nicht belegt sind', () => {
     expect(privacy()).not.toMatch(/sechs Monate|nicht umkehrbar/);
   });
