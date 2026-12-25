@@ -5,13 +5,17 @@ name: Website live
 # WEBSITE_ZIEL auf "server" steht. Die Umgebung "production" muss vorher mit
 # Freigaberegel angelegt sein, sonst bricht der Lauf ab.
 # Vorher docs/runbooks/website-live.md.
-run-name: "Website live: ${{ vars.WEBSITE_ZIEL == 'server' && 'Upload auf den Server' || 'nur Build, Upload ÜBERSPRUNGEN' }}"
+run-name: "Website live: ${{ inputs.nur_pruefen && 'nur Freigaberegel prüfen' || (vars.WEBSITE_ZIEL == 'server' && 'Upload auf den Server' || 'nur Build, Upload ÜBERSPRUNGEN') }}"
 
 on:
   workflow_dispatch:
     inputs:
       mit_app:
         description: 'Web-App unter /app veröffentlichen und Menüpunkt APP zeigen (nur mit Freigabe des Aufsichtsrats). Aus: ein vorhandenes /app bleibt unverändert'
+        type: boolean
+        default: false
+      nur_pruefen:
+        description: 'Nur die Freigaberegel von "production" prüfen: kein Build, kein Upload'
         type: boolean
         default: false
       vor_dns:
@@ -31,7 +35,7 @@ jobs:
   # ohne Freigaberegel. Deshalb vorher nachsehen.
   schutz:
     name: Freigaberegel prüfen
-    if: github.ref == 'refs/heads/main' && vars.WEBSITE_ZIEL == 'server'
+    if: github.ref == 'refs/heads/main' && (vars.WEBSITE_ZIEL == 'server' || inputs.nur_pruefen)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -43,16 +47,35 @@ jobs:
         run: |
           set -euo pipefail
           umgebung="repos/$GITHUB_REPOSITORY/environments/production"
-          regeln="$(gh api "$umgebung" --jq '([.protection_rules[]?.type] + [if .deployment_branch_policy.custom_branch_policies then "eigene_branches" else empty end]) | join(" ")')" || regeln=''
-          zweige="$(gh api "$umgebung/deployment-branch-policies" --jq '[.branch_policies[] | .type + ":" + .name] | join(" ")')" || zweige=''
-          if [[ " $regeln " != *' required_reviewers '* || " $regeln " != *' eigene_branches '* || "$zweige" != 'branch:main' ]]; then
-            echo '::error::Die Umgebung "production" fehlt, verlangt keine Freigabe oder ist nicht auf den Branch main beschränkt (docs/runbooks/server.md). Nichts hochgeladen.'
+          fehlerdatei="$(mktemp)"
+          # Ein Lesefehler sagt nichts über die Regeln, deshalb eigene Meldung.
+          lesen() {
+            local ausgabe
+            if ! ausgabe="$(gh api "$1" --jq "$2" 2>"$fehlerdatei")"; then
+              if grep -q 'HTTP 404' "$fehlerdatei"; then
+                echo '::error::Die Umgebung "production" fehlt. Anlegen nach docs/runbooks/server.md. Nichts hochgeladen.' >&2
+              else
+                echo "::error::Die Regeln der Umgebung \"production\" ließen sich nicht lesen: $(head -n 1 "$fehlerdatei")" >&2
+                echo '::error::Das ist kein Befund über die Regeln. Nichts hochgeladen. Bei HTTP 403 darf das Workflow-Token sie nicht lesen: nicht an den Umgebungen ändern, sondern devops melden (docs/runbooks/server.md, „Freigaberegel prüfen“).' >&2
+              fi
+              return 1
+            fi
+            printf '%s' "$ausgabe"
+          }
+          abweisen() {
+            echo "::error::Die Umgebung \"production\" $1 (docs/runbooks/server.md). Nichts hochgeladen."
             exit 1
-          fi
+          }
+          regeln="$(lesen "$umgebung" '([.protection_rules[]?.type] + [if .deployment_branch_policy.custom_branch_policies then "eigene_branches" else empty end]) | join(" ")')"
+          [[ " $regeln " == *' required_reviewers '* ]] || abweisen 'verlangt keine Freigabe'
+          [[ " $regeln " == *' eigene_branches '* ]] || abweisen 'ist nicht auf den Branch main beschränkt'
+          zweige="$(lesen "$umgebung/deployment-branch-policies" '[.branch_policies[] | .type + ":" + .name] | join(" ")')"
+          [[ "$zweige" == 'branch:main' ]] || abweisen 'ist nicht auf den Branch main beschränkt'
+          echo '"production" verlangt eine Freigabe und lässt nur main zu.'
 
   bauen:
     name: Website bauen
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !inputs.nur_pruefen
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

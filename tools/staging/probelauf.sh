@@ -209,6 +209,32 @@ PATH="$ordner/attrappe:$PATH" ./deploy.sh goldstein-api:22222222 >/dev/null 2>&1
 [[ "$(env_wert API_IMAGE)" == "$image" ]] || abbruch ".env nach der Rücknahme: $(env_wert API_IMAGE)"
 docker rmi goldstein-api:11111111 goldstein-api:22222222 >/dev/null
 
+echo '== Ohne altes Image ist die Rücknahme unvollständig, außer beim allerersten Deploy'
+cat >attrappe/docker <<ATTRAPPE
+#!/bin/sh
+case "\$*" in *db-setup.ts*) exit 1 ;; esac
+exec $(command -v docker) "\$@"
+ATTRAPPE
+cp .stand/API_IMAGE stand.image
+cp .stand/compose.yaml stand.compose
+for fall in 'alt 70' 'erster 1'; do
+  read -r name erwartet <<<"$fall"
+  echo goldstein-api:geloescht >.stand/API_IMAGE
+  if [[ "$name" == erster ]]; then rm .stand/compose.yaml; fi
+  code=0
+  PATH="$ordner/attrappe:$PATH" ./deploy.sh "$image" >pg.log 2>&1 || code=$?
+  [[ "$code" == "$erwartet" ]] || abbruch "ohne altes Image ($name): erwartet $erwartet, ist $code"
+  if [[ "$name" == alt ]]; then
+    grep -q 'UNVOLLSTÄNDIG' pg.log || abbruch 'Meldung fehlt'
+  else
+    grep -q '^Zurückgenommen' pg.log || abbruch 'erster Deploy: Meldung fehlt'
+  fi
+  sed -i "s|^API_IMAGE=.*|API_IMAGE=$image|" .env
+  cp stand.image .stand/API_IMAGE
+  cp stand.compose .stand/compose.yaml
+done
+rm pg.log stand.image stand.compose
+
 echo '== Zu altes Compose: Abbruch vor jeder Änderung'
 cat >attrappe/docker <<ATTRAPPE
 #!/bin/sh

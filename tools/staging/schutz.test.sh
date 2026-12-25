@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Prüft den Schritt "schutz" aus website-live.yml gegen eine gh-Attrappe: Nur
+# eine Umgebung "production" mit Freigabe und nur main darf durchgehen. Der
+# Schritt wird aus dem Workflow gelesen, damit keine Kopie veraltet.
+#
+#   tools/staging/schutz.test.sh
+set -euo pipefail
+
+workflow="$(cd "$(dirname "$0")/../.." && pwd)/.github/workflows/website-live.yml"
+tmp="$(mktemp -d)"
+trap 'rm -rf -- "${tmp:?}"' EXIT
+
+# Vom "run: |" des Jobs "schutz" bis zum nächsten Job
+awk '/^  schutz:$/ { im_job = 1 }
+  /^  bauen:$/ { exit }
+  lauf { sub(/^          /, ""); print }
+  im_job && /^        run: \|$/ { lauf = 1 }' "$workflow" >"$tmp/schutz.sh"
+[[ -s "$tmp/schutz.sh" ]] || { echo 'FEHLER: Schritt "schutz" nicht gefunden' >&2; exit 1; }
+
+mkdir "$tmp/bin"
+# gh api <Pfad> --jq <Ausdruck>. Antwort aus UMGEBUNG bzw. ZWEIGE, sonst der Fehler.
+cat >"$tmp/bin/gh" <<'GH'
+#!/bin/sh
+case "$2" in */deployment-branch-policies) antwort="$ZWEIGE" ;; *) antwort="$UMGEBUNG" ;; esac
+case "$antwort" in
+  HTTP*) echo "gh: Fehler ($antwort)" >&2; exit 1 ;;
+esac
+printf '%s' "$antwort" | jq -r "$4"
+GH
+chmod +x "$tmp/bin/gh"
+
+gut='{"protection_rules":[{"type":"required_reviewers"}],"deployment_branch_policy":{"custom_branch_policies":true}}'
+alle='{"protection_rules":[{"type":"required_reviewers"}],"deployment_branch_policy":null}'
+ohne='{"protection_rules":[{"type":"branch_policy"}],"deployment_branch_policy":{"custom_branch_policies":true}}'
+main='{"branch_policies":[{"type":"branch","name":"main"}]}'
+
+fehler=0
+# pruefe <Fall> <erwarteter Exit> <Meldung> <Umgebung> <Branches>
+pruefe() {
+  local code=0
+  PATH="$tmp/bin:$PATH" UMGEBUNG="$4" ZWEIGE="$5" GITHUB_REPOSITORY=o/r \
+    bash --noprofile --norc -eo pipefail "$tmp/schutz.sh" >"$tmp/aus" 2>&1 || code=$?
+  if [[ "$code" == "$2" ]] && grep -qF "$3" "$tmp/aus"; then
+    echo "ok      $1"
+  else
+    echo "FEHLER  $1: Exit $code, erwartet $2 mit \"$3\""
+    sed 's/^/        /' "$tmp/aus"
+    fehler=1
+  fi
+}
+
+pruefe 'Freigabe und nur main' 0 'lässt nur main zu' "$gut" "$main"
+pruefe 'alle Branches erlaubt' 1 'nicht auf den Branch main' "$alle" "$main"
+pruefe 'zweiter Branch' 1 'nicht auf den Branch main' "$gut" \
+  '{"branch_policies":[{"type":"branch","name":"main"},{"type":"branch","name":"x"}]}'
+pruefe 'Muster statt main' 1 'nicht auf den Branch main' "$gut" '{"branch_policies":[{"type":"branch","name":"*"}]}'
+pruefe 'Tag namens main' 1 'nicht auf den Branch main' "$gut" '{"branch_policies":[{"type":"tag","name":"main"}]}'
+pruefe 'ohne Freigabe' 1 'keine Freigabe' "$ohne" "$main"
+pruefe 'Umgebung fehlt' 1 'fehlt' 'HTTP 404' "$main"
+pruefe 'Umgebung nicht lesbar' 1 'ließen sich nicht lesen' 'HTTP 403' "$main"
+pruefe 'Branches nicht lesbar' 1 'ließen sich nicht lesen' "$gut" 'HTTP 403'
+
+# Ohne diese Abhängigkeit liefe der Upload an der Prüfung vorbei.
+if grep -qF 'needs: [schutz, bauen]' "$workflow"; then
+  echo 'ok      Upload wartet auf die Prüfung'
+else
+  echo 'FEHLER  Upload hängt nicht an "schutz"'
+  fehler=1
+fi
+
+exit "$fehler"

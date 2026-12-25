@@ -65,6 +65,10 @@ pruefe_rsync() {
   local version
   version="$(dpkg-query -W -f='${Version}' rsync 2>/dev/null || true)"
   echo "rsync: ${version:-nicht installiert} (mindestens $rsync_mindestens)"
+  if [[ -z "$version" && -e /usr/bin/rrsync ]]; then
+    echo "/usr/bin/rrsync liegt ohne Debian-Paket vor, die Version ist unbekannt. Nichts geändert." >&2
+    exit 1
+  fi
   if [[ -n "$version" ]] && dpkg --compare-versions "$version" lt "$rsync_mindestens"; then
     echo "rsync ist zu alt, nichts geändert. Erst: apt-get update && apt-get install --only-upgrade rsync" >&2
     exit 1
