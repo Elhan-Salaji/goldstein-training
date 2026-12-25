@@ -13,6 +13,7 @@ import { sql } from 'drizzle-orm';
 import { twoFactor as twoFactorPlugin } from 'better-auth/plugins/two-factor';
 import type { Config } from '../config.ts';
 import type { Database } from '../db/client.ts';
+import { authLog } from '../log.ts';
 import {
   account,
   auditLog,
@@ -85,6 +86,11 @@ export function createAuth({
     secret: config.BETTER_AUTH_SECRET,
     trustedOrigins: config.WEB_ORIGINS,
     telemetry: { enabled: false },
+    // Kein level setzen: Sonst schreibt Better Auth Meldungen am Logger vorbei.
+    logger: { log: authLog },
+    // Ohne das schreibt der Router von Better Auth unerwartete Fehler roh mit
+    // console.error. So landen sie im Fehler-Handler von Fastify.
+    onAPIError: { throw: true },
     database: drizzleAdapter(db, {
       provider: 'pg',
       schema: { user, session, account, verification, twoFactor, rateLimit },

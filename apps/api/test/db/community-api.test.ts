@@ -1,5 +1,5 @@
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { sql } from 'drizzle-orm';
 import { buildApp } from '../../src/app.ts';
 import { createAuth } from '../../src/auth/auth.ts';
@@ -27,6 +27,7 @@ describe.skipIf(!hasDatabase)('Community-API', () => {
   let app: FastifyInstance;
   let bench: string;
   const mailer = new MemoryMailer();
+  let log = '';
   const cookies: Record<Who, string> = { anna: '', ben: '', cara: '', dora: '', admin: '' };
   const ids: Record<Who, string> = { anna: '', ben: '', cara: '', dora: '', admin: '' };
   const workouts = { annaPublic: '', benFollowers: '', benPrivate: '' };
@@ -85,7 +86,11 @@ describe.skipIf(!hasDatabase)('Community-API', () => {
 
     const config = testConfig();
     const auth = createAuth({ config, db: t.auth.db, mailer, rateLimit: false });
-    app = await buildApp({ config, logger: false, services: { db: t.api.db, auth, mailer } });
+    app = await buildApp({
+      config,
+      logger: { level: 'error', stream: { write: (line: string) => void (log += line) } },
+      services: { db: t.api.db, auth, mailer },
+    });
     await app.ready();
     for (const who of Object.keys(cookies) as Who[]) {
       const session = await signUpAndIn(app, mailer, `${who}@example.org`);
@@ -528,6 +533,34 @@ describe.skipIf(!hasDatabase)('Community-API', () => {
         'report.ban',
         'user.unban',
       ]);
+    });
+
+    it('loggt bei gescheiterter Mail zur Moderation keine Adresse', async () => {
+      const comment = await json(
+        call('ben', 'POST', `/workouts/${workouts.annaPublic}/comments`, { body: 'Nochmal' }),
+      );
+      const report = await json(
+        call('anna', 'POST', '/reports', {
+          targetType: 'comment',
+          targetId: comment.id,
+          reason: 'Werbung',
+        }),
+      );
+      const send = vi.spyOn(mailer, 'send').mockRejectedValue(
+        Object.assign(new Error('550 <ben@example.org> abgelehnt'), {
+          code: 'EENVELOPE',
+          response: '550 <ben@example.org>',
+        }),
+      );
+      const decided = await call('admin', 'POST', `/admin/reports/${report.id ?? ''}/decision`, {
+        decision: 'dismiss',
+        reason: 'Kein Verstoß',
+      });
+      send.mockRestore();
+      expect(decided.statusCode).toBe(204);
+      expect(log).toContain('Mail zur Moderation nicht zugestellt');
+      expect(log).toContain('EENVELOPE');
+      expect(log).not.toContain('@example.org');
     });
   });
 
