@@ -4,7 +4,7 @@
  * - an die meldende Person das Ergebnis (Art. 16 Abs. 5)
  * Die Texte nennen keine Daten der jeweils anderen Person.
  */
-import type { MailMessage } from '../mail.ts';
+import { greeting, type MailMessage } from '../mail.ts';
 
 export interface Contact {
   name: string;
@@ -34,7 +34,6 @@ const TARGET: Record<DecisionFacts['targetType'], string> = {
 const day = (date: Date) =>
   date.toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'medium' });
 const quote = (text: string) => (text.length > 300 ? `${text.slice(0, 300)} …` : text);
-const greeting = (name: string) => (name.trim() === '' ? 'Hallo,' : `Hallo ${name.trim()},`);
 
 // Ein Absatz pro Zeile, den Umbruch übernimmt das Mailprogramm.
 const OBJECTION =

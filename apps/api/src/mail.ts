@@ -2,6 +2,7 @@
  * Mailversand. Lokal geht alles an Mailpit (SMTP_URL=smtp://127.0.0.1:1025),
  * in Tests an einen Speicher. Inhalte nie ins Log, sie enthalten Links mit Tokens.
  */
+import { userNameSchema } from '@gt/contracts';
 import nodemailer from 'nodemailer';
 import { type Config, requiresStartTls } from './config.ts';
 import { smtpErrorFields } from './log.ts';
@@ -11,6 +12,12 @@ export interface MailMessage {
   subject: string;
   text: string;
   replyTo?: string;
+}
+
+/** Anrede. Ein Altname, der die Regeln nicht erfüllt, kommt in keine Mail. */
+export function greeting(name: string): string {
+  const parsed = userNameSchema.safeParse(name);
+  return parsed.success ? `Hallo ${parsed.data},` : 'Hallo,';
 }
 
 export interface Mailer {
