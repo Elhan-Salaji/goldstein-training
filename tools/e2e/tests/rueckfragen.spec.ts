@@ -183,10 +183,6 @@ test('Zwei Übungen nacheinander entfernen: Fokus, Fußbutton, Nachbar', async (
   const question = (name: string) => visible(page.getByText(`„${name}“ entfernen?`));
   const footer = visible(page.getByRole('button', { name: /abhaken · Pause/ }));
 
-  // Ein Satzfehler in der Fußleiste darf die Meldung zu „Fertig“ nicht verdecken.
-  await footer.click();
-  await expect(visible(page.getByText('E2E Eins: Bitte kg eintragen.'))).toBeVisible();
-
   await remove('E2E Eins');
   await expect(question('E2E Eins')).toBeFocused();
   await expect(footer).toBeDisabled();
@@ -228,4 +224,23 @@ test('Nach dem Entfernen bekommt die Nachbarübung den Fokus', async ({ page }) 
   await expect(
     visible(page.getByRole('button', { name: 'Optionen für E2E Hinten' })),
   ).toBeFocused();
+});
+
+test('Ein alter Satzfehler verdeckt die Meldung zu „Fertig“ nicht', async ({ page }) => {
+  const account = await confirmedAccount('Fred Fehler');
+  await signIn(page, account);
+  const { exercise, workout, startedAt } = await startedWorkout(page, 'E2E Fehler');
+  await call(page, 'PUT', `/workouts/${workout.id}`, {
+    name: 'Fehler',
+    notes: '',
+    startedAt,
+    endedAt: null,
+    exercises: [block(exercise.id, [set(false)])],
+  });
+  await page.goto(`workout/${workout.id}`);
+  await visible(page.getByRole('button', { name: /abhaken · Pause/ })).click();
+  const setError = visible(page.getByText('E2E Fehler: Bitte kg eintragen.'));
+  await expect(setError).toBeVisible();
+  await visible(page.getByRole('button', { name: 'Fertig', exact: true })).click();
+  await expect(visible(page.getByText(/^Hake mindestens einen Satz ab/))).toBeVisible();
 });
