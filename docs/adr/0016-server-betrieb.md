@@ -32,3 +32,7 @@ Die API (ADR 0004) braucht einen eigenen Server. Er soll wenig kosten, ohne lauf
 ## Nachtrag 09.12.2026
 
 Bestellt ist ein netcup-VPS (2 vCPU x86, 4 GB RAM, 64 GB, Standort Nürnberg) statt des Hetzner-Servers. netcup bietet beim Installieren kein cloud-init an. Die Grundeinrichtung ist deshalb ein Skript, das bei beiden Anbietern gleich läuft (#174). Die Server-Backups von Hetzner entfallen damit, der Weg zurück nach einem Ausfall ist die nächtliche Sicherung mit restic.
+
+## Nachtrag 24.12.2026
+
+Der Server liefert auch die Website, Staging und die Web-App aus, siehe [ADR 0017](0017-website-auf-dem-server.md).

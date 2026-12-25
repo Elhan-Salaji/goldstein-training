@@ -14,10 +14,16 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 - Datenschutzerklärung, Seite zum Konto-Löschen und Verarbeitungsverzeichnis beschreiben den Betrieb auf dem eigenen Server bei netcup: Hostinger nur noch für E-Mail, Spam-Zähler im Arbeitsspeicher, keine Sicherung, Anfragen werden nach Erledigung statt nach fester Frist gelöscht (#228)
 - Kontaktformulare: Ohne JavaScript stehen statt der Felder Telefon und E-Mail da, bisher ging eine Anfrage verloren (#228)
+- API: Kontaktformular für den Echtbetrieb: 503 bei Versandfehler, kurze SMTP-Zeitlimits, Mailtext ohne Zustimmungssatz, höchstens 8 KB je Anfrage (#227)
+- API: Zähler der Rate-Limits löschen IP-Adressen am Ende ihres Zeitfensters (#227)
+- API: Im Log der API stehen keine Abfrageparameter, Meldungen aus der Datenbank, Antworten des Mailservers, Query-Strings oder Reset-Codes mehr, auch nicht in Fehlern von Better Auth (#227)
+- API: Versand bricht nach 45 s ab, `smtp://` zu fremden Servern nur mit STARTTLS, `no-store` und einzeilige Felder im Kontaktformular (#227)
+- API: nodemailer 10.6.7 (#227)
 - Datenschutzerklärung, Cookie-Richtlinie und Verarbeitungsverzeichnis an diesen Stand angepasst, auch die Löschung der Spam-Zähler (#222)
 
 ### Hinzugefügt
 
+- Server: Caddy kann Website, Staging und die Web-App unter `/app` ausliefern, mit den Regeln der `.htaccess`; `deploy.sh` sperrt parallele Läufe, läuft nach einem Verbindungsabbruch weiter, prüft das Caddyfile vor den Migrationen und aktiviert Änderungen (ADR 0017, #224)
 - App: dritter Teil des geschärften Designs: Trainer- und Admin-Bereich, Teilen-Bild mit den Schriften der App und App-Icon sind umgestellt; nach einer fehlgeschlagenen Prüfung springt die App zum ersten fehlerhaften Feld (#209)
 - App: zweiter Teil des geschärften Designs: Übungen, Routinen, Statistik, Community, Profil, Konto, Anmeldung, Körpermaße und Meilensteine sind umgestellt; Ladefehler ohne Netz erscheinen als Hinweis mit „Erneut versuchen“, Pflichtfelder und Fehler stehen am Feld (#209)
 - App: erster Teil des geschärften Designs mit Grundton `#141618`, den Schriften Montserrat und Inter samt Lizenzseite und neuen Bausteinen; Start, Workout, Zusammenfassung und Verlauf sind umgestellt

@@ -1,6 +1,6 @@
 /**
  * Liefert den Web-Export der App unter /app aus, mit der Content-Security-
- * Policy aus apps/app/public/.htaccess. So prüfen die E2E-Tests auch, dass
+ * Policy aus infra/server/Caddyfile, Snippet (app_csp). So prüfen die E2E-Tests auch, dass
  * die CSP im Betrieb nichts blockiert. Die API-Adresse wird durch die lokale
  * ersetzt.
  *
@@ -9,18 +9,12 @@
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
+import { readAppCsp } from '../../../apps/app/scripts/csp.mts';
 
 const PORT = Number(process.env['E2E_WEB_PORT'] ?? 8081);
 const API = process.env['E2E_API_URL'] ?? 'http://localhost:3000';
 const root = resolve(import.meta.dirname, '../../../apps/app/dist');
-const htaccess = await readFile(
-  resolve(import.meta.dirname, '../../../apps/app/public/.htaccess'),
-  'utf8',
-);
-
-const match = /Content-Security-Policy "([^"]+)"/.exec(htaccess);
-if (match?.[1] === undefined) throw new Error('Keine CSP in apps/app/public/.htaccess gefunden');
-const csp = match[1]
+const csp = (await readAppCsp())
   .replaceAll('https://api.goldsteinpt.de', API)
   // Lokal gibt es kein HTTPS.
   .replace(/;\s*upgrade-insecure-requests/, '');
@@ -41,7 +35,7 @@ createServer((request, response) => {
     response.writeHead(302, { location: '/app/' }).end();
     return;
   }
-  // Wie die RewriteRule: vorhandene Dateien direkt, alles andere ist eine App-Route.
+  // Wie der Webserver: vorhandene Dateien direkt, alles andere ist eine App-Route.
   const file = join(root, path.slice('/app'.length));
   const send = (target: string) =>
     readFile(target).then((body) => {

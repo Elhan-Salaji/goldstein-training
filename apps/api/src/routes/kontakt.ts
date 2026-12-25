@@ -4,14 +4,15 @@
  * - GET  /kontakt/challenge  ALTCHA-Rätsel (Proof of Work, ohne Drittanbieter)
  * - POST /kontakt            Anfrage prüfen und per Mail zustellen
  *
- * Gespeichert wird nichts. Schutz gegen Spam: Honeypot-Feld, ALTCHA mit
- * Ablaufzeit und Schutz gegen Wiederverwendung, Rate Limit pro IP.
+ * Gespeichert wird nichts, auch nicht bei einem Versandfehler (503). Schutz
+ * gegen Spam: Honeypot-Feld, ALTCHA mit Ablaufzeit und Schutz gegen Wiederverwendung, Rate Limit pro IP.
  */
 import { CONTACT_MESSAGES, contactRequestSchema, type ContactRequest } from '@gt/contracts';
 import { CappedMap, createChallenge, verifySolution } from 'altcha-lib';
 import { deriveKey } from 'altcha-lib/algorithms/sha';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import * as z from 'zod';
+import { smtpErrorFields } from '../log.ts';
 import type { Mailer } from '../mail.ts';
 
 /** Name des unsichtbaren Feldes. Menschen lassen es leer, Bots füllen es. */
@@ -20,6 +21,8 @@ export const HONEYPOT_FIELD = 'website';
 const CHALLENGE_TTL_SECONDS = 10 * 60;
 // Etwa 0,2 s am Desktop, auf älteren Handys bis 2 s.
 const CHALLENGE_COST = 300;
+// Wie MAX_ANFRAGE im PHP-Skript. Das Formular braucht rund 1 KB.
+const MAX_BODY_BYTES = 8 * 1024;
 
 const solutionSchema = z.object({
   challenge: z.object({
@@ -59,17 +62,27 @@ const FORM_TITLES: Record<ContactRequest['form'], string> = {
   paket: 'Paket',
 };
 
+/**
+ * Zeilenumbrüche und Steuerzeichen würden in der Mail eigene Zeilen vortäuschen
+ * („Telefon: …“ im Namen). Ersetzt statt abgelehnt, damit eine eingefügte Eingabe
+ * nicht an einem unsichtbaren Zeichen scheitert.
+ */
+function oneLine(value: string): string {
+  return value.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ');
+}
+
 function mailText(request: ContactRequest): string {
   return [
     `Neue Anfrage über das Formular „${FORM_TITLES[request.form]}“ auf goldsteinpt.de`,
     '',
-    `Name: ${request.name}`,
-    `Telefon: ${request.telefon}`,
-    `E-Mail: ${request.email === undefined || request.email === '' ? '(keine)' : request.email}`,
-    ...(request.trainingsziel === undefined ? [] : [`Trainingsziel: ${request.trainingsziel}`]),
+    `Name: ${oneLine(request.name)}`,
+    `Telefon: ${oneLine(request.telefon)}`,
+    `E-Mail: ${request.email === undefined || request.email === '' ? '(keine)' : oneLine(request.email)}`,
+    ...(request.trainingsziel === undefined
+      ? []
+      : [`Trainingsziel: ${oneLine(request.trainingsziel)}`]),
     '',
-    'Die Person hat der Verarbeitung ihrer Daten zur Bearbeitung der Anfrage zugestimmt.',
-    'Diese Mail ist die einzige Kopie, die API speichert nichts.',
+    'Diese Mail ist die einzige Kopie, gespeichert wird nichts.',
   ].join('\n');
 }
 
@@ -80,9 +93,15 @@ export function contactRoutes(
   // Gelöste Rätsel merken, damit eine Lösung nur einmal gilt (bis zum Ablauf).
   const used = new CappedMap<string, number>({ maxSize: 10_000 });
 
+  // Rätsel gelten nur einmal, Antworten gehören in keinen Zwischenspeicher.
+  // Als onRequest, damit der Header auch bei 413 und 429 steht.
+  const noStore = async (_request: FastifyRequest, reply: FastifyReply) => {
+    void reply.header('cache-control', 'no-store');
+  };
+
   app.get(
     '/kontakt/challenge',
-    { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } },
+    { onRequest: noStore, config: { rateLimit: { max: 30, timeWindow: '1 minute' } } },
     () =>
       createChallenge({
         algorithm: 'SHA-256',
@@ -95,7 +114,11 @@ export function contactRoutes(
 
   app.post(
     '/kontakt',
-    { config: { rateLimit: { max: 5, timeWindow: '1 hour' } } },
+    {
+      onRequest: noStore,
+      bodyLimit: MAX_BODY_BYTES,
+      config: { rateLimit: { max: 5, timeWindow: '1 hour' } },
+    },
     async (request, reply) => {
       const submission = submissionSchema.safeParse(request.body);
       if (!submission.success) {
@@ -135,12 +158,23 @@ export function contactRoutes(
       }
 
       const data = parsed.data;
-      await mailer.send({
-        to,
-        subject: `Anfrage ${FORM_TITLES[data.form]}: ${data.name}`,
-        text: mailText(data),
-        ...(data.email === undefined || data.email === '' ? {} : { replyTo: data.email }),
-      });
+      try {
+        await mailer.send({
+          to,
+          subject: `Anfrage ${FORM_TITLES[data.form]}: ${oneLine(data.name)}`,
+          text: mailText(data),
+          ...(data.email === undefined || data.email === '' ? {} : { replyTo: data.email }),
+        });
+      } catch (error) {
+        // Nie den Fehler selbst loggen: Antworten des Mailservers können Angaben
+        // aus der Anfrage wiederholen.
+        request.log.error(
+          { form: data.form, ...smtpErrorFields(error) },
+          'Kontaktanfrage nicht zugestellt',
+        );
+        // 503: Das Formular der Website zeigt dann die Telefonnummer.
+        return reply.code(503).send({ error: CONTACT_MESSAGES.error });
+      }
       request.log.info({ form: data.form }, 'Kontaktanfrage zugestellt');
       return { ok: true };
     },

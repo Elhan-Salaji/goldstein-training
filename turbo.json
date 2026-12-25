@@ -11,6 +11,12 @@
         "PUBLIC_APP_LIVE"
       ]
     },
+    "@gt/app#build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/infra/server/Caddyfile"],
+      "env": ["EXPO_PUBLIC_API_URL", "EXPO_PUBLIC_WEB_URL"]
+    },
     "lint": {
       "dependsOn": ["^build"]
     },

@@ -66,6 +66,7 @@ import {
   workoutsOf,
 } from '../community/workouts.ts';
 import { moderationMails } from '../community/notices.ts';
+import { smtpErrorFields } from '../log.ts';
 import type { Mailer } from '../mail.ts';
 import { fieldErrors, parseOr400, pgErrorCode, PG_FOREIGN_KEY_VIOLATION } from './validation.ts';
 
@@ -347,7 +348,7 @@ export function communityRoutes(
     // Erst nach dem Speichern. Scheitert eine Mail, bleibt die Entscheidung bestehen.
     for (const mail of moderationMails(result.facts, replyTo)) {
       await mailer.send(mail).catch((error: unknown) => {
-        request.log.error({ err: error }, 'Mail zur Moderation nicht zugestellt');
+        request.log.error(smtpErrorFields(error), 'Mail zur Moderation nicht zugestellt');
       });
     }
     return reply.code(204).send();
