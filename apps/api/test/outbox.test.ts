@@ -42,4 +42,43 @@ describe('Versand neben der Anfrage', () => {
     expect(output).toContain('"responseCode":554');
     expect(output).not.toMatch(/anna/i);
   });
+
+  it('sendet wenige Mails gleichzeitig und verwirft, was nicht mehr in die Schlange passt', async () => {
+    let output = '';
+    vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => {
+      output += String(chunk);
+      return true;
+    });
+    const outbox = createOutbox({ concurrency: 2, capacity: 3 });
+    const gate = Promise.withResolvers<undefined>();
+    let active = 0;
+    let most = 0;
+    let done = 0;
+    for (let i = 0; i < 9; i += 1) {
+      await outbox.run(async () => {
+        most = Math.max(most, ++active);
+        await gate.promise;
+        active -= 1;
+        done += 1;
+      });
+    }
+    expect(active).toBe(2);
+    gate.resolve(undefined);
+    await outbox.idle(5000);
+    expect([most, done]).toEqual([2, 5]);
+    expect(output.match(/Warteschlange voll/g)).toHaveLength(4);
+  });
+
+  it('hat ohne Angabe Grenzen', async () => {
+    vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    const outbox = createOutbox();
+    let started = 0;
+    for (let i = 0; i < 1000; i += 1) {
+      await outbox.run(() => {
+        started += 1;
+        return new Promise(() => undefined);
+      });
+    }
+    expect(started).toBe(4);
+  });
 });

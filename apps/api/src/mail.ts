@@ -46,6 +46,29 @@ export const SMTP_TIMEOUTS = {
  */
 export const SMTP_DEADLINE_MS = 45_000;
 
+/** Fehler, die nodemailer nur vor der Übergabe der Mail meldet. */
+const BEFORE_HANDOVER = ['EDNS', 'EAUTH', 'EENVELOPE', 'ETLS', 'EREQUIRETLS'];
+const SETUP_TIMEOUTS = ['CONNECT_TIMEOUT', 'GREETING_TIMEOUT', 'UPGRADE_TIMEOUT'];
+
+/**
+ * Abbrüche und Stille nach dem Verbindungsaufbau bleiben unklar: Der Server kann
+ * die Mail schon haben.
+ */
+function surelyNotSent(error: unknown): boolean {
+  const { code, responseCode, syscall, timeoutType } = error as {
+    code?: unknown;
+    responseCode?: unknown;
+    syscall?: unknown;
+    timeoutType?: unknown;
+  };
+  return (
+    (typeof responseCode === 'number' && responseCode >= 400) ||
+    BEFORE_HANDOVER.includes(code as string) ||
+    syscall === 'connect' ||
+    SETUP_TIMEOUTS.includes(timeoutType as string)
+  );
+}
+
 /**
  * Ersetzt den Fehler von nodemailer. Dessen Meldung und Felder enthalten
  * Adressen und die Antwort des Servers, so gelangen sie in kein Log.
@@ -54,6 +77,8 @@ export class MailError extends Error {
   readonly code: unknown;
   readonly command: unknown;
   readonly responseCode: unknown;
+  /** true nur, wenn der Server die Mail sicher nicht angenommen hat. */
+  readonly notSent: boolean;
 
   constructor(cause: unknown) {
     super('Mailversand fehlgeschlagen');
@@ -61,6 +86,7 @@ export class MailError extends Error {
     this.code = fields.code;
     this.command = fields.command;
     this.responseCode = fields.responseCode;
+    this.notSent = surelyNotSent(cause);
   }
 }
 
