@@ -14,6 +14,9 @@ shopt -s inherit_errexit
 wurzel=/srv/goldstein-web
 heim=/home/web
 sshd_datei=/etc/ssh/sshd_config.d/10-goldstein.conf
+# Ältere rrsync-Versionen lassen sich aus dem Ordner hinaus benutzen
+# (CVE-2026-53783, Debian: DSA-6527-1).
+rsync_mindestens=3.5.0+ds1-0+deb13u1
 
 ausfuehren=''
 if [[ "${1:-}" == --ausfuehren ]]; then
@@ -35,7 +38,9 @@ schluessel() {
   if [[ -f "$1" ]]; then
     inhalt="$(<"$1")"
   fi
-  if [[ "$inhalt" == *$'\n'* || ! "$inhalt" =~ ^ssh-ed25519\ [A-Za-z0-9+/]+=*(\ [A-Za-z0-9@._\ -]*)?$ ]]; then
+  # ssh-keygen erkennt auch abgeschnittene Schlüssel.
+  if [[ "$inhalt" == *$'\n'* || ! "$inhalt" =~ ^ssh-ed25519\ [A-Za-z0-9+/]+=*(\ [A-Za-z0-9@._\ -]*)?$ ]] ||
+    ! ssh-keygen -lf - <<<"$inhalt" >/dev/null 2>&1; then
     echo "Der Wert für $2 ist nicht genau ein öffentlicher ed25519-Schlüssel." >&2
     return 1
   fi
@@ -53,6 +58,19 @@ if ! grep -q '^AllowUsers ' "$sshd_datei" 2>/dev/null; then
   exit 1
 fi
 sshd -t
+
+# Gibt die Version aus und bricht bei einer zu alten ab. Fehlt rsync, prüft der
+# zweite Aufruf nach der Installation.
+pruefe_rsync() {
+  local version
+  version="$(dpkg-query -W -f='${Version}' rsync 2>/dev/null || true)"
+  echo "rsync: ${version:-nicht installiert} (mindestens $rsync_mindestens)"
+  if [[ -n "$version" ]] && dpkg --compare-versions "$version" lt "$rsync_mindestens"; then
+    echo "rsync ist zu alt, nichts geändert. Erst: apt-get update && apt-get install --only-upgrade rsync" >&2
+    exit 1
+  fi
+}
+pruefe_rsync
 
 authorized_keys="$(
   printf 'restrict,command="/usr/bin/rrsync -wo -munge %s/live" %s\n' "$wurzel" "$live"
@@ -100,6 +118,7 @@ fi
 if ((${#pakete[@]} > 0)); then
   apt-get update -q
   apt-get install -y -q --no-install-recommends "${pakete[@]}"
+  pruefe_rsync
 fi
 if ! id web &>/dev/null; then
   useradd --no-create-home --home-dir "$heim" --user-group --shell /bin/sh web
