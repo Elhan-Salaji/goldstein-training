@@ -52,22 +52,67 @@ test('Funktionen: Körpermaße ein- und ausschalten', async ({ browser }) => {
     await visible(noraPage.getByRole('button', { name: 'Ich willige ein' })).click();
 
     // Löschen eines Werts fragt nach (#220).
-    await visible(noraPage.getByLabel(/ heute$/)).fill('80,5');
-    await visible(noraPage.getByRole('button', { name: 'Speichern' })).click();
-    const remove = visible(noraPage.getByRole('button', { name: /^Wert vom .* löschen$/ }));
-    const question = noraPage.getByText(/^Wert 80,5 vom .* löschen\?$/);
-    await remove.click();
-    await expect(visible(question)).toBeFocused();
+    const save = visible(noraPage.getByRole('button', { name: 'Speichern' }));
+    for (const value of ['80,5', '81,5']) {
+      await visible(noraPage.getByLabel(/ heute$/)).fill(value);
+      await save.click();
+      await expect(visible(noraPage.getByText(new RegExp(`: ${value}$`)))).toBeVisible();
+    }
+    const remove = (value: string) =>
+      visible(noraPage.getByRole('button', { name: new RegExp(`^Wert ${value} vom .* löschen$`) }));
+    const question = (value: string) =>
+      noraPage.getByText(new RegExp(`^Wert ${value} vom .* löschen\\?$`));
+    await remove('80,5').click();
+    await expect(visible(question('80,5'))).toBeFocused();
     await visible(noraPage.getByRole('button', { name: 'Behalten' })).click();
-    await expect(remove).toBeFocused();
-    await remove.click();
-    await expect(visible(question)).toBeFocused();
+    await expect(remove('80,5')).toBeFocused();
+
+    // Zweite Zeile bei offener Rückfrage: neue Frage mit Fokus, Escape schließt.
+    await remove('81,5').click();
+    await expect(visible(question('81,5'))).toBeFocused();
+    await remove('80,5').click();
+    await expect(visible(question('80,5'))).toBeFocused();
+    await expect(visible(question('80,5'))).toBeInViewport();
+    await expect(question('81,5')).toHaveCount(0);
     await noraPage.keyboard.press('Escape');
-    await expect(question).toHaveCount(0);
-    await expect(remove).toBeFocused();
-    await remove.click();
-    await visible(noraPage.getByRole('button', { name: 'Löschen', exact: true })).click();
+    await expect(question('80,5')).toHaveCount(0);
+    await expect(remove('80,5')).toBeFocused();
+
+    // Viele Werte: Die Rückfrage rückt ins Bild, auch von der letzten Zeile aus.
+    for (let index = 0; index < 20; index += 1) {
+      await call(noraPage, 'POST', '/body-measurements', {
+        metricKey: 'body_weight_kg',
+        value: 100 + index,
+        measuredAt: new Date(Date.now() - (index + 1) * 86_400_000).toISOString(),
+      });
+    }
+    await noraPage.reload();
+    await remove('119').click();
+    await expect(visible(question('119'))).toBeFocused();
+    await expect(visible(question('119'))).toBeInViewport();
+    await remove('118').click();
+    await expect(visible(question('118'))).toBeFocused();
+    await expect(visible(question('118'))).toBeInViewport();
+
+    // Nach dem Bestätigen liegt der Fokus auf der Nachbarzeile, beim letzten Wert auf „Speichern“.
+    const confirm = visible(noraPage.getByRole('button', { name: 'Löschen', exact: true }));
+    await confirm.click();
+    await expect(remove('119')).toBeFocused();
+    await expect(remove('118')).toHaveCount(0);
+    const values = await call<{ id: string; value: number }[]>(
+      noraPage,
+      'GET',
+      '/body-measurements',
+    );
+    for (const entry of values.filter((entry) => entry.value !== 81.5)) {
+      await call(noraPage, 'DELETE', `/body-measurements/${entry.id}`);
+    }
+    await noraPage.reload();
+    await remove('81,5').click();
+    await expect(visible(question('81,5'))).toBeFocused();
+    await confirm.click();
     await expect(visible(noraPage.getByText('Noch keine Werte.'))).toBeVisible();
+    await expect(save).toBeFocused();
   } finally {
     await off();
   }

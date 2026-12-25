@@ -6,11 +6,11 @@ import {
   type Consent,
   HEALTH_DATA_CONSENT,
 } from '@gt/contracts';
-import { useReturnFocus } from '../ui/a11y.ts';
+import { moveFocus, useReturnFocus } from '../ui/a11y.ts';
 import { NO_HEADER_TITLE } from '../ui/header-title.tsx';
 import { Redirect, Stack } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { StyleSheet, Text, View, type ViewInstance } from 'react-native';
 import {
   formatDate,
   formatValue,
@@ -45,6 +45,17 @@ export default function BodyMeasurements() {
   const trigger = useReturnFocus(confirmRevoke);
   const [removing, setRemoving] = useState<BodyMeasurement | null>(null);
   const [asked, setAsked] = useState('');
+  // Nach dem letzten Wert geht der Fokus auf „Speichern“, sobald der Button wieder bedienbar ist.
+  const saveButton = useRef<ViewInstance>(null);
+  const [focusSave, setFocusSave] = useState(false);
+  useEffect(() => {
+    if (!focusSave || busy) return;
+    moveFocus(saveButton.current);
+    setFocusSave(false);
+  }, [focusSave, busy]);
+  // Jedes Antippen baut die Rückfrage neu auf: Sie holt sich Fokus und Bild auch dann,
+  // wenn schon eine für eine andere Zeile offen ist.
+  const [round, setRound] = useState(0);
   const removeTrigger = useReturnFocus(removing !== null);
   const reveal = useReveal();
 
@@ -186,7 +197,7 @@ export default function BodyMeasurements() {
             error={isValueProblem(error) ? error : undefined}
           />
           <LoadError message={isValueProblem(error) ? '' : error} />
-          <Button label="Speichern" stretch onPress={save} busy={busy} />
+          <Button ref={saveButton} label="Speichern" stretch onPress={save} busy={busy} />
         </Card>
       ) : (
         <>
@@ -200,11 +211,17 @@ export default function BodyMeasurements() {
 
       {removing !== null && (
         <ConfirmPanel
+          key={round}
           text={`Wert ${formatValue(removing.value)} vom ${formatDate(removing.measuredAt)} löschen?`}
           confirmLabel="Löschen"
           cancelLabel="Behalten"
           onConfirm={() => {
             const { id } = removing;
+            // Die Zeile verschwindet: Fokus auf die nächste, sonst auf „Speichern“.
+            const index = shown.findIndex((entry) => entry.id === id);
+            const neighbour = shown[index + 1] ?? shown[index - 1];
+            if (neighbour === undefined) setFocusSave(true);
+            else setAsked(neighbour.id);
             setRemoving(null);
             run(async () => {
               await api('DELETE', `/body-measurements/${id}`);
@@ -231,10 +248,11 @@ export default function BodyMeasurements() {
                   {...(entry.id === asked ? { ref: removeTrigger } : {})}
                   label="Löschen"
                   variant="danger"
-                  accessibilityLabel={`Wert vom ${formatDate(entry.measuredAt)} löschen`}
+                  accessibilityLabel={`Wert ${formatValue(entry.value)} vom ${formatDate(entry.measuredAt)} löschen`}
                   onPress={() => {
                     setAsked(entry.id);
                     setRemoving(entry);
+                    setRound((current) => current + 1);
                   }}
                 />
               </View>

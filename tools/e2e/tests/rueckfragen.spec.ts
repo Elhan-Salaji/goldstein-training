@@ -56,6 +56,9 @@ test('„Fertig“ mit offenen Sätzen fragt nach', async ({ page }) => {
 
   await finish.click();
   await expect(question).toBeFocused();
+  // Noch einmal „Fertig“ bei offener Rückfrage: Der Fokus kommt zurück zur Frage.
+  await finish.click();
+  await expect(question).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(question).toHaveCount(0);
   await expect(finish).toBeFocused();
@@ -150,4 +153,79 @@ test('„Übung entfernen“ fragt nur bei eingetragenen Sätzen nach', async ({
   await expect(menu('E2E Ziehen')).toHaveCount(0);
   await expect(visible(page.getByText('Füge die erste Übung hinzu, um loszulegen.'))).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('Zwei Übungen nacheinander entfernen: Fokus, Fußbutton, Nachbar', async ({ page }) => {
+  const account = await confirmedAccount('Zoe Zwei');
+  await signIn(page, account);
+  const { exercise, workout, startedAt } = await startedWorkout(page, 'E2E Eins');
+  const second = await call<{ id: string }>(page, 'POST', '/exercises', {
+    translations: { de: { name: 'E2E Zwei' } },
+    exerciseType: 'weight_reps',
+  });
+  await call(page, 'PUT', `/workouts/${workout.id}`, {
+    name: 'Zwei',
+    notes: '',
+    startedAt,
+    endedAt: null,
+    exercises: [block(exercise.id, [set(false), set(true)]), block(second.id, [set(true)])],
+  });
+  await page.goto(`workout/${workout.id}`);
+
+  const menu = (name: string) =>
+    visible(page.getByRole('button', { name: `Optionen für ${name}` }));
+  const remove = async (name: string) => {
+    await menu(name).press('Enter');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await visible(page.getByRole('button', { name: 'Übung entfernen' })).press('Enter');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  };
+  const question = (name: string) => visible(page.getByText(`„${name}“ entfernen?`));
+  const footer = visible(page.getByRole('button', { name: /abhaken · Pause/ }));
+
+  // Ein Satzfehler in der Fußleiste darf die Meldung zu „Fertig“ nicht verdecken.
+  await footer.click();
+  await expect(visible(page.getByText('E2E Eins: Bitte kg eintragen.'))).toBeVisible();
+
+  await remove('E2E Eins');
+  await expect(question('E2E Eins')).toBeFocused();
+  await expect(footer).toBeDisabled();
+  await remove('E2E Zwei');
+  await expect(question('E2E Zwei')).toBeFocused();
+
+  // Die untere Übung zuerst: Die obere wird noch abgefragt, also „Übung hinzufügen“.
+  const confirm = visible(page.getByRole('button', { name: 'Entfernen', exact: true }));
+  const add = visible(page.getByRole('button', { name: '+ Übung hinzufügen' }));
+  await confirm.click();
+  await expect(question('E2E Zwei')).toHaveCount(0);
+  await expect(question('E2E Eins')).toBeVisible();
+  await expect(add).toBeFocused();
+  await confirm.click();
+  await expect(question('E2E Eins')).toHaveCount(0);
+  await expect(add).toBeFocused();
+});
+
+test('Nach dem Entfernen bekommt die Nachbarübung den Fokus', async ({ page }) => {
+  const account = await confirmedAccount('Nils Nachbar');
+  await signIn(page, account);
+  const { exercise, workout, startedAt } = await startedWorkout(page, 'E2E Vorne');
+  const second = await call<{ id: string }>(page, 'POST', '/exercises', {
+    translations: { de: { name: 'E2E Hinten' } },
+    exerciseType: 'weight_reps',
+  });
+  await call(page, 'PUT', `/workouts/${workout.id}`, {
+    name: 'Nachbar',
+    notes: '',
+    startedAt,
+    endedAt: null,
+    exercises: [block(exercise.id, [set(true)]), block(second.id, [set(false)])],
+  });
+  await page.goto(`workout/${workout.id}`);
+  await visible(page.getByRole('button', { name: 'Optionen für E2E Vorne' })).press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await visible(page.getByRole('button', { name: 'Übung entfernen' })).press('Enter');
+  await visible(page.getByRole('button', { name: 'Entfernen', exact: true })).click();
+  await expect(
+    visible(page.getByRole('button', { name: 'Optionen für E2E Hinten' })),
+  ).toBeFocused();
 });

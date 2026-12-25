@@ -3,7 +3,7 @@
  * kurz danach gespeichert (PUT /workouts/:id). Die Offline-Sync aus ADR 0008
  * ersetzt das in der Handy-App später.
  */
-import { announce, useReturnFocus } from '../../../ui/a11y.ts';
+import { announce, moveFocus, useReturnFocus } from '../../../ui/a11y.ts';
 import type {
   ExerciseStats,
   ExerciseSummary,
@@ -14,7 +14,14 @@ import type {
 import type { Bests } from '@gt/domain';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
+import {
+  ScrollView,
+  type ScrollViewInstance,
+  StyleSheet,
+  Text,
+  View,
+  type ViewInstance,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExercisePicker } from '../../../exercises/ExercisePicker.tsx';
 import { api, errorText } from '../../../lib/api.ts';
@@ -91,6 +98,12 @@ export default function WorkoutScreen() {
   const [finishing, setFinishing] = useState(false);
   const [confirmFinish, setConfirmFinish] = useState(false);
   const finishTrigger = useReturnFocus(confirmFinish);
+  // Erneutes „Fertig“ baut die Rückfrage neu auf, damit sie wieder den Fokus bekommt.
+  const [finishRound, setFinishRound] = useState(0);
+  // Übungen, deren Entfernen gerade abgefragt wird, und die nach dem Entfernen fokussierte.
+  const [removing, setRemoving] = useState<string[]>([]);
+  const [focusExercise, setFocusExercise] = useState<string | null>(null);
+  const addButton = useRef<ViewInstance>(null);
 
   // Während des Trainings bleibt der Bildschirm an.
   useWorkoutAwake();
@@ -276,6 +289,8 @@ export default function WorkoutScreen() {
   };
 
   const finish = async () => {
+    // Sonst verdeckt ein alter Satzfehler die Meldung zu „Fertig“.
+    setFooterProblem(null);
     if (!draft.exercises.some((exercise) => exercise.sets.some((set) => set.completed))) {
       const message = 'Hake mindestens einen Satz ab, bevor du das Workout beendest.';
       if (error === message) announce(message);
@@ -284,6 +299,7 @@ export default function WorkoutScreen() {
     }
     if (open > 0) {
       setConfirmFinish(true);
+      setFinishRound((current) => current + 1);
       return;
     }
     await complete();
@@ -438,12 +454,32 @@ export default function WorkoutScreen() {
               onRemoveSet={(setIndex) => {
                 change(removeSet(draft, { exercise: exerciseIndex, set: setIndex }));
               }}
-              onRemove={() => {
+              confirmRemove={removing.includes(exercise.key)}
+              takeFocus={focusExercise === exercise.key}
+              onFocused={() => {
+                setFocusExercise(null);
+              }}
+              onConfirmRemove={(asking) => {
+                setRemoving((keys) => [
+                  ...keys.filter((key) => key !== exercise.key),
+                  ...(asking ? [exercise.key] : []),
+                ]);
+              }}
+              onRemove={(confirmed) => {
                 change(removeExercise(draft, exerciseIndex));
+                if (!confirmed) return;
+                // Fokus auf die Nachbarübung, ohne Nachbarn auf „Übung hinzufügen“.
+                const neighbour =
+                  draft.exercises[exerciseIndex + 1] ?? draft.exercises[exerciseIndex - 1];
+                // Wird der Nachbar selbst gerade abgefragt, hat er keinen Menüknopf.
+                if (neighbour === undefined || removing.includes(neighbour.key)) {
+                  moveFocus(addButton.current);
+                } else setFocusExercise(neighbour.key);
               }}
             />
           ))}
           <Button
+            ref={addButton}
             label="+ Übung hinzufügen"
             variant="secondary"
             stretch
@@ -485,6 +521,7 @@ export default function WorkoutScreen() {
             {confirmFinish && open > 0 ? (
               // Statt des Fußbuttons: Hier ist die Rückfrage immer im Bild.
               <ConfirmPanel
+                key={finishRound}
                 text={`Noch ${String(open)} ${open === 1 ? 'Satz' : 'Sätze'} offen. Offene Sätze zählen nicht, und nach dem Beenden kannst du nichts mehr eintragen.`}
                 confirmLabel="Trotzdem beenden"
                 cancelLabel="Weiter trainieren"
@@ -501,6 +538,8 @@ export default function WorkoutScreen() {
                     label={`Satz ${setLabel(currentExercise.sets, position.set)} abhaken · Pause ${restLabel}`}
                     accessibilityLabel={`Satz ${setLabel(currentExercise.sets, position.set)} abhaken · Pause ${restLabel}, ${currentExercise.name}`}
                     stretch
+                    // Nicht abhaken, während das Entfernen dieser Übung abgefragt wird.
+                    disabled={removing.includes(currentExercise.key)}
                     onPress={() => {
                       toggle(position.exercise, position.set, true);
                     }}

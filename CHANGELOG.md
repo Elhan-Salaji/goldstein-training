@@ -103,7 +103,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - App im Web: Schnell getippte Ziffern gehen im Satzfeld nicht mehr verloren (#220)
 - App: „Fertig“ mit offenen Sätzen und „Übung entfernen“ mit eingetragenen Sätzen fragen nach, ebenso das Löschen eines Körpermaßes; im Web bricht Escape solche Rückfragen ab (#220)
 - App: Ein Doppelklick auf „Gefällt mir“ zeigt nichts anderes mehr als der Server; bei 320 px passen Zielwerte im Routine-Editor und lange Kennzahlen, lange Kopfzeilentitel brechen um; die Zusammenfassung hält Platz für die Sichtbarkeit frei (#220)
-- App, Bedienhilfen: Die Satzart steht im Namen des Hakens, wiederholte Fehler werden erneut angesagt, die Leertaste rollt nicht mehr mit, das Pausenende wird unter Android nur einmal angesagt (#220)
+- App, Bedienhilfen: Die Satzart steht im Namen des Hakens, wiederholte Fehler werden unter iOS und Android erneut angesagt (im Web nicht), die Leertaste rollt nicht mehr mit, das Pausenende wird unter Android nur einmal angesagt (#220)
 - App: Gewichte, Zeiten und Strecken sind auch bei 320 px vollständig lesbar (unter 420 px steht „Letztes Mal“ unter der Zeile), lange Titel brechen um, jede Ansicht hat genau eine Hauptüberschrift (#209)
 - App: Screenreader bekommen Fehler, Rückfragen, Like-Zustand, Feed-Kennzahlen und Diagramme angesagt; die Anmeldung zeigt die Meldung zur E-Mail-Adresse deutsch, Lizenzlinks öffnen nur per https, und ältere Browser starten ohne den Fokusring-Zusatz statt leer zu bleiben (#209)
 - Deploy der Website (Staging und live): Ein Verbindungs-Timeout beim Hochladen lässt den Lauf nicht mehr sofort scheitern, der Upload versucht es bis zu dreimal (#211)

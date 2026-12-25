@@ -169,7 +169,15 @@ export function ListRow({
 }
 
 /** Zahl und Einheit bleiben zusammen, umbrochen wird nur zwischen den Teilen. */
-const keepUnits = (value: string): string => value.replace(/(\d) (?=h\b|min\b|kg\b)/g, '$1\u00a0');
+export const keepUnits = (value: string): string =>
+  value.replace(/(\d) (?=h\b|min\b|kg\b|Wdh\.)/g, '$1\u00a0');
+
+/**
+ * Passt ein Wert in die halbe Zeile? Gerechnet mit rund 14 px je Zeichen bei
+ * Schriftgröße 1; 108 px gehen für Seitenrand, Abstand und Kachelrand ab.
+ */
+export const needsFullRow = (value: string, width: number, fontScale: number): boolean =>
+  value.length * 14 * fontScale > (width - 108) / 2;
 
 /** Zwei Kennzahlen je Zeile. */
 export function StatTiles({ children }: { children: ReactNode }) {
@@ -185,10 +193,9 @@ export function StatTile({
   value: string;
   comparison?: string;
 }) {
-  const { width } = useWindowDimensions();
-  // Passt ein langer Wert nicht in die halbe Zeile (320 px: „22.225 kg“), bekommt er die ganze,
-  // statt mitten in der Einheit umzubrechen. Gerechnet mit rund 13 px je Zeichen.
-  const wide = value.length * 13 > (width - 108) / 2;
+  const { width, fontScale } = useWindowDimensions();
+  // Ein langer Wert (320 px: „22.225 kg“, „100 Wdh.“) bekommt die ganze Zeile statt umzubrechen.
+  const wide = needsFullRow(value, width, fontScale);
   return (
     <Card style={[styles.tile, wide && styles.tileWide]}>
       <Text style={styles.overline}>{label}</Text>

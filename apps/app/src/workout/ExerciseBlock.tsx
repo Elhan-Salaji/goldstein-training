@@ -4,11 +4,11 @@
  */
 import type { TypeMetric } from '@gt/contracts';
 import type { Bests, Candidate, SetType } from '@gt/domain';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { ExerciseThumb } from '../exercises/ExerciseSearch.tsx';
 import { formatRecordValue, RECORD_SHORT } from '../lib/records.ts';
-import { useReturnFocus } from '../ui/a11y.ts';
+import { moveFocus, useReturnFocus } from '../ui/a11y.ts';
 import { ActionSheet } from '../ui/ActionSheet.tsx';
 import { Card, Divider } from '../ui/Card.tsx';
 import { Button, Chip, Label } from '../ui/components.tsx';
@@ -50,14 +50,25 @@ export interface ExerciseBlockProps {
   onSetType: (setIndex: number, setType: SetType) => void;
   onAddSet: () => void;
   onRemoveSet: (setIndex: number) => void;
-  onRemove: () => void;
+  /** Die Rückfrage zum Entfernen ist offen. */
+  confirmRemove: boolean;
+  onConfirmRemove: (asking: boolean) => void;
+  /** Nach dem Entfernen der Nachbarübung: Fokus auf den Menüknopf. */
+  takeFocus: boolean;
+  onFocused: () => void;
+  onRemove: (confirmed: boolean) => void;
 }
 
 export function ExerciseBlock(props: ExerciseBlockProps) {
   const { exercise, metrics, bests, currentSet } = props;
   const [menu, setMenu] = useState(false);
-  const [confirmRemove, setConfirmRemove] = useState(false);
+  const { confirmRemove, takeFocus, onFocused } = props;
   const menuButton = useReturnFocus(confirmRemove);
+  useEffect(() => {
+    if (!takeFocus) return;
+    moveFocus(menuButton.current);
+    onFocused();
+  }, [takeFocus, onFocused, menuButton]);
   const shown = metrics.filter((metric) => metric.required);
   const best = bests === undefined ? undefined : headline(bests);
   // Schmal steht „Letztes Mal“ unter der Zeile, sonst werden die Zahlenfelder zu eng.
@@ -72,8 +83,8 @@ export function ExerciseBlock(props: ExerciseBlockProps) {
           label: 'Übung entfernen',
           danger: true,
           onPress: () => {
-            if (hasEntries(exercise)) setConfirmRemove(true);
-            else props.onRemove();
+            if (hasEntries(exercise)) props.onConfirmRemove(true);
+            else props.onRemove(false);
           },
         },
         ...(exercise.sets.length > 0
@@ -102,9 +113,11 @@ export function ExerciseBlock(props: ExerciseBlockProps) {
           text={`„${exercise.name}“ entfernen? Die eingetragenen Sätze werden gelöscht.`}
           confirmLabel="Entfernen"
           cancelLabel="Behalten"
-          onConfirm={props.onRemove}
+          onConfirm={() => {
+            props.onRemove(true);
+          }}
           onCancel={() => {
-            setConfirmRemove(false);
+            props.onConfirmRemove(false);
           }}
         />
       </View>

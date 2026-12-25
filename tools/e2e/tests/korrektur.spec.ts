@@ -244,6 +244,21 @@ test('Rückfrage aus einem Menü bekommt den Fokus und gibt ihn zurück', async 
   await expect(question).toBeFocused();
   await visible(page.getByRole('button', { name: 'Behalten' })).click();
   await expect(menu).toBeFocused();
+
+  // Zweiter Ordner bei offener Rückfrage: neue Frage mit Fokus (#220).
+  await call(page, 'POST', '/routine-folders', { name: 'Arme', position: 1 });
+  await page.reload();
+  const ask = async (folder: string) => {
+    await visible(page.getByRole('button', { name: `Ordner ${folder}: Aktionen` })).press('Enter');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await visible(page.getByRole('button', { name: 'Löschen' })).press('Enter');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(
+      visible(page.getByText(`Ordner „${folder}“ löschen?`, { exact: false })),
+    ).toBeFocused();
+  };
+  await ask('Beine');
+  await ask('Arme');
 });
 
 test('Routine bearbeiten: Zielwerte passen samt Innenabstand in die Felder', async ({ page }) => {
