@@ -162,6 +162,66 @@ grep -q 'UNVOLLSTÄNDIG' kaputt.log || abbruch 'Meldung fehlt'
 if grep -q '^Zurückgenommen' kaputt.log; then abbruch 'meldet trotz Fehler Erfolg'; fi
 rm -f Caddyfile.neu
 
+echo '== postgres startet mit der neuen compose.yaml nicht: Rücknahme erstellt ihn neu'
+sql() { docker compose exec -T postgres psql -U postgres -d goldstein -qtA "$@"; }
+sql -c 'create table probe_marke(n int); insert into probe_marke values (7)'
+sed 's/log_error_verbosity=terse/log_error_verbosity=gibtesnicht/' compose.gut >compose.kaputt-pg
+hochladen compose.kaputt-pg Caddyfile.gut
+code=0
+./deploy.sh "$image" >pg.log 2>&1 || code=$?
+tail -n 12 pg.log
+[[ "$code" != 0 && "$code" != 70 ]] || abbruch "erwartet Fehler mit vollständiger Rücknahme, Exit $code"
+[[ "$(curl -s -k -o /dev/null -w '%{http_code}' --max-time 10 https://localhost:8443/health)" == 200 ]] ||
+  abbruch 'health nach der Rücknahme nicht 200'
+[[ "$(sql -c 'select n from probe_marke')" == 7 ]] || abbruch 'Daten fehlen'
+[[ "$(sql -c 'show log_error_verbosity')" == terse ]] || abbruch 'postgres läuft nicht mit der alten Definition'
+cmp -s compose.yaml compose.gut || abbruch 'compose.yaml nicht zurückgenommen'
+
+echo '== Scheitert dabei auch der Start der alten Dienste, ist die Rücknahme unvollständig'
+mkdir -p attrappe
+cat >attrappe/docker <<ATTRAPPE
+#!/bin/sh
+case "\$*" in *db-setup.ts* | *'--wait-timeout'*) echo 'scheitert (Attrappe)' >&2; exit 1 ;; esac
+exec $(command -v docker) "\$@"
+ATTRAPPE
+chmod +x attrappe/docker
+hochladen compose.gut Caddyfile.gut
+code=0
+PATH="$ordner/attrappe:$PATH" ./deploy.sh "$image" >pg.log 2>&1 || code=$?
+[[ "$code" == 70 ]] || abbruch "erwartet 70, ist $code"
+grep -q 'UNVOLLSTÄNDIG' pg.log || abbruch 'Meldung fehlt'
+sql -c 'drop table probe_marke'
+rm pg.log compose.kaputt-pg
+
+echo '== Harter Abbruch in den Migrationen: Die nächste Rücknahme kennt das alte Image'
+cat >attrappe/docker <<ATTRAPPE
+#!/bin/sh
+case "\$*" in *db-setup.ts*) if [ -e attrappe/toeten ]; then kill -9 "\$PPID"; fi; exit 1 ;; esac
+exec $(command -v docker) "\$@"
+ATTRAPPE
+docker tag "$image" goldstein-api:11111111
+docker tag "$image" goldstein-api:22222222
+touch attrappe/toeten
+PATH="$ordner/attrappe:$PATH" ./deploy.sh goldstein-api:11111111 >/dev/null 2>&1 || true
+[[ "$(env_wert API_IMAGE)" == goldstein-api:11111111 ]] || abbruch 'Abbruch nicht nachgestellt'
+rm attrappe/toeten
+PATH="$ordner/attrappe:$PATH" ./deploy.sh goldstein-api:22222222 >/dev/null 2>&1 || true
+[[ "$(env_wert API_IMAGE)" == "$image" ]] || abbruch ".env nach der Rücknahme: $(env_wert API_IMAGE)"
+docker rmi goldstein-api:11111111 goldstein-api:22222222 >/dev/null
+
+echo '== Zu altes Compose: Abbruch vor jeder Änderung'
+cat >attrappe/docker <<ATTRAPPE
+#!/bin/sh
+case "\$*" in 'compose version --short') echo 2.26.1; exit 0 ;; esac
+exec $(command -v docker) "\$@"
+ATTRAPPE
+hochladen compose.neuer Caddyfile.gut
+code=0
+PATH="$ordner/attrappe:$PATH" ./deploy.sh "$image" >pg.log 2>&1 || code=$?
+[[ "$code" != 0 && "$code" != 70 ]] && grep -q 'ist zu alt' pg.log || abbruch 'alte Compose-Version angenommen'
+cmp -s compose.yaml compose.gut || abbruch 'compose.yaml trotz alter Version ersetzt'
+rm -f pg.log compose.yaml.abgelehnt Caddyfile.abgelehnt
+
 echo '== Gescheiterte Migration: .env und Dateien wie vorher'
 # Attrappe: Nur der Aufruf der Migrationen scheitert, alles andere ist echtes Docker.
 mkdir -p attrappe

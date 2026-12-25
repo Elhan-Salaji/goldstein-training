@@ -30,6 +30,9 @@ sperre=.deploy.lock
 protokoll=.deploy.log
 ergebnis=.deploy.ergebnis
 stand=.stand
+# Älteste Compose-Version, mit der dieses Skript geprüft ist (CI). Mit 2.26 aus
+# dem Debian-Paket scheitert schon die Prüfung des Caddyfiles.
+compose_mindestens=2.38
 
 # Exit 0: letzter Lauf erfolgreich (oder noch keiner), 75: ein Lauf ist aktiv,
 # sonst der Exit-Code des letzten Laufs.
@@ -59,6 +62,16 @@ status() {
 # Vor dem Überschreiben geschrieben, nach dem Erfolg bzw. der Rücknahme weg.
 alt_compose=.compose.yaml.alt
 
+pruefe_compose() {
+  local version
+  version="$(docker compose version --short)"
+  version="${version#v}"
+  if [[ "$(printf '%s\n' "$compose_mindestens" "$version" | sort -V | head -n 1)" != "$compose_mindestens" ]]; then
+    echo "Docker Compose $version ist zu alt, nötig ist mindestens $compose_mindestens (Paket docker-compose-plugin von Docker)." >&2
+    return 1
+  fi
+}
+
 pruefe_caddyfile() {
   echo "$1 prüfen"
   # -v auf dasselbe Ziel ersetzt den Mount aus compose.yaml. Auf einem neuen
@@ -73,9 +86,13 @@ kopiere() {
   cp -p "$1" "$2.tmp" && mv "$2.tmp" "$2"
 }
 
-# Hält fest, was gerade läuft. Daraus entstehen beim nächsten Wechsel *.vorher.
+image_aus_env() { sed -n 's/^API_IMAGE=//p' .env; }
+
+# Hält fest, was gerade läuft: compose.yaml, Caddyfile und API_IMAGE. Daraus
+# entstehen *.vorher und das Ziel einer Rücknahme. $1: Image statt dem aus .env.
 stand_speichern() {
-  local datei
+  local datei abbild="${1:-}"
+  [[ -n "$abbild" ]] || abbild="$(image_aus_env)"
   rm -rf "$stand.neu"
   mkdir "$stand.neu"
   for datei in compose.yaml Caddyfile; do
@@ -83,6 +100,7 @@ stand_speichern() {
       cp -p "$datei" "$stand.neu/$datei"
     fi
   done
+  printf '%s\n' "$abbild" >"$stand.neu/API_IMAGE"
   rm -rf "$stand"
   mv "$stand.neu" "$stand"
 }
@@ -126,6 +144,16 @@ zuruecknehmen() {
       fehler=1
     fi
   done
+  # Ein neuer postgres-Container kann mit der verworfenen Definition in der
+  # Neustartschleife hängen. "up" erstellt neu, was von der alten abweicht, und
+  # wartet, bis die Dienste gesund sind.
+  if [[ -n "$db_beruehrt" ]] && ((!fehler)) && docker image inspect "$vorher" >/dev/null 2>&1; then
+    echo 'Dienste auf dem alten Stand starten'
+    if ! docker compose up -d --wait --wait-timeout 180 postgres api caddy; then
+      echo 'postgres, api und caddy sind nicht alle gesund: docker compose ps' >&2
+      fehler=1
+    fi
+  fi
   if ((fehler)); then
     echo 'Rücknahme UNVOLLSTÄNDIG. Den Ordner prüfen, bevor etwas neu startet.' >&2
     return 1
@@ -149,6 +177,7 @@ lauf() {
   image="$1"
   image_vorher=''
   gestartet=''
+  db_beruehrt=''
   trap '' HUP PIPE
   trap 'exit 130' INT
   trap 'exit 143' TERM
@@ -163,7 +192,12 @@ lauf() {
   if [[ ! -d "$stand" ]]; then
     stand_speichern
   fi
+  # Nach einem harten Abbruch steht in .env schon das neue Image. Zurück geht es
+  # deshalb auf das des letzten erfolgreichen Starts.
+  image_vorher="$(cat "$stand/API_IMAGE" 2>/dev/null || true)"
+  [[ -n "$image_vorher" ]] || image_vorher="$(image_aus_env)"
 
+  pruefe_compose
   docker image inspect "$image" >/dev/null
 
   if [[ -f compose.yaml.neu ]]; then
@@ -181,11 +215,12 @@ lauf() {
     pruefe_caddyfile Caddyfile
   fi
 
-  image_vorher="$(sed -n 's/^API_IMAGE=//p' .env)"
   sed -i "s|^API_IMAGE=.*|API_IMAGE=$image|" .env
   echo "Image: $image_vorher -> $image"
 
   echo 'Rollen und Migrationen'
+  # Compose erstellt postgres hier neu, wenn sich seine Definition geändert hat.
+  db_beruehrt=1
   docker compose run --rm -T werkzeug node scripts/db-setup.ts
 
   # Ab hier gilt der neue Stand. Weicht er vom laufenden ab, wird dieser zu
@@ -238,6 +273,7 @@ zurueck() {
       exit 1
     fi
   done
+  pruefe_compose
   pruefe_caddyfile Caddyfile.vorher
   trap '' HUP PIPE
   for datei in compose.yaml Caddyfile; do
@@ -248,13 +284,15 @@ zurueck() {
   # der nächste Deploy desselben Stands ließe den alten laufen.
   label_setzen
   docker compose up -d --no-deps --force-recreate --wait caddy
-  stand_speichern
+  # Die API rührt der Rückweg nicht an, ihr letzter guter Stand bleibt vermerkt.
+  stand_speichern "$(cat "$stand/API_IMAGE" 2>/dev/null || true)"
   echo 'Voriger Stand ist aktiv.'
 }
 
 # Ein Tippfehler in .env stoppte beim Neuerstellen Caddy und damit die API.
 tls() {
   sperren
+  pruefe_compose
   pruefe_caddyfile Caddyfile
   docker compose up -d --no-deps --wait caddy
 }
