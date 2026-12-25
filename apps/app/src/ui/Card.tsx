@@ -4,7 +4,15 @@
  */
 import { type Href, Link } from 'expo-router';
 import { Children, Fragment, isValidElement, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { Icon } from './icons.tsx';
 import { pressState } from './states.ts';
 import { color, radius, size, space, stroke, type } from './theme.ts';
@@ -161,7 +169,15 @@ export function ListRow({
 }
 
 /** Zahl und Einheit bleiben zusammen, umbrochen wird nur zwischen den Teilen. */
-const keepUnits = (value: string): string => value.replace(/(\d) (?=h\b|min\b|kg\b)/g, '$1\u00a0');
+export const keepUnits = (value: string): string =>
+  value.replace(/(\d) (?=h\b|min\b|kg\b|Wdh\.)/g, '$1\u00a0');
+
+/**
+ * Passt ein Wert in die halbe Zeile? Gerechnet mit rund 14 px je Zeichen bei
+ * Schriftgröße 1; 108 px gehen für Seitenrand, Abstand und Kachelrand ab.
+ */
+export const needsFullRow = (value: string, width: number, fontScale: number): boolean =>
+  value.length * 14 * fontScale > (width - 108) / 2;
 
 /** Zwei Kennzahlen je Zeile. */
 export function StatTiles({ children }: { children: ReactNode }) {
@@ -177,8 +193,11 @@ export function StatTile({
   value: string;
   comparison?: string;
 }) {
+  const { width, fontScale } = useWindowDimensions();
+  // Ein langer Wert (320 px: „22.225 kg“, „100 Wdh.“) bekommt die ganze Zeile statt umzubrechen.
+  const wide = needsFullRow(value, width, fontScale);
   return (
-    <Card style={styles.tile}>
+    <Card style={[styles.tile, wide && styles.tileWide]}>
       <Text style={styles.overline}>{label}</Text>
       <Text style={styles.value}>{keepUnits(value)}</Text>
       {comparison !== undefined && <Text style={styles.comparison}>{comparison}</Text>}
@@ -216,6 +235,7 @@ const styles = StyleSheet.create({
   meta: { ...type.bodySmall, color: color.textMuted },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   tile: { flexGrow: 1, flexBasis: '45%', gap: space[1] },
+  tileWide: { flexBasis: '100%' },
   overline: { ...type.overline, color: color.textMuted },
   value: { ...type.dataLarge, color: color.textPrimary },
   comparison: { ...type.caption, color: color.textMuted },

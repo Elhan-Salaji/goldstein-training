@@ -70,6 +70,24 @@ test('Community: Profil anlegen, suchen, folgen, Feed, Like, Kommentar, Sichtbar
   );
   await visible(benPage.getByRole('link', { name: 'Workout Rücken öffnen' })).click();
   await expect(benPage).toHaveURL(/\/community\/workout\/[0-9a-f-]{36}$/);
+
+  // Doppelklick bei langsamem Netz: eine Anfrage, Oberfläche und Server gleich (#220).
+  const sent: string[] = [];
+  await benPage.route('**/like', async (route) => {
+    sent.push(route.request().method());
+    await new Promise((done) => setTimeout(done, 700));
+    await route.continue();
+  });
+  const likeUrl = `/community/workouts/${started.id}`;
+  const answered = benPage.waitForResponse((response) => response.url().endsWith('/like'));
+  await visible(benPage.getByRole('button', { name: /^Gefällt mir, / })).dblclick();
+  await answered;
+  expect(sent.filter((method) => method !== 'OPTIONS')).toEqual(['DELETE']);
+  await expect(visible(benPage.getByRole('button', { name: 'Gefällt mir, 0' }))).toBeVisible();
+  expect((await call<{ likes: number }>(benPage, 'GET', likeUrl)).likes).toBe(0);
+  await benPage.unroute('**/like');
+  await visible(benPage.getByRole('button', { name: 'Gefällt mir, 0' })).click();
+  await expect(visible(benPage.getByRole('button', { name: 'Gefällt mir, 1' }))).toBeVisible();
   await visible(benPage.getByLabel('Kommentar', { exact: true })).fill('Starke Klimmzüge!');
   await visible(benPage.getByRole('button', { name: 'Senden' })).click();
   await expect(visible(benPage.getByText('Starke Klimmzüge!'))).toBeVisible();

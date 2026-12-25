@@ -1,5 +1,5 @@
 /** Herz mit Zahl. Schaltet sofort um und nimmt das bei einem Fehler zurück. */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { errorText, network } from '../lib/api.ts';
 import { Icon } from '../ui/icons.tsx';
@@ -21,16 +21,22 @@ export function LikeButton({
   onError: (message: string) => void;
 }) {
   const [state, setState] = useState({ liked, likes });
+  // Eine Anfrage nach der anderen: Sonst zeigt ein Doppelklick etwas anderes als der Server.
+  const pending = useRef(false);
   const toggle = () => {
+    if (pending.current) return;
+    pending.current = true;
     const next = { liked: !state.liked, likes: state.likes + (state.liked ? -1 : 1) };
     const before = state;
     setState(next);
-    network(next.liked ? 'PUT' : 'DELETE', `/workouts/${workoutId}/like`).catch(
-      (caught: unknown) => {
+    network(next.liked ? 'PUT' : 'DELETE', `/workouts/${workoutId}/like`)
+      .catch((caught: unknown) => {
         setState(before);
         onError(errorText(caught));
-      },
-    );
+      })
+      .finally(() => {
+        pending.current = false;
+      });
   };
   return (
     <Pressable

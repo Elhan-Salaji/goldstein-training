@@ -5,7 +5,7 @@
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { CardList, ListRow, StatTile } from './Card.tsx';
+import { CardList, keepUnits, ListRow, needsFullRow, StatTile } from './Card.tsx';
 import { Button, Chip, Field, fieldHint, Loading } from './components.tsx';
 import { CheckToggle, IconButton, SelectRow, SetCell, Tabs } from './controls.tsx';
 import { Badge, ConfirmPanel, EmptyState, Notice, ProgressBar, SaveStatus } from './feedback.tsx';
@@ -70,8 +70,9 @@ describe('Korrekturen aus der Abnahme', () => {
         error: 'Bitte wählen',
       }),
     );
-    expect(out).toContain('aria-required="true"');
-    expect(out).toContain('aria-invalid="true"');
+    // Für Buttons nicht vorgesehen, die Beschreibung trägt beides (R6).
+    expect(out).not.toContain('aria-required');
+    expect(out).not.toContain('aria-invalid');
     const ids = /aria-describedby="([^"]+)"/.exec(out)?.[1]?.split(' ') ?? [];
     expect(ids).toHaveLength(2);
     for (const id of ids) expect(out).toContain(`id="${id}"`);
@@ -235,5 +236,21 @@ describe('Listen und Rückmeldungen', () => {
     expect(header).toContain('aria-label="Zurück"');
     expect(header).toContain('<h1');
     expect(html(createElement(Loading))).toContain('aria-label="Lädt"');
+  });
+});
+
+describe('Kennzahlen', () => {
+  it('lange Werte bekommen die ganze Zeile, mit größerer Schrift früher', () => {
+    expect(needsFullRow('100 Wdh.', 320, 1)).toBe(true);
+    expect(needsFullRow('22.225 kg', 320, 1)).toBe(true);
+    expect(needsFullRow('480 kg', 320, 1)).toBe(false);
+    expect(needsFullRow('22.225 kg', 412, 1)).toBe(false);
+    expect(needsFullRow('480 kg', 320, 1.3)).toBe(true);
+  });
+
+  it('Zahl und Einheit bleiben zusammen', () => {
+    expect(keepUnits('222,3 kg')).toBe('222,3\u00a0kg');
+    expect(keepUnits('100 Wdh.')).toBe('100\u00a0Wdh.');
+    expect(keepUnits('1 h 5 min')).toBe('1\u00a0h 5\u00a0min');
   });
 });

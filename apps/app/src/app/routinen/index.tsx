@@ -39,6 +39,8 @@ export default function RoutineListScreen() {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [naming, setNaming] = useState<Naming | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Folder | null>(null);
+  // Jede neue Rückfrage holt sich Fokus und Bild, auch wenn schon eine offen ist.
+  const [round, setRound] = useState(0);
   // Nach „Behalten“ zurück zum Menüknopf des Ordners.
   const [asked, setAsked] = useState<string | null>(null);
   const trigger = useReturnFocus(confirmDelete !== null);
@@ -111,6 +113,7 @@ export default function RoutineListScreen() {
     remove: (folder) => {
       setAsked(folder.id);
       setConfirmDelete(folder);
+      setRound((current) => current + 1);
     },
   });
 
@@ -160,6 +163,7 @@ export default function RoutineListScreen() {
       )}
       {confirmDelete !== null && (
         <ConfirmPanel
+          key={round}
           text={`Ordner „${confirmDelete.name}“ löschen? Die Routinen darin bleiben erhalten und stehen danach ohne Ordner.`}
           confirmLabel="Ordner löschen"
           cancelLabel="Behalten"

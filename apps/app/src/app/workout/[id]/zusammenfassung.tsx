@@ -14,7 +14,7 @@ import { metricsByType } from '../../../lib/master-data.ts';
 import { CardList, ListRow } from '../../../ui/Card.tsx';
 import { Button, Loading, Screen, Section } from '../../../ui/components.tsx';
 import { ConfirmPanel, Notice } from '../../../ui/feedback.tsx';
-import { color, space, type } from '../../../ui/theme.ts';
+import { color, size, space, stroke, type } from '../../../ui/theme.ts';
 import type { MetricsByType } from '../../../workout/draft.ts';
 import { ShareSheet } from '../../../share/ShareSheet.tsx';
 import { FeedbackList } from '../../../trainer/FeedbackList.tsx';
@@ -33,7 +33,8 @@ export default function SummaryScreen() {
   const trigger = useReturnFocus(confirmDelete);
   const [sharing, setSharing] = useState(false);
   const [feedback, setFeedback] = useState<Feedback[]>([]);
-  const [visibility, setVisibility] = useState<Visibility | null>(null);
+  // undefined: lädt noch, null: keine Zeile.
+  const [visibility, setVisibility] = useState<Visibility | null | undefined>(undefined);
   const [choosing, setChoosing] = useState(false);
 
   useEffect(() => {
@@ -87,7 +88,9 @@ export default function SummaryScreen() {
           <FeedbackList feedback={feedback} />
         </Section>
       )}
-      {visibility !== null && (
+      {/* Platz freihalten, sonst rutschen die Buttons beim Nachladen. */}
+      {visibility === undefined && <View style={styles.visibilitySpace} />}
+      {visibility !== null && visibility !== undefined && (
         <CardList>
           <ListRow
             title={`Sichtbar für: ${VISIBILITY_OPTIONS.find((option) => option.value === visibility)?.label ?? ''}`}
@@ -183,4 +186,6 @@ const styles = StyleSheet.create({
   change: { ...type.bodySmallStrong, color: color.accent, textDecorationLine: 'underline' },
   meta: { ...type.caption, color: color.textMuted },
   delete: { marginTop: space[4] },
+  // So hoch wie die Karte mit einer Zeile.
+  visibilitySpace: { height: size.row + stroke.thin * 2 },
 });
