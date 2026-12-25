@@ -6,12 +6,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Entfernt
 
+- Website und Web-App: `kontakt.php` samt Test und beide `.htaccess`; Weiterleitungen und Header stehen nur noch im Caddyfile (#232)
 - Website: Cookie-Hinweis samt Speicherwert `gt-consent` und Footer-Link „Cookie-Einstellungen“, weil nichts von einer Zustimmung abhängt (ADR 0015 ersetzt, #222)
 - Kontaktformulare: Einwilligungs-Checkbox entfällt in Browser, `kontakt.php` und Vertrag; Rechtsgrundlage ist die Anbahnung eines Vertrags, über dem Button steht ein Hinweis mit Link zur Datenschutzerklärung (#222)
 - Kontaktformulare: Trainingsziel „Schmerzreduktion“ (#222)
 
 ### Geändert
 
+- Website und Staging werden auf den eigenen Server geladen statt zu Hostinger, erst wenn die Variable `WEBSITE_ZIEL` auf `server` steht; neuer Benutzer `web` nur zum Schreiben, Workflow zur Überwachung (#232)
+- Server: `deploy.sh --zurueck` für den Rückweg, ehrliche Meldung bei unvollständiger Rücknahme; PostgreSQL protokolliert keine Werte aus Anfragen (#232)
 - Datenschutzerklärung, Cookie-Richtlinie und Verarbeitungsverzeichnis an diesen Stand angepasst, auch die Löschung der Spam-Zähler (#222)
 
 ### Hinzugefügt

@@ -1,6 +1,6 @@
 # Server für die API
 
-Ein netcup-VPS mit Debian 13 (2 vCPU x86, 4 GB RAM, 64 GB, Standort Nürnberg) trägt die API unter https://api.goldsteinpt.de. Caddy kann von dort auch Website, Staging und Web-App ausliefern. Bis zum Umschalten des DNS liegen diese bei Hostinger. Hintergrund: [ADR 0016](../adr/0016-server-betrieb.md), [ADR 0017](../adr/0017-website-auf-dem-server.md).
+Ein netcup-VPS mit Debian 13 (2 vCPU x86, 4 GB RAM, 64 GB, Standort Nürnberg) trägt die API unter https://api.goldsteinpt.de. Caddy liefert von dort auch Website, Staging und Web-App aus. Bis zum Umschalten des DNS liegen diese bei Hostinger. Hintergrund: [ADR 0016](../adr/0016-server-betrieb.md), [ADR 0017](../adr/0017-website-auf-dem-server.md).
 
 ```
 Internet ─► 80/443 ─► Caddy (TLS) ─► API (Node) ─► PostgreSQL (internes Netz)
@@ -228,6 +228,56 @@ PRUEFE_CADDY=1 tools/staging/pruefen.sh https://goldsteinpt.de --insecure \
 ```
 
 Mit `PRUEFE_APP=1` prüft das Skript auch `/app`.
+
+## Upload der Website
+
+Website und Staging kommen nicht über `deploy`, dessen Schlüssel faktisch root ist, sondern über den Benutzer `web`. Er hat je einen Schlüssel für live und Staging, jeder darf nur in seinen Ordner schreiben (`rrsync -wo -munge`).
+
+### Vom Aufsichtsrat einmalig zu tun
+
+In dieser Reihenfolge, vor dem Umschalten (ADR 0017, Umschaltplan Schritt 1):
+
+1. **Schlüsselpaare auf dem Mac erzeugen**, je eines für live und Staging, ohne Passphrase, weil GitHub Actions sie nutzt:
+   ```sh
+   ssh-keygen -t ed25519 -N "" -C goldstein-web-live -f ~/.ssh/goldstein_web_live
+   ssh-keygen -t ed25519 -N "" -C goldstein-web-staging -f ~/.ssh/goldstein_web_staging
+   ```
+   Die `.pub`-Dateien gehen auf den Server, die Dateien ohne Endung nur in GitHub.
+2. **Benutzer auf dem Server anlegen.** Vom Mac aus im Repo, erst ansehen, dann ausführen:
+   ```sh
+   scp infra/server/upload-benutzer.sh ~/.ssh/goldstein_web_live.pub ~/.ssh/goldstein_web_staging.pub elhan@<IP>:
+   ssh elhan@<IP> sudo bash upload-benutzer.sh goldstein_web_live.pub goldstein_web_staging.pub
+   ssh elhan@<IP> sudo bash upload-benutzer.sh --ausfuehren goldstein_web_live.pub goldstein_web_staging.pub
+   ```
+   Der erste Aufruf zeigt nur, was sich ändert. Der zweite ändert, prüft die SSH-Konfiguration vor dem Neuladen und gibt am Ende aus, was gilt. Danach in einem neuen Fenster `ssh elhan@<IP> sudo true`.
+3. **Umgebung `production` in GitHub anlegen**, vor dem ersten Lauf von „Website live“: Settings → Environments → New environment `production`, „Required reviewers“ mit Elhan, „Deployment branches“ nur `main`. Die Umgebung `staging` gibt es schon (nur `main`). Der Workflow bricht ab, wenn `production` fehlt oder keine Freigabe verlangt.
+4. **Secrets**, je Umgebung dieselben Namen mit eigenen Werten:
+
+   | Secret            | `staging`                                 | `production`                           |
+   | ----------------- | ----------------------------------------- | -------------------------------------- |
+   | `WEB_SSH_KEY`     | Inhalt von `~/.ssh/goldstein_web_staging` | Inhalt von `~/.ssh/goldstein_web_live` |
+   | `WEB_SSH_HOST`    | IPv4 des Servers                          | IPv4 des Servers                       |
+   | `WEB_KNOWN_HOSTS` | Zeile `<IP> ssh-ed25519 …`                | dieselbe Zeile                         |
+
+   Die Zeile für `WEB_KNOWN_HOSTS` nicht über das Netz abfragen, sondern aus dem Server lesen: `ssh elhan@<IP> cat /etc/ssh/ssh_host_ed25519_key.pub`, davor die IPv4 setzen. Den Fingerabdruck mit dem aus der Grundeinrichtung vergleichen.
+
+   ```sh
+   gh secret set WEB_SSH_KEY --env staging < ~/.ssh/goldstein_web_staging
+   gh secret set WEB_SSH_KEY --env production < ~/.ssh/goldstein_web_live
+   ```
+
+   Danach die privaten Schlüssel vom Mac löschen oder in den Passwort-Manager legen.
+
+5. **SMTP** in `/srv/goldstein/api.env`: Passwort in `SMTP_URL` eintragen, Form `smtps://noreply%40goldsteinpt.de:PASSWORT@smtp.hostinger.com:465`. Keine Parameter anhängen, die TLS abschalten (`requireTLS=false`, `secure=false`, `ignoreTLS=true`, `opportunisticTLS=true`, `tls.rejectUnauthorized=false`, `host`, `service`): Damit startet die API in Produktion nicht (`apps/api/src/config.ts`).
+6. **DNS** in hPanel nach ADR 0017, Tabelle „DNS am Umschalttag“: erst TTL senken und warten, dann `staging` (A und AAAA).
+7. **Variable `WEBSITE_ZIEL` = `server`** unter Settings → Secrets and variables → Actions → Variables. Ab dann lädt „Staging“ bei jedem passenden Merge hoch.
+8. **Nach dem Livegang** (Umschaltplan Schritt 10): Variable `WEBSITE_LIVE_AUF_SERVER` = `ja`.
+
+Bei einem Neuaufbau erledigt `grundeinrichtung.sh` Schritt 2 mit, wenn die beiden `.pub`-Dateien und `upload-benutzer.sh` dabei sind.
+
+## Überwachung
+
+Der Workflow „Überwachung“ prüft alle zwei Stunden von außen `/health` und das Zertifikat der API, nach Schritt 8 auch Startseite, `/kontakt/challenge` und die Zertifikate der Website-Hosts (Alarm unter 14 Tagen). Schlägt er fehl, schickt GitHub eine Mail an die Person, die den Zeitplan zuletzt geändert hat. Geplante Läufe starten nicht pünktlich, und nach 60 Tagen ohne Aktivität im Repository schaltet GitHub sie ab. Ob Mails aus dem Formular ankommen, zeigt nur eine Testanfrage, einmal im Monat.
 
 ## Wiederherstellung nach einem Totalausfall
 
