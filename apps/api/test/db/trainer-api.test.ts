@@ -2,6 +2,7 @@ import { TRAINER_SHARING_CONSENT } from '@gt/contracts';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.ts';
+import { inlineOutbox } from '../../src/outbox.ts';
 import { createAuth } from '../../src/auth/auth.ts';
 import { MemoryMailer } from '../../src/mail.ts';
 import { importExercises, importMasterData } from '../../src/wger/import.ts';
@@ -71,7 +72,13 @@ describe.skipIf(!hasDatabase)('Trainer-API', () => {
     bench = (await t.admin.query<{ id: string }>(`SELECT id FROM exercise`)).rows[0]?.id ?? '';
 
     const config = testConfig();
-    const auth = createAuth({ config, db: t.auth.db, mailer, rateLimit: false });
+    const auth = createAuth({
+      config,
+      db: t.auth.db,
+      mailer,
+      rateLimit: false,
+      outbox: inlineOutbox,
+    });
     app = await buildApp({ config, logger: false, services: { db: t.api.db, auth, mailer } });
     await app.ready();
     for (const who of ['kunde', 'trainer', 'fremd', 'anderer'] as const) {

@@ -6,6 +6,7 @@ import { FEATURE_DISABLED, HEALTH_DATA_CONSENT, TRAINER_SHARING_CONSENT } from '
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.ts';
+import { inlineOutbox } from '../../src/outbox.ts';
 import { createAuth } from '../../src/auth/auth.ts';
 import { MemoryMailer } from '../../src/mail.ts';
 import { testConfig } from '../config.ts';
@@ -61,7 +62,13 @@ describe.skipIf(!hasDatabase)('Schalter für Funktionen', () => {
   beforeAll(async () => {
     t = await createTestDatabase();
     const config = testConfig();
-    const auth = createAuth({ config, db: t.auth.db, mailer, rateLimit: false });
+    const auth = createAuth({
+      config,
+      db: t.auth.db,
+      mailer,
+      rateLimit: false,
+      outbox: inlineOutbox,
+    });
     app = await buildApp({ config, logger: false, services: { db: t.api.db, auth, mailer } });
     await app.ready();
     for (const name of ['anna', 'chef', 'trainer'] as const) {
