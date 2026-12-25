@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { collectErrors, confirmedAccount, signIn, visible } from './helpers.ts';
+import { collectErrors, confirmedAccount, signIn, visible, confirmClick } from './helpers.ts';
 
 // In der CI gibt es keinen wger-Import. Die Muskeln ab ID 101 kommen aus Migration 0034.
 
@@ -49,7 +49,7 @@ test('Eigene Übung anlegen, bearbeiten und löschen (#143)', async ({ page }) =
   // Löschen mit Rückfrage, danach zurück zur Liste.
   await visible(page.getByRole('button', { name: 'Optionen für die Übung' })).click();
   await visible(page.getByRole('button', { name: 'Löschen' })).click();
-  await visible(page.getByRole('button', { name: 'Übung löschen' })).click();
+  await confirmClick(visible(page.getByRole('button', { name: 'Übung löschen' })));
   await expect(page).toHaveURL(/\/uebungen$/);
   expect(errors).toEqual([]);
 });

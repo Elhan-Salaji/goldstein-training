@@ -4,6 +4,8 @@ import { ignoreKeyRepeat, noteConfirm, PRESS_DELAY_MS, pressAllowed } from './pr
 describe('Schutz vor Mehrfachklicks', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    // Ruhe nach dem vorigen Test.
+    vi.advanceTimersByTime(PRESS_DELAY_MS);
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -11,9 +13,25 @@ describe('Schutz vor Mehrfachklicks', () => {
 
   it('nimmt erst nach der Wartezeit seit dem Erscheinen an', () => {
     const shownAt = Date.now();
-    vi.advanceTimersByTime(PRESS_DELAY_MS - 1);
+    vi.advanceTimersByTime(PRESS_DELAY_MS);
+    expect(pressAllowed(shownAt)).toBe(true);
+  });
+
+  it('ein abgewiesener Druck startet die Wartezeit neu', () => {
+    const shownAt = Date.now();
+    for (let press = 0; press < 5; press += 1) {
+      vi.advanceTimersByTime(PRESS_DELAY_MS - 50);
+      expect(pressAllowed(shownAt)).toBe(false);
+    }
+    vi.advanceTimersByTime(PRESS_DELAY_MS);
+    expect(pressAllowed(shownAt)).toBe(true);
+  });
+
+  it('ein früher Druck, dann einer nach Ruhe zählt', () => {
+    const shownAt = Date.now();
+    vi.advanceTimersByTime(200);
     expect(pressAllowed(shownAt)).toBe(false);
-    vi.advanceTimersByTime(1);
+    vi.advanceTimersByTime(550);
     expect(pressAllowed(shownAt)).toBe(true);
   });
 
@@ -21,7 +39,7 @@ describe('Schutz vor Mehrfachklicks', () => {
     noteConfirm();
     vi.advanceTimersByTime(PRESS_DELAY_MS - 1);
     expect(pressAllowed()).toBe(false);
-    vi.advanceTimersByTime(1);
+    vi.advanceTimersByTime(PRESS_DELAY_MS);
     expect(pressAllowed()).toBe(true);
   });
 

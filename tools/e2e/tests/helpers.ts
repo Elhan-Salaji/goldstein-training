@@ -4,7 +4,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { createHmac, randomBytes } from 'node:crypto';
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 export const API = process.env['E2E_API_URL'] ?? 'http://localhost:3000';
 const MAILPIT = process.env['E2E_MAILPIT_URL'] ?? 'http://localhost:8025';
@@ -17,6 +17,14 @@ export interface Account {
 }
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/** Auf das Ende der Anfragegrenze warten; die Wartezeit zählt nicht gegen den Test. */
+async function pauseForLimit(response: Response): Promise<void> {
+  const seconds = Number(response.headers.get('x-retry-after') ?? '5');
+  const pause = (Number.isFinite(seconds) ? seconds : 5) * 1000 + 250;
+  test.setTimeout(test.info().timeout + pause);
+  await sleep(pause);
+}
 
 /** Registriert ein Konto über die API und bestätigt die E-Mail per Link aus Mailpit. */
 export async function confirmedAccount(name: string): Promise<Account> {
@@ -34,13 +42,17 @@ export async function confirmedAccount(name: string): Promise<Account> {
   let response = await register();
   // Better Auth lässt wenige Registrierungen pro 10 s zu. Parallele Tests warten kurz.
   for (let attempt = 0; response.status === 429 && attempt < 5; attempt += 1) {
-    const seconds = Number(response.headers.get('x-retry-after') ?? '5');
-    await sleep((Number.isFinite(seconds) ? seconds : 5) * 1000 + 250);
+    await pauseForLimit(response);
     response = await register();
   }
   expect(response.ok, `Registrierung: ${String(response.status)}`).toBe(true);
   const link = await confirmationLink(account.email);
-  const confirmed = await fetch(link, { redirect: 'manual' });
+  let confirmed = await fetch(link, { redirect: 'manual' });
+  // Auch der Bestätigungslink läuft bei vielen Tests in die Anfragegrenze.
+  for (let attempt = 0; confirmed.status === 429 && attempt < 5; attempt += 1) {
+    await pauseForLimit(confirmed);
+    confirmed = await fetch(link, { redirect: 'manual' });
+  }
   expect(confirmed.status).toBeLessThan(400);
   return account;
 }

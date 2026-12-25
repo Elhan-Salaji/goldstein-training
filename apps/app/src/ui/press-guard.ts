@@ -1,20 +1,28 @@
 /**
  * Schutz vor Mehrfachklicks bei zerstörenden Aktionen. Eine Rückfrage erscheint unter dem
  * Zeiger, und nach dem Bestätigen rückt anderes nach: Der zweite Klick eines Doppelklicks
- * darf dort nichts auslösen. Nur eine Mindestwartezeit, keine Frist für den Nutzer.
+ * darf dort nichts auslösen. Wer schnell hintereinander tippt, löst nie aus: Erst ein Druck
+ * nach einer kurzen Pause zählt. Nur eine Wartezeit, keine Frist für den Nutzer.
  */
 export const PRESS_DELAY_MS = 500;
 
-let confirmedAt = Number.NEGATIVE_INFINITY;
+/** Zeitpunkt der letzten Bestätigung oder des letzten abgewiesenen Drucks. */
+let quietSince = Number.NEGATIVE_INFINITY;
 
 /** Nach einer angenommenen Bestätigung: Das Layout verschiebt sich gleich. */
 export function noteConfirm(): void {
-  confirmedAt = Date.now();
+  quietSince = Date.now();
 }
 
-/** Ob seit der letzten Bestätigung und seit `shownAt` genug Zeit vergangen ist. */
+/**
+ * Ob dieser Druck zählt: Seit `shownAt`, seit der letzten Bestätigung und seit dem letzten
+ * abgewiesenen Druck war Ruhe. Ein abgewiesener Druck startet die Wartezeit neu.
+ */
 export function pressAllowed(shownAt = Number.NEGATIVE_INFINITY): boolean {
-  return Date.now() - Math.max(shownAt, confirmedAt) >= PRESS_DELAY_MS;
+  const now = Date.now();
+  if (now - Math.max(shownAt, quietSince) >= PRESS_DELAY_MS) return true;
+  quietSince = now;
+  return false;
 }
 
 /** Im Web: Eine gehaltene Taste (Enter, Leertaste) drückt keinen Button immer wieder. */
