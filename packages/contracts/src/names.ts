@@ -7,17 +7,23 @@ import * as z from 'zod';
 
 export const MAX_NAME_LENGTH = 60;
 
-export const NAME_MESSAGE = `Bitte gib einen Namen mit höchstens ${String(MAX_NAME_LENGTH)} Zeichen ein, ohne Zeilenumbrüche, Schrägstriche und Internetadressen.`;
+export const NAME_MESSAGE = `Bitte gib einen Namen mit höchstens ${String(MAX_NAME_LENGTH)} Zeichen ein, ohne Zeilenumbrüche, unsichtbare Zeichen und Internetadressen. Statt eines Schrägstrichs schreib „und“. Nach einem Punkt bitte ein Leerzeichen.`;
 
-// Steuer-, Zeilen- und unsichtbare Zeichen. U+200D verbindet Emoji und bleibt erlaubt.
-const HIDDEN = /(?!\u200d)[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
-// Schrägstriche (also auch "://"), "www." und alles wie "name.de": Mailprogramme
-// machen daraus Links. "Dr. Meier" und "J. R. Ewing" bleiben möglich.
-const LINK = /[/\\]|www[.。]|[\p{L}\p{N}-][.。]\p{L}{2,}/iu;
+// Erlaubte unsichtbare Zeichen: Verbinder zwischen Buchstaben (z. B. persische
+// Namen, nach einem Virama) und in Emoji-Folgen, Darstellungswahl nach Emoji.
+const ALLOWED =
+  /(?<=[\p{L}\p{M}])\u200c(?=\p{L})|(?<=\p{M})\u200d(?=\p{L})|(?<=[\p{Extended_Pictographic}\p{Emoji_Modifier}\ufe0f])\u200d(?=\p{Extended_Pictographic})|(?<=\p{Emoji})[\ufe0e\ufe0f]/gu;
+const HIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/u;
+// Schrägstriche, "www.", IPv4-Adressen und Punkte in einem Wort ("boese.de").
+// "Dr. Meier" und "J. R. Ewing" bleiben erlaubt.
+const LINK =
+  /[/\\]|www[.。]|\d{1,3}(?:[.。]\d{1,3}){3}|[\p{L}\p{M}\p{N}\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}-][.。]\p{L}[\p{L}\p{M}]+/u;
 
-const isPlainName = (value: string): boolean =>
-  // NFKC: Sonst kämen Zeichen wie "／" und "．" an der Regel vorbei.
-  !HIDDEN.test(value) && !LINK.test(value.normalize('NFKC').replaceAll('\u200d', ''));
+function isPlainName(value: string): boolean {
+  if (HIDDEN.test(value.replace(ALLOWED, ''))) return false;
+  // NFKC macht aus vollbreiten Zeichen normale. Unsichtbares fällt vor der Prüfung weg.
+  return !LINK.test(value.normalize('NFKC').replace(/\p{Default_Ignorable_Code_Point}/gu, ''));
+}
 
 export const userNameSchema = z
   .string()
