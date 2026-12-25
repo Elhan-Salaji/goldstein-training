@@ -42,10 +42,11 @@ trap 'rm -rf -- "${geheim:?}"' EXIT
 export RSYNC_RSH="ssh -i $geheim/schluessel -o UserKnownHostsFile=$geheim/known_hosts -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=3"
 
 # Ein Lauf ohne Web-App lässt ein vorhandenes /app stehen: Ausgeschlossenes
-# überträgt und löscht rsync nicht.
+# überträgt und löscht rsync nicht. Ohne Schrägstrich am Ende, sonst ersetzte
+# eine Datei "app" im Build den Ordner auf dem Server.
 ausser=()
 if [[ "${MIT_APP:-}" != true ]]; then
-  ausser=(--exclude=/app/)
+  ausser=(--exclude=/app)
 fi
 
 # Ohne -l: keine Symlinks auf den Server. Neue Dateien werden erst am Ende
