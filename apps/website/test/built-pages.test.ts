@@ -110,6 +110,10 @@ describe('Rechtstexte nach dem Umzug', () => {
     expect(text(read(page))).not.toMatch(/Hetzner|Storage Box|Sicherungen/);
   });
 
+  it('nennen die internen Kennungen in den Protokollen der App-Schnittstelle', () => {
+    expect(privacy()).toContain('In der Adresse können interne Kennungen stehen');
+  });
+
   it('versprechen keine Frist und keine Unumkehrbarkeit, die nicht belegt sind', () => {
     expect(privacy()).not.toMatch(/sechs Monate|nicht umkehrbar/);
   });

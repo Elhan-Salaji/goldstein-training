@@ -13,6 +13,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- Datenschutzerklärung und Verarbeitungsverzeichnis nennen die Protokolle der API und der Datenbank samt internen Kennungen, netcup als Empfänger beim Trainer-Zugriff und den Inhalt der Deploy-Protokolle (#241)
 - Server: Rücknahme ohne altes Image gilt als unvollständig; eine Datei `app` im Build ersetzt `/app` nicht; „Website live“ meldet Lesefehler bei der Freigaberegel eigens und prüft sie mit `nur_pruefen` ohne Upload; `rrsync` ohne Debian-Paket wird abgewiesen (#237)
 - Website und Staging werden auf den eigenen Server geladen statt zu Hostinger, erst wenn die Variable `WEBSITE_ZIEL` auf `server` steht; neuer Benutzer `web` nur zum Schreiben, Workflow zur Überwachung (#232)
 - Server: `deploy.sh --zurueck` für den Rückweg, ehrliche Meldung bei unvollständiger Rücknahme; PostgreSQL protokolliert keine Werte aus Anfragen; die Rücknahme startet auch `postgres` wieder, `deploy.sh` verlangt Compose 2.38 (#232)
