@@ -18,6 +18,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - API: Die Bestätigungsmail nennt Löschfrist und Datenschutzerklärung (#247)
 - API: Zeitlimits für Datenbankverbindungen; `/health/bereit` prüft beide Pools und erholt sich nach verworfenen Verbindungen (#247)
 - Namen ohne lesbares Zeichen werden abgelehnt (#247)
+- Datenschutzerklärung und Verarbeitungsverzeichnis beschreiben den Zähler je Zieladresse gegen Mailflut und seine Speicherdauer (#245)
 - API: Mails an unbestätigte Adressen beginnen ohne Namen; je Adresse und Art gehen höchstens 3 Mails je Stunde raus, die Antwort bleibt gleich (#243)
 - API: Neue Route `/health/bereit` meldet 503, wenn die Datenbank nicht antwortet (#243)
 - Namen mit unsichtbaren Zeichen oder IPv4-Adressen werden abgelehnt, auch Links mit kombinierenden Zeichen oder Emoji; die Fehlermeldung zeigt, wie es geht (#243)
@@ -128,6 +129,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - App im Web: Schnell getippte Ziffern gehen im Satzfeld nicht mehr verloren (#220)
 - App: „Fertig“ mit offenen Sätzen und „Übung entfernen“ mit eingetragenen Sätzen fragen nach, ebenso das Löschen eines Körpermaßes; im Web bricht Escape solche Rückfragen ab (#220)
 - App: Ein Doppelklick auf „Gefällt mir“ zeigt nichts anderes mehr als der Server; bei 320 px passen Zielwerte im Routine-Editor und lange Kennzahlen, lange Kopfzeilentitel brechen um; die Zusammenfassung hält Platz für die Sichtbarkeit frei (#220)
+- App: Schnelles Mehrfachtippen bestätigt keine Rückfrage und löst keinen nachgerückten Löschknopf aus; erst ein Druck nach einer halben Sekunde Ruhe zählt (#235)
+- App: Eine eigene Übung wird erst nach einer Rückfrage auf der Seite gelöscht, ein Doppelklick im Menü reicht nicht mehr
+- App, Bedienhilfen: Nach dem Entfernen einer leeren Übung, dem Löschen eines Ordners oder des letzten Körpermaßes geht der Fokus nicht mehr verloren
 - App, Bedienhilfen: Die Satzart steht im Namen des Hakens, wiederholte Fehler werden unter iOS und Android erneut angesagt (im Web nicht), die Leertaste rollt nicht mehr mit, das Pausenende wird unter Android nur einmal angesagt (#220)
 - App: Gewichte, Zeiten und Strecken sind auch bei 320 px vollständig lesbar (unter 420 px steht „Letztes Mal“ unter der Zeile), lange Titel brechen um, jede Ansicht hat genau eine Hauptüberschrift (#209)
 - App: Screenreader bekommen Fehler, Rückfragen, Like-Zustand, Feed-Kennzahlen und Diagramme angesagt; die Anmeldung zeigt die Meldung zur E-Mail-Adresse deutsch, Lizenzlinks öffnen nur per https, und ältere Browser starten ohne den Fokusring-Zusatz statt leer zu bleiben (#209)

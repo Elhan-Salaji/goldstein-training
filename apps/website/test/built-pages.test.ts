@@ -114,6 +114,13 @@ describe('Rechtstexte nach dem Umzug', () => {
     expect(privacy()).toContain('In der Adresse können interne Kennungen stehen');
   });
 
+  it('nennen den Zähler gegen Mailflut samt Speicherdauer', () => {
+    expect(privacy()).toContain('Schutz vor unerwünschten E-Mails');
+    expect(read('datenschutzerklarung/index.html')).toContain(
+      '<td>Zähler gegen zu viele E-Mails an eine Adresse (pseudonymisiert)</td><td>bis spätestens rund einen Tag nach Ablauf der Stunde</td>',
+    );
+  });
+
   it('versprechen keine Frist und keine Unumkehrbarkeit, die nicht belegt sind', () => {
     expect(privacy()).not.toMatch(/sechs Monate|nicht umkehrbar/);
   });
