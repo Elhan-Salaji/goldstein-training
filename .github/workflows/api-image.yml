@@ -71,7 +71,8 @@ jobs:
         env:
           COMPOSE_FILE: compose.yaml:compose.probe.yaml
           API_DOMAIN: localhost
-          WEB_ORIGIN: http://localhost:8081
+          # In Produktion verlangt die API https ohne localhost.
+          WEB_ORIGIN: https://probe.example
         run: |
           probe="$RUNNER_TEMP/server"
           mkdir -p "$probe"
@@ -90,7 +91,7 @@ jobs:
           echo
           status="$(curl --silent --insecure -o /dev/null -w '%{http_code}' \
             -X POST https://localhost:8443/api/auth/sign-up/email \
-            -H 'Content-Type: application/json' -H 'Origin: http://localhost:8081' \
+            -H 'Content-Type: application/json' -H 'Origin: https://probe.example' \
             -d '{"email":"probe@example.org","password":"Probelauf-im-CI-2026!x","name":"Probe"}')"
           test "$status" = 200
           for _ in $(seq 1 20); do

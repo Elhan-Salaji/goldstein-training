@@ -2,11 +2,11 @@ import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../../src/app.ts';
 import { createAuth } from '../../src/auth/auth.ts';
-import { type MailMessage, type Mailer, MemoryMailer } from '../../src/mail.ts';
+import { MailError, type MailMessage, type Mailer, MemoryMailer } from '../../src/mail.ts';
 import { createOutbox, inlineOutbox, type Outbox } from '../../src/outbox.ts';
 import { testConfig } from '../config.ts';
 import { createTestDatabase, hasDatabase, type TestDatabase } from './harness.ts';
-import { ORIGIN, TEST_PASSWORD } from './session.ts';
+import { ORIGIN, signUpAndIn, TEST_PASSWORD } from './session.ts';
 
 const APP = 'https://goldsteinpt.de/app';
 const SMTP_DELAY_MS = 400;
@@ -16,13 +16,13 @@ class SlowMailer implements Mailer {
   readonly sent = new MemoryMailer();
   delay = 0;
   down = false;
+  failure: object = { code: 'ECONNECTION', responseCode: 451 };
 
   async send(message: MailMessage): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, this.delay));
     if (this.down) {
-      throw Object.assign(new Error(`abgelehnt: ${message.to} ${message.text}`), {
-        code: 'ECONNECTION',
-      });
+      const cause = new Error(`abgelehnt: ${message.to} ${message.text}`);
+      throw new MailError(Object.assign(cause, this.failure));
     }
     await this.sent.send(message);
   }
@@ -33,10 +33,14 @@ describe.skipIf(!hasDatabase)('Links und Versand der Mails', () => {
   const apps: FastifyInstance[] = [];
   const config = testConfig();
 
-  const start = async (outbox: Outbox) => {
+  const start = async (outbox: Outbox, rateLimit = false, settings = config) => {
     const mailer = new SlowMailer();
-    const auth = createAuth({ config, db: t.auth.db, mailer, rateLimit: false, outbox });
-    const app = await buildApp({ config, logger: false, services: { db: t.api.db, auth, mailer } });
+    const auth = createAuth({ config: settings, db: t.auth.db, mailer, rateLimit, outbox });
+    const app = await buildApp({
+      config: settings,
+      logger: false,
+      services: { db: t.api.db, auth, mailer },
+    });
     apps.push(app);
     const post = (url: string, payload: object, ip = '192.0.2.1') =>
       app.inject({
@@ -174,25 +178,119 @@ describe.skipIf(!hasDatabase)('Links und Versand der Mails', () => {
     });
   });
 
+  describe('Unklarer Ausgang', () => {
+    it('zählt nicht zurück, wenn der Server die Mail haben könnte', async () => {
+      const outbox = createOutbox();
+      const { mailer, signUp, reset } = await start(outbox);
+      const email = 'unklar@example.org';
+      await signUp(email);
+      await outbox.idle(5000);
+      mailer.down = true;
+      mailer.failure = { code: 'ETIMEDOUT', timeoutType: 'SOCKET_TIMEOUT' };
+      vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+      const send = vi.spyOn(mailer, 'send');
+      for (let i = 0; i < 6; i += 1) await reset(email);
+      await outbox.idle(5000);
+      expect(send).toHaveBeenCalledTimes(3);
+    });
+  });
+
   describe('Varianten derselben Adresse', () => {
-    it('zählt +Zusätze zusammen und stellt an die genannte Adresse zu', async () => {
+    const resets = async (spellings: string[]) => {
       const { signUp, reset, to } = await start(inlineOutbox);
-      for (const email of ['max+a@example.org', 'max+b@example.org', 'ma.x@example.org']) {
-        await signUp(email);
+      for (const email of new Set(spellings)) await signUp(email);
+      for (const email of spellings) await reset(email);
+      return (email: string) =>
+        to(email).filter((mail) => mail.subject === 'Passwort zurücksetzen').length;
+    };
+
+    it('teilt einen Zähler für alle +Zusätze und stellt an die genannte Adresse zu', async () => {
+      const count = await resets([
+        'max+a@example.org',
+        'max+b@example.org',
+        'max+c@example.org',
+        'max+d@example.org',
+        'max+d@example.org',
+        'max@example.org',
+      ]);
+      expect(['a', 'b', 'c', 'd'].map((tag) => count(`max+${tag}@example.org`))).toEqual([
+        1, 1, 1, 0,
+      ]);
+      // Die Grundadresse bleibt frei.
+      expect(count('max@example.org')).toBe(1);
+    });
+
+    it('lässt +Zusätze frei, wenn die Grundadresse an der Grenze ist', async () => {
+      const count = await resets([
+        'eva@example.org',
+        'eva@example.org',
+        'eva@example.org',
+        'eva@example.org',
+        'eva+x@example.org',
+      ]);
+      expect(count('eva@example.org')).toBe(3);
+      expect(count('eva+x@example.org')).toBe(1);
+    });
+
+    it('zählt Varianten mit Punkten einzeln', async () => {
+      const count = await resets([
+        'o.t@example.org',
+        'o.t@example.org',
+        'o.t@example.org',
+        'ot@example.org',
+      ]);
+      expect(count('ot@example.org')).toBe(1);
+    });
+  });
+
+  describe('Registrierung je IP', () => {
+    const codes = async (settings: ReturnType<typeof testConfig>, ip: string) => {
+      const { post } = await start(inlineOutbox, true, settings);
+      const result = [];
+      for (let i = 0; i < 7; i += 1) {
+        const body = {
+          name: 'Test',
+          email: `${ip}-${String(i)}@example.org`,
+          password: TEST_PASSWORD,
+        };
+        result.push((await post('/sign-up/email', body, ip)).statusCode);
       }
-      await signUp('max@example.org');
-      await signUp('max+c@example.org');
-      for (const email of ['max+a@example.org', 'max+b@example.org', 'ma.x@example.org']) {
-        expect(to(email)).toHaveLength(1);
+      return result;
+    };
+
+    it('erlaubt 5 je Minute', async () => {
+      expect(await codes(config, '192.0.2.9')).toEqual([200, 200, 200, 200, 200, 429, 429]);
+    });
+
+    it('nimmt den Wert aus der Konfiguration', async () => {
+      const settings = testConfig({ SIGN_UP_LIMIT_PER_MINUTE: '6' });
+      expect(await codes(settings, '192.0.2.10')).toEqual([200, 200, 200, 200, 200, 200, 429]);
+    });
+  });
+
+  describe('Änderung des Kontos', () => {
+    it('lässt nur den Namen zu', async () => {
+      const { app, mailer } = await start(inlineOutbox);
+      const { cookie } = await signUpAndIn(app, mailer.sent, 'bild@example.org');
+      const update = (payload: object) =>
+        app.inject({
+          method: 'POST',
+          url: '/api/auth/update-user',
+          payload,
+          headers: { ...ORIGIN, cookie },
+        });
+      for (const payload of [
+        { image: 'https://boese.example/x.png' },
+        { name: 'Neu', image: 'javascript:alert(1)' },
+      ]) {
+        expect((await update(payload)).json()).toMatchObject({ code: 'FIELD_NOT_ALLOWED' });
       }
-      expect(to('max+c@example.org')).toHaveLength(0);
-      expect(to('max@example.org')).toHaveLength(1);
-      for (let i = 0; i < 4; i += 1)
-        await reset(i % 2 === 0 ? 'max+a@example.org' : 'max@example.org');
-      const resets = [...to('max+a@example.org'), ...to('max@example.org')].filter(
-        (mail) => mail.subject === 'Passwort zurücksetzen',
+      expect((await update({ name: 'Neu' })).statusCode).toBe(200);
+      const { rows } = await t.admin.query<{ name: string; image: string | null }>(
+        'SELECT name, image FROM "user" WHERE email = $1',
+        ['bild@example.org'],
       );
-      expect(resets).toHaveLength(3);
+      expect(rows).toEqual([{ name: 'Neu', image: null }]);
     });
   });
 });

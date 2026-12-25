@@ -11,12 +11,16 @@ export type SmtpBehaviour =
   | 'trickle'
   /** Lehnt die Mail ab und wiederholt dabei ihren Inhalt. */
   | 'reject'
-  | 'accept';
+  | 'accept'
+  /** Nimmt an, antwortet aber erst nach 2 s. */
+  | 'slow';
 
 export async function startSmtp(behaviour: SmtpBehaviour) {
   const sockets = new Set<Socket>();
   /** Alles, was der Client je Mail gesendet hat: Umschlag und Nachricht. */
   const received = { envelope: [] as string[], message: '' };
+  /** Die Mail ist angenommen und der Client hat die Antwort noch abgewartet. */
+  let accepted = false;
 
   /** Wird erfüllt, wenn eine tröpfelnd bediente Verbindung wirklich zu ist. */
   const closed = Promise.withResolvers<undefined>();
@@ -52,11 +56,17 @@ export async function startSmtp(behaviour: SmtpBehaviour) {
         received.message = buffer.slice(0, end);
         buffer = buffer.slice(end + 5);
         inData = false;
-        socket.write(
+        const answer =
           behaviour === 'reject'
             ? `554 abgelehnt: ${received.message.replace(/\r\n/g, ' ')}\r\n`
-            : '250 ok\r\n',
-        );
+            : '250 ok\r\n';
+        const reply = () => {
+          // Wer vorher auflegt, hat keine Bestätigung bekommen.
+          accepted = behaviour !== 'reject' && !socket.readableEnded && !socket.destroyed;
+          socket.write(answer);
+        };
+        if (behaviour === 'slow') setTimeout(reply, 2000);
+        else reply();
         return;
       }
       let line = buffer.indexOf('\r\n');
@@ -82,6 +92,7 @@ export async function startSmtp(behaviour: SmtpBehaviour) {
   return {
     url: `smtp://127.0.0.1:${(server.address() as AddressInfo).port}`,
     received,
+    accepted: () => accepted,
     closed: closed.promise,
     async close() {
       for (const socket of sockets) socket.destroy();

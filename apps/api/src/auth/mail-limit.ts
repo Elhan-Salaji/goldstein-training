@@ -13,8 +13,12 @@ export type MailKind = 'bestaetigung' | 'konto-vorhanden' | 'passwort';
 export const MAILS_PER_WINDOW = 3;
 export const MAIL_WINDOW_MS = 60 * 60 * 1000;
 
-/** "+tag" führt ins selbe Postfach. Gilt nur für den Zähler, nicht für die Zustellung. */
-const mailbox = (email: string): string => email.toLowerCase().replace(/\+[^@]*(?=@)/, '');
+/**
+ * "+tag" führt ins selbe Postfach: Alle Zusätze teilen sich einen Zähler, sonst
+ * gäbe es je Zusatz neue Mails. Die Adresse ohne Zusatz zählt getrennt, damit
+ * niemand mit "opfer+x@" deren Mails aufbraucht. Gilt nicht für die Zustellung.
+ */
+const counted = (email: string): string => email.toLowerCase().replace(/\+[^@]*(?=@)/, '+');
 
 /** Gibt den Platz zurück, wenn die Mail nicht rausging. */
 export type Release = () => Promise<void>;
@@ -23,7 +27,7 @@ export function createMailLimit(db: Database, secret: string) {
   /** Belegt einen Platz im Fenster. null: Die Grenze ist erreicht. */
   return async (kind: MailKind, email: string): Promise<Release | null> => {
     const hash = createHmac('sha256', `${secret}:mail-to`)
-      .update(mailbox(email))
+      .update(counted(email))
       .digest('hex')
       .slice(0, 32);
     const key = `mail:${kind}:${hash}`;

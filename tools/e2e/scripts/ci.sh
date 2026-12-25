@@ -18,6 +18,8 @@ export MIGRATOR_PASSWORD API_DB_PASSWORD AUTH_DB_PASSWORD
 
 export NODE_ENV=development HOST=127.0.0.1 PORT=3000 LOG_LEVEL=warn TRUST_PROXY_HOPS=0
 export WEB_ORIGINS=http://localhost:8081 RATE_LIMIT_PER_MINUTE=600
+# Alle Testkonten kommen von einer IP.
+export SIGN_UP_LIMIT_PER_MINUTE=200
 export DATABASE_URL="postgres://api:${API_DB_PASSWORD}@${db_target}"
 export DATABASE_AUTH_URL="postgres://auth:${AUTH_DB_PASSWORD}@${db_target}"
 export PUBLIC_API_URL=http://localhost:3000

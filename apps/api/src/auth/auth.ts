@@ -25,7 +25,7 @@ import {
   user,
   verification,
 } from '../db/schema/index.ts';
-import { greeting, type Mailer, type MailMessage } from '../mail.ts';
+import { greeting, MailError, type Mailer, type MailMessage } from '../mail.ts';
 import { createMailLimit, type MailKind } from './mail-limit.ts';
 import { hashPassword, verifyPassword } from './password.ts';
 
@@ -97,9 +97,13 @@ export function createAuth({
       try {
         await mailer.send(mail);
       } catch (error) {
-        await release?.().catch((failed: unknown) => {
-          logError('Mail-Zähler nicht zurückgesetzt', failed);
-        });
+        // Nur zurückzählen, wenn sicher nichts ankam, sonst hebt jeder Abbruch
+        // nach der Übergabe die Grenze auf.
+        if (error instanceof MailError && error.notSent) {
+          await release?.().catch((failed: unknown) => {
+            logError('Mail-Zähler nicht zurückgesetzt', failed);
+          });
+        }
         throw error;
       }
     });
@@ -218,6 +222,10 @@ export function createAuth({
       storage: 'database',
       window: MINUTE,
       max: 30,
+      // Jede Registrierung schickt eine Mail an eine fremde oder eigene Adresse.
+      customRules: {
+        '/sign-up/email': { window: MINUTE, max: config.SIGN_UP_LIMIT_PER_MINUTE },
+      },
     },
     hooks: {
       // Vor der Route, nicht erst beim Speichern: Bei bekannter Adresse legt die
@@ -225,6 +233,13 @@ export function createAuth({
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path !== '/sign-up/email' && ctx.path !== '/update-user') return;
         const body = ctx.body as { name?: unknown } | undefined;
+        // Über die API lässt sich nur der Name ändern, nicht etwa image.
+        if (ctx.path === '/update-user' && Object.keys(body ?? {}).some((key) => key !== 'name')) {
+          throw new APIError('BAD_REQUEST', {
+            message: 'Nur der Name lässt sich ändern.',
+            code: 'FIELD_NOT_ALLOWED',
+          });
+        }
         if (body?.name === undefined) return;
         const name = userNameSchema.safeParse(body.name);
         if (!name.success) {

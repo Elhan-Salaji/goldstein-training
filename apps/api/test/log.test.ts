@@ -167,6 +167,33 @@ describe('WEB_APP_URL', () => {
   });
 });
 
+describe('Adressen der Web-App in Produktion', () => {
+  const production = (overrides: Record<string, string>) =>
+    testConfig({ NODE_ENV: 'production', SMTP_URL: 'smtps://u:p@mail.example:465', ...overrides });
+
+  it.each([
+    'http://goldsteinpt.de',
+    'https://localhost',
+    'https://app.localhost:8443',
+    'https://127.0.0.1',
+    'https://[::1]',
+    'https://goldsteinpt.de,http://localhost:8081',
+  ])('startet nicht mit WEB_ORIGINS=%s', (value) => {
+    expect(() => production({ WEB_ORIGINS: value })).toThrow(/WEB_ORIGINS$/);
+  });
+
+  it('prüft auch WEB_APP_URL', () => {
+    expect(() => production({ WEB_APP_URL: 'http://goldsteinpt.de/app' })).toThrow(/WEB_APP_URL/);
+    expect(production({ WEB_APP_URL: 'https://goldsteinpt.de/app' }).WEB_APP_URL).toBeDefined();
+  });
+
+  it('begrenzt die Registrierungen je Minute auf höchstens 10', () => {
+    expect(production({ SIGN_UP_LIMIT_PER_MINUTE: '10' }).SIGN_UP_LIMIT_PER_MINUTE).toBe(10);
+    expect(() => production({ SIGN_UP_LIMIT_PER_MINUTE: '11' })).toThrow(/SIGN_UP_LIMIT/);
+    expect(testConfig().SIGN_UP_LIMIT_PER_MINUTE).toBe(5);
+  });
+});
+
 describe('SMTP_URL in Produktion', () => {
   const production = (url: string) => testConfig({ NODE_ENV: 'production', SMTP_URL: url });
 

@@ -8,7 +8,8 @@ export const READY_TIMEOUT_MS = 2000;
 const ping = (db: Database) =>
   (db as Database & { $client: pg.Pool }).$client.query({
     text: 'select 1',
-    // Beendet auch die Abfrage und verwirft die Verbindung.
+    // Beendet das Warten und verwirft die Verbindung. In PostgreSQL läuft die
+    // Abfrage höchstens bis zum statement_timeout weiter.
     query_timeout: READY_TIMEOUT_MS,
   } as pg.QueryConfig);
 
