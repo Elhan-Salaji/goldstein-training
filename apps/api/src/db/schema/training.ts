@@ -163,6 +163,7 @@ export const routine = pgTable(
     ...sync(),
   },
   (table) => [
+    index().on(table.sourceRoutineId),
     unique().on(table.id, table.userId),
     index().on(table.userId, table.serverSeq),
     foreignKey({
@@ -194,6 +195,8 @@ export const routineExercise = pgTable(
     ...sync(),
   },
   (table) => [
+    index().on(table.routineId),
+    index().on(table.exerciseId),
     unique().on(table.id, table.userId),
     index().on(table.userId, table.serverSeq),
     foreignKey({
@@ -219,6 +222,7 @@ export const routineSet = pgTable(
     ...sync(),
   },
   (table) => [
+    index().on(table.routineExerciseId),
     index().on(table.userId, table.serverSeq),
     foreignKey({
       columns: [table.routineExerciseId, table.userId],
@@ -248,6 +252,7 @@ export const workout = pgTable(
     ...sync(),
   },
   (table) => [
+    index().on(table.routineId),
     unique().on(table.id, table.userId),
     index().on(table.userId, table.serverSeq),
     index().on(table.userId, table.startedAt),
@@ -283,6 +288,8 @@ export const workoutExercise = pgTable(
     ...sync(),
   },
   (table) => [
+    index().on(table.workoutId),
+    index().on(table.exerciseId),
     unique().on(table.id, table.userId),
     index().on(table.userId, table.serverSeq),
     index().on(table.userId, table.exerciseId),
@@ -322,6 +329,7 @@ export const workoutSet = pgTable(
     ...sync(),
   },
   (table) => [
+    index().on(table.workoutExerciseId),
     index().on(table.userId, table.serverSeq),
     foreignKey({
       columns: [table.workoutExerciseId, table.userId],
