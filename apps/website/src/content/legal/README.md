@@ -3,7 +3,7 @@
 | Datei                       | Inhalt                                       | Stand                            |
 | --------------------------- | -------------------------------------------- | -------------------------------- |
 | `impressum.html`            | Impressum nach § 5 DDG und § 18 MStV         | 05.12.2026, Entwurf zur Freigabe |
-| `datenschutzerklarung.html` | Datenschutzerklärung für Website und App     | 24.12.2026, Entwurf zur Freigabe |
+| `datenschutzerklarung.html` | Datenschutzerklärung für Website und App     | 25.12.2026, Entwurf zur Freigabe |
 | `nutzungsbedingungen.html`  | Nutzungsbedingungen der App (neu, #110)      | 05.12.2026, Entwurf zur Freigabe |
 | `cookie-richtlinie.html`    | Was Website und Web-App im Browser speichern | 05.12.2026, Entwurf zur Freigabe |
 

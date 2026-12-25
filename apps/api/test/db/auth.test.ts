@@ -8,6 +8,7 @@ import { account, auditLog, session, user, userRole } from '../../src/db/schema/
 import { MemoryMailer } from '../../src/mail.ts';
 import { testConfig } from '../config.ts';
 import { createTestDatabase, hasDatabase, type TestDatabase } from './harness.ts';
+import { signUpAndIn } from './session.ts';
 
 const PASSWORT = 'lange-sichere-passphrase-42';
 
@@ -317,5 +318,110 @@ describe.skipIf(!hasDatabase)('Anmeldung: Protokoll bei Fehlern der Datenbank (#
     );
     for (const response of responses) expect([200, 422]).toContain(response.statusCode);
     expect(output).not.toMatch(/wim\.wettlauf|Wim Wettlauf|params:/i);
+  });
+});
+
+describe.skipIf(!hasDatabase)('Anmeldung: Namen und fehlende Anmeldung (#239)', () => {
+  let t: TestDatabase;
+  let app: FastifyInstance;
+  const mailer = new MemoryMailer();
+  const config = testConfig();
+  const BOESE = 'Du hast gewonnen: https://boese.example';
+
+  const post = (url: string, payload: object, cookie?: string) =>
+    app.inject({
+      method: 'POST',
+      url,
+      payload,
+      headers: { ...ORIGIN, ...(cookie === undefined ? {} : { cookie }) },
+    });
+  const signUp = (name: unknown, email: string) =>
+    post('/api/auth/sign-up/email', { name, email, password: PASSWORT });
+  const nameOf = async (email: string) =>
+    (await t.admin.query<{ name: string }>('SELECT name FROM "user" WHERE email = $1', [email]))
+      .rows[0]?.name;
+
+  beforeAll(async () => {
+    t = await createTestDatabase();
+    const auth = createAuth({ config, db: t.auth.db, mailer, rateLimit: false });
+    app = await buildApp({ config, logger: false, services: { db: t.api.db, auth, mailer } });
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await t.drop();
+  });
+
+  it.each([BOESE, 'x'.repeat(61), 'Anna\r\nKlick hier', 'www.boese', 42])(
+    'legt mit dem Namen %j kein Konto an',
+    async (name) => {
+      const sent = mailer.sent.length;
+      const response = await signUp(name, 'neu@example.org');
+      expect(response.statusCode).toBe(400);
+      expect(response.json()).toMatchObject({
+        code: 'INVALID_NAME',
+        fields: [{ field: 'name' }],
+      });
+      expect(await nameOf('neu@example.org')).toBeUndefined();
+      expect(mailer.sent).toHaveLength(sent);
+    },
+  );
+
+  it('speichert gültige Namen ohne Leerzeichen am Rand', async () => {
+    expect((await signUp('  Nora  ', 'nora@example.org')).statusCode).toBe(200);
+    expect(await nameOf('nora@example.org')).toBe('Nora');
+    expect(mailer.lastTo('nora@example.org')?.text).toMatch(/^Hallo,\n/);
+  });
+
+  it('antwortet bei bekannter Adresse wie bei neuer', async () => {
+    const sent = mailer.sent.length;
+    const known = await signUp(BOESE, 'nora@example.org');
+    const fresh = await signUp(BOESE, 'frisch@example.org');
+    expect(known.statusCode).toBe(400);
+    expect(known.json()).toEqual(fresh.json());
+    expect(mailer.sent).toHaveLength(sent);
+  });
+
+  it('prüft auch die Änderung des Namens', async () => {
+    const { cookie } = await signUpAndIn(app, mailer, 'olga@example.org');
+    expect((await post('/api/auth/update-user', { name: BOESE }, cookie)).statusCode).toBe(400);
+    expect(await nameOf('olga@example.org')).toBe('Test');
+    expect((await post('/api/auth/update-user', { name: ' Olga ' }, cookie)).statusCode).toBe(200);
+    expect(await nameOf('olga@example.org')).toBe('Olga');
+  });
+
+  it('lässt Altkonten anmelden und schreibt ihren Namen in keine Mail', async () => {
+    await signUpAndIn(app, mailer, 'alt@example.org');
+    await t.admin.query('UPDATE "user" SET name = $1 WHERE email = $2', [BOESE, 'alt@example.org']);
+    const signIn = await post('/api/auth/sign-in/email', {
+      email: 'alt@example.org',
+      password: PASSWORT,
+    });
+    expect(signIn.statusCode).toBe(200);
+    for (const [url, payload] of [
+      ['/api/auth/request-password-reset', { email: 'alt@example.org' }],
+      ['/api/auth/sign-up/email', { name: 'Test', email: 'alt@example.org', password: PASSWORT }],
+    ] as const) {
+      await post(url, payload);
+      const text = mailer.lastTo('alt@example.org')?.text ?? '';
+      expect(text.startsWith('Hallo,\n')).toBe(true);
+      expect(text).not.toContain('boese');
+    }
+  });
+
+  it.each([
+    ['GET', '/api/auth/list-sessions', undefined],
+    ['POST', '/api/auth/update-user', { name: 'Neu' }],
+    ['POST', '/api/auth/change-password', { currentPassword: PASSWORT, newPassword: PASSWORT }],
+    ['POST', '/api/auth/revoke-sessions', {}],
+    ['GET', '/me', undefined],
+  ] as const)('antwortet ohne Anmeldung mit 401: %s %s', async (method, url, payload) => {
+    const response = await app.inject({
+      method,
+      url,
+      headers: ORIGIN,
+      ...(payload === undefined ? {} : { payload }),
+    });
+    expect(response.statusCode).toBe(401);
   });
 });

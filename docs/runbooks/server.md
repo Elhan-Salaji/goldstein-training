@@ -322,7 +322,7 @@ Dann in dieser Reihenfolge, vor dem Umschalten (ADR 0017, Umschaltplan Schritt 1
 
    Danach die privaten Schlüssel vom Mac löschen oder in den Passwort-Manager legen.
 
-5. **SMTP** in `/srv/goldstein/api.env`: Passwort in `SMTP_URL` eintragen, Form `smtps://noreply%40goldsteinpt.de:PASSWORT@smtp.hostinger.com:465`. Keine Parameter anhängen, die TLS abschalten (`requireTLS=false`, `secure=false`, `ignoreTLS=true`, `opportunisticTLS=true`, `tls.rejectUnauthorized=false`, `host`, `service`): Damit startet die API in Produktion nicht (`apps/api/src/config.ts`).
+5. **SMTP** in `/srv/goldstein/api.env`: Passwort in `SMTP_URL` eintragen, Form `smtps://noreply%40goldsteinpt.de:PASSWORT@smtp.hostinger.com:465`. Keine Parameter anhängen (nichts ab einem `?`): Damit startet die API in Produktion nicht (`apps/api/src/config.ts`).
 6. **DNS** in hPanel nach ADR 0017, Tabelle „DNS am Umschalttag“: erst TTL senken und warten, dann `staging` (A und AAAA).
 7. **Variable `WEBSITE_ZIEL` = `server`** unter Settings → Secrets and variables → Actions → Variables. Ab dann lädt „Staging“ bei jedem passenden Merge hoch.
 8. **Nach dem Livegang** (Umschaltplan Schritt 10): Variable `WEBSITE_LIVE_AUF_SERVER` = `ja`.

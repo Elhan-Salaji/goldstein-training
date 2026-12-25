@@ -1,6 +1,6 @@
 # Verzeichnis der Verarbeitungstätigkeiten
 
-Nach Art. 30 Abs. 1 DSGVO. Internes Dokument, nicht zur Veröffentlichung. Stand 24.12.2026, Entwurf zur Freigabe durch Furkan.
+Nach Art. 30 Abs. 1 DSGVO. Internes Dokument, nicht zur Veröffentlichung. Stand 25.12.2026, Entwurf zur Freigabe durch Furkan.
 
 **Verantwortlicher:** M. Furkan Altuntas, Goldstein Personal Training, Balthasar-Neumann-Str. 67, 70437 Stuttgart, info@goldsteinpt.de, +49 176 7466069.
 
@@ -42,11 +42,11 @@ Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde
 ### 3. Konto und Anmeldung in der App
 
 - **Zweck:** Konto führen, Anmeldung, Schutz vor Missbrauch
-- **Betroffene:** Nutzerinnen und Nutzer der App
-- **Daten:** Name, E-Mail, Passwort-Hash, 2FA-Geheimnis (verschlüsselt), Sitzungen mit IP-Adresse und User-Agent, Rate-Limit-Zähler mit IP-Adresse, Protokoll mit pseudonymisierter IP (HMAC)
+- **Betroffene:** Nutzerinnen und Nutzer der App, Personen, deren E-Mail-Adresse jemand anderes bei der Registrierung angegeben hat
+- **Daten:** Name, E-Mail, Passwort-Hash, 2FA-Geheimnis (verschlüsselt), Sitzungen mit IP-Adresse und User-Agent, Rate-Limit-Zähler mit IP-Adresse, Zähler je Zieladresse gegen Mailflut (HMAC der E-Mail-Adresse, Art der Mail, Anzahl, Ende des Zeitfensters), Protokoll mit pseudonymisierter IP (HMAC). Programm-Protokoll der API: Zeitpunkt, Methode, Pfad, Status und bereinigte Fehler, ohne IP-Adresse; Pfade können interne Kennungen von Konten und Inhalten enthalten (pseudonym). Datenbankprotokoll: Zeitpunkt, Fehlercode und Meldung, keine Detailzeilen, Abfragen oder Parameter; einzelne Meldungen können einen ungültigen Eingabewert nennen
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b, Sicherheit lit. f und Art. 32
 - **Empfänger:** netcup (Server), Hostinger (Mailversand), Pwned Passwords von Have I Been Pwned (nur die ersten fünf Zeichen des SHA-1-Hashes, kein Personenbezug)
-- **Löschung:** Konto bei Kontolöschung sofort, nie bestätigte Konten nach 7 Tagen. Sitzungen einen Tag nach Ablauf, Rate-Limit nach einem Tag, Protokoll nach einem Jahr (`app.aufraeumen`, stündlich)
+- **Löschung:** Konto bei Kontolöschung sofort, nie bestätigte Konten nach 7 Tagen. Sitzungen einen Tag nach Ablauf, Rate-Limit nach einem Tag, Zähler je Zieladresse spätestens rund einen Tag nach Ablauf seines Zeitfensters von einer Stunde, auch nach Löschung des Kontos, Protokoll nach einem Jahr (`app.aufraeumen`, stündlich). Programm- und Datenbankprotokoll je Container höchstens 5 Dateien zu 10 MB, ältere Einträge werden überschrieben
 
 ### 4. Trainingsdaten
 
@@ -73,7 +73,7 @@ Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde
 - **Betroffene:** Kundinnen und Kunden, Trainer
 - **Daten:** Verknüpfung mit Status, Einwilligung mit Version, Feedback, zugewiesene Routinen. Der Trainer sieht Workouts, Routinen, Rekorde, Statistiken und Körpermaße (falls vorhanden)
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a, für Körpermaße Art. 9 Abs. 2 lit. a
-- **Empfänger:** der gewählte Trainer
+- **Empfänger:** netcup (Server), der gewählte Trainer
 - **Löschung:** Einblick endet sofort mit der Freigabe, Daten bei Kontolöschung
 
 ### 7. Community
@@ -103,7 +103,7 @@ Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde
 - **Verschlüsselung:** TLS für Website, Web-App und API. 2FA-Geheimnisse verschlüsselt, Passwörter als Hash (Better Auth).
 - **Zugriffskontrolle:** Row Level Security in PostgreSQL und Prüfung in der API (ADR 0007). Admins und Trainer nur mit Zwei-Faktor-Anmeldung. Datenbank ohne Zugang aus dem Internet.
 - **Server:** SSH nur mit Schlüssel für zwei Benutzer, Firewall, automatische Sicherheitsupdates, Container ohne root und mit schreibgeschütztem Dateisystem (ADR 0016).
-- **Datensparsamkeit:** keine IP-Adressen in Programm-Logs, keine Zugriffsprotokolle in Caddy, automatische Löschfristen (`app.aufraeumen`), keine Analyse- und Werbedienste.
+- **Datensparsamkeit:** keine IP-Adressen in Programm-Logs, Deploy-Protokolle (Server und GitHub) bei Datenbankfehlern nur mit Migration, Fehlercode, Constraint und Tabelle, keine Zugriffsprotokolle in Caddy, automatische Löschfristen (`app.aufraeumen`), keine Analyse- und Werbedienste.
 - **Verfügbarkeit:** Keine Sicherung. Bei Ausfall können Konten und Trainingsdaten endgültig verloren gehen (Art. 32 Abs. 1 lit. b und c). Offen: Die Risikoannahme durch den Verantwortlichen steht noch aus. Die Sicherung wird vor Öffnung der Web-App eingerichtet.
 - **Entwicklung:** Code-Review per Pull Request, automatische Prüfungen (Tests, SAST, Abhängigkeiten, Secrets), keine echten Daten in Tests.
 - **Vorfälle:** Meldung an den LfDI Baden-Württemberg innerhalb von 72 Stunden (Art. 33), Ablauf in `SECURITY.md`.

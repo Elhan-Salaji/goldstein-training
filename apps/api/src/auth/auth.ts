@@ -5,8 +5,9 @@
  * Nur diese Rolle sieht Sessions, Passwort-Hashes und 2FA-Geheimnisse.
  */
 import { createHmac } from 'node:crypto';
+import { NAME_MESSAGE, userNameSchema } from '@gt/contracts';
 import { betterAuth } from 'better-auth';
-import { APIError } from 'better-auth/api';
+import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { bearer, haveIBeenPwned } from 'better-auth/plugins';
 import { sql } from 'drizzle-orm';
@@ -23,7 +24,8 @@ import {
   user,
   verification,
 } from '../db/schema/index.ts';
-import type { Mailer } from '../mail.ts';
+import { greeting, type Mailer, type MailMessage } from '../mail.ts';
+import { createMailLimit, type MailKind } from './mail-limit.ts';
 import { hashPassword, verifyPassword } from './password.ts';
 
 /** Diesen Header setzt nur unser Fastify-Handler, Werte vom Client werden ersetzt. */
@@ -79,6 +81,15 @@ export function createAuth({
     });
   };
 
+  const mailAllowed = createMailLimit(db, config.BETTER_AUTH_SECRET);
+  // Über dem Limit passiert nichts, die Antwort nach außen bleibt dieselbe.
+  const sendLimited = async (kind: MailKind, mail: MailMessage): Promise<void> => {
+    if (await mailAllowed(kind, mail.to)) await mailer.send(mail);
+  };
+  // Eine unbestätigte Adresse kann fremd sein: dort kein frei gewählter Name.
+  const greetingFor = (u: { name: string; emailVerified: boolean }) =>
+    greeting(u.emailVerified ? u.name : '');
+
   return betterAuth({
     appName: 'Goldstein Training',
     baseURL: config.PUBLIC_API_URL,
@@ -114,19 +125,19 @@ export function createAuth({
       revokeSessionsOnPasswordReset: true,
       resetPasswordTokenExpiresIn: 60 * MINUTE,
       sendResetPassword: ({ user: u, url }) =>
-        mailer.send({
+        sendLimited('passwort', {
           to: u.email,
           subject: 'Passwort zurücksetzen',
-          text: `Hallo ${u.name},\n\nüber diesen Link setzt du ein neues Passwort für Goldstein Training:\n${url}\n\nDer Link gilt eine Stunde. Wenn du das nicht angefordert hast, ignoriere diese Mail. Dein Passwort bleibt dann unverändert.\n\nGoldstein Personal Training`,
+          text: `${greetingFor(u)}\n\nüber diesen Link setzt du ein neues Passwort für Goldstein Training:\n${url}\n\nDer Link gilt eine Stunde. Wenn du das nicht angefordert hast, ignoriere diese Mail. Dein Passwort bleibt dann unverändert.\n\nGoldstein Personal Training`,
         }),
       onPasswordReset: ({ user: u }) => audit('passwort_zurueckgesetzt', u.id),
       // Registrierung mit bekannter Adresse: gleiche Antwort wie bei neuer Adresse,
       // der Inhaber bekommt einen Hinweis statt einer zweiten Bestätigung.
       onExistingUserSignUp: ({ user: u }) =>
-        mailer.send({
+        sendLimited('konto-vorhanden', {
           to: u.email,
           subject: 'Du hast schon ein Konto',
-          text: `Hallo ${u.name},\n\njemand wollte mit deiner E-Mail-Adresse ein neues Konto bei Goldstein Training anlegen. Du hast schon eins. Wenn du dein Passwort vergessen hast, setze es in der App zurück.\n\nGoldstein Personal Training`,
+          text: `${greetingFor(u)}\n\njemand wollte mit deiner E-Mail-Adresse ein neues Konto bei Goldstein Training anlegen. Du hast schon eins. Wenn du dein Passwort vergessen hast, setze es in der App zurück.\n\nGoldstein Personal Training`,
         }),
     },
     emailVerification: {
@@ -136,10 +147,10 @@ export function createAuth({
       autoSignInAfterVerification: false,
       expiresIn: 60 * MINUTE,
       sendVerificationEmail: ({ user: u, url }) =>
-        mailer.send({
+        sendLimited('bestaetigung', {
           to: u.email,
           subject: 'Bitte bestätige deine E-Mail-Adresse',
-          text: `Hallo ${u.name},\n\nbitte bestätige deine E-Mail-Adresse für Goldstein Training:\n${url}\n\nDer Link gilt eine Stunde. Wenn du dich nicht registriert hast, ignoriere diese Mail.\n\nGoldstein Personal Training`,
+          text: `${greetingFor(u)}\n\nbitte bestätige deine E-Mail-Adresse für Goldstein Training:\n${url}\n\nDer Link gilt eine Stunde. Wenn du dich nicht registriert hast, ignoriere diese Mail.\n\nGoldstein Personal Training`,
         }),
     },
     user: {
@@ -157,7 +168,7 @@ export function createAuth({
           await mailer.send({
             to: u.email,
             subject: 'Dein Konto wurde gelöscht',
-            text: `Hallo ${u.name},\n\ndein Konto bei Goldstein Training und alle Trainingsdaten wurden gelöscht. Wenn du das nicht warst, melde dich bitte unter info@goldsteinpt.de.\n\nGoldstein Personal Training`,
+            text: `${greeting(u.name)}\n\ndein Konto bei Goldstein Training und alle Trainingsdaten wurden gelöscht. Wenn du das nicht warst, melde dich bitte unter info@goldsteinpt.de.\n\nGoldstein Personal Training`,
           });
         },
       },
@@ -173,6 +184,25 @@ export function createAuth({
       storage: 'database',
       window: MINUTE,
       max: 30,
+    },
+    hooks: {
+      // Vor der Route, nicht erst beim Speichern: Bei bekannter Adresse legt die
+      // Registrierung nichts an und antwortete sonst anders als bei neuer.
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== '/sign-up/email' && ctx.path !== '/update-user') return;
+        const body = ctx.body as { name?: unknown } | undefined;
+        if (body?.name === undefined) return;
+        const name = userNameSchema.safeParse(body.name);
+        if (!name.success) {
+          const message = name.error.issues[0]?.message ?? NAME_MESSAGE;
+          throw new APIError('BAD_REQUEST', {
+            message,
+            code: 'INVALID_NAME',
+            fields: [{ field: 'name', message }],
+          });
+        }
+        return { context: { body: { ...body, name: name.data } } };
+      }),
     },
     databaseHooks: {
       user: {

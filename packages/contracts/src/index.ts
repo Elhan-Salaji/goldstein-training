@@ -15,4 +15,5 @@ export * from './milestones.ts';
 export * from './sync.ts';
 export * from './trainer.ts';
 export * from './community.ts';
+export * from './names.ts';
 export * from './features.ts';
