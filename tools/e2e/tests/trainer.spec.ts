@@ -7,6 +7,7 @@ import {
   grantRole,
   signIn,
   visible,
+  confirmClick,
 } from './helpers.ts';
 
 test('Trainer und Kunde: Anfrage mit Freigabe, Zwei-Faktor, Feedback, Routine, Beenden', async ({
@@ -132,7 +133,7 @@ test('Trainer und Kunde: Anfrage mit Freigabe, Zwei-Faktor, Feedback, Routine, B
   await clientPage.goto('mein-trainer');
   await expect(visible(clientPage.getByText('Verbunden', { exact: true }))).toBeVisible();
   await visible(clientPage.getByRole('button', { name: 'Verbindung beenden …' })).click();
-  await visible(clientPage.getByRole('button', { name: 'Beenden' })).click();
+  await confirmClick(visible(clientPage.getByRole('button', { name: 'Beenden' })));
   await expect(
     visible(clientPage.getByRole('heading', { name: 'Trainer anfragen' })),
   ).toBeVisible();

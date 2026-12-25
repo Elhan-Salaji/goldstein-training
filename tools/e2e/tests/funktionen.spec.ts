@@ -7,6 +7,7 @@ import {
   grantRole,
   signIn,
   visible,
+  confirmClick,
 } from './helpers.ts';
 
 /** Körpermaße sind zum Start aus (#110), ein Admin schaltet sie ein und wieder aus. */
@@ -96,7 +97,7 @@ test('Funktionen: Körpermaße ein- und ausschalten', async ({ browser }) => {
 
     // Nach dem Bestätigen liegt der Fokus auf der Nachbarzeile, beim letzten Wert auf „Speichern“.
     const confirm = visible(noraPage.getByRole('button', { name: 'Löschen', exact: true }));
-    await confirm.click();
+    await confirmClick(confirm);
     await expect(remove('119')).toBeFocused();
     await expect(remove('118')).toHaveCount(0);
     const values = await call<{ id: string; value: number }[]>(
@@ -110,9 +111,23 @@ test('Funktionen: Körpermaße ein- und ausschalten', async ({ browser }) => {
     await noraPage.reload();
     await remove('81,5').click();
     await expect(visible(question('81,5'))).toBeFocused();
-    await confirm.click();
+    await confirmClick(confirm);
     await expect(visible(noraPage.getByText('Noch keine Werte.'))).toBeVisible();
     await expect(save).toBeFocused();
+
+    // Funktion aus: Ohne „Speichern“ geht der Fokus nach dem letzten Wert auf die Überschrift.
+    await visible(noraPage.getByLabel(/ heute$/)).fill('80,5');
+    await save.click();
+    await expect(visible(noraPage.getByText(/: 80,5$/))).toBeVisible();
+    await off();
+    await noraPage.reload();
+    await remove('80,5').click();
+    await expect(visible(question('80,5'))).toBeFocused();
+    await confirmClick(confirm);
+    await expect(visible(noraPage.getByText('Noch keine Werte.'))).toBeVisible();
+    await expect(
+      visible(noraPage.getByRole('heading', { name: 'Körpermaße', level: 1 })),
+    ).toBeFocused();
   } finally {
     await off();
   }
