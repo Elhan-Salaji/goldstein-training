@@ -3,6 +3,7 @@ import { NO_HEADER_TITLE } from '../ui/header-title.tsx';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { download } from '../account/download.ts';
+import { NameForm } from '../account/NameForm.tsx';
 import { api, errorText } from '../lib/api.ts';
 import { hasFeature } from '../lib/features.ts';
 import { LEGAL_URLS } from '../lib/legal.ts';
@@ -72,6 +73,10 @@ export default function Account() {
           </TextLink>
         ))}
       </Card>
+
+      <Section title="Name">
+        <NameForm current={me.name} onSaved={refresh} />
+      </Section>
 
       <Section title="Rechtliches">
         <CardList>

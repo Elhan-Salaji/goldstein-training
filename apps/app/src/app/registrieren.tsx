@@ -1,3 +1,4 @@
+import { MAX_NAME_LENGTH } from '@gt/contracts';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
@@ -7,10 +8,13 @@ import {
   emailProblem,
   fieldOfProblem,
   type FormField,
+  nameProblem,
   passwordProblem,
 } from '../account/forms.ts';
-import { api, errorText } from '../lib/api.ts';
+import { MailLimitHint } from '../account/MailLimitHint.tsx';
+import { api, ApiError, errorText } from '../lib/api.ts';
 import { LEGAL_URLS } from '../lib/legal.ts';
+import { announce } from '../ui/a11y.ts';
 import { Card } from '../ui/Card.tsx';
 import { AuthScreen } from '../ui/AuthScreen.tsx';
 import { Body, Button, Field, TextLink } from '../ui/components.tsx';
@@ -26,14 +30,15 @@ export default function SignUp() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
+  // Von der API abgelehnter Name: Die Meldung gehört ans Feld, egal wie sie lautet.
+  const [refusedName, setRefusedName] = useState('');
   const reveal = useReveal();
 
   const submit = () => {
-    const problem =
-      (name.trim() === '' ? 'Bitte gib deinen Namen ein.' : null) ??
-      emailProblem(email) ??
-      passwordProblem(password, repeat);
+    const problem = nameProblem(name) ?? emailProblem(email) ?? passwordProblem(password, repeat);
     if (problem !== null) {
+      // Dieselbe Meldung noch einmal: erneut ansagen.
+      if (problem === error) announce(problem);
       setError(problem);
       reveal.request();
       return;
@@ -50,6 +55,9 @@ export default function SignUp() {
         setSent(true);
       })
       .catch((caught: unknown) => {
+        setRefusedName(
+          caught instanceof ApiError && caught.code === 'INVALID_NAME' ? caught.message : '',
+        );
         setError(errorText(caught));
         reveal.request();
       })
@@ -58,8 +66,10 @@ export default function SignUp() {
       });
   };
 
-  const errorFor = (field: FormField) => (fieldOfProblem(error) === field ? error : undefined);
-  const formError = fieldOfProblem(error) === null ? error : '';
+  const errorField: FormField | null =
+    error !== '' && error === refusedName ? 'name' : fieldOfProblem(error);
+  const errorFor = (field: FormField) => (errorField === field ? error : undefined);
+  const formError = errorField === null ? error : '';
 
   return (
     <AuthScreen title="Registrieren" reveal={reveal}>
@@ -70,6 +80,7 @@ export default function SignUp() {
           <Notice kind="success">
             {`Fast geschafft. Wir haben dir eine Mail an ${email.trim()} geschickt. Bestätige darin deine Adresse, danach kannst du dich anmelden. Der Link gilt eine Stunde.`}
           </Notice>
+          <MailLimitHint />
           <TextLink href="/anmelden">Zur Anmeldung</TextLink>
         </>
       ) : (
@@ -81,6 +92,7 @@ export default function SignUp() {
               value={name}
               onChangeText={setName}
               autoComplete="name"
+              maxLength={MAX_NAME_LENGTH}
               error={errorFor('name')}
             />
             <Field
