@@ -187,3 +187,9 @@ export async function enableTwoFactor(page: Page, password: string): Promise<voi
   await visible(page.getByLabel('Code aus der App', { exact: true })).fill(totp(secret));
   await visible(page.getByRole('button', { name: 'Aktivieren' })).click();
 }
+
+/** Rückfrage bestätigen: erst nach der Mindestwartezeit, wie ein Mensch, der sie liest. */
+export async function confirmClick(button: Locator): Promise<void> {
+  await button.page().waitForTimeout(600);
+  await button.click();
+}

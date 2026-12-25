@@ -10,7 +10,7 @@ import { moveFocus, useReturnFocus } from '../ui/a11y.ts';
 import { NO_HEADER_TITLE } from '../ui/header-title.tsx';
 import { Redirect, Stack } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View, type ViewInstance } from 'react-native';
+import { StyleSheet, Text, View, type TextInstance, type ViewInstance } from 'react-native';
 import {
   formatDate,
   formatValue,
@@ -47,10 +47,12 @@ export default function BodyMeasurements() {
   const [asked, setAsked] = useState('');
   // Nach dem letzten Wert geht der Fokus auf „Speichern“, sobald der Button wieder bedienbar ist.
   const saveButton = useRef<ViewInstance>(null);
+  // Ist die Funktion aus, gibt es „Speichern“ nicht: dann die Überschrift.
+  const heading = useRef<TextInstance>(null);
   const [focusSave, setFocusSave] = useState(false);
   useEffect(() => {
     if (!focusSave || busy) return;
-    moveFocus(saveButton.current);
+    moveFocus(saveButton.current ?? heading.current);
     setFocusSave(false);
   }, [focusSave, busy]);
   // Jedes Antippen baut die Rückfrage neu auf: Sie holt sich Fokus und Bild auch dann,
@@ -168,7 +170,7 @@ export default function BodyMeasurements() {
   return (
     <Screen reveal={reveal}>
       <Stack.Screen options={{ title: 'Körpermaße', ...NO_HEADER_TITLE }} />
-      <Heading>Körpermaße</Heading>
+      <Heading ref={heading}>Körpermaße</Heading>
       <View role="radiogroup" aria-label="Messwert" style={styles.chips}>
         {BODY_METRICS.map((key) => (
           <Chip

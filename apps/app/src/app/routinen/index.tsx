@@ -2,11 +2,11 @@
  * Routinen: starten, bearbeiten, neu anlegen, in Ordnern ordnen und kopieren.
  * Ordner gehen auf dem Handy auch ohne Netz (lokale API, Sync).
  */
-import { useReturnFocus } from '../../ui/a11y.ts';
+import { moveFocus, useReturnFocus } from '../../ui/a11y.ts';
 import type { Folder, RoutineDetail, RoutineSummary } from '@gt/contracts';
 import { router, Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useState, useRef } from 'react';
+import { Pressable, StyleSheet, Text, View, type ViewInstance } from 'react-native';
 import { api, errorText } from '../../lib/api.ts';
 import { countLabel } from '../../lib/format.ts';
 import { groupRoutines } from '../../routines/folders.ts';
@@ -44,6 +44,7 @@ export default function RoutineListScreen() {
   // Nach „Behalten“ zurück zum Menüknopf des Ordners.
   const [asked, setAsked] = useState<string | null>(null);
   const trigger = useReturnFocus(confirmDelete !== null);
+  const newFolder = useRef<ViewInstance>(null);
 
   const load = useCallback(async () => {
     const [routines, loaded] = await Promise.all([
@@ -129,6 +130,7 @@ export default function RoutineListScreen() {
           }}
         />
         <Button
+          ref={newFolder}
           label="Neuer Ordner"
           variant="secondary"
           onPress={() => {
@@ -169,7 +171,10 @@ export default function RoutineListScreen() {
           cancelLabel="Behalten"
           onConfirm={() => {
             const { id } = confirmDelete;
+            // Der Ordner verschwindet samt Menüknopf: Fokus auf „Neuer Ordner“.
+            setAsked(null);
             setConfirmDelete(null);
+            moveFocus(newFolder.current);
             run(() => api('DELETE', `/routine-folders/${id}`));
           }}
           onCancel={() => {
