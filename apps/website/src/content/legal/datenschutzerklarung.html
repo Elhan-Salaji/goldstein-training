@@ -30,6 +30,7 @@
 <li><p><b>Geleakte Passwörter:</b> Bei der Registrierung und beim Ändern des Passworts prüfen wir, ob das Passwort in bekannten Datenlecks vorkommt. Dafür schickt der Server nur die ersten fünf Zeichen eines Hash-Werts des Passworts an den Dienst „Pwned Passwords“ von Have I Been Pwned und vergleicht die Antwort selbst. Weder das Passwort noch deine E-Mail-Adresse verlassen dabei den Server.</p></li>
 <li><p><b>Sitzungen:</b> Nach der Anmeldung speichern wir eine Sitzung mit IP-Adresse und Browser- bzw. Gerätekennung, um Missbrauch deines Kontos erkennen zu können. Eine Sitzung läuft nach sieben Tagen ohne Nutzung ab und wird einen Tag danach gelöscht.</p></li>
 <li><p><b>Schutz gegen das Durchprobieren von Passwörtern:</b> Wir zählen Anmeldeversuche pro IP-Adresse. Die Zähler löschen wir nach einem Tag. Auch Anfragen an die App-Schnittstelle zählen wir je IP-Adresse, höchstens eine Stunde im Arbeitsspeicher.</p></li>
+<li><p><b>Schutz vor unerwünschten E-Mails:</b> Damit niemand ein fremdes Postfach mit unseren E-Mails überflutet, schicken wir an eine Adresse höchstens drei E-Mails derselben Art pro Stunde, zum Beispiel zum Zurücksetzen des Passworts. Dafür speichern wir einen Zähler mit der pseudonymisierten E-Mail-Adresse (HMAC). Das gilt auch, wenn jemand anderes deine Adresse eingegeben hat. Den Zähler löschen wir spätestens rund einen Tag nach Ablauf der Stunde.</p></li>
 <li><p><b>Zwei-Faktor-Anmeldung:</b> Trainer und Admins melden sich zusätzlich mit einer Authenticator-App an. Das dafür nötige Geheimnis speichern wir verschlüsselt.</p></li>
 <li><p><b>Protokoll:</b> Anmeldungen sowie Aktionen von Admins und Trainern (zum Beispiel eine Sperre oder eine angenommene Trainer-Anfrage) halten wir in einem Protokoll fest, die IP-Adresse dabei nur pseudonymisiert (HMAC). Die Einträge löschen wir nach einem Jahr.</p></li>
 </ul>
@@ -76,6 +77,7 @@
 <tr><td>Körpermaße</td><td>bis zum Widerruf der Einwilligung oder bis zur Löschung des Kontos</td></tr>
 <tr><td>Sitzungen mit IP-Adresse und Gerätekennung</td><td>bis einen Tag nach Ablauf der Sitzung</td></tr>
 <tr><td>Zähler gegen das Durchprobieren von Passwörtern</td><td>ein Tag</td></tr>
+<tr><td>Zähler gegen zu viele E-Mails an eine Adresse (pseudonymisiert)</td><td>bis spätestens rund einen Tag nach Ablauf der Stunde</td></tr>
 <tr><td>Protokoll über Anmeldungen und Aktionen von Admins und Trainern</td><td>ein Jahr</td></tr>
 <tr><td>Protokolle des Servers</td><td>bis sie beim Erreichen einer festen Größe überschrieben werden</td></tr>
 <tr><td>Zähler gegen Formular-Spam auf der Website</td><td>höchstens eine Stunde, nur im Arbeitsspeicher</td></tr>
