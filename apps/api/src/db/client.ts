@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
+import { logError } from '../log.ts';
 import * as schema from './schema/index.ts';
 
 export type Database = NodePgDatabase<typeof schema>;
@@ -11,11 +12,27 @@ export interface DatabaseHandle {
   pool: pg.Pool;
 }
 
+/**
+ * Ohne Handler beendet ein 'error' den Prozess, etwa wenn PostgreSQL beim
+ * Deploy neu startet. Der Pool ersetzt tote Verbindungen selbst.
+ */
+export function keepAlive(pool: pg.Pool): void {
+  // Ruhende Verbindungen.
+  pool.on('error', (error) => {
+    logError('Datenbankverbindung verloren', error);
+  });
+  // Ausgeliehene: Die laufende Abfrage scheitert und wird dort geloggt.
+  pool.on('connect', (client) => {
+    client.on('error', () => undefined);
+  });
+}
+
 export function createDatabase(
   connectionString: string,
   options: pg.PoolConfig = {},
 ): DatabaseHandle {
   const pool = new pg.Pool({ connectionString, max: 10, ...options });
+  keepAlive(pool);
   return { db: drizzle({ client: pool, schema, casing: 'snake_case' }), pool };
 }
 

@@ -90,6 +90,12 @@ export function loggableError(error: unknown): unknown {
   return describe(error, 0, false);
 }
 
+/** Für Stellen ohne Request-Logger, im selben Format wie pino. */
+export function logError(msg: string, error: unknown): void {
+  const line = JSON.stringify({ level: 50, time: Date.now(), msg, err: loggableError(error) });
+  process.stderr.write(`${line}\n`);
+}
+
 /**
  * Für die Option logger.log von Better Auth. Ohne sie schreibt die Bibliothek
  * Fehler samt Parametern auf die Konsole. Von den Zusätzen bleiben nur Fehler,

@@ -7,10 +7,15 @@
  * - auth: nur für Better Auth. Sieht Sessions, Passwort-Hashes und
  *   2FA-Geheimnisse, sonst nichts.
  */
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { DrizzleQueryError } from 'drizzle-orm';
+import { readMigrationFiles } from 'drizzle-orm/migrator';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
+import { maskText } from '../log.ts';
+import { keepAlive } from './client.ts';
 
 export const ROLES = ['migrator', 'api', 'auth'] as const;
 export type RoleName = (typeof ROLES)[number];
@@ -60,11 +65,69 @@ export async function setupRoles(
 
 export const migrationsFolder = fileURLToPath(new URL('../../drizzle', import.meta.url));
 
+export class MigrationError extends Error {
+  readonly migration: string | undefined;
+
+  constructor(migration: string | undefined, cause: unknown) {
+    super('Migration gescheitert', { cause });
+    this.migration = migration;
+  }
+}
+
+/** Name der ersten offenen Migration, die die gescheiterte Anweisung enthält. */
+async function failedMigration(pool: pg.Pool, error: unknown): Promise<string | undefined> {
+  if (!(error instanceof DrizzleQueryError)) return undefined;
+  try {
+    const { rows } = await pool.query<{ last: string | null }>(
+      'SELECT max(created_at) AS last FROM drizzle.__drizzle_migrations',
+    );
+    const last = Number(rows[0]?.last ?? 0);
+    const index = readMigrationFiles({ migrationsFolder }).findIndex(
+      (file) => file.folderMillis > last && file.sql.includes(error.query),
+    );
+    const journal = JSON.parse(
+      await readFile(`${migrationsFolder}/meta/_journal.json`, 'utf8'),
+    ) as { entries: { tag: string }[] };
+    return journal.entries[index]?.tag;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Meldung für .deploy.log und das Protokoll in GitHub. Meldung, Detail, Abfrage
+ * und Parameter von PostgreSQL können Daten enthalten und fehlen deshalb.
+ */
+export function describeSetupError(error: unknown): string {
+  const migration = error instanceof MigrationError ? error.migration : undefined;
+  const failed = error instanceof MigrationError ? error.cause : error;
+  const database = failed instanceof DrizzleQueryError ? failed.cause : failed;
+  const { code, constraint, table, severity } = (database ?? {}) as Partial<
+    Record<'code' | 'constraint' | 'table' | 'severity', string>
+  >;
+  const fields = Object.entries({
+    Migration: migration,
+    Code: code,
+    Constraint: constraint,
+    Tabelle: table,
+  })
+    .filter(([, value]) => value !== undefined)
+    .map(([name, value]) => `${name} ${value ?? ''}`);
+  // Eigene Meldungen und Verbindungsfehler kommen nicht aus der Datenbank.
+  if (severity === undefined && !(failed instanceof DrizzleQueryError) && failed instanceof Error) {
+    fields.push(maskText(failed.message));
+  }
+  return `Datenbank-Einrichtung gescheitert: ${fields.join(', ')}`;
+}
+
 /** Führt alle offenen Migrationen aus. Die Verbindung muss als migrator laufen. */
 export async function runMigrations(connection: pg.PoolConfig): Promise<void> {
   const pool = new pg.Pool({ ...connection, max: 1 });
+  keepAlive(pool);
   try {
     await migrate(drizzle({ client: pool }), { migrationsFolder });
+  } catch (error) {
+    throw new MigrationError(await failedMigration(pool, error), error);
   } finally {
     await pool.end();
   }
