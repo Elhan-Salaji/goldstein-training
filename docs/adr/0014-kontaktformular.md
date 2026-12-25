@@ -54,5 +54,5 @@ Mit ADR 0017 entfällt das PHP-Skript. Caddy reicht `/kontakt` auf goldsteinpt.d
 
 - **Protokoll:** Ins API-Log kommen weder Query-Strings noch der Code aus dem Reset-Link. Fehler erscheinen nur mit ausgewählten Feldern, Datenbankfehler ohne Meldung und Parameter. Better Auth schreibt über denselben Weg. Das PostgreSQL-Log ist davon nicht erfasst.
 - **Versand:** Nach 45 s insgesamt schließt die API die Verbindung.
-- **SMTP in Produktion:** `smtp://` zu einem fremden Server sendet nur mit STARTTLS. Lokale Dienste (`localhost`, Docker-Namen ohne Punkt) sind ausgenommen. Jede Query an der `SMTP_URL` verhindert den Start.
+- **SMTP in Produktion:** `smtp://` zu einem fremden Server sendet nur mit STARTTLS. Ausgenommen sind `localhost`, Loopback-Adressen und `mailpit` aus der Probe in Compose. Jede Query an der `SMTP_URL` verhindert den Start.
 - **Felder:** Steuerzeichen und Zeilentrenner werden in der Mail zu Leerzeichen.

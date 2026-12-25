@@ -173,6 +173,10 @@ describe('SMTP_URL in Produktion', () => {
     ['smtp://[2001:db8::1]:25', true],
     ['smtp://167772161:25', true],
     ['smtp://0x0a000001:25', true],
+    ['smtp://localhost:1025', false],
+    ['smtp://127.boese.example:25', true],
+    ['smtp://127.0.0.1.boese.example:25', true],
+    ['smtp://mailserver:25', true],
   ])('startet mit %s, STARTTLS Pflicht: %s', (url, required) => {
     expect(requiresStartTls(production(url))).toBe(required);
   });

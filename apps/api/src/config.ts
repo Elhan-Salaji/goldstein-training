@@ -14,12 +14,9 @@ const origins = z
   )
   .pipe(z.array(z.url({ protocol: /^https?$/ })).min(1));
 
-/** Docker-Dienstnamen (ohne Punkt) und der eigene Rechner: kein Weg über fremde Netze. */
+/** Eigener Rechner und der Mailserver der Probe aus Compose: kein Weg über fremde Netze. */
 function isLocalHost(host: string): boolean {
-  if (host.startsWith('[')) return host === '[::1]';
-  // Eine Zahl ohne Punkt ist eine IPv4-Adresse, kein Dienstname.
-  if (/^(\d+|0x[\da-f]*)$/i.test(host)) return false;
-  return !host.includes('.') || host.startsWith('127.');
+  return ['localhost', '[::1]', 'mailpit'].includes(host) || /^127(\.\d{1,3}){3}$/.test(host);
 }
 
 /** In Produktion sendet smtp:// an fremde Server nur mit STARTTLS. */
