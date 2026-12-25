@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { call, collectErrors, confirmedAccount, signIn, visible } from './helpers.ts';
+import { call, collectErrors, confirmedAccount, signIn, visible, confirmClick } from './helpers.ts';
 
 test('Favoriten und Routinen-Ordner: markieren, Ordner anlegen, verschieben, kopieren, löschen', async ({
   page,
@@ -56,7 +56,7 @@ test('Favoriten und Routinen-Ordner: markieren, Ordner anlegen, verschieben, kop
   await expect(visible(page.getByRole('heading', { name: 'Unterkörper' }))).toBeVisible();
   await visible(page.getByRole('button', { name: 'Ordner Unterkörper: Aktionen' })).click();
   await visible(page.getByRole('button', { name: 'Löschen' })).click();
-  await visible(page.getByRole('button', { name: 'Ordner löschen' })).click();
+  await confirmClick(visible(page.getByRole('button', { name: 'Ordner löschen' })));
   await expect(page.getByRole('heading', { name: 'Unterkörper' })).toHaveCount(0);
   const routines = await call<{ name: string; folderId: string | null }[]>(
     page,

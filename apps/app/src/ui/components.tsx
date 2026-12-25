@@ -24,7 +24,9 @@ import {
   type TextInputProps,
   View,
   type ViewInstance,
+  type TextInstance,
 } from 'react-native';
+import { pressAllowed } from './press-guard.ts';
 import { spaceKey, useAnnounce } from './a11y.ts';
 import { Icon, type IconName } from './icons.tsx';
 import { longTextProps, longTextStyle } from './long-text.ts';
@@ -75,9 +77,24 @@ export function Row({
 }
 
 /** Seitenüberschrift eines Reiters, rechts höchstens eine Symbol-Aktion. */
-export function Heading({ children, action }: { children: ReactNode; action?: ReactNode }) {
+export function Heading({
+  children,
+  action,
+  ref,
+}: {
+  children: ReactNode;
+  action?: ReactNode;
+  /** Für die Überschrift als Fokusziel, z. B. wenn die letzte Zeile gelöscht ist. */
+  ref?: Ref<TextInstance>;
+}) {
   const title = (
-    <Text role="heading" aria-level={1} {...longTextProps} style={[styles.heading, longTextStyle]}>
+    <Text
+      {...(ref === undefined ? {} : { ref, accessible: true, ...({ tabIndex: -1 } as object) })}
+      role="heading"
+      aria-level={1}
+      {...longTextProps}
+      style={[styles.heading, longTextStyle]}
+    >
       {children}
     </Text>
   );
@@ -150,7 +167,13 @@ export function Button({
       // Feste Kennung für UI-Tests (Maestro), auch wenn eine Überschrift gleich lautet.
       testID={`button:${name}`}
       disabled={locked}
-      onPress={onPress}
+      onPress={
+        variant === 'danger'
+          ? () => {
+              if (pressAllowed()) onPress();
+            }
+          : onPress
+      }
       style={(state) => {
         const look = buttonLook(variant, { ...pressState(state), disabled });
         return [

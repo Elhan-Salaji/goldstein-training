@@ -1,6 +1,6 @@
 /** Rückfragen im laufenden Workout (#220): Abbruch per Knopf und Escape, Bestätigung. */
-import { expect, type Page, test } from '@playwright/test';
-import { call, collectErrors, confirmedAccount, signIn, visible } from './helpers.ts';
+import { expect, type Locator, type Page, test } from '@playwright/test';
+import { call, collectErrors, confirmedAccount, signIn, visible, confirmClick } from './helpers.ts';
 
 async function startedWorkout(page: Page, name: string) {
   const exercise = await call<{ id: string }>(page, 'POST', '/exercises', {
@@ -91,7 +91,7 @@ test('„Fertig“ mit offenen Sätzen fragt nach', async ({ page }) => {
   }
 
   await finish.click();
-  await visible(page.getByRole('button', { name: 'Trotzdem beenden' })).click();
+  await confirmClick(visible(page.getByRole('button', { name: 'Trotzdem beenden' })));
   await expect(page).toHaveURL(/zusammenfassung$/);
 
   // Bei 320 px bleiben Zahl und Einheit in einer Zeile.
@@ -149,7 +149,7 @@ test('„Übung entfernen“ fragt nur bei eingetragenen Sätzen nach', async ({
   await expect(menu('E2E Ziehen')).toBeFocused();
 
   await remove('E2E Ziehen');
-  await visible(page.getByRole('button', { name: 'Entfernen', exact: true })).click();
+  await confirmClick(visible(page.getByRole('button', { name: 'Entfernen', exact: true })));
   await expect(menu('E2E Ziehen')).toHaveCount(0);
   await expect(visible(page.getByText('Füge die erste Übung hinzu, um loszulegen.'))).toBeVisible();
   expect(errors).toEqual([]);
@@ -192,11 +192,11 @@ test('Zwei Übungen nacheinander entfernen: Fokus, Fußbutton, Nachbar', async (
   // Die untere Übung zuerst: Die obere wird noch abgefragt, also „Übung hinzufügen“.
   const confirm = visible(page.getByRole('button', { name: 'Entfernen', exact: true }));
   const add = visible(page.getByRole('button', { name: '+ Übung hinzufügen' }));
-  await confirm.click();
+  await confirmClick(confirm);
   await expect(question('E2E Zwei')).toHaveCount(0);
   await expect(question('E2E Eins')).toBeVisible();
   await expect(add).toBeFocused();
-  await confirm.click();
+  await confirmClick(confirm);
   await expect(question('E2E Eins')).toHaveCount(0);
   await expect(add).toBeFocused();
 });
@@ -220,7 +220,7 @@ test('Nach dem Entfernen bekommt die Nachbarübung den Fokus', async ({ page }) 
   await visible(page.getByRole('button', { name: 'Optionen für E2E Vorne' })).press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();
   await visible(page.getByRole('button', { name: 'Übung entfernen' })).press('Enter');
-  await visible(page.getByRole('button', { name: 'Entfernen', exact: true })).click();
+  await confirmClick(visible(page.getByRole('button', { name: 'Entfernen', exact: true })));
   await expect(
     visible(page.getByRole('button', { name: 'Optionen für E2E Hinten' })),
   ).toBeFocused();
@@ -243,4 +243,318 @@ test('Ein alter Satzfehler verdeckt die Meldung zu „Fertig“ nicht', async ({
   await expect(setError).toBeVisible();
   await visible(page.getByRole('button', { name: 'Fertig', exact: true })).click();
   await expect(visible(page.getByText(/^Hake mindestens einen Satz ab/))).toBeVisible();
+});
+
+/** Zwei oder drei Klicks an derselben Stelle, wie bei einem schnellen Doppelklick. */
+async function multiClick(page: Page, target: Locator, count: number, gap: number) {
+  await target.scrollIntoViewIfNeeded();
+  const box = await target.boundingBox();
+  if (box === null) throw new Error('Ziel nicht sichtbar');
+  for (let index = 1; index <= count; index += 1) {
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { clickCount: index });
+    if (index < count) await page.waitForTimeout(gap);
+  }
+}
+
+function deletions(page: Page): string[] {
+  const seen: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'DELETE') seen.push(request.url());
+  });
+  return seen;
+}
+
+const GAPS = [50, 80, 150];
+const WIDTHS = [320, 390, 440];
+const NAMES = ['E2E Klick A', 'E2E Klick B', 'E2E Klick C'];
+
+/** Workout mit drei Übungen, je ein abgehakter Satz. */
+async function threeExercises(page: Page, account: string) {
+  await signIn(page, await confirmedAccount(account));
+  const { exercise, workout, startedAt } = await startedWorkout(page, NAMES[0] ?? '');
+  const ids = [exercise.id];
+  for (const name of NAMES.slice(1)) {
+    const created = await call<{ id: string }>(page, 'POST', '/exercises', {
+      translations: { de: { name } },
+      exerciseType: 'weight_reps',
+    });
+    ids.push(created.id);
+  }
+  const content = {
+    name: 'Klick',
+    notes: '',
+    startedAt,
+    endedAt: null,
+    exercises: ids.map((id) => block(id, [set(true)])),
+  };
+  await call(page, 'PUT', `/workouts/${workout.id}`, content);
+  return { workout, content };
+}
+
+const discardButton = (page: Page) =>
+  visible(page.getByRole('button', { name: 'Workout verwerfen' }));
+const discardQuestion = (page: Page) =>
+  visible(page.getByText('Das Workout und alle Sätze', { exact: false }));
+
+test('Mehrfachklick und gehaltene Taste verwerfen das Workout nicht', async ({ page }) => {
+  const { workout } = await threeExercises(page, 'Klara Klick');
+  const deleted = deletions(page);
+  const discard = discardButton(page);
+  const question = discardQuestion(page);
+  const confirm = visible(page.getByRole('button', { name: 'Verwerfen', exact: true }));
+
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`workout/${workout.id}`);
+    for (const gap of GAPS) {
+      for (const count of [2, 3]) {
+        // Ganz nach unten gescrollt: So rückt „Verwerfen“ unter den Zeiger.
+        await discard.evaluate((node) => {
+          node.scrollIntoView({ block: 'end' });
+        });
+        await multiClick(page, discard, count, gap);
+        await expect(question).toBeVisible();
+        await visible(page.getByRole('button', { name: 'Behalten' })).click();
+        // Ruhe: Abgewiesene Klicks halten auch den Auslöser noch kurz gesperrt.
+        await page.waitForTimeout(600);
+      }
+    }
+    for (const name of NAMES) {
+      await expect(
+        visible(page.getByRole('button', { name: `Optionen für ${name}` })),
+      ).toBeVisible();
+    }
+  }
+  expect(deleted).toEqual([]);
+
+  // Enter doppelt und gehalten auf dem fokussierten Bestätigen-Knopf.
+  await discard.press('Enter');
+  await expect(question).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(confirm).toBeFocused();
+  await expect(confirm).not.toHaveAttribute('aria-disabled', 'true');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  for (let repeat = 0; repeat < 20; repeat += 1) {
+    await page.keyboard.down('Enter');
+    await page.waitForTimeout(50);
+  }
+  await page.keyboard.up('Enter');
+  await expect(question).toBeVisible();
+  expect(deleted).toEqual([]);
+
+  // Nach der Wartezeit löscht ein Doppelklick genau einmal.
+  await multiClick(page, confirm, 2, 80);
+  await expect.poll(() => deleted.length).toBe(1);
+  await page.waitForTimeout(600);
+  expect(deleted).toHaveLength(1);
+});
+
+test('Mehrfachklick auf „Entfernen“ trifft nichts Nachgerücktes', async ({ page }) => {
+  const { workout, content } = await threeExercises(page, 'Rudi Rutsch');
+  const deleted = deletions(page);
+  const menu = (name: string) =>
+    visible(page.getByRole('button', { name: `Optionen für ${name}` }));
+  const askRemove = async (name: string) => {
+    await menu(name).press('Enter');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await visible(page.getByRole('button', { name: 'Übung entfernen' })).press('Enter');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(visible(page.getByText(`„${name}“ entfernen?`))).toBeFocused();
+  };
+  const confirm = visible(page.getByRole('button', { name: 'Entfernen', exact: true }));
+
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`workout/${workout.id}`);
+
+    // Sofort doppelt geklickt: Die Rückfrage bleibt, die Übung auch.
+    for (const gap of GAPS) {
+      for (const count of [2, 3]) {
+        await askRemove('E2E Klick C');
+        await multiClick(page, confirm, count, gap);
+        await expect(visible(page.getByText('„E2E Klick C“ entfernen?'))).toBeVisible();
+        await visible(page.getByRole('button', { name: 'Behalten' })).click();
+      }
+    }
+
+    // Nach der Wartezeit: genau diese Übung geht, „Workout verwerfen“ rückt nach und bleibt zu.
+    for (const [name, gap, count] of [
+      ['E2E Klick C', 80, 2],
+      ['E2E Klick B', 150, 3],
+    ] as const) {
+      await askRemove(name);
+      await page.waitForTimeout(600);
+      await multiClick(page, confirm, count, gap);
+      await expect(menu(name)).toHaveCount(0);
+      await expect(discardQuestion(page)).toHaveCount(0);
+      await expect(discardButton(page)).toBeVisible();
+    }
+    await expect(menu('E2E Klick A')).toBeVisible();
+    await expect
+      .poll(async () => {
+        const saved = await call<{ exercises: unknown[] }>(page, 'GET', `/workouts/${workout.id}`);
+        return saved.exercises.length;
+      })
+      .toBe(1);
+    await call(page, 'PUT', `/workouts/${workout.id}`, content);
+  }
+  expect(deleted).toEqual([]);
+});
+
+test('Fokus bleibt nach dem Entfernen und Löschen auf der Seite', async ({ page }) => {
+  const account = await confirmedAccount('Fina Fokus');
+  await signIn(page, account);
+  const { exercise, workout, startedAt } = await startedWorkout(page, 'E2E Leer A');
+  const second = await call<{ id: string }>(page, 'POST', '/exercises', {
+    translations: { de: { name: 'E2E Leer B' } },
+    exerciseType: 'weight_reps',
+  });
+  await call(page, 'PUT', `/workouts/${workout.id}`, {
+    name: 'Leer',
+    notes: '',
+    startedAt,
+    endedAt: null,
+    exercises: [block(exercise.id, [set(false)]), block(second.id, [set(false)])],
+  });
+  await page.goto(`workout/${workout.id}`);
+  const removeEmpty = async (name: string) => {
+    await visible(page.getByRole('button', { name: `Optionen für ${name}` })).press('Enter');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await visible(page.getByRole('button', { name: 'Übung entfernen' })).press('Enter');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  };
+  await removeEmpty('E2E Leer A');
+  await expect(
+    visible(page.getByRole('button', { name: 'Optionen für E2E Leer B' })),
+  ).toBeFocused();
+  await removeEmpty('E2E Leer B');
+  await expect(visible(page.getByRole('button', { name: '+ Übung hinzufügen' }))).toBeFocused();
+
+  await call(page, 'POST', '/routine-folders', { name: 'Weg', position: 0 });
+  await page.goto('routinen');
+  await visible(page.getByRole('button', { name: 'Ordner Weg: Aktionen' })).press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await visible(page.getByRole('button', { name: 'Löschen' })).press('Enter');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await confirmClick(visible(page.getByRole('button', { name: 'Ordner löschen' })));
+  await expect(visible(page.getByText('Weg', { exact: true }))).toHaveCount(0);
+  await expect(visible(page.getByRole('button', { name: 'Neuer Ordner' }))).toBeFocused();
+});
+
+/** Schnelle Folge an derselben Stelle, mit dem Finger oder der Maus. */
+async function burst(
+  page: Page,
+  point: { x: number; y: number },
+  pointer: 'touch' | 'mouse',
+  count: number,
+  gap: number,
+) {
+  for (let index = 1; index <= count; index += 1) {
+    if (pointer === 'touch') await page.touchscreen.tap(point.x, point.y);
+    else await page.mouse.click(point.x, point.y, { clickCount: index });
+    if (index < count) await page.waitForTimeout(gap);
+  }
+}
+
+async function pointOn(target: Locator) {
+  const box = await target.boundingBox();
+  if (box === null) throw new Error('Ziel nicht sichtbar');
+  return { x: box.x + 30, y: box.y + box.height / 2 };
+}
+
+const SCREENS = [
+  { width: 320, height: 640 },
+  { width: 390, height: 740 },
+  { width: 412, height: 839 },
+];
+
+test('Schnelles Tippen auf „Workout verwerfen“ löscht nie, auch langsamer als ein Doppelklick', async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const { workout } = await threeExercises(page, 'Toni Tipp');
+  const deleted = deletions(page);
+  const discard = discardButton(page);
+  const question = discardQuestion(page);
+
+  for (const screen of SCREENS) {
+    await page.setViewportSize(screen);
+    await page.goto(`workout/${workout.id}`);
+    for (const pointer of ['touch', 'mouse'] as const) {
+      for (const gap of [150, 250, 300, 450]) {
+        // Fünf Drücke: Der dritte und vierte stecken darin, jedes DELETE wird mitgezählt.
+        await discard.evaluate((node) => {
+          node.scrollIntoView({ block: 'end' });
+        });
+        await burst(page, await pointOn(discard), pointer, 5, gap);
+        await expect(question).toBeInViewport({ ratio: 1 });
+        await page.waitForTimeout(600);
+        await visible(page.getByRole('button', { name: 'Behalten' })).click();
+        await expect(question).toHaveCount(0);
+        expect(deleted, `${String(screen.width)} ${pointer} ${String(gap)} ms`).toEqual([]);
+      }
+    }
+  }
+
+  // Ein einzelner zu früher Druck, dann einer nach Ruhe: genau ein DELETE.
+  await discard.click();
+  const confirm = visible(page.getByRole('button', { name: 'Verwerfen', exact: true }));
+  await page.waitForTimeout(200);
+  await confirm.click();
+  await page.waitForTimeout(550);
+  expect(deleted).toEqual([]);
+  await confirm.click();
+  await expect.poll(() => deleted.length).toBe(1);
+  await page.waitForTimeout(600);
+  expect(deleted).toHaveLength(1);
+});
+
+test('Eigene Übung: Mehrfachklick im Menü löscht nicht', async ({ page }) => {
+  await signIn(page, await confirmedAccount('Ewa Eigen'));
+  const exercise = await call<{ id: string }>(page, 'POST', '/exercises', {
+    translations: { de: { name: 'E2E Eigene' } },
+    exerciseType: 'weight_reps',
+  });
+  const deleted = deletions(page);
+  const options = visible(page.getByRole('button', { name: 'Optionen für die Übung' }));
+  const question = visible(page.getByText('„E2E Eigene“ löschen?', { exact: false }));
+
+  for (const width of [320, 390, 440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`uebung/${exercise.id}`);
+    for (const count of [2, 3]) {
+      for (const gap of [80, 250]) {
+        await options.click();
+        const item = visible(page.getByRole('button', { name: 'Löschen', exact: true }));
+        await expect(item).toBeVisible();
+        // Das Blatt fährt ein, erst dann steht der Eintrag.
+        await page.waitForTimeout(400);
+        await burst(page, await pointOn(item), count === 2 ? 'touch' : 'mouse', count, gap);
+        await expect(question).toBeVisible();
+        // Was unter dem Blatt lag (z. B. „Zu Routine hinzufügen“), darf offen sein.
+        await page.goto(`uebung/${exercise.id}`);
+        expect(deleted).toEqual([]);
+      }
+    }
+  }
+
+  await options.click();
+  await visible(page.getByRole('button', { name: 'Löschen', exact: true })).click();
+  await expect(question).toBeFocused();
+  await visible(page.getByRole('button', { name: 'Behalten' })).click();
+  await expect(options).toBeFocused();
+  await options.click();
+  await visible(page.getByRole('button', { name: 'Löschen', exact: true })).click();
+  await expect(question).toBeFocused();
+  await page.waitForTimeout(600);
+  await burst(
+    page,
+    await pointOn(visible(page.getByRole('button', { name: 'Übung löschen' }))),
+    'mouse',
+    2,
+    80,
+  );
+  await expect(page).toHaveURL(/\/uebungen$/);
+  expect(deleted).toHaveLength(1);
 });

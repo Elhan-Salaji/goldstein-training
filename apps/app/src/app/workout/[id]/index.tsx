@@ -4,6 +4,7 @@
  * ersetzt das in der Handy-App später.
  */
 import { announce, moveFocus, useReturnFocus } from '../../../ui/a11y.ts';
+import { whenFocusFree } from '../../../ui/overlay.ts';
 import type {
   ExerciseStats,
   ExerciseSummary,
@@ -465,15 +466,15 @@ export default function WorkoutScreen() {
                   ...(asking ? [exercise.key] : []),
                 ]);
               }}
-              onRemove={(confirmed) => {
+              onRemove={() => {
                 change(removeExercise(draft, exerciseIndex));
-                if (!confirmed) return;
                 // Fokus auf die Nachbarübung, ohne Nachbarn auf „Übung hinzufügen“.
                 const neighbour =
                   draft.exercises[exerciseIndex + 1] ?? draft.exercises[exerciseIndex - 1];
                 // Wird der Nachbar selbst gerade abgefragt, hat er keinen Menüknopf.
                 if (neighbour === undefined || removing.includes(neighbour.key)) {
-                  moveFocus(addButton.current);
+                  // Erst wenn das Menü zu ist, sonst holt es sich den Fokus zurück.
+                  whenFocusFree(() => requestAnimationFrame(() => moveFocus(addButton.current)));
                 } else setFocusExercise(neighbour.key);
               }}
             />

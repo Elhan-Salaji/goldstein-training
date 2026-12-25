@@ -26,7 +26,8 @@ import { Card, CardList, ListRow, StatTile, StatTiles } from '../../ui/Card.tsx'
 import { Body, Button, Chip, Label, Loading, Section, SectionTitle } from '../../ui/components.tsx';
 import { ActionSheet } from '../../ui/ActionSheet.tsx';
 import { IconButton, Tabs } from '../../ui/controls.tsx';
-import { EmptyState, LoadError, Notice } from '../../ui/feedback.tsx';
+import { useReturnFocus } from '../../ui/a11y.ts';
+import { ConfirmPanel, EmptyState, LoadError, Notice } from '../../ui/feedback.tsx';
 import { LineChart } from '../../ui/LineChart.tsx';
 import { ScreenHeader } from '../../ui/ScreenHeader.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
@@ -58,6 +59,8 @@ export default function ExerciseScreen() {
   const [notice, setNotice] = useState('');
   const [menu, setMenu] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const optionsButton = useReturnFocus(confirmDelete);
 
   // Bei jedem Fokus neu laden, z. B. nach dem Bearbeiten einer eigenen Übung (#143).
   useFocusEffect(
@@ -115,6 +118,19 @@ export default function ExerciseScreen() {
     );
   };
 
+  const remove = () => {
+    setDeleting(true);
+    setError('');
+    api('DELETE', `/exercises/${exercise.id}`)
+      .then(() => {
+        router.replace('/uebungen');
+      })
+      .catch((caught: unknown) => {
+        setError(errorText(caught));
+        setDeleting(false);
+      });
+  };
+
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <Stack.Screen options={{ headerShown: false, title: exercise.name }} />
@@ -136,6 +152,7 @@ export default function ExerciseScreen() {
             />
             {exercise.own && (
               <IconButton
+                ref={optionsButton}
                 icon="more"
                 label="Optionen für die Übung"
                 onPress={() => {
@@ -167,31 +184,20 @@ export default function ExerciseScreen() {
           setMenu(false);
         }}
       />
-      <ActionSheet
-        title={
-          confirmDelete
-            ? `„${exercise.name}“ löschen? Deine Workouts mit dieser Übung bleiben erhalten.`
-            : null
-        }
-        actions={[
-          {
-            label: 'Übung löschen',
-            danger: true,
-            onPress: () => {
-              api('DELETE', `/exercises/${exercise.id}`)
-                .then(() => {
-                  router.replace('/uebungen');
-                })
-                .catch((caught: unknown) => {
-                  setError(errorText(caught));
-                });
-            },
-          },
-        ]}
-        onClose={() => {
-          setConfirmDelete(false);
-        }}
-      />
+      {confirmDelete && (
+        <View style={styles.confirm}>
+          <ConfirmPanel
+            text={`„${exercise.name}“ löschen? Deine Workouts mit dieser Übung bleiben erhalten.`}
+            confirmLabel="Übung löschen"
+            cancelLabel="Behalten"
+            busy={deleting}
+            onConfirm={remove}
+            onCancel={() => {
+              setConfirmDelete(false);
+            }}
+          />
+        </View>
+      )}
       <Tabs label="Ansicht" tabs={TABS} value={tab} onChange={setTab} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -489,6 +495,13 @@ function RoutinePicker({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.background },
   flex: { flex: 1 },
+  confirm: {
+    width: '100%',
+    maxWidth: layout.appColumnForm,
+    alignSelf: 'center',
+    paddingHorizontal: space[4],
+    paddingBottom: space[3],
+  },
   meta: { ...type.bodySmall, color: color.textMuted },
   small: { ...type.caption, color: color.textMuted },
   strong: { ...type.bodySmallStrong, color: color.textPrimary },

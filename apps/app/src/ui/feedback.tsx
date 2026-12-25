@@ -1,5 +1,5 @@
 /** Rückmeldungen: Hinweis, Speicherstand, Leerzustand, Rückfrage, Fortschritt und Abzeichen. */
-import { type ReactNode, useContext, useEffect, useRef } from 'react';
+import { type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -14,6 +14,7 @@ import { Card } from './Card.tsx';
 import { Button, ErrorText } from './components.tsx';
 import { Icon, type IconName } from './icons.tsx';
 import { whenFocusFree } from './overlay.ts';
+import { ignoreKeyRepeat, noteConfirm, pressAllowed } from './press-guard.ts';
 import { RevealContext } from './reveal.ts';
 import { noticeKind } from './states.ts';
 import { color, radius, size, space, stroke, type } from './theme.ts';
@@ -128,6 +129,7 @@ export function ConfirmPanel({
 }) {
   const panel = useRef<ViewInstance>(null);
   const question = useRef<TextInstance>(null);
+  const [shownAt] = useState(() => Date.now());
   const reveal = useContext(RevealContext);
   // Die Rückfrage ersetzt ihren Auslöser: Fokus hierher, damit sie angesagt wird.
   useEffect(() => {
@@ -148,6 +150,7 @@ export function ConfirmPanel({
   const escape =
     Platform.OS === 'web'
       ? {
+          onKeyDownCapture: ignoreKeyRepeat,
           onKeyDown: (event: { key: string; stopPropagation: () => void }) => {
             if (event.key !== 'Escape' || busy) return;
             event.stopPropagation();
@@ -167,7 +170,17 @@ export function ConfirmPanel({
           {text}
         </Text>
         <View style={styles.actions}>
-          <Button label={confirmLabel} variant="danger" busy={busy} onPress={onConfirm} />
+          <Button
+            label={confirmLabel}
+            variant="danger"
+            busy={busy}
+            // Nicht `disabled`: Der Button behält Fokus, Aussehen und Ansage.
+            onPress={() => {
+              if (!pressAllowed(shownAt)) return;
+              noteConfirm();
+              onConfirm();
+            }}
+          />
           <Button label={cancelLabel} variant="secondary" disabled={busy} onPress={onCancel} />
         </View>
         <ErrorText>{error}</ErrorText>

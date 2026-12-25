@@ -9,6 +9,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { ExerciseThumb } from '../exercises/ExerciseSearch.tsx';
 import { formatRecordValue, RECORD_SHORT } from '../lib/records.ts';
 import { moveFocus, useReturnFocus } from '../ui/a11y.ts';
+import { whenFocusFree } from '../ui/overlay.ts';
 import { ActionSheet } from '../ui/ActionSheet.tsx';
 import { Card, Divider } from '../ui/Card.tsx';
 import { Button, Chip, Label } from '../ui/components.tsx';
@@ -56,7 +57,7 @@ export interface ExerciseBlockProps {
   /** Nach dem Entfernen der Nachbarübung: Fokus auf den Menüknopf. */
   takeFocus: boolean;
   onFocused: () => void;
-  onRemove: (confirmed: boolean) => void;
+  onRemove: () => void;
 }
 
 export function ExerciseBlock(props: ExerciseBlockProps) {
@@ -65,9 +66,19 @@ export function ExerciseBlock(props: ExerciseBlockProps) {
   const { confirmRemove, takeFocus, onFocused } = props;
   const menuButton = useReturnFocus(confirmRemove);
   useEffect(() => {
-    if (!takeFocus) return;
-    moveFocus(menuButton.current);
-    onFocused();
+    if (!takeFocus) return undefined;
+    // Aus dem Menü heraus entfernt: erst wenn das Blatt zu ist.
+    let frame = 0;
+    const cancel = whenFocusFree(() => {
+      frame = requestAnimationFrame(() => {
+        moveFocus(menuButton.current);
+        onFocused();
+      });
+    });
+    return () => {
+      cancel();
+      cancelAnimationFrame(frame);
+    };
   }, [takeFocus, onFocused, menuButton]);
   const shown = metrics.filter((metric) => metric.required);
   const best = bests === undefined ? undefined : headline(bests);
@@ -84,7 +95,7 @@ export function ExerciseBlock(props: ExerciseBlockProps) {
           danger: true,
           onPress: () => {
             if (hasEntries(exercise)) props.onConfirmRemove(true);
-            else props.onRemove(false);
+            else props.onRemove();
           },
         },
         ...(exercise.sets.length > 0
@@ -114,7 +125,7 @@ export function ExerciseBlock(props: ExerciseBlockProps) {
           confirmLabel="Entfernen"
           cancelLabel="Behalten"
           onConfirm={() => {
-            props.onRemove(true);
+            props.onRemove();
           }}
           onCancel={() => {
             props.onConfirmRemove(false);
