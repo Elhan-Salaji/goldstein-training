@@ -42,11 +42,11 @@ Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde
 ### 3. Konto und Anmeldung in der App
 
 - **Zweck:** Konto führen, Anmeldung, Schutz vor Missbrauch
-- **Betroffene:** Nutzerinnen und Nutzer der App
-- **Daten:** Name, E-Mail, Passwort-Hash, 2FA-Geheimnis (verschlüsselt), Sitzungen mit IP-Adresse und User-Agent, Rate-Limit-Zähler mit IP-Adresse, Protokoll mit pseudonymisierter IP (HMAC). Programm-Protokoll der API: Zeitpunkt, Methode, Pfad, Status und bereinigte Fehler, ohne IP-Adresse; Pfade können interne Kennungen von Konten und Inhalten enthalten (pseudonym). Datenbankprotokoll: Zeitpunkt, Fehlercode und Meldung, keine Detailzeilen, Abfragen oder Parameter; einzelne Meldungen können einen ungültigen Eingabewert nennen
+- **Betroffene:** Nutzerinnen und Nutzer der App, Personen, deren E-Mail-Adresse jemand anderes bei der Registrierung angegeben hat
+- **Daten:** Name, E-Mail, Passwort-Hash, 2FA-Geheimnis (verschlüsselt), Sitzungen mit IP-Adresse und User-Agent, Rate-Limit-Zähler mit IP-Adresse, Zähler je Zieladresse gegen Mailflut (HMAC der E-Mail-Adresse, Art der Mail, Anzahl, Ende des Zeitfensters), Protokoll mit pseudonymisierter IP (HMAC). Programm-Protokoll der API: Zeitpunkt, Methode, Pfad, Status und bereinigte Fehler, ohne IP-Adresse; Pfade können interne Kennungen von Konten und Inhalten enthalten (pseudonym). Datenbankprotokoll: Zeitpunkt, Fehlercode und Meldung, keine Detailzeilen, Abfragen oder Parameter; einzelne Meldungen können einen ungültigen Eingabewert nennen
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b, Sicherheit lit. f und Art. 32
 - **Empfänger:** netcup (Server), Hostinger (Mailversand), Pwned Passwords von Have I Been Pwned (nur die ersten fünf Zeichen des SHA-1-Hashes, kein Personenbezug)
-- **Löschung:** Konto bei Kontolöschung sofort, nie bestätigte Konten nach 7 Tagen. Sitzungen einen Tag nach Ablauf, Rate-Limit nach einem Tag, Protokoll nach einem Jahr (`app.aufraeumen`, stündlich). Programm- und Datenbankprotokoll je Container höchstens 5 Dateien zu 10 MB, ältere Einträge werden überschrieben
+- **Löschung:** Konto bei Kontolöschung sofort, nie bestätigte Konten nach 7 Tagen. Sitzungen einen Tag nach Ablauf, Rate-Limit nach einem Tag, Zähler je Zieladresse spätestens rund einen Tag nach Ablauf seines Zeitfensters von einer Stunde, auch nach Löschung des Kontos, Protokoll nach einem Jahr (`app.aufraeumen`, stündlich). Programm- und Datenbankprotokoll je Container höchstens 5 Dateien zu 10 MB, ältere Einträge werden überschrieben
 
 ### 4. Trainingsdaten
 
