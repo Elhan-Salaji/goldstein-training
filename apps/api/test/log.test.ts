@@ -1,11 +1,15 @@
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { inspect } from 'node:util';
 import { DrizzleQueryError } from 'drizzle-orm';
+import nodemailer from 'nodemailer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../src/app.ts';
 import { requiresStartTls } from '../src/config.ts';
 import { authLog, loggableError } from '../src/log.ts';
-import { createSmtpMailer, MailError } from '../src/mail.ts';
+import { createMailer, createSmtpMailer, MailError } from '../src/mail.ts';
 import { startMaintenance } from '../src/maintenance.ts';
-import { testConfig } from './config.ts';
+import { testConfig, testEnv } from './config.ts';
 import { startSmtp } from './smtp.ts';
 
 const dbError = () =>
@@ -181,12 +185,103 @@ describe('SMTP_URL in Produktion', () => {
     'service=gmail',
   ])('startet nicht mit ?%s und nennt den Wert nicht', (parameter) => {
     const url = `smtps://user:geheimwort@smtp.hostinger.com:465?${parameter}`;
-    expect(() => production(url)).toThrow(/SMTP_URL \(In Produktion/);
+    expect(() => production(url)).toThrow(/Ungültige Konfiguration: SMTP_URL \(/);
     expect(() => production(url)).not.toThrow(/geheimwort|hostinger/);
   });
 
   it('lässt außerhalb der Produktion alles zu', () => {
     const config = testConfig({ SMTP_URL: 'smtp://mail.example.org:25?ignoreTLS=true' });
     expect(requiresStartTls(config)).toBe(false);
+  });
+});
+
+describe('Unbrauchbare SMTP_URL', () => {
+  const unusable = [
+    '',
+    'http://u:geheimwort@mail.example.org',
+    'smtps://u:geheimwort?x@mail.example.org:465',
+    'smtps://u:geheimwort#x@mail.example.org:465',
+    'smtps://u:geheimwort/x@mail.example.org:465',
+    // Ziffern vor dem Zeichen: Die URL ist lesbar, aber der Host wäre "u".
+    'smtp://u:12#geheimwort@mail.example.org:587',
+    'smtp://u:12?geheimwort@mail.example.org:587',
+    'smtp://u:12/geheimwort@mail.example.org:587',
+    // Lesbar, aber nodemailer würfe mit der ganzen URL.
+    'smtp://u:geheimwort@%00mail:25',
+    'smtp:geheimwort',
+  ];
+
+  it.each(unusable)('startet nicht mit %j und gibt nichts davon aus', (url) => {
+    let written = '';
+    const spy = vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => {
+      written += String(chunk);
+      return true;
+    });
+    let error: unknown;
+    try {
+      testConfig({ NODE_ENV: 'production', SMTP_URL: url });
+    } catch (thrown) {
+      error = thrown;
+    }
+    spy.mockRestore();
+    expect((error as Error).message).toMatch(/^Ungültige Konfiguration: SMTP_URL \(/);
+    expect(inspect(error, { depth: null }) + written).not.toMatch(/geheimwort|example\.org/);
+  });
+
+  it.each(['smtps://u:geheimwort%3F%23%2F%40@smtp.hostinger.com:465', 'smtp://mailpit:1025/'])(
+    'startet mit %s',
+    (url) => {
+      expect(testConfig({ NODE_ENV: 'production', SMTP_URL: url }).SMTP_URL).toBe(url);
+    },
+  );
+
+  // Wie auf dem Server: Auch die Ausgabe des Prozesses zeigt nichts vom Wert.
+  it.each(['', unusable[2], unusable[3], unusable[4], unusable[5], unusable[8]])(
+    'bricht den Start von server.ts ab: %j',
+    (url = '') => {
+      const run = spawnSync(process.execPath, ['src/server.ts'], {
+        cwd: fileURLToPath(new URL('..', import.meta.url)),
+        // Port 1: Käme der Start doch durch, erreicht er keine echte Datenbank.
+        env: testEnv({
+          NODE_ENV: 'production',
+          SMTP_URL: url,
+          PORT: '38417',
+          DATABASE_URL: 'postgres://api@127.0.0.1:1/test',
+          DATABASE_AUTH_URL: 'postgres://auth@127.0.0.1:1/test',
+        }),
+        encoding: 'utf8',
+        timeout: 15_000,
+      });
+      expect(run.status).toBe(1);
+      expect(run.stderr).toContain('Ungültige Konfiguration: SMTP_URL (');
+      expect(run.stdout + run.stderr).not.toMatch(/geheimwort|example\.org/);
+    },
+    20_000,
+  );
+});
+
+describe('Mailer der API', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    ['production', 'smtp://u:pw@mail.example.org:587', true],
+    ['production', 'smtps://u:pw@mail.example.org:465', false],
+    ['production', 'smtp://mailpit:1025', false],
+    ['development', 'smtp://u:pw@mail.example.org:587', false],
+  ])('übergibt in %s bei %s requireTLS=%s an den Transport', (env, url, required) => {
+    const transport = vi.spyOn(nodemailer, 'createTransport');
+    createMailer(testConfig({ NODE_ENV: env, SMTP_URL: url }));
+    expect(transport).toHaveBeenCalledWith(expect.objectContaining({ requireTLS: required }));
+  });
+
+  it('gibt beim Erzeugen des Transports keine URL weiter', () => {
+    let error: unknown;
+    try {
+      createSmtpMailer('smtp://u:geheimwort@%00mail:25', 'noreply@goldsteinpt.de');
+    } catch (thrown) {
+      error = thrown;
+    }
+    expect((error as Error).message).toBe('Ungültige Konfiguration: SMTP_URL');
+    expect(inspect(error, { depth: null })).not.toContain('geheimwort');
   });
 });

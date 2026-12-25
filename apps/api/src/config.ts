@@ -42,6 +42,27 @@ export function requiresStartTls(config: { NODE_ENV: string; SMTP_URL: string })
   return config.NODE_ENV === 'production' && url.protocol === 'smtp:' && !isLocalHost(url.hostname);
 }
 
+/** Feste Meldung für jeden Fehler an SMTP_URL. Der Wert enthält das Passwort. */
+const SMTP_RULE =
+  'erwartet smtp:// oder smtps:// mit Host, Sonderzeichen im Passwort prozentkodiert, ' +
+  'in Produktion ohne Parameter, die TLS abschalten';
+
+/**
+ * Ein rohes ?, # oder / im Passwort beendet die Autorität: Aus smtp://u:12#…
+ * würde der Host "u". Solche Reste und Hosts, die nodemailer ablehnt (dessen
+ * Fehler die ganze URL enthält), gelten als ungültig.
+ */
+function isSmtpUrl(value: string): boolean {
+  if (!URL.canParse(value) || value.includes('#')) return false;
+  const url = new URL(value);
+  return (
+    (url.protocol === 'smtp:' || url.protocol === 'smtps:') &&
+    /^(\[[\da-fA-F:.]+\]|[\w.-]+)$/.test(url.hostname) &&
+    (url.pathname === '' || url.pathname === '/') &&
+    !url.search.includes('@')
+  );
+}
+
 const configSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   HOST: z.string().default('127.0.0.1'),
@@ -59,7 +80,7 @@ const configSchema = z.object({
   PUBLIC_API_URL: z.url({ protocol: /^https?$/ }),
   // Mindestens 32 Zeichen: openssl rand -hex 32
   BETTER_AUTH_SECRET: z.string().min(32),
-  SMTP_URL: z.url({ protocol: /^smtps?$/ }),
+  SMTP_URL: z.string().refine(isSmtpUrl),
   MAIL_FROM: z.string().min(3),
   // Empfänger der Kontaktformulare der Website.
   CONTACT_TO: z.email(),
@@ -75,12 +96,10 @@ const configSchema = z.object({
 });
 
 const checkedSchema = configSchema.superRefine((config, context) => {
-  if (config.NODE_ENV === 'production' && weakensTls(new URL(config.SMTP_URL))) {
-    context.addIssue({
-      code: 'custom',
-      path: ['SMTP_URL'],
-      message: 'In Produktion darf die URL TLS nicht abschalten (Parameter entfernen)',
-    });
+  // Läuft auch, wenn das Feld schon abgelehnt ist. new URL würfe dann mit dem Wert.
+  if (config.NODE_ENV !== 'production' || !isSmtpUrl(config.SMTP_URL)) return;
+  if (weakensTls(new URL(config.SMTP_URL))) {
+    context.addIssue({ code: 'custom', path: ['SMTP_URL'] });
   }
 });
 
@@ -89,13 +108,10 @@ export type Config = z.infer<typeof configSchema>;
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const result = checkedSchema.safeParse(env);
   if (!result.success) {
-    // Eigene Regeln mit Begründung, sonst nur der Name. Werte nie ausgeben.
-    const fields = result.error.issues
-      .map((issue) =>
-        issue.code === 'custom'
-          ? `${issue.path.join('.')} (${issue.message})`
-          : issue.path.join('.'),
-      )
+    // Nur Namen, bei SMTP_URL dazu die Regel. Nie Werte.
+    const names = new Set(result.error.issues.map((issue) => issue.path.join('.')));
+    const fields = [...names]
+      .map((name) => (name === 'SMTP_URL' ? `${name} (${SMTP_RULE})` : name))
       .join(', ');
     throw new Error(`Ungültige Konfiguration: ${fields}`);
   }

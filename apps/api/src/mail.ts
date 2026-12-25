@@ -3,6 +3,7 @@
  * in Tests an einen Speicher. Inhalte nie ins Log, sie enthalten Links mit Tokens.
  */
 import nodemailer from 'nodemailer';
+import { type Config, requiresStartTls } from './config.ts';
 import { smtpErrorFields } from './log.ts';
 
 export interface MailMessage {
@@ -68,12 +69,19 @@ export function createSmtpMailer(
   from: string,
   { requireTLS = false, timeouts = {}, deadlineMs = SMTP_DEADLINE_MS }: SmtpOptions = {},
 ): Mailer {
-  const transport = nodemailer.createTransport({
-    url: smtpUrl,
-    requireTLS,
-    ...SMTP_TIMEOUTS,
-    ...timeouts,
-  });
+  const transport = (() => {
+    try {
+      return nodemailer.createTransport({
+        url: smtpUrl,
+        requireTLS,
+        ...SMTP_TIMEOUTS,
+        ...timeouts,
+      });
+    } catch {
+      // Ohne cause: nodemailer hängt die URL samt Passwort an den Fehler (input).
+      throw new Error('Ungültige Konfiguration: SMTP_URL');
+    }
+  })();
   return {
     async send(message) {
       // Mit signal schließt nodemailer bei Ablauf auch die Verbindung.
@@ -85,6 +93,13 @@ export function createSmtpMailer(
       }
     },
   };
+}
+
+/** Der Mailer der laufenden API mit den Regeln aus der Konfiguration. */
+export function createMailer(config: Pick<Config, 'NODE_ENV' | 'SMTP_URL' | 'MAIL_FROM'>): Mailer {
+  return createSmtpMailer(config.SMTP_URL, config.MAIL_FROM, {
+    requireTLS: requiresStartTls(config),
+  });
 }
 
 /** Für Tests: merkt sich alle Mails. */

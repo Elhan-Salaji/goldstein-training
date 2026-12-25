@@ -1,18 +1,16 @@
 import { mediaCleanup } from './account/cleanup.ts';
 import { buildApp } from './app.ts';
 import { createAuth } from './auth/auth.ts';
-import { loadConfig, requiresStartTls } from './config.ts';
+import { loadConfig } from './config.ts';
 import { createDatabase } from './db/client.ts';
-import { createSmtpMailer } from './mail.ts';
+import { createMailer } from './mail.ts';
 import { startMaintenance } from './maintenance.ts';
 import { FileStorage } from './media/storage.ts';
 
 const config = loadConfig();
 const api = createDatabase(config.DATABASE_URL);
 const authDb = createDatabase(config.DATABASE_AUTH_URL, { max: 5 });
-const mailer = createSmtpMailer(config.SMTP_URL, config.MAIL_FROM, {
-  requireTLS: requiresStartTls(config),
-});
+const mailer = createMailer(config);
 const storage = new FileStorage(config.MEDIA_DIR);
 const auth = createAuth({
   config,
