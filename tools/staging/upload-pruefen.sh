@@ -61,11 +61,24 @@ done
 install -d -m 700 -o elhan -g elhan /home/elhan/.ssh
 install -m 600 -o elhan -g elhan /tmp/k/elhan.pub /home/elhan/.ssh/authorized_keys
 
+echo "rsync im Container: $(dpkg-query -W -f='${Version}' rsync)"
+
 echo '== Einrichten'
 bash "$einrichten" /tmp/k/live.pub /tmp/k/staging.pub
 if id web &>/dev/null; then nein 'Trockenlauf hat web angelegt'; else ok 'Trockenlauf ändert nichts'; fi
 scheitert 'privater Schlüssel wird abgewiesen' bash "$einrichten" /tmp/k/live /tmp/k/staging.pub
 if grep -q 'PRIVATE KEY' /tmp/aus; then nein 'privater Schlüssel in der Ausgabe'; fi
+scheitert 'abgeschnittener Schlüssel wird abgewiesen' bash "$einrichten" 'ssh-ed25519 AAAA' /tmp/k/staging.pub
+# Ältere rsync-Version vortäuschen
+mkdir /tmp/alt
+printf '#!/bin/sh\necho 3.4.1+ds1-5+deb13u1\n' >/tmp/alt/dpkg-query
+chmod +x /tmp/alt/dpkg-query
+for modus in '' --ausfuehren; do
+  scheitert "altes rsync wird abgewiesen ${modus:-(Trockenlauf)}" env PATH="/tmp/alt:$PATH" \
+    bash "$einrichten" $modus /tmp/k/live.pub /tmp/k/staging.pub
+  if ! grep -q 'rsync ist zu alt' /tmp/aus; then nein 'Meldung zur rsync-Version fehlt'; fi
+done
+if id web &>/dev/null; then nein 'trotzdem geändert'; fi
 scheitert 'zweimal derselbe Schlüssel wird abgewiesen' bash "$einrichten" /tmp/k/live.pub /tmp/k/live.pub
 printf 'GibtEsNicht ja\n' >/etc/ssh/sshd_config.d/99-kaputt.conf
 scheitert 'bei kaputter sshd-Konfiguration passiert nichts' \
@@ -146,8 +159,46 @@ ziel="$(readlink "$wurzel/live/verweis" || true)"
 if [[ "$ziel" == /rsyncd-munged/* ]]; then ok "Symlink entschärft: $ziel"; else nein "Symlink: $ziel"; fi
 rm -f /tmp/bau/verweis
 
-echo '== Nur der eigene Ordner'
 echo boese >/tmp/boese
+echo '== Web-App unter /app'
+mkdir -p /tmp/seite /tmp/seite-mit-app/app
+echo seite >/tmp/seite/index.html
+echo seite >/tmp/seite-mit-app/index.html
+echo eins >/tmp/seite-mit-app/app/index.html
+echo alt >/tmp/seite-mit-app/app/alt.js
+MIT_APP=true gelingt 'Upload mit App' hochladen live /tmp/seite-mit-app
+gelingt 'Upload ohne App' hochladen live /tmp/seite
+if [[ -f "$wurzel/live/app/index.html" && -f "$wurzel/live/app/alt.js" ]]; then ok '/app bleibt stehen'; else nein '/app gelöscht'; fi
+rm /tmp/seite-mit-app/app/alt.js
+echo zweite >/tmp/seite-mit-app/app/index.html
+MIT_APP=true gelingt 'neue App' hochladen live /tmp/seite-mit-app
+if [[ "$(cat "$wurzel/live/app/index.html")" == zweite && ! -e "$wurzel/live/app/alt.js" ]]; then
+  ok '/app ersetzt'
+else
+  nein '/app nicht ersetzt'
+fi
+
+echo '== Optionen, die aus dem Ordner führen könnten'
+# Scheitern darf der Lauf, nur eine Protokolldatei darf nirgends entstehen.
+roh live -M--log-file=/tmp/protokoll /tmp/boese web@localhost:./boese >/tmp/aus 2>&1 && code=0 || code=$?
+sed 's/^/        /' /tmp/aus | head -3
+if [[ ! -e /tmp/protokoll && -z "$(find "$wurzel" /home -name '*protokoll*')" ]]; then
+  ok "--log-file wirkungslos (Exit $code)"
+else
+  nein '--log-file hat eine Datei geschrieben'
+fi
+mkdir /tmp/sonder
+mkfifo /tmp/sonder/rohr
+mknod /tmp/sonder/geraet c 1 3
+roh live -r -D /tmp/sonder/ web@localhost:./sonder/ >/tmp/aus 2>&1 && code=0 || code=$?
+sed 's/^/        /' /tmp/aus | head -3
+if [[ -z "$(find "$wurzel" -type p -o -type c -o -type b 2>/dev/null)" ]]; then
+  ok "-D legt weder Gerät noch Spezialdatei an (Exit $code)"
+else
+  nein '-D hat Spezialdateien angelegt'
+fi
+
+echo '== Nur der eigene Ordner'
 for paar in 'live staging' 'staging live'; do
   read -r eigen fremd <<<"$paar"
   vorher="$(abbild "$wurzel/$fremd")"
