@@ -13,6 +13,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- API: Mails an unbestätigte Adressen beginnen ohne Namen; je Adresse und Art gehen höchstens 3 Mails je Stunde raus, die Antwort bleibt gleich (#243)
+- API: Neue Route `/health/bereit` meldet 503, wenn die Datenbank nicht antwortet (#243)
+- Namen mit unsichtbaren Zeichen oder IPv4-Adressen werden abgelehnt, auch Links mit kombinierenden Zeichen oder Emoji; die Fehlermeldung zeigt, wie es geht (#243)
+- API: Ohne STARTTLS sendet `smtp://` in Produktion nur noch an `localhost`, Loopback-Adressen und `mailpit` (#243)
 - Datenschutzerklärung und Verarbeitungsverzeichnis nennen die Protokolle der API und der Datenbank samt internen Kennungen, netcup als Empfänger beim Trainer-Zugriff und den Inhalt der Deploy-Protokolle (#241)
 - Namen sind auf 60 Zeichen begrenzt, ohne Steuerzeichen, Schrägstriche und Internetadressen; ein älterer Name, der das nicht erfüllt, steht in keiner Mail mehr (#239)
 - API: Ein Neustart der Datenbank beendet die API nicht mehr (#239)

@@ -172,7 +172,7 @@ export async function buildApp({ config, logger, services }: AppOptions): Promis
     void reply.code(status).send({ error: error.message });
   });
 
-  await app.register(healthRoutes);
+  await app.register(healthRoutes, { db: services?.db });
   openApiRoutes(app);
 
   if (services !== undefined) {
