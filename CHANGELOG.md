@@ -13,8 +13,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
-- API: Reset- und Bestätigungsmails führen immer in die App, das Ziel vom Client wird ignoriert; neue optionale Variable `WEB_APP_URL` (#247)
-- API: Mails gehen neben der Anfrage raus, die Antwortzeit verrät weder Konten noch das Mail-Limit; gescheiterte Sendungen zählen nicht, `+Zusätze` teilen sich den Zähler (#247)
+- API: Reset- und Bestätigungsmails führen immer in die App; fremde Domains als Ziel werden mit 403 abgewiesen, jedes andere Ziel vom Client ersetzt; neue optionale Variable `WEB_APP_URL` (#247)
+- API: Mails gehen neben der Anfrage raus, die Antwortzeit verrät weder Konten noch das Mail-Limit; sicher nicht zugestellte Mails zählen nicht, `+Zusätze` einer Adresse teilen sich einen eigenen Zähler; höchstens 4 Sendungen gleichzeitig und 200 wartende (#247)
+- API: Registrierung höchstens 5-mal je Minute und IP, einstellbar mit `SIGN_UP_LIMIT_PER_MINUTE` (#247)
+- API: In Produktion brauchen `WEB_ORIGINS` und `WEB_APP_URL` https ohne localhost (#247)
+- API: `update-user` ändert nur noch den Namen (#247)
 - API: Die Bestätigungsmail nennt Löschfrist und Datenschutzerklärung (#247)
 - API: Zeitlimits für Datenbankverbindungen; `/health/bereit` prüft beide Pools und erholt sich nach verworfenen Verbindungen (#247)
 - Namen ohne lesbares Zeichen werden abgelehnt (#247)
