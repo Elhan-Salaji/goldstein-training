@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { PersonRow } from '../../community/PersonRow.tsx';
 import { errorText, network } from '../../lib/api.ts';
 import { CardList } from '../../ui/Card.tsx';
-import { Field, Screen } from '../../ui/components.tsx';
+import { Body, Field, Screen } from '../../ui/components.tsx';
 import { EmptyState, LoadError } from '../../ui/feedback.tsx';
 
 export default function SearchScreen() {
@@ -49,6 +49,7 @@ export default function SearchScreen() {
         autoCorrect={false}
         autoFocus
       />
+      {query.trim().length < 2 && <Body muted>Gib mindestens zwei Zeichen ein.</Body>}
       <LoadError message={error} />
       {found !== null &&
         (found.length === 0 ? (

@@ -12,12 +12,14 @@ import { SettledRows } from '../../ui/SettledRows.tsx';
 import { moveFocus } from '../../ui/a11y.ts';
 import { ConfirmPanel, EmptyState, LoadError } from '../../ui/feedback.tsx';
 import { useConfirm } from '../../ui/use-confirm.ts';
+import { usePending } from '../../ui/use-pending.ts';
 
 export default function RequestsScreen() {
   const [list, setList] = useState<FollowRequest[] | null>(null);
   const [error, setError] = useState('');
   const confirm = useConfirm((request: FollowRequest) => request.userId);
   const results = useRef<ViewInstance>(null);
+  const pending = usePending();
 
   const load = useCallback(async () => {
     setList(await network<FollowRequest[]>('GET', '/follow-requests'));
@@ -30,12 +32,17 @@ export default function RequestsScreen() {
   }, [load]);
 
   const decide = (userId: string, action: 'accept' | 'decline') => {
-    setError('');
-    network('POST', `/follow-requests/${userId}/${action}`)
-      .then(load)
-      .catch((caught: unknown) => {
+    pending.run(userId, async () => {
+      setError('');
+      try {
+        await network('POST', `/follow-requests/${userId}/${action}`);
+        await load();
+      } catch (caught) {
         setError(errorText(caught));
-      });
+      }
+      // Die Zeile verschwindet samt Button: Fokus auf die Liste.
+      moveFocus(results.current);
+    });
   };
 
   return (
@@ -64,7 +71,7 @@ export default function RequestsScreen() {
             if (confirm.target === null) return;
             const { userId } = confirm.target;
             confirm.done();
-            // Die Zeile verschwindet: Fokus auf die Liste.
+            // Die Rückfrage verschwindet: Fokus auf die Liste.
             moveFocus(results.current);
             decide(userId, 'decline');
           }}
@@ -89,6 +96,7 @@ export default function RequestsScreen() {
                     <Button
                       label="Annehmen"
                       accessibilityLabel={`Anfrage von ${request.displayName} annehmen`}
+                      busy={pending.isPending(request.userId)}
                       onPress={() => {
                         decide(request.userId, 'accept');
                       }}
@@ -98,6 +106,7 @@ export default function RequestsScreen() {
                       label="Ablehnen"
                       variant="secondary"
                       accessibilityLabel={`Anfrage von ${request.displayName} ablehnen`}
+                      disabled={pending.isPending(request.userId)}
                       onPress={() => {
                         confirm.ask(request);
                       }}

@@ -1,8 +1,8 @@
 /** Gesperrte Konten (#105) mit Grund, Sperre aufheben. */
 import type { Ban } from '@gt/contracts';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { StyleSheet, Text, type TextInstance, View } from 'react-native';
 import { errorText, network } from '../../lib/api.ts';
 import { berlinDay, formatShortDay } from '../../lib/format.ts';
 import { CardList } from '../../ui/Card.tsx';
@@ -10,10 +10,14 @@ import { Button, Heading, Loading, Row, Screen } from '../../ui/components.tsx';
 import { SettledRows } from '../../ui/SettledRows.tsx';
 import { EmptyState, LoadError } from '../../ui/feedback.tsx';
 import { color, space, type } from '../../ui/theme.ts';
+import { moveFocus } from '../../ui/a11y.ts';
+import { usePending } from '../../ui/use-pending.ts';
 
 export default function BansScreen() {
   const [list, setList] = useState<Ban[] | null>(null);
   const [error, setError] = useState('');
+  const heading = useRef<TextInstance>(null);
+  const pending = usePending();
 
   const load = useCallback(async () => {
     setList(await network<Ban[]>('GET', '/admin/bans'));
@@ -25,9 +29,23 @@ export default function BansScreen() {
     });
   }, [load]);
 
+  const lift = (userId: string) => {
+    pending.run(userId, async () => {
+      setError('');
+      try {
+        await network('DELETE', `/admin/bans/${userId}`);
+        await load();
+      } catch (caught) {
+        setError(errorText(caught));
+      }
+      // Die Zeile verschwindet samt Button: Fokus auf die Überschrift.
+      moveFocus(heading.current);
+    });
+  };
+
   return (
     <Screen wide>
-      <Heading>Sperren</Heading>
+      <Heading ref={heading}>Sperren</Heading>
       <Row>
         <Button
           label="Meldungen"
@@ -72,13 +90,9 @@ export default function BansScreen() {
                     label="Aufheben"
                     variant="secondary"
                     accessibilityLabel={`Sperre von ${name} aufheben`}
+                    busy={pending.isPending(ban.user.userId)}
                     onPress={() => {
-                      setError('');
-                      network('DELETE', `/admin/bans/${ban.user.userId}`)
-                        .then(load)
-                        .catch((caught: unknown) => {
-                          setError(errorText(caught));
-                        });
+                      lift(ban.user.userId);
                     }}
                   />
                 </View>
