@@ -229,6 +229,7 @@ describe.each([
       'Gesperrte Konten löschen:',
       'Nach zu vielen falschen Codes sperren wir die Eingabe für 15 Minuten.',
       'Der Entwurf ist an dein Konto gebunden.',
+      'Die Web-App nutzt dafür Cookies, die nur für die Anmeldung da sind und die Skripte nicht lesen können (§ 25 Abs. 2 Nr. 2 TDDDG).',
       'Nutzen andere deine eigenen Übungen',
       'mit sudo ausführen, löschen wir spätestens nach 31 Tagen.',
       'sichern wir gesondert und verschlüsselt, bis er geklärt ist.',
