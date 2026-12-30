@@ -19,6 +19,7 @@ import type { Mailer } from './mail.ts';
 import { createOutbox, type Outbox } from './outbox.ts';
 import { createReportNotifier } from './community/report-mail.ts';
 import type { MediaStorage } from './media/storage.ts';
+import { PG_INSUFFICIENT_PRIVILEGE, pgErrorCode } from './routes/validation.ts';
 import { exerciseRoutes } from './routes/exercises.ts';
 import { contactRoutes } from './routes/kontakt.ts';
 import { healthRoutes } from './routes/health.ts';
@@ -168,6 +169,13 @@ export async function buildApp({ config, logger, services }: AppOptions): Promis
   });
 
   app.setErrorHandler<FastifyError>((error, request, reply) => {
+    // Eine Regel der Datenbank hat abgelehnt: fachliche Antwort statt 500. Ins Log
+    // gehört es trotzdem, denn die API soll so etwas vorher selbst erkennen.
+    if (pgErrorCode(error) === PG_INSUFFICIENT_PRIVILEGE) {
+      request.log.error({ err: error }, 'Von der Datenbank abgelehnt');
+      void reply.code(403).send({ error: 'Dafür fehlt dir die Berechtigung.' });
+      return;
+    }
     const status = error.statusCode ?? 500;
     if (status >= 500) {
       request.log.error({ err: error }, 'Unerwarteter Fehler');

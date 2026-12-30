@@ -517,6 +517,22 @@ export async function exerciseLabels(
 }
 
 /**
+ * Typ fremder Übungen, die in eigenen Routinen oder Workouts stecken (Übung des
+ * Trainers, ausgeblendete Katalog-Übung). Die Zeilen selbst bleiben für die RLS
+ * unsichtbar: nicht in der Übungsliste, nicht änderbar.
+ */
+export async function ownExerciseTypes(
+  tx: Transaction,
+  ids: readonly string[],
+): Promise<{ id: string; exerciseType: string }[]> {
+  if (ids.length === 0) return [];
+  const result = await tx.execute<{ id: string; exercise_type: string }>(
+    sql`select id, exercise_type from app.own_exercise_types(${`{${ids.join(',')}}`}::uuid[])`,
+  );
+  return result.rows.map((row) => ({ id: row.id, exerciseType: row.exercise_type }));
+}
+
+/**
  * Darf userId eine Übung per ID ansprechen? Ja, wenn die RLS sie zeigt (eigene,
  * gemeinsame) oder sie in eigenen Daten oder denen eines Kunden steckt. Name und
  * Typ aus exerciseLabels() reichen dafür nicht: Die gibt es für jedes sichtbare
