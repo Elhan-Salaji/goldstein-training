@@ -34,7 +34,6 @@ export default function BlockedScreen() {
     const restoreFocus = rememberFocus();
     pending.run(userId, async () => {
       setError('');
-      setDone('');
       try {
         await network('DELETE', `/profiles/${userId}/block`);
         await load();
@@ -65,7 +64,6 @@ export default function BlockedScreen() {
             : undefined
         }
       />
-      {done !== '' && <ReportNotice kind="success" text={done} />}
       <View
         ref={results}
         role="group"
@@ -96,6 +94,8 @@ export default function BlockedScreen() {
           )}
         </SettledRows>
       </View>
+      {/* Unter der Liste: Darüber verschöbe die Meldung die Zeilen unter dem Finger. */}
+      {done !== '' && <ReportNotice kind="success" text={done} scroll={false} />}
     </Screen>
   );
 }

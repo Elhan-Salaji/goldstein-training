@@ -37,7 +37,6 @@ export default function RequestsScreen() {
     const restoreFocus = rememberFocus();
     pending.run(userId, async () => {
       setError('');
-      setDone('');
       try {
         await network('POST', `/follow-requests/${userId}/${action}`);
         await load();
@@ -84,7 +83,6 @@ export default function RequestsScreen() {
           onCancel={confirm.cancel}
         />
       )}
-      {done !== '' && <ReportNotice kind="success" text={done} />}
       <View ref={results} role="group" aria-label="Anfragen" {...({ tabIndex: -1 } as object)}>
         <SettledRows count={list?.length}>
           {list === null ? (
@@ -125,6 +123,8 @@ export default function RequestsScreen() {
           )}
         </SettledRows>
       </View>
+      {/* Unter der Liste: Darüber verschöbe die Meldung die Zeilen unter dem Finger. */}
+      {done !== '' && <ReportNotice kind="success" text={done} scroll={false} />}
     </Screen>
   );
 }

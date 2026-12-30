@@ -35,7 +35,6 @@ export default function BansScreen() {
     const restoreFocus = rememberFocus();
     pending.run(userId, async () => {
       setError('');
-      setDone('');
       try {
         await network('DELETE', `/admin/bans/${userId}`);
         await load();
@@ -74,7 +73,6 @@ export default function BansScreen() {
             : undefined
         }
       />
-      {done !== '' && <ReportNotice kind="success" text={done} />}
       <SettledRows count={list?.length}>
         {list === null ? (
           error === '' && <Loading />
@@ -108,6 +106,8 @@ export default function BansScreen() {
           </CardList>
         )}
       </SettledRows>
+      {/* Unter der Liste: Darüber verschöbe die Meldung die Zeilen unter dem Finger. */}
+      {done !== '' && <ReportNotice kind="success" text={done} scroll={false} />}
     </Screen>
   );
 }

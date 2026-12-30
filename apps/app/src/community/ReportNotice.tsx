@@ -6,7 +6,16 @@ import { Notice } from '../ui/feedback.tsx';
 import { whenFocusFree } from '../ui/overlay.ts';
 import { RevealContext } from '../ui/reveal.ts';
 
-export function ReportNotice({ kind, text }: { kind: 'success' | 'error'; text: string }) {
+export function ReportNotice({
+  kind,
+  text,
+  scroll = true,
+}: {
+  kind: 'success' | 'error';
+  text: string;
+  /** false: nicht ins Bild rollen, z. B. unter einer Liste, in der weiter getippt wird. */
+  scroll?: boolean;
+}) {
   const box = useRef<ViewInstance>(null);
   const reveal = useContext(RevealContext);
   useEffect(() => {
@@ -15,6 +24,7 @@ export function ReportNotice({ kind, text }: { kind: 'success' | 'error'; text: 
     let frame = 0;
     // Erst wenn das Blatt mit den Gründen zu ist.
     const cancel = whenFocusFree(() => {
+      if (!scroll) return;
       frame = requestAnimationFrame(() => {
         reveal?.show(box.current);
       });
@@ -23,7 +33,7 @@ export function ReportNotice({ kind, text }: { kind: 'success' | 'error'; text: 
       cancel();
       cancelAnimationFrame(frame);
     };
-  }, [reveal, text]);
+  }, [reveal, text, scroll]);
   return (
     <View ref={box}>
       <Notice kind={kind}>{text}</Notice>
