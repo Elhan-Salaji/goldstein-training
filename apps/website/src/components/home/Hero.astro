@@ -1,11 +1,25 @@
 ---
-/** Hero der Startseite: Foto über die Fensterhöhe mit Abdunklung als eigener Ebene, Text unten. */
+/**
+ * Hero der Startseite: Text unten, das Foto darüber mit eigener Abdunklung. Das
+ * Foto hängt mit dem Kinn der liegenden Frau an der Oberkante des Textblocks,
+ * so liegt in keiner Fenstergröße Text auf ihrem Gesicht.
+ */
 import { site } from '../../data/site.ts';
 import Button from '../Button.astro';
-import Container from '../layout/Container.astro';
 ---
 
-<Container class="hero">
+<div class="hero">
+  <div class="hero__photo">
+    <img
+      class="hero__image"
+      src="/wp-content/uploads/2025/12/slider-gold-stein-pt.jpg"
+      width="1280"
+      height="853"
+      alt=""
+      fetchpriority="high"
+    />
+  </div>
+  <div class="hero__veil"></div>
   <div class="hero__content photo-text">
     <p class="hero__overline">Personal Training in Stuttgart</p>
     <h1 class="hero__title">INDIVIDUELL&nbsp;– EFFEKTIV&nbsp;– SCHMERZFREI</h1>
@@ -19,21 +33,55 @@ import Container from '../layout/Container.astro';
       </Button>
     </div>
   </div>
-</Container>
+</div>
 
 <style>
   .hero {
-    /* Nur hier heller als auf den übrigen Fotos, das Motiv soll erkennbar sein. */
-    --photo-veil: color-mix(in srgb, var(--gt-theme-color-background) 30%, transparent);
-    justify-content: flex-end;
+    position: relative;
+    display: flex;
+    flex-direction: column;
     min-height: 100vh;
     min-height: 100svh;
-    padding-block: calc(var(--header-height) + var(--gt-theme-space-7)) var(--gt-theme-space-8);
-    background-image:
-      linear-gradient(var(--photo-veil), var(--photo-veil)),
-      url('/wp-content/uploads/2025/12/slider-gold-stein-pt.jpg');
-    background-position: center top;
+    padding: 0 var(--gt-theme-layout-gutter) var(--gt-theme-space-8);
+    background: var(--gt-theme-color-background);
     overflow: clip;
+  }
+
+  /* Der Platz über dem Text; darunter läuft das Foto hinter dem Text weiter. */
+  .hero__photo {
+    position: relative;
+    flex: 1 1 0;
+    min-height: calc(var(--header-height) + var(--gt-theme-space-8));
+    margin-inline: calc(-1 * var(--gt-theme-layout-gutter));
+    container-type: size;
+  }
+
+  /*
+   * Kinn bei 365 von 853 Bildzeilen: 57,2 % des Bildes hängen unter dem Platz,
+   * 233,6cqh füllt ihn bis oben. Mindestens 640px hoch und so breit wie der Platz.
+   */
+  .hero__image {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: auto;
+    max-width: none;
+    height: max(640px, 66.7cqw, min(233.6cqh, 1100px));
+    transform: translate(-50%, 57.2%);
+    mask-image: linear-gradient(transparent, black 8%, black 88%, transparent);
+  }
+
+  /* Nur hier heller als auf den übrigen Fotos, das Motiv soll erkennbar sein. */
+  .hero__veil {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--gt-theme-color-background) 30%, transparent);
+    pointer-events: none;
+  }
+
+  /* Der dunkle Kern hinter dem Text reicht hier nicht nach oben ins Gesicht. */
+  .hero__content::before {
+    inset: 0 -20% -30%;
   }
 
   .hero__content {
@@ -96,6 +144,49 @@ import Container from '../layout/Container.astro';
     .hero__subtitle {
       font-size: var(--gt-theme-type-h2-desktop-size);
       line-height: var(--gt-theme-type-h2-desktop-line);
+    }
+  }
+
+  @media (max-width: 800px) {
+    .hero {
+      padding-inline: var(--gt-theme-layout-gutter-mobile);
+    }
+
+    .hero__photo {
+      margin-inline: calc(-1 * var(--gt-theme-layout-gutter-mobile));
+    }
+  }
+
+  /* Niedrige Fenster: Der Textblock rückt zusammen, damit das Foto Platz behält. */
+  @media (max-height: 800px) {
+    .hero {
+      padding-bottom: var(--gt-theme-space-6);
+    }
+
+    .hero__subtitle {
+      margin-bottom: var(--gt-theme-space-5);
+    }
+  }
+
+  @media (max-width: 800px) and (max-height: 720px) {
+    .hero {
+      padding-bottom: var(--gt-theme-space-4);
+    }
+
+    .hero__title {
+      margin-bottom: var(--gt-theme-space-3);
+      font-size: var(--gt-theme-type-h1-web-size);
+      line-height: var(--gt-theme-type-h1-web-line);
+    }
+
+    .hero__subtitle {
+      margin-bottom: var(--gt-theme-space-4);
+      font-size: var(--gt-theme-type-body-web-size);
+      line-height: var(--gt-theme-type-body-web-line);
+    }
+
+    .hero__actions {
+      gap: var(--gt-theme-space-2);
     }
   }
 
