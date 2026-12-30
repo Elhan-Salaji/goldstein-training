@@ -1,10 +1,14 @@
 /** Wortfilter und Meldungsmail an den Endpunkten (App-Store-Richtlinie 1.2). */
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { eq } from 'drizzle-orm';
 import { buildApp } from '../../src/app.ts';
 import { createAuth } from '../../src/auth/auth.ts';
+import { asUser } from '../../src/db/client.ts';
+import { report as reportTable } from '../../src/db/schema/index.ts';
 import { MemoryMailer } from '../../src/mail.ts';
 import { inlineOutbox } from '../../src/outbox.ts';
+import { pgErrorCode } from '../../src/routes/validation.ts';
 import { importExercises, importMasterData } from '../../src/wger/import.ts';
 import { transformExercise } from '../../src/wger/transform.ts';
 import { testConfig } from '../config.ts';
@@ -385,5 +389,33 @@ describe.skipIf(!hasDatabase)('Community: Wortfilter und Meldungen', () => {
     const notice = mailer.lastTo('ben@example.org')?.text;
     expect(notice).toContain('von Amts wegen');
     expect(notice).toContain('Beanstandeter Inhalt (Profil): „@ben_public\nAnzeigename: Ben');
+  });
+
+  it('Datenbank: Wer meldet, ändert nur Grund und Begründung, Admins bearbeiten', async () => {
+    const [own] = await asUser(t.api.db, ids.anna, (tx) =>
+      tx
+        .insert(reportTable)
+        .values({ reporterId: ids.anna, targetType: 'user', targetId: ids.ben, reason: 'Spam' })
+        .returning({ id: reportTable.id }),
+    );
+    const update = (who: Who, change: Partial<typeof reportTable.$inferInsert>) =>
+      asUser(t.api.db, ids[who], (tx) =>
+        tx
+          .update(reportTable)
+          .set(change)
+          .where(eq(reportTable.id, own?.id ?? ''))
+          .returning({ id: reportTable.id }),
+      );
+    await expect(update('anna', { details: 'Mehr dazu' })).resolves.toHaveLength(1);
+    for (const change of [
+      { handledBy: ids.admin },
+      { handledAt: new Date() },
+      { status: 'resolved' as const },
+    ]) {
+      const code = await update('anna', change).then(() => 'ok', pgErrorCode);
+      expect(code).toBe('42501');
+    }
+    const handled = { status: 'dismissed' as const, handledBy: ids.admin, handledAt: new Date() };
+    await expect(update('admin', handled)).resolves.toHaveLength(1);
   });
 });
