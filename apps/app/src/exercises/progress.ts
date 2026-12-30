@@ -56,6 +56,7 @@ export function chartPoints(
   const days = byDay || Math.max(...times) - Math.min(...times) <= DAY_LABEL_SPAN_DAYS * DAY_MS;
   return entries.map(({ date, value }) => ({
     label: (days ? dayMonth : month).format(date),
+    detail: dayMonth.format(date),
     value,
   }));
 }

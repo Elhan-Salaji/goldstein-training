@@ -47,7 +47,9 @@ describe('Fortschritt', () => {
   it('lässt Workouts ohne Wert weg', () => {
     const metric = chartMetric('weight_reps');
     if (metric === null) throw new Error('Kennzahl fehlt');
-    expect(chartPoints(stats.series, metric, false)).toEqual([{ label: '30. Nov.', value: 96.3 }]);
+    expect(chartPoints(stats.series, metric, false)).toEqual([
+      { label: '30. Nov.', detail: '30. Nov.', value: 96.3 },
+    ]);
     expect(chartPoints(stats.series, metric, true)[0]?.label).toBe('30. Nov.');
     expect(chartDescription(metric, chartPoints(stats.series, metric, false))).toContain('96,3');
   });
