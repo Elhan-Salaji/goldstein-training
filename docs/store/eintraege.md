@@ -71,15 +71,15 @@ Trag deine Workouts in Sekunden ein, verfolge Rekorde und trainiere mit deinem P
 
 Tracking: **Nein**. Für jede Kategorie gilt: mit der Identität verknüpft, Zweck **App-Funktionalität**, nicht für Tracking.
 
-| Datentyp                                                     | Erhoben | Hinweis                                    |
-| ------------------------------------------------------------ | ------- | ------------------------------------------ |
-| Kontaktinformationen: Name                                   | ja      | Kontoname                                  |
-| Kontaktinformationen: E-Mail-Adresse                         | ja      | Anmeldung                                  |
-| Gesundheit und Fitness: Fitness                              | ja      | Workouts, Rekorde                          |
-| Gesundheit und Fitness: Gesundheit                           | nein    | erst, wenn Körpermaße eingeschaltet werden |
-| Nutzerinhalte: Andere Nutzerinhalte                          | ja      | Profiltext, Kommentare, eigene Übungen     |
-| Kennungen: Nutzer-ID                                         | ja      | interne Konto-ID                           |
-| Nutzungsdaten, Diagnose, Standort, Kontakte, Käufe, Finanzen | nein    | keine Analyse, keine Absturz-SDKs          |
+| Datentyp                                                     | Erhoben | Hinweis                                                                   |
+| ------------------------------------------------------------ | ------- | ------------------------------------------------------------------------- |
+| Kontaktinformationen: Name                                   | ja      | Kontoname                                                                 |
+| Kontaktinformationen: E-Mail-Adresse                         | ja      | Anmeldung                                                                 |
+| Gesundheit und Fitness: Fitness                              | ja      | Workouts, Rekorde                                                         |
+| Gesundheit und Fitness: Gesundheit                           | nein    | erst, wenn Körpermaße eingeschaltet werden                                |
+| Nutzerinhalte: Andere Nutzerinhalte                          | ja      | Profiltext, Kommentare, Notizen, eigene Übungen, Begründung einer Meldung |
+| Kennungen: Nutzer-ID                                         | ja      | interne Konto-ID                                                          |
+| Nutzungsdaten, Diagnose, Standort, Kontakte, Käufe, Finanzen | nein    | keine Analyse, keine Absturz-SDKs                                         |
 
 ## Google Play: Datensicherheit
 
