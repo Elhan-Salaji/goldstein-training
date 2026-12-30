@@ -1,4 +1,3 @@
-import { MAX_NAME_LENGTH } from '@gt/contracts';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
@@ -92,7 +91,6 @@ export default function SignUp() {
               value={name}
               onChangeText={setName}
               autoComplete="name"
-              maxLength={MAX_NAME_LENGTH}
               error={errorFor('name')}
             />
             <Field

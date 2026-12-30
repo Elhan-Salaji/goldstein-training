@@ -4,7 +4,8 @@ import { Body } from '../ui/components.tsx';
 export function MailLimitHint() {
   return (
     <Body muted>
-      Wir schicken höchstens drei solche Mails pro Stunde. Schau auch im Spam-Ordner nach.
+      Wir schicken in der Regel höchstens drei solche Mails pro Stunde. Schau auch im Spam-Ordner
+      nach.
     </Body>
   );
 }

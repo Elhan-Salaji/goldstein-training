@@ -5,7 +5,7 @@ import { Platform, StyleSheet, type ViewInstance } from 'react-native';
 import { api, ApiError, errorText } from '../lib/api.ts';
 import { announce, moveFocus } from '../ui/a11y.ts';
 import { Card } from '../ui/Card.tsx';
-import { Button, Field } from '../ui/components.tsx';
+import { Body, Button, Field, TextLink } from '../ui/components.tsx';
 import { LoadError, Notice } from '../ui/feedback.tsx';
 import { useRequestReveal } from '../ui/reveal.ts';
 import { space } from '../ui/theme.ts';
@@ -85,11 +85,19 @@ export function NameForm({
           setSaved(false);
         }}
         autoComplete="name"
+        // Enter speichert, der Fokus bleibt im Feld. React Native Web kennt nur `blurOnSubmit`.
+        submitBehavior="submit"
+        blurOnSubmit={false}
         onSubmitEditing={() => {
           save();
         }}
         error={nameError === '' ? undefined : nameError}
       />
+      <Body muted>
+        Der Kontoname steht in E-Mails an dich und ist für deinen Trainer sichtbar. Deinen
+        Anzeigenamen in der Community änderst du im Community-Profil.
+      </Body>
+      <TextLink href="/community/profil">Zum Community-Profil</TextLink>
       {saved && <Notice kind="success">Dein Name ist gespeichert.</Notice>}
       <LoadError message={error} />
       <Button
