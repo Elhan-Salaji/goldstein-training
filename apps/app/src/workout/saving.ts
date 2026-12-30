@@ -73,8 +73,8 @@ export function saverFor(id: string): Saver {
         const verdict = judge(detail, input, known());
         if (detail.endedAt !== null) throw new AlreadyFinished(verdict === 'finished');
         if (verdict === 'changed') throw new ChangedElsewhere();
+        // Auch wenn der Server den Inhalt schon hat, wird gesendet: „Fertig“ braucht ein PUT, das durchgeht.
         saver.accept(detail);
-        if (verdict === 'saved') return;
       }
       // Vor dem Senden merken: Auch ein Neuladen während des PUT erkennt den Stand wieder.
       memory.sent = signature(input);

@@ -215,6 +215,12 @@ describe('Nach einem gescheiterten Senden', () => {
     expect(api.mock.calls.map(([method]) => method)).toEqual(['GET', 'PUT']);
   });
 
+  it('sendet auch dann, wenn der Server den Inhalt schon hat', async () => {
+    const { saver } = await typeOffline(60);
+    await saver.flush();
+    expect(puts()).toBe(1);
+  });
+
   it('sendet nichts an ein beendetes Workout', async () => {
     const { saving, saver } = await typeOffline(99);
     remote.state.endedAt = '2026-01-01T11:00:00.000Z';
