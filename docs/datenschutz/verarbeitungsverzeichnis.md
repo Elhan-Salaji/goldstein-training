@@ -90,10 +90,10 @@ Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde
 
 - **Zweck:** Meldungen bearbeiten, Pflichten nach dem Digital Services Act
 - **Betroffene:** meldende und gemeldete Personen
-- **Daten:** Meldung mit Grund, freiwilliger Begründung (Freitext bis 1000 Zeichen, nur für die meldende Person und Admins sichtbar) und Zeitpunkt, gemeldeter Inhalt, Entscheidung, Sperren mit Begründung, Protokoll der Admin-Aktionen, Name und E-Mail der Beteiligten für die Benachrichtigung (Art. 16 Abs. 5 und Art. 17 DSA). Die Mail an den Betreiber zu neuen Meldungen nennt nur Art, Grund aus der Auswahlliste und Zeitpunkt. Ein Wortfilter prüft Profil, Kommentare, Titel und Übungsnamen; abgelehnte Texte werden nicht gespeichert, Titel und Übungsnamen erscheinen in der Community als ***, der Autor bekommt einen Hinweis
+- **Daten:** Meldung mit Grund, freiwilliger Begründung (Freitext bis 1000 Zeichen, nur für die meldende Person und Admins sichtbar) und Zeitpunkt, gemeldeter Inhalt, Entscheidung, Sperren mit Begründung, Protokoll der Admin-Aktionen, Name und E-Mail der Beteiligten für die Benachrichtigung (Art. 16 Abs. 5 und Art. 17 DSA). Die Mail an den Betreiber zu neuen Meldungen nennt nur Art, Grund aus der Auswahlliste und Zeitpunkt. Ein Wortfilter prüft Profil, Kommentare, Titel und Übungsnamen; abgelehnte Texte werden nicht gespeichert, Titel und Übungsnamen erscheinen in der Community als ***, der Autor bekommt einen Hinweis. Nach Löschung eines gesperrten Kontos: HMAC der E-Mail-Adresse und Ablaufdatum, nur zum Abgleich bei Registrierungen (Rechtsgrundlage lit. f)
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. c (DSA) und lit. f
 - **Empfänger:** Admins, netcup (Server), Hostinger (Mailversand der Benachrichtigungen und Postfach des Betreibers)
-- **Löschung:** Meldungen mit dem Konto der meldenden oder gemeldeten Person, Sperren mit dem gesperrten Konto oder bei Aufhebung, Protokoll nach einem Jahr. Hinweis-Mails nach Bearbeitung, spätestens nach 30 Tagen löschen
+- **Löschung:** Meldungen mit dem Konto der meldenden oder gemeldeten Person, Sperren mit dem gesperrten Konto oder bei Aufhebung, Protokoll nach einem Jahr. Hinweis-Mails nach Bearbeitung, spätestens nach 30 Tagen löschen. HMAC bei befristeter Sperre mit deren Ende, bei unbefristeter ein Jahr nach der Kontolöschung, bei Aufhebung der Sperre sofort
 
 ### 9. Sicherungen
 
