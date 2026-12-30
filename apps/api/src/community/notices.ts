@@ -110,7 +110,7 @@ function toAffected(facts: DecisionFacts, affected: Contact): MailMessage {
 function toReporter(facts: DecisionFacts, reporter: Contact): MailMessage {
   const result = {
     dismiss:
-      'Wir haben keinen Verstoß gegen die Nutzungsbedingungen festgestellt und nichts geändert.',
+      'Wir haben weder einen Verstoß gegen die Nutzungsbedingungen noch gegen Gesetze festgestellt und nichts geändert.',
     hide: 'Wir haben den gemeldeten Kommentar ausgeblendet.',
     ban: 'Wir haben das betroffene Konto gesperrt.',
   }[facts.decision];

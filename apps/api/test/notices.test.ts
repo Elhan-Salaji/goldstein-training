@@ -74,7 +74,9 @@ describe('Mails nach einer Moderationsentscheidung', () => {
   it('Abweisen schreibt nur der meldenden Person', () => {
     const mails = moderationMails({ ...base, decision: 'dismiss', reason: '' }, 'x@y.de');
     expect(mails.map((mail) => mail.to)).toEqual(['rita@example.org']);
-    expect(mails[0]?.text).toContain('keinen Verstoß');
+    expect(mails[0]?.text).toContain(
+      'weder einen Verstoß gegen die Nutzungsbedingungen noch gegen Gesetze',
+    );
   });
 
   it('ohne bekannte Adresse keine Mail, lange Kommentare gekürzt', () => {
