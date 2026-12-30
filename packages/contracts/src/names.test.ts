@@ -61,6 +61,11 @@ describe('Name', () => {
     'Ruf 10.0.0.1 an',
     '１９２．１６８．０．１',
     'Dr.Meier',
+    '\u2800',
+    'Anna\u2800',
+    '...',
+    '-',
+    '\u0301',
     'Tom / Tina',
   ])('lehnt %j ab', (name) => {
     expect(ok(name)).toBe(false);
