@@ -122,6 +122,22 @@ describe('Hauptaktion führt zum Formular', () => {
   });
 });
 
+describe('Urkunden', () => {
+  it('führt jede Urkunde als benannter Link zu ihrer vorhandenen Bilddatei', () => {
+    const links = [
+      ...read('uber-mich/index.html').matchAll(
+        /<a class="certificate__link[^"]*" href="([^"]+)" aria-label="([^"]+) groß ansehen">\s*<img src="([^"]+)"[^>]*alt="([^"]+)"/g,
+      ),
+    ];
+    expect(links).toHaveLength(7);
+    for (const [, href, name, src, alt] of links) {
+      expect(href).toBe(src);
+      expect(name).toBe(alt);
+      expect(files(/\.jpg$/)).toContain(href?.slice(1));
+    }
+  });
+});
+
 describe('Ausgabeordner', () => {
   it('blendet ohne JavaScript alles außer dem Hinweis aus', () => {
     const css = files(/\.css$/)

@@ -200,14 +200,20 @@ const certificates = [
     <ul class="card-grid">
       {certificates.map((certificate) => (
         <li class="certificate card">
-          <img
-            src={`${uploads}/${certificate.file}`}
-            width={certificate.width}
-            height={certificate.height}
-            alt={certificate.alt}
-            loading="lazy"
-            decoding="async"
-          />
+          <a
+            class="certificate__link"
+            href={`${uploads}/${certificate.file}`}
+            aria-label={`${certificate.alt} groß ansehen`}
+          >
+            <img
+              src={`${uploads}/${certificate.file}`}
+              width={certificate.width}
+              height={certificate.height}
+              alt={certificate.alt}
+              loading="lazy"
+              decoding="async"
+            />
+          </a>
         </li>
       ))}
     </ul>
@@ -282,6 +288,10 @@ const certificates = [
   .certificate {
     padding: var(--gt-theme-space-3);
     background: var(--gt-theme-color-image-backdrop);
+  }
+
+  .certificate__link {
+    display: block;
   }
 
   .certificate img {
