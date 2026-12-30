@@ -1,15 +1,16 @@
 import { type Href, Link, router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { TwoFactorStep } from '../account/TwoFactorStep.tsx';
 import { appUrl, currentLocation, fieldOfProblem, type FormField } from '../account/forms.ts';
 import { api, ApiError, errorText } from '../lib/api.ts';
 import { LEGAL_URLS } from '../lib/legal.ts';
 import { useSession } from '../lib/session.tsx';
-import { usesToken } from '../lib/token.ts';
 import { Card } from '../ui/Card.tsx';
 import { AuthScreen } from '../ui/AuthScreen.tsx';
 import { Body, Button, Field, TextLink } from '../ui/components.tsx';
-import { LoadError } from '../ui/feedback.tsx';
+import { announce, moveFocus } from '../ui/a11y.ts';
+import { LoadError, Notice } from '../ui/feedback.tsx';
 import { useReveal } from '../ui/reveal.ts';
 import { color, size, space, type } from '../ui/theme.ts';
 
@@ -17,13 +18,25 @@ interface SignInResponse {
   twoFactorRedirect?: boolean;
 }
 
+const BACKUP_USED =
+  'Dieser Ersatzcode ist jetzt verbraucht. Neue Ersatzcodes lassen sich in der App noch nicht erzeugen, bewahre die übrigen gut auf.';
+
+/** Schrittwechsel ohne Feld: Fokus auf den Knopf, der Hinweis wird angesagt. */
+const focusOnMount = (node: unknown) => {
+  if (node === null) return;
+  moveFocus(node);
+  announce(BACKUP_USED);
+};
+
 export default function SignIn() {
   const { refresh } = useSession();
   const [unverified, setUnverified] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [code, setCode] = useState('');
-  const [needsCode, setNeedsCode] = useState(false);
+  const [step, setStep] = useState<'password' | 'code' | 'backup-used'>('password');
+  // Warum es zurück zum ersten Schritt ging, etwa weil der Vorgang verfallen ist.
+  const [notice, setNotice] = useState('');
+  const [returned, setReturned] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const reveal = useReveal();
@@ -32,6 +45,7 @@ export default function SignIn() {
     setBusy(true);
     setError('');
     setUnverified(false);
+    setNotice('');
     action()
       .catch((caught: unknown) => {
         setError(errorText(caught));
@@ -59,52 +73,47 @@ export default function SignIn() {
         // Ziel des neuen Bestätigungslinks, falls die Adresse noch nicht bestätigt ist.
         callbackURL: appUrl('/e-mail-bestaetigt', currentLocation()),
       });
-      if (result.twoFactorRedirect === true) {
-        // Der Zwischenschritt hängt an einem Cookie, das iOS und Android hier nicht mitschicken.
-        if (usesToken) {
-          throw new ApiError(
-            0,
-            'Konten mit Zwei-Faktor-Anmeldung melden sich vorerst im Browser an: goldsteinpt.de/app',
-          );
-        }
-        setNeedsCode(true);
-      } else await done();
+      if (result.twoFactorRedirect === true) setStep('code');
+      else await done();
     });
   };
 
-  const verify = () => {
-    run(async () => {
-      await api('POST', '/api/auth/two-factor/verify-totp', { code: code.trim() });
-      await done();
-    });
+  const restart = (why: string) => {
+    setPassword('');
+    setNotice(why);
+    setReturned(true);
+    setStep('password');
   };
 
   const errorFor = (field: FormField) => (fieldOfProblem(error) === field ? error : undefined);
   const formError = fieldOfProblem(error) === null ? error : '';
 
-  return (
-    <AuthScreen title="Anmelden" reveal={reveal}>
-      <Stack.Screen options={{ title: 'Anmelden' }} />
-      {needsCode ? (
+  if (step === 'backup-used') {
+    return (
+      <AuthScreen title="Angemeldet">
+        <Stack.Screen options={{ title: 'Anmelden' }} />
         <Card style={styles.form}>
-          <Body muted>Gib den sechsstelligen Code aus deiner Authenticator-App ein.</Body>
-          <Field
-            label="Code"
-            required
-            value={code}
-            onChangeText={setCode}
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={6}
-            onSubmitEditing={verify}
-            autoFocus
-            error={errorFor('code')}
-          />
-          <LoadError message={formError} />
-          <Button label="Bestätigen" stretch onPress={verify} busy={busy} />
+          <Notice kind="success">{BACKUP_USED}</Notice>
+          <Button ref={focusOnMount} label="Weiter" stretch onPress={() => run(done)} busy={busy} />
         </Card>
+      </AuthScreen>
+    );
+  }
+
+  return (
+    <AuthScreen title={step === 'code' ? 'Zweiter Schritt' : 'Anmelden'} reveal={reveal}>
+      <Stack.Screen options={{ title: 'Anmelden' }} />
+      {step === 'code' ? (
+        <TwoFactorStep
+          onDone={async (kind) => {
+            if (kind === 'backup') setStep('backup-used');
+            else await done();
+          }}
+          onRestart={restart}
+        />
       ) : (
         <>
+          <LoadError message={notice} />
           <Card style={styles.form}>
             <Field
               label="E-Mail"
@@ -114,6 +123,8 @@ export default function SignIn() {
               inputMode="email"
               autoComplete="email"
               autoCapitalize="none"
+              // Zurück aus dem zweiten Schritt: Fokus wieder ins Formular.
+              autoFocus={returned}
               error={errorFor('email')}
             />
             <Field

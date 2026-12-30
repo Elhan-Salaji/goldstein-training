@@ -49,6 +49,8 @@ export function Screen({
     <ScrollView
       ref={scope.scroll}
       keyboardShouldPersistTaps="handled"
+      // iOS: Die Tastatur verdeckt sonst den Knopf unter dem Feld.
+      automaticallyAdjustKeyboardInsets
       style={styles.screen}
       contentContainerStyle={styles.screenContent}
     >
