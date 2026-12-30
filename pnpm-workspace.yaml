@@ -14,6 +14,10 @@ minimumReleaseAgeExclude:
   # Vom 2026-12-27, für GHSA-6jp5-wpxx-g65c und GHSA-9qhm-wq3j-j774 (30.12.2026).
   # Ab 2027-01-04 entfernen.
   - node-forge@1.5.0
+  # Vom 2026-12-25, für GHSA-p9q2-3w37-w9wr (30.12.2026). Den Glob-Matcher
+  # verlangt genau dieser Patch (^1.1.13). Beide ab 2027-01-02 entfernen.
+  - minimatch@11.0.25
+  - '@isaacs/nonrecursive-glob-match@1.1.13'
 
 overrides:
   cross-spawn@>=7.0.0 <7.1.0: 7.1.2
@@ -22,8 +26,9 @@ overrides:
   esbuild@<0.25.0: 0.25.12
   # @expo/fingerprint (expo 58) zieht minimatch 10 (GHSA ReDoS über globparts und
   # escape()). 11 hat dieselbe API mit CommonJS-Export, läuft nur beim Bauen.
-  # 11.0.10 schließt dazu GHSA-3924-r96c-gp9w (#180).
-  minimatch@>=7.0.0 <11.0.10: 11.0.10
+  # 11.0.10 schließt dazu GHSA-3924-r96c-gp9w (#180), 11.0.25 GHSA-p9q2-3w37-w9wr.
+  # Trifft auch eslint (verlangt ^10).
+  minimatch@>=7.0.0 <11.0.25: 11.0.25
   # react-native-svg und svgo ziehen domutils 3 und css-what 6/7 (domutils:
   # GHSA-42h4-gpjh-8xhf und GHSA-67qx-9g9r-35qr hoch, dazu mittlere DoS-Lücken
   # in beiden). Läuft nur im Build, nicht in der API. domutils 4 passt nicht zu
