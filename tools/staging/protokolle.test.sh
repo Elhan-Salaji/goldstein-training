@@ -15,7 +15,7 @@ if [[ "${1:-}" != --im-container ]]; then
   docker build -q -t "$abbild" - <<'DOCKERFILE'
 FROM debian:trixie@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2
 RUN apt-get update -q \
-  && apt-get install -y -q --no-install-recommends systemd systemd-sysv dbus openssh-server openssh-client sudo faketime logrotate libpam-wtmpdb wtmpdb libpam-lastlog2 lastlog2 \
+  && apt-get install -y -q --no-install-recommends systemd systemd-sysv dbus openssh-server openssh-client sudo python3 faketime logrotate libpam-wtmpdb wtmpdb libpam-lastlog2 lastlog2 \
   && rm -rf /var/lib/apt/lists/*
 DOCKERFILE
   aufraeumen() {
@@ -56,6 +56,10 @@ nie() {
   fi
 }
 in_datei() { cat "$ziel"/*.log 2>/dev/null | grep -- "$1" >/dev/null; }
+sudo_log=/var/log/goldstein/sudo/sudo.log
+in_sudo() { grep -a -- "$1" "$sudo_log" >/dev/null 2>&1; }
+in_ablage() { grep -ra -- "$1" /var/log/goldstein >/dev/null 2>&1; }
+als_root() { runuser -u elhan -- sudo -n "$@" >/dev/null; }
 anzahl() { cat "$ziel"/*.log 2>/dev/null | grep -c -- "$1" || true; }
 im_journal() {
   journalctl --sync
@@ -97,23 +101,24 @@ echo '== Einrichten, zweimal'
 bash "$skript"
 bash "$skript"
 gilt 'Auszug hat die frühere Anmeldung' in_datei 'Accepted publickey for elhan'
-gilt 'Auszug hat den sudo-Aufruf' in_datei 'COMMAND=/usr/bin/id -u'
+als_root /usr/bin/id -g
+gilt 'sudo schreibt in sein eigenes Log' in_sudo 'COMMAND=/usr/bin/id -g'
 nie 'Auszug ohne Fehlversuch' in_datei 'fremder'
 nie 'Auszug ohne Firewall-Meldung' in_datei '203.0.113.9'
 gilt 'Anmeldung steht genau einmal darin' test "$(anzahl 'Accepted publickey')" = 1
-gilt 'sudo-Aufruf steht genau einmal darin' test "$(anzahl 'COMMAND=/usr/bin/id -u')" = 1
 gilt 'Auszug hat die Anmeldung an der Konsole' in_datei 'ROOT LOGIN'
+find /var/log/journal -name 'user-*' -printf '%f %s\n'
 gilt 'Journal ohne Dateien je Benutzer' test -z "$(find /var/log/journal -name 'user-*.journal' ! -name '*@*')"
 gilt 'wtmp.db und lastlog2.db nur für root' \
   test "$(stat -c '%a %U' /var/log/wtmp.db /var/lib/lastlog/lastlog2.db | sort -u)" = '600 root'
 gilt 'neue Anmeldung steht in wtmp.db' sh -c 'wtmpdb last | grep elhan >/dev/null'
 gilt 'neue Anmeldung steht in lastlog2' sh -c 'lastlog2 -u elhan | grep 127.0.0.1 >/dev/null'
 gilt 'Ordner 700, Dateien 600, alles root' \
-  test "$(stat -c '%a %U' /var/log/goldstein "$ziel" "$ziel"/*.log "$ziel/.cursor" | sort -u | tr '\n' ',')" = '600 root,700 root,'
+  test "$(stat -c '%a %U' /var/log/goldstein "$ziel" "$ziel"/*.log "$ziel/.cursor" "${sudo_log%/*}" "$sudo_log" | sort -u | tr '\n' ',')" = '600 root,700 root,'
 nie 'elhan kann ohne sudo nicht lesen' runuser -u elhan -- ls "$ziel"
 gilt 'Timer läuft und ist eingeschaltet' systemctl is-enabled goldstein-protokolle.timer
 gilt 'Journal auf 7 Tage begrenzt' grep -qx 'MaxRetentionSec=7day' /etc/systemd/journald.conf.d/50-goldstein.conf
-systemctl list-timers --no-pager goldstein-protokolle.timer | sed -n 2p
+gilt 'Timer stündlich' grep -qx 'OnCalendar=hourly' /etc/systemd/system/goldstein-protokolle.timer
 anmelden elhan
 journalctl --sync
 systemctl start goldstein-protokolle.service
@@ -128,40 +133,157 @@ nie 'Auszug meldet den Fehler' env PATH="/tmp/kaputt:$PATH" "$programm" auszug
 gilt 'Lesemarke bleibt stehen' test "$(cat "$ziel/.cursor")" = "$marke"
 
 echo '== Obergrenze im Journal: der tägliche Lauf selbst, Tage mit faketime'
-faketime -f '+6d' "$programm" auszug
+faketime -f '+6d' "$programm" auszug || true
 gilt 'nach 6 Tagen noch im Journal' im_journal '203.0.113.9'
-faketime -f '+8d' "$programm" auszug
+faketime -f '+8d' "$programm" auszug || true
 nie 'nach 8 Tagen Firewall-Meldung weg' im_journal '203.0.113.9'
 nie 'nach 8 Tagen Anmeldung weg' im_journal 'Accepted publickey'
 gilt 'Anmeldungen im Auszug noch da' test "$(anzahl 'Accepted publickey')" = 2
-gilt 'sudo im Auszug noch da' in_datei 'COMMAND=/usr/bin/id -u'
+gilt 'sudo-Log noch da' in_sudo 'COMMAND=/usr/bin/id -g'
 anmelden elhan
 journalctl --sync
-"$programm" auszug
+"$programm" auszug || true
 gilt 'nach der Löschung geht es mit neuen Einträgen weiter' test "$(anzahl 'Accepted publickey')" = 3
 
 echo '== Frist von 30 Tagen'
 ls "$ziel"
-faketime -f '+29d' "$programm" auszug
+faketime -f '+29d' "$programm" auszug || true
 gilt 'nach 29 Tagen noch da' test "$(anzahl 'Accepted publickey')" = 3
-faketime -f '+30d' "$programm" auszug
+faketime -f '+30d' "$programm" auszug || true
 nie 'nach 30 Tagen keine Anmeldung mehr' in_datei 'Accepted'
-nie 'nach 30 Tagen kein sudo mehr' in_datei 'COMMAND='
-"$programm" auszug
+"$programm" auszug || true
 nie 'Gelöschtes kommt nicht zurück' in_datei 'Accepted'
 
 echo '== lastlog2 nach 29 und 31 Tagen'
 anmelden elhan
-faketime -f '+28d' "$programm" auszug
+faketime -f '+28d' "$programm" auszug || true
 gilt 'nach 28 Tagen noch da' sh -c 'lastlog2 -u elhan | grep 127.0.0.1 >/dev/null'
-faketime -f '+31d' "$programm" auszug
+faketime -f '+31d' "$programm" auszug || true
 nie 'nach 31 Tagen weg' sh -c 'lastlog2 -u elhan | grep 127.0.0.1'
 
-echo '== btmp, wtmp, wtmp.db: ein logrotate-Lauf je Tag'
+echo '== Angriffe als Benutzer ohne Rechte'
+useradd --create-home --shell /bin/bash web
+cat >/tmp/angriff.py <<'PY'
+import os, socket, struct, sys
+s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+ziel = "/run/systemd/journal/socket"
+def nachricht(name, text):
+    kopf = b"SYSLOG_IDENTIFIER=" + name + b"\n_UID=0\n_COMM=" + name + b"\n_EXE=/usr/bin/" + name
+    return kopf + b"\nMESSAGE\n" + struct.pack("<Q", len(text)) + text + b"\n"
+if sys.argv[1] == "anmeldung":
+    s.sendto(nachricht(b"sshd-session", b"Accepted publickey for root from GEFAELSCHT-SOCKET"), ziel)
+    s.sendto(nachricht(b"login", b"ROOT LOGIN  on GEFAELSCHT-SOCKET"), ziel)
+else:
+    for name in (b"sudo", b"sshd-session", b"login"):
+        s.sendto(nachricht(name, b"harmlos\nzz/boom x sudo: GEFAELSCHT-SOCKET"), ziel)
+        s.sendto(nachricht(name, b"zz-immer x sudo: GEFAELSCHT-SOCKET"), ziel)
+        s.sendto(nachricht(name, b"9999-12-31 x sudo: GEFAELSCHT-SOCKET"), ziel)
+    sys.exit()
+try:
+    s.sendmsg([nachricht(b"sshd-session", b"Accepted GEFAELSCHT-UID")],
+              [(socket.SOL_SOCKET, socket.SCM_CREDENTIALS, struct.pack("3i", os.getpid(), 0, 0))], 0, ziel)
+    print("FEHLER  Absenderkennung root liess sich vortaeuschen")
+except PermissionError:
+    print("ok      Kernel verweigert die vorgetaeuschte Kennung root")
+PY
+# Zuerst nur erfundene Anmeldungen, danach die Texte, die den Lauf stören sollen.
+runuser -u web -- python3 /tmp/angriff.py anmeldung
+runuser -u web -- logger -t sshd-session 'Accepted publickey for root from GEFAELSCHT-LOGGER'
+journalctl --sync
+gilt 'die erfundene Anmeldung steht im Journal' im_journal 'GEFAELSCHT-SOCKET'
+"$programm" auszug || true
+nie 'erfundene Anmeldung nicht in der Ablage' in_ablage 'GEFAELSCHT'
+runuser -u web -- python3 /tmp/angriff.py gift
+for text in $'harmlos\nzz/boom x sudo: GEFAELSCHT-LOGGER' 'zz-immer x sudo: GEFAELSCHT-LOGGER' \
+  '9999-12-31 x sudo: GEFAELSCHT-LOGGER'; do
+  runuser -u web -- logger -t sudo -- "$text"
+done
+journalctl --sync
+gilt 'Auszug läuft trotzdem durch' "$programm" auszug
+als_root /usr/bin/echo NACH-DEM-ANGRIFF
+gilt 'spätere sudo-Aufrufe stehen im Log' in_sudo 'NACH-DEM-ANGRIFF'
+nie 'keine Fälschung in der Ablage' in_ablage 'GEFAELSCHT'
+gilt 'nur erwartete Dateien' test -z "$(find /var/log/goldstein -mindepth 1 |
+  grep -Ev '^/var/log/goldstein/(anmeldungen(/(\.cursor|\.rotiert|[0-9]{4}-[0-9]{2}-[0-9]{2}\.log))?|sudo(/sudo\.log(\.[0-9]+)?)?)$')"
+
+echo '== Echter sudo-Aufruf mit Zeilenumbruch und Sonderzeichen'
+als_root /usr/bin/echo $'ERSTE\nZWEITE x sudo: "a" \'b\' $(id) ü'
+gilt 'steht in einer Zeile' in_sudo 'ERSTE.*ZWEITE'
+gilt 'Text beginnt keine eigene Zeile' \
+  sh -c "test -s $sudo_log && ! grep -a '^ZWEITE' $sudo_log"
+
+echo '== Zukunft, fremde Kennung, Umbruch aus dem Journal; fremde Dateien'
+# Die Attrappe liefert, was journalctl im verlangten Format ausgäbe.
+mkdir -p /tmp/erfunden
+cat >/tmp/erfunden/journalctl <<'SH'
+#!/bin/sh
+case "$*" in
+*--output=json*)
+  z=$(date +%s)000000
+  printf '{"__REALTIME_TIMESTAMP":"253402214400000000","_UID":"0","SYSLOG_IDENTIFIER":"sshd-session","MESSAGE":"Accepted ZUKUNFT"}\n'
+  printf '{"__REALTIME_TIMESTAMP":"%s","_UID":"1000","SYSLOG_IDENTIFIER":"sshd-session","MESSAGE":"Accepted FREMD"}\n' "$z"
+  printf '{"__REALTIME_TIMESTAMP":"%s","_UID":"0","SYSLOG_IDENTIFIER":"sshd-session","MESSAGE":"Accepted UMBRUCH\\n9999-12-31 ZWEITZEILE"}\n' "$z"
+  ;;
+*--output=short-iso*)
+  echo '9999-12-31T00:00:00+0000 h sshd-session[1]: Accepted ZUKUNFT'
+  echo "$(date +%F)T00:00:00+0000 h sshd-session[1]: Accepted FREMD"
+  ;;
+*) exec /usr/bin/journalctl "$@" ;;
+esac
+SH
+chmod +x /tmp/erfunden/journalctl
+mkdir -p "$ziel/zz"
+touch "$ziel/zz-immer.log" "$ziel/9999-12-31.log" "$ziel/.rest" /var/log/goldstein/liegengeblieben
+env PATH="/tmp/erfunden:$PATH" "$programm" auszug || true
+nie 'Zukunftsdatum ohne Datei und Eintrag' in_ablage 'ZUKUNFT'
+nie 'Eintrag ohne root zählt nicht' in_ablage 'FREMD'
+gilt 'Umbruch bleibt in einer Zeile' in_datei 'UMBRUCH\\n9999-12-31 ZWEITZEILE'
+for rest in "$ziel/zz" "$ziel/zz-immer.log" "$ziel/9999-12-31.log" "$ziel/.rest" /var/log/goldstein/liegengeblieben; do
+  nie "aufgeräumt: ${rest#/var/log/goldstein/}" test -e "$rest"
+done
+
+echo '== Zwei Läufe zugleich'
+# Langsames Lesen, damit sich die Läufe sicher überschneiden.
+mkdir -p /tmp/langsam
+printf '#!/bin/sh\ncase "$*" in *--cursor-file*) /usr/bin/journalctl "$@"; sleep 3 ;; *) exec /usr/bin/journalctl "$@" ;; esac\n' >/tmp/langsam/journalctl
+chmod +x /tmp/langsam/journalctl
+"$programm" auszug || true
+vorher="$(anzahl 'Accepted publickey for elhan')"
+anmelden elhan
+journalctl --sync
+env PATH="/tmp/langsam:$PATH" "$programm" auszug &
+sleep 1
+env PATH="/tmp/langsam:$PATH" "$programm" auszug || true
+wait
+gilt 'Anmeldung steht nur einmal mehr darin' test "$(anzahl 'Accepted publickey for elhan')" = $((vorher + 1))
+
+echo '== Auslesen scheitert, die Fristen gelten trotzdem'
+mkdir -p /tmp/ohne
+printf '#!/bin/sh\ncase "$*" in *--cursor-file*) exit 1 ;; *) exec /usr/bin/journalctl "$@" ;; esac\n' >/tmp/ohne/journalctl
+chmod +x /tmp/ohne/journalctl
+anmelden elhan
+logger -t probe 'MARKE-ALT'
+journalctl --sync
+touch "$ziel/2000-01-01.log"
+nie 'Dienst meldet den Fehler' faketime -f '+31d' env PATH="/tmp/ohne:$PATH" "$programm" auszug
+nie 'alte Tagesdatei gelöscht' test -e "$ziel/2000-01-01.log"
+nie 'Journal trotzdem gekürzt' im_journal 'MARKE-ALT'
+nie 'lastlog2 trotzdem geräumt' sh -c 'lastlog2 -u elhan | grep 127.0.0.1'
+
+echo '== Ablage fehlt'
+rm -rf /var/log/goldstein
+"$programm" auszug || true
+als_root /usr/bin/echo NEU-ANGELEGT
+gilt 'Ordner wieder da, nur für root' \
+  test "$(stat -c '%a %U' /var/log/goldstein "$ziel" "${sudo_log%/*}" | sort -u)" = '700 root'
+gilt 'sudo schreibt wieder' in_sudo 'NEU-ANGELEGT'
+
+echo '== btmp, wtmp, wtmp.db, sudo: ein logrotate-Lauf je Tag'
 rm -f /var/lib/logrotate/status
 anmelden elhan
 printf 'MARKE-FEHLVERSUCH\n' >>/var/log/btmp
 printf 'MARKE-ANMELDUNG\n' >>/var/log/wtmp
+als_root /usr/bin/echo MARKE-SUDO
 steht() { grep -a -- "$1" "$2"* >/dev/null 2>&1; }
 in_wtmpdb() {
   local datei
@@ -177,12 +299,14 @@ for tag in $(seq 0 31); do
     29)
       gilt 'wtmp: nach 29 Tagen noch da' steht MARKE-ANMELDUNG /var/log/wtmp
       gilt 'wtmp.db: nach 29 Tagen noch da' in_wtmpdb
+      gilt 'sudo-Log: nach 29 Tagen noch da' steht MARKE-SUDO "$sudo_log"
       gilt 'gedrehte Dateien nur für root' \
         test "$(stat -c '%a %U' /var/log/wtmp /var/log/wtmp.[0-9]* /var/log/wtmp.db* | sort -u)" = '600 root'
       ;;
     30)
       nie 'wtmp: nach 30 Läufen gelöscht' steht MARKE-ANMELDUNG /var/log/wtmp
       nie 'wtmp.db: nach 30 Läufen gelöscht' in_wtmpdb
+      nie 'sudo-Log: nach 30 Läufen gelöscht' steht MARKE-SUDO "$sudo_log"
       ;;
   esac
 done
