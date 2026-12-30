@@ -257,7 +257,12 @@ describe.each([
   ],
   [
     'konto-loeschen',
-    ['Wenn dein Konto gesperrt ist', 'höchstens ein Jahr.', 'Was bleibt'],
+    [
+      'Wenn dein Konto gesperrt ist',
+      'höchstens ein Jahr.',
+      'Was bleibt',
+      'Vor dem Löschen kannst du',
+    ],
     ['und alle zugehörigen Daten', 'Wir löschen das Konto sofort mit allen Daten'],
   ],
   [
