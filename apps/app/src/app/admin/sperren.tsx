@@ -7,6 +7,7 @@ import { errorText, network } from '../../lib/api.ts';
 import { berlinDay, formatShortDay } from '../../lib/format.ts';
 import { CardList } from '../../ui/Card.tsx';
 import { Button, Heading, Loading, Row, Screen } from '../../ui/components.tsx';
+import { SettledRows } from '../../ui/SettledRows.tsx';
 import { EmptyState, LoadError } from '../../ui/feedback.tsx';
 import { color, space, type } from '../../ui/theme.ts';
 
@@ -49,40 +50,43 @@ export default function BansScreen() {
             : undefined
         }
       />
-      {list === null ? (
-        error === '' && <Loading />
-      ) : list.length === 0 ? (
-        <EmptyState icon="check">Kein Konto gesperrt.</EmptyState>
-      ) : (
-        <CardList>
-          {list.map((ban) => {
-            const name = ban.user.username === '' ? ban.user.displayName : `@${ban.user.username}`;
-            return (
-              <View key={ban.user.userId} style={styles.row}>
-                <View style={styles.text}>
-                  <Text style={styles.name}>{name}</Text>
-                  <Text style={styles.meta}>
-                    seit {formatShortDay(berlinDay(new Date(ban.createdAt)))} · {ban.reason}
-                  </Text>
+      <SettledRows count={list?.length}>
+        {list === null ? (
+          error === '' && <Loading />
+        ) : list.length === 0 ? (
+          <EmptyState icon="check">Kein Konto gesperrt.</EmptyState>
+        ) : (
+          <CardList>
+            {list.map((ban) => {
+              const name =
+                ban.user.username === '' ? ban.user.displayName : `@${ban.user.username}`;
+              return (
+                <View key={ban.user.userId} style={styles.row}>
+                  <View style={styles.text}>
+                    <Text style={styles.name}>{name}</Text>
+                    <Text style={styles.meta}>
+                      seit {formatShortDay(berlinDay(new Date(ban.createdAt)))} · {ban.reason}
+                    </Text>
+                  </View>
+                  <Button
+                    label="Aufheben"
+                    variant="secondary"
+                    accessibilityLabel={`Sperre von ${name} aufheben`}
+                    onPress={() => {
+                      setError('');
+                      network('DELETE', `/admin/bans/${ban.user.userId}`)
+                        .then(load)
+                        .catch((caught: unknown) => {
+                          setError(errorText(caught));
+                        });
+                    }}
+                  />
                 </View>
-                <Button
-                  label="Aufheben"
-                  variant="secondary"
-                  accessibilityLabel={`Sperre von ${name} aufheben`}
-                  onPress={() => {
-                    setError('');
-                    network('DELETE', `/admin/bans/${ban.user.userId}`)
-                      .then(load)
-                      .catch((caught: unknown) => {
-                        setError(errorText(caught));
-                      });
-                  }}
-                />
-              </View>
-            );
-          })}
-        </CardList>
-      )}
+              );
+            })}
+          </CardList>
+        )}
+      </SettledRows>
     </Screen>
   );
 }

@@ -558,3 +558,50 @@ test('Eigene Übung: Mehrfachklick im Menü löscht nicht', async ({ page }) => 
   await expect(page).toHaveURL(/\/uebungen$/);
   expect(deleted).toHaveLength(1);
 });
+
+test('Die Sperre startet bei jedem abgewiesenen Tipp neu', async ({ page }) => {
+  const { workout } = await threeExercises(page, 'Nora Neustart');
+  const deleted = deletions(page);
+  await page.goto(`workout/${workout.id}`);
+  await discardButton(page).click();
+  await expect(discardQuestion(page)).toBeFocused();
+  const confirm = visible(page.getByRole('button', { name: 'Verwerfen', exact: true }));
+  // Direkt auf „Verwerfen“, viermal mit 300 ms: Ohne Neustart zählte schon der dritte.
+  // `tap` sucht den Button jedes Mal neu, die Seite rollt nach dem Öffnen noch nach.
+  const hits: string[] = [];
+  await page.exposeFunction('gedrueckt', (label: string) => hits.push(label));
+  await confirm.evaluate((node) => {
+    node.addEventListener('click', () => {
+      void (window as unknown as { gedrueckt: (label: string) => void }).gedrueckt('Verwerfen');
+    });
+  });
+  for (let tap = 0; tap < 4; tap += 1) {
+    if (tap > 0) await page.waitForTimeout(300);
+    // Schon gelöscht: nicht auf den verschwundenen Button warten, unten fällt der Test.
+    if (deleted.length > 0) break;
+    await confirm.tap();
+  }
+  await page.waitForTimeout(100);
+  expect(deleted).toEqual([]);
+  // Alle vier haben den Button getroffen, sonst sagte der Test nichts.
+  await expect.poll(() => hits.length).toBe(4);
+  await expect(discardQuestion(page)).toBeVisible();
+});
+
+test('Früh gedrückte Leertaste bestätigt beim Loslassen nicht', async ({ page }) => {
+  const { workout } = await threeExercises(page, 'Lea Leer');
+  const deleted = deletions(page);
+  await page.goto(`workout/${workout.id}`);
+  await discardButton(page).press('Enter');
+  await expect(discardQuestion(page)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.down(' ');
+  await page.waitForTimeout(1000);
+  await page.keyboard.up(' ');
+  await page.waitForTimeout(300);
+  expect(deleted).toEqual([]);
+  // Danach wirkt ein gewöhnlicher Druck.
+  await page.waitForTimeout(600);
+  await page.keyboard.press(' ');
+  await expect.poll(() => deleted.length).toBe(1);
+});

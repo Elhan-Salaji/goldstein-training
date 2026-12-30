@@ -51,6 +51,9 @@ export interface ExerciseBlockProps {
   onSetType: (setIndex: number, setType: SetType) => void;
   onAddSet: () => void;
   onRemoveSet: (setIndex: number) => void;
+  /** Nummer des eben entfernten Satzes, der sich zurückholen lässt. */
+  removedSet: number | null;
+  onRestoreSet: () => void;
   /** Die Rückfrage zum Entfernen ist offen. */
   confirmRemove: boolean;
   onConfirmRemove: (asking: boolean) => void;
@@ -241,6 +244,17 @@ export function ExerciseBlock(props: ExerciseBlockProps) {
       })}
 
       {legend !== '' && <Text style={styles.legend}>{legend}</Text>}
+      {props.removedSet !== null && (
+        <View style={styles.restore}>
+          <Text style={styles.restoreText}>Satz {props.removedSet} entfernt.</Text>
+          <Button
+            label="Rückgängig"
+            variant="quiet"
+            accessibilityLabel={`Rückgängig: Satz ${String(props.removedSet)} ${exercise.name} wiederherstellen`}
+            onPress={props.onRestoreSet}
+          />
+        </View>
+      )}
       <Divider />
       <View style={styles.cardFooter}>
         <Button label="+ Satz hinzufügen" variant="quiet" stretch onPress={props.onAddSet} />
@@ -299,7 +313,8 @@ function SetRow({
   onValue: (key: string, text: string) => void;
   onToggle: () => void;
 }) {
-  const last = previous === undefined ? null : formatPrevious(allMetrics, previous.metrics);
+  // Ein Satz ohne Werte vom letzten Mal ergibt keinen Text: dann keine Zeile.
+  const last = (previous && formatPrevious(allMetrics, previous.metrics)) || null;
   const row = (
     <View style={[styles.row, narrow && styles.rowNarrow]}>
       <Text
@@ -424,5 +439,12 @@ const styles = StyleSheet.create({
   },
   previewText: { ...type.bodySmall, color: color.textPrimary, flex: 1 },
   problem: { paddingHorizontal: space[3] },
+  restore: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: space[4],
+  },
+  restoreText: { ...type.bodySmall, color: color.textMuted },
   cardFooter: { padding: space[1] },
 });

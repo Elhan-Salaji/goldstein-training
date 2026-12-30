@@ -134,13 +134,21 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Behoben
 
+- App: Nach der Übungswahl bleibt der Fokus bei der neuen Übung, sofort Getipptes geht nicht mehr verloren (#255)
+- App: „Fertig“ schließt das Workout nicht mehr ab, wenn sich die letzten Eingaben nicht speichern ließen (#255)
+- App: Ohne Werte vom letzten Mal steht keine leere Zeile „Letztes Mal:“ mehr (#255)
+- App: Folge-Anfrage ablehnen, Meldung abweisen und Entfolgen eines nicht öffentlichen Profils fragen nach (#255)
+- App: Ein Mehrfachtipp trifft in Anfragen, Followern, Blockierten, Meldungen, Sperren und Kommentaren keine zweite Zeile; nach Abbrechen kehrt der Fokus zum Auslöser zurück (#255)
+- App: Follower entfernen, Kommentar löschen und Blockieren fragen nach; Sperren und Ausblenden in der Moderation nutzen dieselbe geschützte Rückfrage (#255)
+- App: „Letzten Satz entfernen“ lässt sich rückgängig machen (#255)
+- App, Bedienhilfen: Ansagen kommen auch im Web an; eine früh gedrückte Leertaste bestätigt beim Loslassen nicht mehr (#255)
 - App im Web: Schnell getippte Ziffern gehen im Satzfeld nicht mehr verloren (#220)
 - App: „Fertig“ mit offenen Sätzen und „Übung entfernen“ mit eingetragenen Sätzen fragen nach, ebenso das Löschen eines Körpermaßes; im Web bricht Escape solche Rückfragen ab (#220)
 - App: Ein Doppelklick auf „Gefällt mir“ zeigt nichts anderes mehr als der Server; bei 320 px passen Zielwerte im Routine-Editor und lange Kennzahlen, lange Kopfzeilentitel brechen um; die Zusammenfassung hält Platz für die Sichtbarkeit frei (#220)
 - App: Schnelles Mehrfachtippen bestätigt keine Rückfrage und löst keinen nachgerückten Löschknopf aus; erst ein Druck nach einer halben Sekunde Ruhe zählt (#235)
 - App: Eine eigene Übung wird erst nach einer Rückfrage auf der Seite gelöscht, ein Doppelklick im Menü reicht nicht mehr
 - App, Bedienhilfen: Nach dem Entfernen einer leeren Übung, dem Löschen eines Ordners oder des letzten Körpermaßes geht der Fokus nicht mehr verloren
-- App, Bedienhilfen: Die Satzart steht im Namen des Hakens, wiederholte Fehler werden unter iOS und Android erneut angesagt (im Web nicht), die Leertaste rollt nicht mehr mit, das Pausenende wird unter Android nur einmal angesagt (#220)
+- App, Bedienhilfen: Die Satzart steht im Namen des Hakens, wiederholte Fehler werden erneut angesagt, die Leertaste rollt nicht mehr mit, das Pausenende wird unter Android nur einmal angesagt (#220)
 - App: Gewichte, Zeiten und Strecken sind auch bei 320 px vollständig lesbar (unter 420 px steht „Letztes Mal“ unter der Zeile), lange Titel brechen um, jede Ansicht hat genau eine Hauptüberschrift (#209)
 - App: Screenreader bekommen Fehler, Rückfragen, Like-Zustand, Feed-Kennzahlen und Diagramme angesagt; die Anmeldung zeigt die Meldung zur E-Mail-Adresse deutsch, Lizenzlinks öffnen nur per https, und ältere Browser starten ohne den Fokusring-Zusatz statt leer zu bleiben (#209)
 - Deploy der Website (Staging und live): Ein Verbindungs-Timeout beim Hochladen lässt den Lauf nicht mehr sofort scheitern, der Upload versucht es bis zu dreimal (#211)
