@@ -287,17 +287,21 @@ Danach den Workflow „API deploy“ erneut starten.
 
 Alle Fristen stehen hier.
 
-| Was                                                                                   | Wie lange                                                                           | Wo                                | Wer liest                                                   |
-| ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------- | ----------------------------------------------------------- |
-| Journal: SSH samt Fehlversuchen und `sudo`, Firewall (beides mit IP-Adresse), Dienste | rund 7 Tage, höchstens 8 (journald löscht ganze Tagesdateien)                       | systemd-Journal                   | `elhan` mit `sudo`, `deploy` (Gruppe `systemd-journal`)     |
-| Erfolgreiche SSH-Anmeldungen (mit IP-Adresse) und `sudo`-Aufrufe (mit Befehlszeile)   | 30 Tage, gelöscht beim täglichen Lauf                                               | `/var/log/goldstein/anmeldungen/` | nur `root`                                                  |
-| Container: API, Caddy, PostgreSQL (ohne IP-Adressen)                                  | je Container höchstens 5 Dateien zu 10 MB                                           | Docker-Logtreiber `local`         | `deploy` und `root` (`docker compose logs`)                 |
-| Sitzungen, Zähler und Anmeldeprotokoll der App                                        | [Verarbeitungsverzeichnis](../datenschutz/verarbeitungsverzeichnis.md), Tätigkeit 3 | Datenbank                         | wer Zugriff auf die Datenbank hat                           |
-| `btmp`, `wtmp`, `wtmp.db` (Anmeldungen)                                               | von der Grundeinrichtung nicht festgelegt                                           | `/var/log`, `/var/lib/wtmpdb`     | siehe unten, Schritt 3                                      |
-| Sicherung der Datenbank (noch nicht eingerichtet)                                     | 7 Tage, 4 Wochen, 3 Monate                                                          | Storage Box, verschlüsselt        | wer `RESTIC_PASSWORD` und den Schlüssel zur Storage Box hat |
-| Export bei einem Vorfall                                                              | bis zur Klärung                                                                     | eigener Rechner, verschlüsselt    | wer die Passphrase hat                                      |
+| Was                                                                                     | Wie lange                                                                           | Wo                                    | Wer liest                                                   |
+| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------- |
+| Journal: SSH samt Fehlversuchen und `sudo`, Konsole, Firewall (mit IP-Adresse), Dienste | rund 7, höchstens 8 Tage                                                            | systemd-Journal                       | `elhan` mit `sudo`, `deploy` (Gruppe `systemd-journal`)     |
+| Fehlgeschlagene Anmeldungen                                                             | höchstens 7 Tage                                                                    | `/var/log/btmp*`                      | `root`, Gruppe `utmp`                                       |
+| Erfolgreiche Anmeldungen (mit IP-Adresse) und `sudo`-Aufrufe (mit Befehlszeile)         | höchstens 30 Tage                                                                   | `/var/log/goldstein/anmeldungen/`     | nur `root`                                                  |
+| Erfolgreiche Anmeldungen in den Systemdateien                                           | höchstens 30 Tage                                                                   | `/var/log/wtmp*`, `/var/log/wtmp.db*` | nur `root`                                                  |
+| Letzte Anmeldung je Konto                                                               | höchstens 30 Tage                                                                   | `/var/lib/lastlog/lastlog2.db`        | nur `root`                                                  |
+| Container: API, Caddy, PostgreSQL (ohne IP-Adressen)                                    | je Container höchstens 5 Dateien zu 10 MB                                           | Docker-Logtreiber `local`             | `deploy` und `root` (`docker compose logs`)                 |
+| Sitzungen, Zähler und Anmeldeprotokoll der App                                          | [Verarbeitungsverzeichnis](../datenschutz/verarbeitungsverzeichnis.md), Tätigkeit 3 | Datenbank                             | wer Zugriff auf die Datenbank hat                           |
+| Sicherung der Datenbank (noch nicht eingerichtet)                                       | 7 Tage, 4 Wochen, 3 Monate                                                          | Storage Box, verschlüsselt            | wer `RESTIC_PASSWORD` und den Schlüssel zur Storage Box hat |
+| Export bei einem Vorfall                                                                | bis zur Klärung                                                                     | eigener Rechner, verschlüsselt        | wer die Passphrase hat                                      |
 
-`grundeinrichtung.sh` richtet Journal und Auszug über `protokolle.sh` ein. Ein Timer (`goldstein-protokolle.timer`, täglich) hängt neue Anmeldungen und `sudo`-Aufrufe an eine Datei je Tag an und löscht Dateien, deren Tag 30 Tage zurückliegt. Er sendet nichts; Abbilder des ganzen Servers beim Anbieter enthalten die Dateien aber so lange, wie das Abbild besteht. Argumente eines `sudo`-Aufrufs stehen mit darin, deshalb nie ein Passwort in die Befehlszeile schreiben. Scheitert der Lauf, meldet `systemctl --failed` ihn; per Mail erst, wenn die Sicherung eingerichtet ist (Schritt 9).
+Die Obergrenzen erzwingen zwei tägliche Läufe auf dem Server, sie gelten also, solange er läuft; ein verpasster Lauf wird nach dem Start nachgeholt (`Persistent=true`). `goldstein-protokolle.timer` schließt die Journal-Datei ab und löscht Ältere als 7 Tage, löscht Auszugsdateien und räumt `lastlog2`. `logrotate.timer` dreht `btmp`, `wtmp` und `wtmp.db`. Beide starten bis zu eine Stunde versetzt.
+
+`grundeinrichtung.sh` richtet das über `protokolle.sh` ein. Der Auszug hängt neue Anmeldungen und `sudo`-Aufrufe an eine Datei je Tag an. Befehle in einer Root-Shell (`sudo -i`, Konsole) hält er nicht fest, nur den Aufruf von `sudo`. Er sendet nichts; Abbilder des ganzen Servers beim Anbieter enthalten die Dateien aber so lange, wie das Abbild besteht. Argumente eines `sudo`-Aufrufs stehen mit darin, deshalb nie ein Passwort in die Befehlszeile schreiben. Scheitert der Lauf, meldet `systemctl --failed` ihn; per Mail erst, wenn die Sicherung eingerichtet ist (Schritt 9).
 
 Ohne `sudo` zeigt `journalctl` die Einträge zu SSH, `sudo` und Firewall nicht und wirkt leer. Die Container schreiben nicht ins Journal.
 
@@ -337,15 +341,20 @@ sudo journalctl -t sudo
 
 Die erste Zeile zeigt, wie weit das Journal zurückreicht. Erwartet sind Anmeldungen mit Schlüssel für `elhan`, `deploy` (Deploys aus GitHub Actions, deshalb wechselnde Adressen) und später `web`, dazu `root` nur am Tag der Grundeinrichtung, und `sudo`-Aufrufe nur von `elhan`. Bei einem unbekannten Eintrag **nichts löschen**, sondern den Auftraggeber informieren.
 
-**2. Nachholen**, vom Mac aus im Repo, `<IP>` ersetzen. **Dabei werden alle Journal-Einträge gelöscht, die älter als 7 Tage sind. Das ist eine Löschung und braucht vorher die Freigabe des Auftraggebers.** Erfolgreiche Anmeldungen und `sudo`-Aufrufe der letzten 30 Tage kopiert das Skript vorher in den Auszug. Ein zweiter Lauf schadet nicht.
+**2. Nachholen**, vom Mac aus im Repo, `<IP>` ersetzen. **Dabei werden Journal-Einträge gelöscht, die älter als 7 Tage sind, und letzte Anmeldungen in `lastlog2`, die älter als 30 Tage sind. Das ist eine Löschung und braucht vorher die Freigabe des Auftraggebers.** Erfolgreiche Anmeldungen und `sudo`-Aufrufe der letzten 30 Tage kopiert das Skript vorher in den Auszug. Ein zweiter Lauf schadet nicht. Fehlt `logrotate`, bricht es ab, bevor sich etwas ändert.
 
 ```sh
 scp -i ~/.ssh/goldstein_server infra/server/protokolle.sh "elhan@<IP>:"
-ssh -i ~/.ssh/goldstein_server "elhan@<IP>" \
-  'sudo bash protokolle.sh && sudo journalctl --rotate && sudo journalctl --vacuum-time=7d'
+ssh -i ~/.ssh/goldstein_server "elhan@<IP>" 'sudo bash protokolle.sh'
 ```
 
-Danach zeigen `sudo journalctl | head -n 3` und `sudo journalctl --list-boots` nichts Älteres, `systemctl list-timers goldstein-protokolle.timer` nennt den nächsten Lauf, und `sudo ls -l /var/log/goldstein/anmeldungen` zeigt die Tagesdateien.
+Danach zeigen `sudo journalctl | head -n 3` und `sudo journalctl --list-boots` nichts Älteres als 8 Tage, `systemctl list-timers goldstein-protokolle.timer logrotate.timer` nennt die nächsten Läufe, und `sudo ls -l /var/log/goldstein/anmeldungen` zeigt die Tagesdateien.
+
+Was schon in `btmp`, `wtmp` und `wtmp.db` steht, verschwindet erst mit dem Drehen, also nach weiteren 7 beziehungsweise 30 Tagen, auch wenn es älter ist. Sollen die Fristen sofort gelten, leert dieser Befehl auf dem Server die Dateien. **Auch das ist eine Löschung und braucht eine eigene Freigabe:**
+
+```sh
+sudo sh -c 'for f in /var/log/btmp /var/log/wtmp /var/log/wtmp.db; do [ ! -e "$f" ] || truncate -s 0 "$f"; done; rm -f /var/log/btmp.* /var/log/wtmp.[0-9]* /var/log/wtmp.db.*'
+```
 
 **3. Weitere Kopien mit IP-Adressen ansehen**, auf dem Server:
 
@@ -357,7 +366,7 @@ sudo ls -l /var/log /var/lib/wtmpdb
 
 - Die Firewall protokolliert auf Stufe `low` (`Logging: on (low)`), `grundeinrichtung.sh` legt das fest. Sonst `sudo ufw logging low`.
 - `rsyslog` installiert die Grundeinrichtung nicht. Läuft es trotzdem, liegen unter `/var/log` Textdateien (`auth.log`, `ufw.log`, `syslog`) mit eigener Aufbewahrung, die die Journal-Frist nicht erfasst.
-- `btmp*` und `wtmp*` unter `/var/log` sowie `wtmp.db` unter `/var/lib/wtmpdb` halten Anmeldungen fest, soweit es sie gibt. Ihre Aufbewahrung legt die Grundeinrichtung nicht fest: Alter der Dateien festhalten und dem Auftraggeber melden, wenn sie älter als 7 Tage sind.
+- `btmp`, `wtmp` und `wtmp.db` stehen nach Schritt 2 auf den Fristen der Tabelle: `sudo logrotate -d /etc/logrotate.conf` zeigt, wie sie gedreht werden.
 
 ## Website, Staging und TLS
 
