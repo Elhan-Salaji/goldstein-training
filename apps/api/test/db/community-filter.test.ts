@@ -1,0 +1,258 @@
+/** Wortfilter und Meldungsmail an den Endpunkten (App-Store-Richtlinie 1.2). */
+import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { buildApp } from '../../src/app.ts';
+import { createAuth } from '../../src/auth/auth.ts';
+import { MemoryMailer } from '../../src/mail.ts';
+import { inlineOutbox } from '../../src/outbox.ts';
+import { importExercises, importMasterData } from '../../src/wger/import.ts';
+import { transformExercise } from '../../src/wger/transform.ts';
+import { testConfig } from '../config.ts';
+import { bankdruecken, licenses } from '../fixtures/wger.ts';
+import { createTestDatabase, hasDatabase, type TestDatabase } from './harness.ts';
+import { ORIGIN, signUpAndIn } from './session.ts';
+
+type Who = 'anna' | 'ben' | 'admin';
+interface Body {
+  id?: string;
+  error?: string;
+  fields?: { field: string; message: string }[];
+}
+
+const OPERATOR = 'info@goldsteinpt.de';
+const TITLE = 'Arschloch-Tag';
+const EXERCISE = 'F0tzen Curl';
+
+describe.skipIf(!hasDatabase)('Community: Wortfilter und Meldungen', () => {
+  let t: TestDatabase;
+  let app: FastifyInstance;
+  const mailer = new MemoryMailer();
+  let log = '';
+  const cookies: Record<Who, string> = { anna: '', ben: '', admin: '' };
+  const ids: Record<Who, string> = { anna: '', ben: '', admin: '' };
+  let workout = '';
+  // Eine Konfiguration für beide Instanzen, sonst gelten die Sitzungen nicht.
+  const config = testConfig();
+
+  const call = (
+    who: Who,
+    method: 'GET' | 'POST' | 'PUT',
+    url: string,
+    payload?: object,
+  ): Promise<LightMyRequestResponse> =>
+    app.inject({
+      method,
+      url,
+      ...(payload === undefined ? {} : { payload }),
+      headers: { ...ORIGIN, cookie: cookies[who] },
+    });
+  const body = async (response: Promise<LightMyRequestResponse>) => (await response).json() as Body;
+  const operatorMails = () => mailer.sent.filter((mail) => mail.to === OPERATOR);
+  const profile = (change: object) => ({
+    username: 'anna_public',
+    displayName: 'Anna',
+    bio: '',
+    privacy: 'public',
+    ...change,
+  });
+  const report = (targetType: string, targetId: string, reason = 'Beleidigend') =>
+    call('ben', 'POST', '/reports', { targetType, targetId, reason });
+
+  beforeAll(async () => {
+    t = await createTestDatabase();
+    const item = transformExercise(bankdruecken, licenses);
+    if (item === null) throw new Error('Fixture ungültig');
+    await importMasterData(t.migrator.db, [
+      { id: 4, name: 'Pectoralis major', is_front: true },
+      { id: 5, name: 'Triceps brachii', is_front: false },
+    ]);
+    await importExercises(t.migrator.db, [item]);
+
+    const auth = createAuth({
+      config,
+      db: t.auth.db,
+      mailer,
+      rateLimit: false,
+      outbox: inlineOutbox,
+    });
+    app = await buildApp({
+      config,
+      logger: { level: 'error', stream: { write: (line: string) => void (log += line) } },
+      services: { db: t.api.db, auth, mailer, outbox: inlineOutbox },
+    });
+    await app.ready();
+    for (const who of Object.keys(cookies) as Who[]) {
+      const session = await signUpAndIn(app, mailer, `${who}@example.org`);
+      cookies[who] = session.cookie;
+      ids[who] = session.id;
+    }
+    await t.admin.query(`INSERT INTO user_role (user_id, role) VALUES ($1, 'admin')`, [ids.admin]);
+    await t.admin.query(`UPDATE "user" SET two_factor_enabled = true WHERE id = $1`, [ids.admin]);
+    await call('anna', 'PUT', '/profile', profile({}));
+    await call('ben', 'PUT', '/profile', profile({ username: 'ben_public', displayName: 'Ben' }));
+
+    const own = await body(
+      call('anna', 'POST', '/exercises', {
+        translations: { de: { name: EXERCISE } },
+        exerciseType: 'weight_reps',
+      }),
+    );
+    const startedAt = new Date(Date.now() - 3_600_000).toISOString();
+    workout = (await body(call('anna', 'POST', '/workouts', { startedAt }))).id ?? '';
+    const saved = await call('anna', 'PUT', `/workouts/${workout}`, {
+      name: TITLE,
+      startedAt,
+      exercises: [
+        { exerciseId: own.id, sets: [{ metrics: { weight_kg: 20, reps: 8 }, completed: true }] },
+      ],
+    });
+    // Speichern lehnt nie ab, sonst bliebe der Offline-Sync hängen.
+    expect(saved.statusCode).toBe(200);
+    await call('anna', 'POST', `/workouts/${workout}/finish`, {});
+    await call('ben', 'POST', `/profiles/${ids.anna}/follow`);
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await t.drop();
+  });
+
+  it.each([
+    ['username', { username: 'du_arsch' }],
+    ['displayName', { displayName: 'F o t z e' }],
+    ['bio', { bio: 'Ihr seid alle Hurensöhne' }],
+  ])('Profil: %s wird am Feld abgelehnt und nicht gespeichert', async (field, change) => {
+    const response = await call('anna', 'PUT', '/profile', profile(change));
+    expect(response.statusCode).toBe(400);
+    const answer = response.json() as Body;
+    expect(answer.error).toBe('Ungültige Eingabe');
+    expect(answer.fields).toEqual([{ field, message: expect.stringMatching(/Bitte/) as string }]);
+    expect((await call('anna', 'GET', '/profile')).json()).toMatchObject({
+      username: 'anna_public',
+      displayName: 'Anna',
+      bio: '',
+    });
+  });
+
+  it('Kommentar: Ablehnung mit Meldung, nichts gespeichert', async () => {
+    const response = await call('ben', 'POST', `/workouts/${workout}/comments`, {
+      body: 'du W1chser',
+    });
+    expect(response.statusCode).toBe(400);
+    const answer = response.json() as Body;
+    expect(answer.fields?.[0]?.field).toBe('body');
+    // Die App zeigt beim Kommentar nur error.
+    expect(answer.error).toBe(answer.fields?.[0]?.message);
+    expect((await call('anna', 'GET', `/workouts/${workout}/comments`)).json()).toEqual([]);
+  });
+
+  it.each([
+    ['Feed', () => '/feed'],
+    ['Workouts einer Person', () => `/profiles/${ids.anna}/workouts`],
+    ['Workout-Detail', () => `/community/workouts/${workout}`],
+  ])('%s: Titel und Übungsnamen ersetzt', async (_name, url) => {
+    const response = await call('ben', 'GET', url());
+    expect(response.statusCode).toBe(200);
+    expect(response.body).not.toContain('Arschloch');
+    expect(response.body).not.toContain('F0tzen');
+    const item = [response.json() as object].flat()[0];
+    expect(item).toMatchObject({
+      name: '***',
+      exerciseNames: ['***'],
+      topRecord: { exerciseName: '***' },
+    });
+    if ('exercises' in (item ?? {})) expect(item).toMatchObject({ exercises: [{ name: '***' }] });
+  });
+
+  it('eigene Ansicht außerhalb der Community bleibt unverändert', async () => {
+    const own = (await call('anna', 'GET', `/workouts/${workout}`)).json();
+    expect(own).toMatchObject({ name: TITLE, exercises: [{ name: EXERCISE }] });
+  });
+
+  it('genau eine Mail je Meldung, ohne gemeldeten Text und ohne meldende Person', async () => {
+    const before = operatorMails().length;
+    expect((await report('workout', workout)).statusCode).toBe(201);
+    // Dieselbe offene Meldung noch einmal löst nichts aus.
+    expect((await report('workout', workout)).statusCode).toBe(201);
+    const mails = operatorMails().slice(before);
+    expect(mails).toHaveLength(1);
+    expect(mails[0]?.text).toContain('Art: Workout · Grund: Beleidigend');
+    expect(mails[0]?.text).toContain('https://goldsteinpt.de/app/admin/meldungen');
+    expect(mails[0]?.text).not.toMatch(/Arschloch|ben|Ben|anna/);
+  });
+
+  it('weitere Meldungen im selben Fenster lösen keine weitere Mail aus', async () => {
+    const before = operatorMails().length;
+    expect((await report('user', ids.anna)).statusCode).toBe(201);
+    expect(operatorMails()).toHaveLength(before);
+  });
+
+  it('Admin sieht Original: Nutzername, Anzeigename, Profiltext und Titel', async () => {
+    // Altbestand von vor dem Filter.
+    await t.admin.query(`UPDATE profile SET bio = 'du Arschloch' WHERE user_id = $1`, [ids.anna]);
+    const open = (await call('admin', 'GET', '/admin/reports')).json() as {
+      targetType: string;
+      preview: string;
+    }[];
+    expect(open.find((entry) => entry.targetType === 'user')?.preview).toBe(
+      '@anna_public\nAnzeigename: Anna\nProfiltext: du Arschloch',
+    );
+    expect(open.find((entry) => entry.targetType === 'workout')?.preview).toBe(
+      `${TITLE}\nÜbungen: ${EXERCISE}`,
+    );
+  });
+
+  it('scheitert die Mail, bleibt die Meldung gespeichert', async () => {
+    // Neue Instanz: Ihr Zeitfenster ist noch zu, die erste Meldung geht sofort raus.
+    const failing = new MemoryMailer();
+    vi.spyOn(failing, 'send').mockRejectedValue(
+      Object.assign(new Error(`550 <${OPERATOR}>`), { code: 'EENVELOPE' }),
+    );
+    const auth = createAuth({ config, db: t.auth.db, mailer, rateLimit: false });
+    const second = await buildApp({
+      config,
+      logger: { level: 'error', stream: { write: (line: string) => void (log += line) } },
+      services: { db: t.api.db, auth, mailer: failing, outbox: inlineOutbox },
+    });
+    const response = await second.inject({
+      method: 'POST',
+      url: '/reports',
+      payload: { targetType: 'user', targetId: ids.ben, reason: 'Sonstiges' },
+      headers: { ...ORIGIN, cookie: cookies.anna },
+    });
+    expect(response.statusCode).toBe(201);
+    const stored = await t.admin.query(`SELECT 1 FROM report WHERE id = $1`, [
+      (response.json() as Body).id,
+    ]);
+    expect(stored.rowCount).toBe(1);
+    expect(log).toContain('Mail zu neuer Meldung nicht zugestellt');
+    expect(log).not.toContain('@goldsteinpt.de');
+    await second.close();
+  });
+
+  it('Kommentar ohne Profil: erst die Profilpflicht, dann der Filter', async () => {
+    const response = await call('admin', 'POST', `/workouts/${workout}/comments`, {
+      body: 'Arschloch',
+    });
+    expect(response.statusCode).toBe(403);
+  });
+
+  it('wer selbst meldet und entscheidet, handelt von Amts wegen', async () => {
+    await call('admin', 'PUT', '/profile', profile({ username: 'ada', displayName: 'Ada' }));
+    const created = await body(
+      call('admin', 'POST', '/reports', {
+        targetType: 'user',
+        targetId: ids.ben,
+        reason: 'Sonstiges',
+      }),
+    );
+    const decided = await call('admin', 'POST', `/admin/reports/${created.id ?? ''}/decision`, {
+      decision: 'ban',
+      reason: 'Test',
+    });
+    expect(decided.statusCode).toBe(204);
+    const notice = mailer.lastTo('ben@example.org')?.text;
+    expect(notice).toContain('von Amts wegen');
+    expect(notice).toContain('Beanstandeter Inhalt (Profil): „@ben_public\nAnzeigename: Ben');
+  });
+});

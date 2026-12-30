@@ -4,7 +4,7 @@
  * Kommentare aus oder sperren Konten. Jede Entscheidung steht im Audit-Log.
  */
 import type { Ban, Report, ReportInput } from '@gt/contracts';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
 import type { Transaction } from '../db/client.ts';
 import {
   auditLog,
@@ -14,7 +14,9 @@ import {
   userBan,
   workout,
   workoutComment,
+  workoutExercise,
 } from '../db/schema/index.ts';
+import { exerciseLabels } from '../exercises/repository.ts';
 import type { Contact, DecisionFacts } from './notices.ts';
 import { people, personOf } from './people.ts';
 
@@ -50,7 +52,9 @@ async function ownerOf(tx: Transaction, input: ReportInput): Promise<string | nu
   return row?.owner ?? null;
 }
 
-export type ReportResult = { id: string } | { missing: true } | { own: true };
+export type ReportResult =
+  /** createdAt nur bei einer neuen Meldung, nicht bei einer schon offenen. */
+  { id: string; createdAt?: Date } | { missing: true } | { own: true };
 
 /** Meldung anlegen. Eine offene Meldung desselben Nutzers zum selben Ziel reicht. */
 export async function createReport(
@@ -82,10 +86,56 @@ export async function createReport(
       targetUserId: owner,
       reason: input.reason,
     })
-    .returning({ id: report.id });
+    .returning({ id: report.id, createdAt: report.createdAt });
   if (created === undefined) throw new Error('Meldung nicht gespeichert');
   return created;
 }
+
+/** Alles, was an einem Profil gemeldet werden kann. Ungefiltert, damit Admins urteilen können. */
+async function profileTexts(tx: Transaction, userIds: string[]) {
+  return userIds.length === 0
+    ? []
+    : tx
+        .select({
+          userId: profile.userId,
+          username: profile.username,
+          displayName: profile.displayName,
+          bio: profile.bio,
+        })
+        .from(profile)
+        .where(inArray(profile.userId, userIds));
+}
+
+/** Übungsnamen im Original je Workout, soweit die RLS sie zeigt. */
+async function exerciseNames(tx: Transaction, workoutIds: string[]) {
+  const names = new Map<string, string[]>();
+  if (workoutIds.length === 0) return names;
+  const rows = await tx
+    .select({ workoutId: workoutExercise.workoutId, exerciseId: workoutExercise.exerciseId })
+    .from(workoutExercise)
+    .where(and(inArray(workoutExercise.workoutId, workoutIds), isNull(workoutExercise.deletedAt)))
+    .orderBy(asc(workoutExercise.position));
+  const labels = await exerciseLabels(
+    tx,
+    rows.map((row) => row.exerciseId),
+  );
+  for (const row of rows) {
+    const name = labels.get(row.exerciseId)?.name;
+    if (name !== undefined) names.set(row.workoutId, [...(names.get(row.workoutId) ?? []), name]);
+  }
+  return names;
+}
+
+/** Titel und Übungsnamen eines Workouts. */
+const workoutText = (title: string, names: readonly string[] = []) =>
+  names.length === 0 ? title : `${title}\nÜbungen: ${names.join(', ')}`;
+
+const profileText = (entry: { username: string; displayName: string; bio: string }) =>
+  [
+    `@${entry.username}`,
+    `Anzeigename: ${entry.displayName}`,
+    `Profiltext: ${entry.bio === '' ? '(leer)' : entry.bio}`,
+  ].join('\n');
 
 /** Vorschau fürs Admin-Panel, soweit die RLS sie zeigt. */
 async function previews(tx: Transaction, rows: (typeof report.$inferSelect)[]) {
@@ -107,18 +157,46 @@ async function previews(tx: Transaction, rows: (typeof report.$inferSelect)[]) {
           .select({ id: workout.id, name: workout.name })
           .from(workout)
           .where(inArray(workout.id, workoutIds));
-  return (row: typeof report.$inferSelect, username: string): string => {
+  const profileRows = await profileTexts(tx, ids('user'));
+  const names = await exerciseNames(tx, workoutIds);
+  return (row: typeof report.$inferSelect): string => {
     if (row.targetType === 'comment') {
       return commentRows.find((entry) => entry.id === row.targetId)?.body ?? '(Kommentar gelöscht)';
     }
     if (row.targetType === 'workout') {
-      return (
-        workoutRows.find((entry) => entry.id === row.targetId)?.name ??
-        '(Workout nicht sichtbar oder gelöscht)'
-      );
+      const title = workoutRows.find((entry) => entry.id === row.targetId)?.name;
+      return title === undefined
+        ? '(Workout nicht sichtbar oder gelöscht)'
+        : workoutText(title, names.get(row.targetId));
     }
-    return username === '' ? '(Profil nicht sichtbar)' : `@${username}`;
+    const found = profileRows.find((entry) => entry.userId === row.targetId);
+    if (found === undefined) return '(Profil nicht sichtbar)';
+    return profileText(found);
   };
+}
+
+/** Der beanstandete Inhalt für die Mitteilung zur Sperre (Art. 17 DSA). */
+async function reportedContent(
+  tx: Transaction,
+  row: typeof report.$inferSelect,
+): Promise<string | undefined> {
+  if (row.targetType === 'comment') {
+    const [comment] = await tx
+      .select({ body: workoutComment.body })
+      .from(workoutComment)
+      .where(eq(workoutComment.id, row.targetId));
+    return comment?.body;
+  }
+  if (row.targetType === 'workout') {
+    const [found] = await tx
+      .select({ name: workout.name })
+      .from(workout)
+      .where(eq(workout.id, row.targetId));
+    if (found === undefined) return undefined;
+    return workoutText(found.name, (await exerciseNames(tx, [row.targetId])).get(row.targetId));
+  }
+  const [found] = await profileTexts(tx, [row.targetId]);
+  return found === undefined ? undefined : profileText(found);
 }
 
 export async function listReports(tx: Transaction, status: Report['status']): Promise<Report[]> {
@@ -149,7 +227,7 @@ export async function listReports(tx: Transaction, status: Report['status']): Pr
       createdAt: row.createdAt.toISOString(),
       reporter: personOf(known, row.reporterId),
       targetUser: target,
-      preview: preview(row, target?.username ?? ''),
+      preview: preview(row),
       targetBanned: banned.some((entry) => entry.userId === row.targetUserId),
     };
   });
@@ -170,6 +248,7 @@ export async function decideReport(
   if (row === undefined) return { missing: true };
   if (row.status !== 'open') return { notAllowed: 'Die Meldung ist schon bearbeitet.' };
   let commentBody: string | undefined;
+  const content = decision === 'ban' ? await reportedContent(tx, row) : undefined;
 
   if (decision === 'hide') {
     if (row.targetType !== 'comment') {
@@ -222,12 +301,15 @@ export async function decideReport(
       reason,
       targetType: row.targetType,
       reportedAt: row.createdAt,
+      // Hat der Admin selbst gemeldet, handelt die Moderation von Amts wegen.
+      ownInitiative: row.reporterId === admin,
       reporter: contacts.get(row.reporterId) ?? null,
       affected:
         decision === 'dismiss' || row.targetUserId === null
           ? null
           : (contacts.get(row.targetUserId) ?? null),
       ...(commentBody === undefined ? {} : { commentBody }),
+      ...(content === undefined ? {} : { content }),
     },
   };
 }

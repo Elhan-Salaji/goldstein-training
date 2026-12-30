@@ -70,7 +70,7 @@ const configSchema = z.object({
   BETTER_AUTH_SECRET: z.string().min(32),
   SMTP_URL: z.string().refine(isSmtpUrl),
   MAIL_FROM: z.string().min(3),
-  // Empfänger der Kontaktformulare der Website.
+  // Empfänger der Kontaktformulare der Website und der Hinweise auf neue Meldungen.
   CONTACT_TO: z.email(),
   // Signiert die ALTCHA-Rätsel. Mindestens 32 Zeichen: openssl rand -hex 32
   ALTCHA_HMAC_SECRET: z.string().min(32),
@@ -122,6 +122,11 @@ const checkedSchema = configSchema.superRefine((config, context) => {
 });
 
 export type Config = z.infer<typeof configSchema>;
+
+/** Adresse der Web-App ohne Schrägstrich am Ende, Ziel der Links in Mails. */
+export function webAppUrl(config: Pick<Config, 'WEB_APP_URL' | 'WEB_ORIGINS'>): string {
+  return (config.WEB_APP_URL ?? `${config.WEB_ORIGINS[0] ?? ''}/app`).replace(/\/$/, '');
+}
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const result = checkedSchema.safeParse(env);
