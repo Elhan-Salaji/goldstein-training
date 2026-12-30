@@ -17,6 +17,7 @@ export default function HistoryTab() {
   const [list, setList] = useState<WorkoutSummary[] | null>(null);
   const [more, setMore] = useState(false);
   const [error, setError] = useState('');
+  const [olderError, setOlderError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
   const [month, setMonth] = useState(() => berlinDay(new Date()).slice(0, 7));
 
@@ -30,12 +31,22 @@ export default function HistoryTab() {
 
   const reload = useCallback(() => {
     setError('');
+    setOlderError('');
     setRefreshKey((key) => key + 1);
     load(null).catch((caught: unknown) => {
       setError(errorText(caught));
     });
   }, [load]);
   useFocusEffect(reload);
+
+  const loadOlder = () => {
+    const last = list?.at(-1);
+    if (last === undefined) return;
+    setOlderError('');
+    load(last.startedAt).catch((caught: unknown) => {
+      setOlderError(errorText(caught));
+    });
+  };
 
   return (
     <Screen>
@@ -61,18 +72,9 @@ export default function HistoryTab() {
           </CardList>
         )}
       </Section>
+      <LoadError message={olderError} onRetry={loadOlder} />
       {more && list !== null && (
-        <Button
-          label="Ältere laden"
-          variant="secondary"
-          onPress={() => {
-            const last = list.at(-1);
-            if (last === undefined) return;
-            load(last.startedAt).catch((caught: unknown) => {
-              setError(errorText(caught));
-            });
-          }}
-        />
+        <Button label="Ältere laden" variant="secondary" onPress={loadOlder} />
       )}
     </Screen>
   );

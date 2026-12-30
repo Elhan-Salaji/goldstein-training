@@ -12,7 +12,7 @@ import { berlinDay, formatKg, formatNumber } from '../lib/format.ts';
 import { CardList, ListRow, StatTile, StatTiles } from '../ui/Card.tsx';
 import { Loading, Section } from '../ui/components.tsx';
 import { IconButton } from '../ui/controls.tsx';
-import { EmptyState, Notice, ProgressBar } from '../ui/feedback.tsx';
+import { EmptyState, LoadError, ProgressBar } from '../ui/feedback.tsx';
 import { color, space, type } from '../ui/theme.ts';
 import { deltaText, isRunningMonth, musclesOfGroup } from './month.ts';
 import { formatHours } from './overview.ts';
@@ -35,6 +35,7 @@ export function MonthReport({
 }) {
   const [stats, setStats] = useState<MonthStats | null>(null);
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     // Kommt die Antwort für einen vorher gewählten Monat erst danach, gilt sie nicht mehr (#165).
@@ -51,7 +52,7 @@ export function MonthReport({
     return () => {
       current = false;
     };
-  }, [path, month, refreshKey]);
+  }, [path, month, refreshKey, attempt]);
 
   return (
     <>
@@ -61,7 +62,12 @@ export function MonthReport({
           error === '' ? (
             <Loading />
           ) : (
-            <Notice kind="error">{error}</Notice>
+            <LoadError
+              message={error}
+              onRetry={() => {
+                setAttempt((count) => count + 1);
+              }}
+            />
           )
         ) : stats.totals.workouts === 0 ? (
           <EmptyState icon="history">

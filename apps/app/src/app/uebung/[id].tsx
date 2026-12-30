@@ -55,6 +55,9 @@ export default function ExerciseScreen() {
   const [range, setRange] = useState<StatRange>('3m');
   const [tab, setTab] = useState<Tab>('progress');
   const [error, setError] = useState('');
+  // Ladefehler getrennt von Fehlern einer Aktion: Nur sie lassen sich neu versuchen.
+  const [loadError, setLoadError] = useState('');
+  const [statsError, setStatsError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [picking, setPicking] = useState(false);
   const [notice, setNotice] = useState('');
@@ -66,13 +69,14 @@ export default function ExerciseScreen() {
   // Bei jedem Fokus neu laden, z. B. nach dem Bearbeiten einer eigenen Übung (#143).
   useFocusEffect(
     useCallback(() => {
+      setLoadError('');
       Promise.all([api<ExerciseDetail>('GET', `/exercises/${id}`), metricsByType()])
         .then(([detail, types]) => {
           setExercise(detail);
           setByType(types);
         })
         .catch((caught: unknown) => {
-          setError(errorText(caught));
+          setLoadError(errorText(caught));
         });
       // `attempt` lädt nach „Erneut versuchen“ noch einmal.
     }, [id, attempt]),
@@ -81,12 +85,13 @@ export default function ExerciseScreen() {
   useEffect(() => {
     // Späte Antworten für einen anderen Zeitraum verwerfen (#165).
     let current = true;
+    setStatsError('');
     api<ExerciseStats>('GET', `/stats/exercises/${id}?range=${range}`)
       .then((loaded) => {
         if (current) setStats(loaded);
       })
       .catch((caught: unknown) => {
-        if (current) setError(errorText(caught));
+        if (current) setStatsError(errorText(caught));
       });
     return () => {
       current = false;
@@ -98,23 +103,21 @@ export default function ExerciseScreen() {
     else router.replace('/uebungen');
   };
 
+  const retry = () => {
+    setAttempt((count) => count + 1);
+  };
+
   if (exercise === null) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>
         <Stack.Screen options={{ headerShown: false }} />
         <ScreenHeader title="Übung" onBack={back} />
-        {error === '' ? (
+        {loadError === '' ? (
           <Loading />
         ) : (
           <View style={styles.main}>
             <View style={styles.column}>
-              <LoadError
-                message={error}
-                onRetry={() => {
-                  setError('');
-                  setAttempt((count) => count + 1);
-                }}
-              />
+              <LoadError message={loadError} onRetry={retry} />
             </View>
           </View>
         )}
@@ -225,10 +228,12 @@ export default function ExerciseScreen() {
         contentContainerStyle={styles.main}
       >
         <View style={styles.column}>
+          <LoadError message={loadError || statsError} onRetry={retry} />
           <LoadError message={error} />
           {tab === 'progress' && (
             <ProgressTab
               stats={stats}
+              failed={statsError !== ''}
               range={range}
               onRange={setRange}
               onHistory={() => {
@@ -237,7 +242,9 @@ export default function ExerciseScreen() {
               byType={byType}
             />
           )}
-          {tab === 'history' && <HistoryTab stats={stats} byType={byType} />}
+          {tab === 'history' && (
+            <HistoryTab stats={stats} failed={statsError !== ''} byType={byType} />
+          )}
           {tab === 'guide' && <GuideTab exercise={exercise} />}
         </View>
       </ScrollView>
@@ -261,6 +268,7 @@ export default function ExerciseScreen() {
         }}
         onPick={(routine) => {
           setPicking(false);
+          setError('');
           appendToRoutine(routine.id, exercise.id)
             .then(() => {
               setNotice(`Zu „${routine.name}“ hinzugefügt.`);
@@ -276,18 +284,21 @@ export default function ExerciseScreen() {
 
 function ProgressTab({
   stats,
+  failed,
   range,
   onRange,
   onHistory,
   byType,
 }: {
   stats: ExerciseStats | null;
+  /** Neben der Fehlermeldung dreht sich nichts. */
+  failed: boolean;
   range: StatRange;
   onRange: (range: StatRange) => void;
   onHistory: () => void;
   byType: MetricsByType;
 }) {
-  if (stats === null) return <Loading />;
+  if (stats === null) return failed ? null : <Loading />;
   const tiles = recordTiles(stats);
   const metric = chartMetric(stats.exerciseType);
   const points = metric === null ? [] : chartPoints(stats.series, metric, range === '1m');
@@ -313,6 +324,7 @@ function ProgressTab({
               <StatTile
                 key={tile.type}
                 label={RECORD_LABELS[tile.type]}
+                {...(tile.type === 'most_reps' ? { shortLabel: 'Meiste Wdh.' } : {})}
                 value={formatRecordValue(tile.type, tile.value)}
                 comparison={`${formatDayMonth(tile.day)}${tile.fresh ? ' · neu' : ''}`}
               />
@@ -371,8 +383,16 @@ function ProgressTab({
   );
 }
 
-function HistoryTab({ stats, byType }: { stats: ExerciseStats | null; byType: MetricsByType }) {
-  if (stats === null) return <Loading />;
+function HistoryTab({
+  stats,
+  failed,
+  byType,
+}: {
+  stats: ExerciseStats | null;
+  failed: boolean;
+  byType: MetricsByType;
+}) {
+  if (stats === null) return failed ? null : <Loading />;
   if (stats.sessions.length === 0) {
     return <EmptyState icon="history">Noch keine Einheiten mit dieser Übung.</EmptyState>;
   }
@@ -479,17 +499,20 @@ function RoutinePicker({
 }) {
   const [list, setList] = useState<RoutineSummary[] | null>(null);
   const [error, setError] = useState('');
-  useEffect(() => {
-    if (!visible) return;
+  const load = useCallback(() => {
+    setError('');
     api<RoutineSummary[]>('GET', '/routines')
       .then(setList)
       .catch((caught: unknown) => {
         setError(errorText(caught));
       });
-  }, [visible]);
+  }, []);
+  useEffect(() => {
+    if (visible) load();
+  }, [visible, load]);
   return (
     <Sheet visible={visible} title="Zu welcher Routine?" animation="fade" onClose={onClose}>
-      <LoadError message={error} />
+      <LoadError message={error} onRetry={load} />
       {list === null ? (
         error === '' && <Loading />
       ) : list.length === 0 ? (

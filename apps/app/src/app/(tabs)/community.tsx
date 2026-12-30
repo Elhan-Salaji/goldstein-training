@@ -25,6 +25,7 @@ export default function CommunityTab() {
   const [more, setMore] = useState(false);
   const [error, setError] = useState('');
   const [loadError, setLoadError] = useState('');
+  const [olderError, setOlderError] = useState('');
   const [now, setNow] = useState(() => new Date());
 
   const loadFeed = useCallback(async (before: string | null) => {
@@ -38,6 +39,7 @@ export default function CommunityTab() {
   const reload = useCallback(() => {
     setError('');
     setLoadError('');
+    setOlderError('');
     setNow(new Date());
     network<Profile | null>('GET', '/profile')
       .then(async (own) => {
@@ -54,6 +56,15 @@ export default function CommunityTab() {
       });
   }, [loadFeed]);
   useFocusEffect(reload);
+
+  const loadOlder = () => {
+    const last = feed?.at(-1);
+    if (last === undefined) return;
+    setOlderError('');
+    loadFeed(last.startedAt).catch((caught: unknown) => {
+      setOlderError(errorText(caught));
+    });
+  };
 
   const header = (
     <View style={styles.header}>
@@ -140,18 +151,9 @@ export default function CommunityTab() {
       ) : (
         feed.map((item) => <FeedCard key={item.id} item={item} now={now} onError={setError} />)
       )}
+      <LoadError message={olderError} onRetry={loadOlder} />
       {more && feed !== null && (
-        <Button
-          label="Ältere laden"
-          variant="secondary"
-          onPress={() => {
-            const last = feed.at(-1);
-            if (last === undefined) return;
-            loadFeed(last.startedAt).catch((caught: unknown) => {
-              setError(errorText(caught));
-            });
-          }}
-        />
+        <Button label="Ältere laden" variant="secondary" onPress={loadOlder} />
       )}
     </Screen>
   );
