@@ -15,6 +15,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 - API: Übungen eines Trainers, gelöschte und ausgeblendete behalten beim Kunden Name, Typ und Muskeln, auch für die App ohne Netz und in der Muskel-Auswertung; Routinen mit ihnen bleiben speicherbar (#292)
 - API: Konten lassen sich auch dann löschen, wenn andere eigene Übungen der Person benutzen, etwa Kunden die eines Trainers (bisher Fehler 500); Name und Typ bleiben für diese erhalten, die CSV nennt sie (#288)
+- App: Das App-Icon zeigt nur die Faust mit Hantel, Android hat ein eigenes Vordergrundbild (#270)
+- App: Anmeldung, Registrierung und „Passwort vergessen“ mit größerem Logo und ohne leere Kopfzeile; die Anmeldung verlinkt Datenschutz und Nutzungsbedingungen (#270)
+- App: Einheitlich „Hauptmuskel“, „Hilfsmuskel“ und „Gerät“; verständliche Meldung ohne Netz; „Neue Routine“ und „Neuer Ordner“ gleich hoch; mehr Kennzahlen passen zu zweit in eine Zeile (#270)
 - Server: Journal höchstens rund 7 Tage; Hinweis bei halb angelegter Datenbank nach gescheitertem ersten Deploy; Abziehen und Entschlüsseln des Abzugs hinterlassen bei Fehler oder Abbruch keinen Klartext; Protokollstufe der Firewall festgelegt (#248)
 - Website und App: Tippfehler in der Unterzeile des Logos korrigiert, sie lautet jetzt „personal training“
 - API: Kunden können Routinen mit eigenen Übungen ihres Trainers starten, speichern und kopieren, auch nach Ende der Betreuung (bisher Fehler 500); von der Datenbank abgelehnte Zugriffe enden mit 403 statt 500, im Sync als `invalid` (#284)
@@ -139,6 +142,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Behoben
 
+- App: Die Diagrammachse nennt Tage, wenn alle Werte nah beieinander liegen; kein Vormonatsvergleich ohne Vorwert; Zahl und Einheit sowie „nur ich“ bleiben zusammen (#270)
+- App: Ladefehler in den Reitern und bei der Übung lassen sich erneut versuchen (#270)
+- App: Auch Statistik und Routinenauswahl der Übung, Kalender, Monatsüberblick und „Ältere laden“ lassen sich erneut versuchen; neben der Fehlermeldung dreht sich kein Spinner mehr (#270)
+- App: Die Diagrammachse zeigt keine doppelten Beschriftungen; große Werte und „Meiste Wiederholungen“ brechen nicht mehr mitten durch; das Android-Icon bleibt in der sicheren Zone; „Hauptmuskel“ auch in der Hilfsmuskel-Auswahl; die Rechtstext-Links der Anmeldung stehen leiser in einer Zeile (#270)
+- App: Der Hinweis zu den Ersatzcodes verspricht nicht mehr, dass man sich damit anmelden kann (#270)
 - App: Nach der Übungswahl bleibt der Fokus bei der neuen Übung, sofort Getipptes geht nicht mehr verloren (#255)
 - App: „Fertig“ schließt das Workout nicht mehr ab, wenn sich die letzten Eingaben nicht speichern ließen (#255)
 - App: Ohne Werte vom letzten Mal steht keine leere Zeile „Letztes Mal:“ mehr (#255)

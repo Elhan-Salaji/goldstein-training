@@ -330,10 +330,15 @@ export async function assignRoutine(
   clientId: string,
   input: RoutineInput,
 ): Promise<string | null> {
-  // Erst das eigene Konto: Löscht der Trainer es gerade, wartet die Zuweisung
-  // hier, statt sich mit der Löschung zu verklemmen.
-  if (!(await lockSync(tx, trainerId))) return null;
-  await lockSync(tx, clientId);
+  // Beide Sperren in der Reihenfolge der Kontolöschung (ADR 0019). Wurde das
+  // Konto des Trainers inzwischen gelöscht, ist auch die Betreuung weg.
+  await tx.execute(sql`select pg_advisory_xact_lock(key) from (
+    select app.sync_lock_key(id) as key from unnest(array[${trainerId}, ${clientId}]::uuid[]) as id
+    order by 1) as ordered`);
+  const link = await tx.execute<{ active: boolean }>(
+    sql`select app.is_active_trainer_of(${clientId}::uuid) as active`,
+  );
+  if (link.rows[0]?.active !== true) return null;
   const [row] = await tx
     .insert(routine)
     .values({

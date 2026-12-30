@@ -47,9 +47,30 @@ describe('Fortschritt', () => {
   it('lässt Workouts ohne Wert weg', () => {
     const metric = chartMetric('weight_reps');
     if (metric === null) throw new Error('Kennzahl fehlt');
-    expect(chartPoints(stats.series, metric, false)).toEqual([{ label: 'Nov', value: 96.3 }]);
+    expect(chartPoints(stats.series, metric, false)).toEqual([
+      { label: '30. Nov.', detail: '30. Nov.', value: 96.3 },
+    ]);
     expect(chartPoints(stats.series, metric, true)[0]?.label).toBe('30. Nov.');
     expect(chartDescription(metric, chartPoints(stats.series, metric, false))).toContain('96,3');
+  });
+
+  it('Achse: Tage bis 62 Tage Abstand, darüber Monate', () => {
+    const metric = chartMetric('weight_reps');
+    const base = stats.series[0];
+    if (metric === null || base === undefined) throw new Error('Testdaten fehlen');
+    const labels = (...dates: string[]) =>
+      chartPoints(
+        dates.map((date) => ({ ...base, date, bestE1rmKg: 90 })),
+        metric,
+        false,
+      ).map((point) => point.label);
+    expect(labels('2026-12-03', '2026-12-10', '2026-12-30')).toEqual([
+      '3. Dez.',
+      '10. Dez.',
+      '30. Dez.',
+    ]);
+    expect(labels('2026-10-01', '2026-12-02')).toEqual(['1. Okt.', '2. Dez.']);
+    expect(labels('2026-10-01', '2026-12-03')).toEqual(['Okt', 'Dez']);
   });
 
   it('Kacheln ohne Workout-Volumen, neu markiert', () => {

@@ -17,7 +17,8 @@ export function initials(name: string): string {
 export const VISIBILITY_SHORT: Record<Visibility, string> = {
   public: 'öffentlich',
   followers: 'Follower',
-  private: 'nur ich',
+  // Geschütztes Leerzeichen: Die Metazeile bricht nicht zwischen „nur“ und „ich“.
+  private: 'nur\u00a0ich',
 };
 
 /** Auswahl im Profil und beim Workout. */
