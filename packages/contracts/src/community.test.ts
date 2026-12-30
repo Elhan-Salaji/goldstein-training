@@ -48,6 +48,20 @@ describe('Steuerzeichen in Freitext', () => {
     }
   });
 
+  it('Zeichen, die die Leserichtung umkehren, werden abgelehnt', () => {
+    for (const code of [0x202a, 0x202b, 0x202c, 0x202d, 0x202e, 0x2066, 0x2067, 0x2068, 0x2069]) {
+      const results = fields(`ab${String.fromCharCode(code)}cd`);
+      expect(results.map((result) => result.success)).toEqual(results.map(() => false));
+    }
+  });
+
+  it('Emoji-Folgen bleiben erlaubt', () => {
+    // Familie (ZWJ), Flagge, Regionalflagge (Tags), Hautton
+    for (const emoji of ['👨‍👩‍👧‍👦', '🇩🇪', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', '💪🏽', '🏋🏿‍♀️']) {
+      expect(fields(`Stark ${emoji}`).every((result) => result.success)).toBe(true);
+    }
+  });
+
   it('Zeilenumbruch und Tab bleiben erlaubt', () => {
     expect(fields('a\tb\r\nc').every((result) => result.success)).toBe(true);
   });

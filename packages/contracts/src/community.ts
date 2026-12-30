@@ -22,11 +22,13 @@ export const USERNAME_PATTERN = /^[a-zA-Z0-9_.]{3,30}$/;
 
 // Steuerzeichen außer Tab und Zeilenumbruch. Postgres lehnt NUL mit einem Fehler ab.
 const CONTROL = /[^\P{Cc}\t\n\r]/u;
+// Kehren die Leserichtung um und verstellen so, was Admins lesen. ZWJ (Emojis) bleibt.
+const BIDI = /[\u202a-\u202e\u2066-\u2069]/u;
 const freeText = () =>
   z
     .string()
     .trim()
-    .refine((text) => !CONTROL.test(text), 'Bitte ohne Steuerzeichen.');
+    .refine((text) => !CONTROL.test(text) && !BIDI.test(text), 'Bitte ohne Steuerzeichen.');
 
 export const profileInputSchema = z.strictObject({
   username: z
