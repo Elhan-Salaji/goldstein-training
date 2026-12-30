@@ -13,6 +13,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- Website: Die Hauptaktion heißt „Erstgespräch anfragen“ und führt zum Formular, der Anruf ist ein eigener Knopf mit Nummer; dazu Sprachfehler korrigiert, Kopfbereiche, Karten, Urkunden und Angebotsfotos überarbeitet, Geburtsdatum in den Urkunden abgedeckt (#265)
 - API: Kontolöschung, Übersicht, Monatsübersicht und Meilensteine bleiben auch bei großer Datenbank schnell; die Migration legt dafür 13 Indizes an (#256)
 - Datenschutzerklärung und Verarbeitungsverzeichnis beschreiben den Zähler je Zieladresse gegen Mailflut und seine Speicherdauer (#245)
 - API: Mails an unbestätigte Adressen beginnen ohne Namen; je Adresse und Art gehen höchstens 3 Mails je Stunde raus, die Antwort bleibt gleich (#243)

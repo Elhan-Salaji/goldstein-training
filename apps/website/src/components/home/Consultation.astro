@@ -10,7 +10,7 @@ import Container from '../layout/Container.astro';
 <Container class="consultation section section--surface">
   <div class="consultation__grid">
     <div class="consultation__portrait" role="img" aria-label="Porträt von Furkan Altuntas"></div>
-    <div>
+    <div id="anfrage" class="consultation__request">
       <h2 class="consultation__title">Vereinbare jetzt dein unverbindliches Erstgespräch!</h2>
       <ContactForm id="erstgespraech" />
     </div>
@@ -33,6 +33,11 @@ import Container from '../layout/Container.astro';
     background-position: left top;
     background-size: cover;
     background-repeat: no-repeat;
+  }
+
+  /* Nach dem Sprung steht die Überschrift nicht am Fensterrand. */
+  .consultation__request {
+    scroll-margin-top: var(--gt-theme-space-5);
   }
 
   .consultation__title {

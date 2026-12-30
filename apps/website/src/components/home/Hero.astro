@@ -1,5 +1,5 @@
 ---
-/** Hero der Startseite: Foto über die Fensterhöhe mit Abdunklung als eigener Ebene. */
+/** Hero der Startseite: Foto über die Fensterhöhe mit Abdunklung als eigener Ebene, Text unten. */
 import { site } from '../../data/site.ts';
 import Button from '../Button.astro';
 import Container from '../layout/Container.astro';
@@ -7,17 +7,25 @@ import Container from '../layout/Container.astro';
 
 <Container class="hero">
   <div class="hero__content photo-text">
+    <p class="hero__overline">Personal Training in Stuttgart</p>
     <h1 class="hero__title">INDIVIDUELL&nbsp;– EFFEKTIV&nbsp;– SCHMERZFREI</h1>
     <p class="hero__subtitle">
       Zielgerichtetes Training für Gesundheit, Fitness und <strong>Schmerzfreiheit!</strong>
     </p>
-    <Button href={site.phoneHref}>TRITT UNS NOCH HEUTE BEI!</Button>
+    <div class="hero__actions">
+      <Button href={site.requestHref}>{site.requestLabel}</Button>
+      <Button href={site.phoneHref} variant="secondary" class="hero__call">
+        Anrufen: {site.phoneDisplay}
+      </Button>
+    </div>
   </div>
 </Container>
 
 <style>
   .hero {
-    justify-content: center;
+    /* Nur hier heller als auf den übrigen Fotos, das Motiv soll erkennbar sein. */
+    --photo-veil: color-mix(in srgb, var(--gt-theme-color-background) 30%, transparent);
+    justify-content: flex-end;
     min-height: 100vh;
     min-height: 100svh;
     padding-block: calc(var(--header-height) + var(--gt-theme-space-7)) var(--gt-theme-space-8);
@@ -33,6 +41,27 @@ import Container from '../layout/Container.astro';
     flex-direction: column;
     align-items: center;
     text-align: center;
+  }
+
+  .hero__overline {
+    margin-bottom: var(--gt-theme-space-2);
+    color: var(--gt-theme-color-text-primary);
+    font-size: var(--gt-theme-type-overline-web-size);
+    font-weight: 600;
+    line-height: var(--gt-theme-type-overline-web-line);
+    letter-spacing: var(--gt-theme-type-overline-tracking-em);
+    text-transform: uppercase;
+  }
+
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--gt-theme-space-4);
+  }
+
+  .hero__actions :global(.hero__call) {
+    background: var(--gt-theme-color-background);
   }
 
   .hero__title {
@@ -55,6 +84,10 @@ import Container from '../layout/Container.astro';
   }
 
   @media (min-width: 801px) {
+    .hero {
+      padding-bottom: var(--gt-theme-space-9);
+    }
+
     .hero__title {
       font-size: var(--gt-theme-type-display-tablet-size);
       line-height: var(--gt-theme-type-display-tablet-line);

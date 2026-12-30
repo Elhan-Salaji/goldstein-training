@@ -18,7 +18,7 @@ export const CONTACT_FORMS = ['erstgespraech', 'paket'] as const;
 
 /** Texte wie live in Avada Forms, Anrede „du“ (Abweichung 16). */
 export const CONTACT_MESSAGES = {
-  success: 'Vielen Dank für deine Nachricht. Sie wurde gesendet.',
+  success: 'Danke. Ich melde mich bei dir telefonisch oder per E-Mail.',
   error:
     'Beim Senden deiner Nachricht ist ein Fehler aufgetreten. Bitte versuche es später erneut.',
   required: 'Bitte fülle dieses Feld aus.',

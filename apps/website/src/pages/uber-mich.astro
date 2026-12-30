@@ -4,30 +4,25 @@
  * (Abweichungsliste Nr. 8): "ENTSHEIDEN", "Trainingsprogram".
  * Die Meta-Beschreibung ist wie live der Anfang des Seitentexts.
  */
-import CallBand from '../components/CallBand.astro';
 import Checklist from '../components/Checklist.astro';
 import CtaBand from '../components/CtaBand.astro';
 import PageSlider from '../components/PageSlider.astro';
-import ProgressBar from '../components/ProgressBar.astro';
-import XDivider from '../components/XDivider.astro';
 import Container from '../components/layout/Container.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 const uploads = '/wp-content/uploads/2025/12';
 
-const skills = [
-  { title: 'Kraft & Kondition', value: 88 },
-  { title: 'Fitness & Cardio', value: 98 },
-  { title: 'Flexibilität & Ruhe', value: 93 },
-  { title: 'Gesundheit & Ernährung', value: 79 },
-  { title: 'Motivationstrainer', value: 79 },
+const facts = [
+  { value: 'Lizenzen und Zertifikate', note: 'Weitere sind in Vorbereitung' },
+  { value: 'Medizinisches Fitnesstraining', note: 'A-Lizenz' },
+  { value: 'Muskelaufbau und Schmerzreduktion', note: 'Mein fachlicher Schwerpunkt' },
 ];
 
 const reasons = [
   {
     image: { file: 'pexels-kampus-8173425-scaled.jpg', width: 2560, height: 1709 },
     position: 'reason__image--kampus',
-    title: 'Individuelle Trainingsprogramm',
+    title: 'Individuelle Trainingsprogramme',
     items: [
       'Maßgeschneiderte Pläne für deine Ziele',
       'Flexible Trainingszeiten',
@@ -70,15 +65,50 @@ const reasons = [
   },
 ];
 
+// Titel, Aussteller und Jahr wie auf den Urkunden.
 const certificates = [
-  { file: '0001.jpg', width: 1190, height: 1684 },
-  { file: '0002.jpg', width: 1190, height: 1683 },
-  { file: '0003.jpg', width: 1190, height: 1683 },
-  { file: '0004.jpg', width: 1190, height: 1683 },
-  { file: '0005.jpg', width: 1190, height: 1683 },
-  { file: '0006.jpg', width: 1190, height: 1683 },
-  { file: 'Diplom-Sport-und-Fitnessbetriebswirt-3_page-0001.jpg', width: 1241, height: 1754 },
-  { file: '0008.jpg', width: 1190, height: 1683 },
+  {
+    file: '0001.jpg',
+    width: 1190,
+    height: 1684,
+    alt: 'Medizinisches Fitnesstraining A-Lizenz, IST-Studieninstitut, 2024',
+  },
+  {
+    file: '0002.jpg',
+    width: 1190,
+    height: 1683,
+    alt: 'Zertifikat Supplement Beratung, IST-Studieninstitut, 2024',
+  },
+  {
+    file: '0004.jpg',
+    width: 1190,
+    height: 1683,
+    alt: 'Sporternährung B-Lizenz, IST-Studieninstitut, 2024',
+  },
+  {
+    file: '0005.jpg',
+    width: 1190,
+    height: 1683,
+    alt: 'Teilnahmebescheinigung Faszientraining A-Lizenz, IST-Studieninstitut, 2025',
+  },
+  {
+    file: '0006.jpg',
+    width: 1190,
+    height: 1683,
+    alt: 'Fitnesstraining B-Lizenz, IST-Studieninstitut, 2023',
+  },
+  {
+    file: 'Diplom-Sport-und-Fitnessbetriebswirt-3_page-0001.jpg',
+    width: 1241,
+    height: 1754,
+    alt: 'Diplom Sport- und Fitnessbetriebswirt, IST-Studieninstitut, 2025',
+  },
+  {
+    file: '0008.jpg',
+    width: 1190,
+    height: 1683,
+    alt: 'Pädagogik und Psychologie im Gruppentraining B-Lizenz, IST-Studieninstitut, 2024',
+  },
 ];
 ---
 
@@ -87,6 +117,7 @@ const certificates = [
   description="JEDER TAG IST EINE CHANCE Wir leben dafür, dir beim Training zu helfen. Ich arbeite auf Grundlage fundierter, trainingswissenschaftlicher Erkenntnisse und orientiere mich dabei kontinuierlich am aktuellen Stand der Studienlage."
 >
   <PageSlider
+    overline="M. Furkan Altuntas"
     title="GOLDSTEIN PT"
     caption="Der GOLDstandard für Personal Training!"
     image="/wp-content/uploads/2015/05/pexels-scottwebb-28080-scaled.jpg"
@@ -94,14 +125,7 @@ const certificates = [
 
   <Container class="about section">
     <div class="section-head">
-      <h2>JEDER TAG IST EINE CHANCE</h2>
-      <img
-        class="section-head__logo"
-        src={`${uploads}/icon-gold-stein-150x150.png`}
-        width="150"
-        height="149"
-        alt=""
-      />
+      <h2>Jeder Tag ist eine Chance</h2>
     </div>
 
     <div class="about__grid">
@@ -123,28 +147,30 @@ const certificates = [
           Bodybuilding-gerechten Muskelaufbau und Schmerzreduktion.
         </p>
         <p>
-          Ergänzend dazu bin ich selbst sportlich vielseitig aktiv. Außer dem Hypertrophie Training
-          im Fitnessstudio trainiere ich auch Lauftraining bis hin zu (Ultra-) Marathon Distanzen,
+          Ergänzend dazu bin ich selbst sportlich vielseitig aktiv. Außer dem Hypertrophie-Training
+          im Fitnessstudio trainiere ich auch Lauftraining bis hin zu (Ultra-)Marathondistanzen,
           Calisthenics, Schwimmtraining sowie Kampfsport.
         </p>
         <p>
-          Derzeit verfüge ich über 8 Sportliche Lizenzen, weitere befinden sich in Vorbereitung. Da
-          ich nicht das Beste erwarten kann, ohne das Beste zu geben.
+          Derzeit verfüge ich über mehrere sportliche Lizenzen und Zertifikate, weitere befinden
+          sich in Vorbereitung, da ich nicht das Beste erwarten kann, ohne das Beste zu geben.
         </p>
       </div>
 
-      <div class="about__skills">
-        {skills.map((skill) => (
-          <ProgressBar value={skill.value} label={skill.title} />
+      <ul class="about__facts">
+        {facts.map((fact) => (
+          <li>
+            <span class="about__fact-value">{fact.value}</span>
+            <span class="about__fact-note">{fact.note}</span>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   </Container>
 
   <Container class="reasons section section--surface">
     <div class="section-head">
-      <h2>WARUM SOLLTEST DU DICH FÜR UNS ENTSCHEIDEN</h2>
-      <XDivider />
+      <h2>Warum solltest du dich für uns entscheiden?</h2>
     </div>
     <ul class="card-grid">
       {reasons.map((reason) => (
@@ -169,8 +195,7 @@ const certificates = [
 
   <Container class="certificates section">
     <div class="section-head">
-      <h2>ZERTIFIKATE</h2>
-      <XDivider />
+      <h2>Lizenzen und Zertifikate</h2>
     </div>
     <ul class="card-grid">
       {certificates.map((certificate) => (
@@ -179,7 +204,7 @@ const certificates = [
             src={`${uploads}/${certificate.file}`}
             width={certificate.width}
             height={certificate.height}
-            alt="Zertifikat von Furkan Altuntas"
+            alt={certificate.alt}
             loading="lazy"
             decoding="async"
           />
@@ -188,7 +213,6 @@ const certificates = [
     </ul>
   </Container>
 
-  <CallBand label="MELDE DICH NOCH HEUTE AN!" />
   <CtaBand />
 </BaseLayout>
 
@@ -214,10 +238,35 @@ const certificates = [
     margin-block: var(--gt-theme-space-5) var(--gt-theme-space-4);
   }
 
-  .about__skills {
+  .about__facts {
+    align-self: start;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .about__facts li {
     display: flex;
     flex-direction: column;
-    gap: var(--gt-theme-space-5);
+    gap: var(--gt-theme-space-1);
+    padding-block: var(--gt-theme-space-4);
+  }
+
+  .about__facts li + li {
+    border-top: var(--gt-theme-stroke-thin) solid var(--gt-theme-color-divider);
+  }
+
+  .about__fact-value {
+    color: var(--gt-theme-color-text-primary);
+    font-size: var(--gt-theme-type-data-large-web-size);
+    font-weight: 600;
+    line-height: var(--gt-theme-type-data-large-web-line);
+  }
+
+  .about__fact-note {
+    color: var(--gt-theme-color-text-muted);
+    font-size: var(--gt-theme-type-body-small-web-size);
+    line-height: var(--gt-theme-type-body-small-web-line);
   }
 
   .reason__image--victorfreitas {
@@ -237,5 +286,16 @@ const certificates = [
 
   .certificate img {
     width: 100%;
+  }
+
+  @media (max-width: 600px) {
+    .certificates .card-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--gt-theme-space-2);
+    }
+
+    .certificate {
+      padding: var(--gt-theme-space-1);
+    }
   }
 </style>
