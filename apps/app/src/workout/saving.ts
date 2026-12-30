@@ -142,9 +142,9 @@ export function claimDrafts(userId: string): void {
 export type SendResult =
   /** Nichts wartet mehr. */
   | 'sent'
-  /** Etwas ließ sich nicht speichern. */
+  /** Etwas ließ sich nicht speichern oder wird nicht mehr übernommen. */
   | 'unsent'
-  /** Die Sitzung ist abgelaufen; der Entwurf bleibt für dasselbe Konto liegen. */
+  /** Die Sitzung ist abgelaufen, gespeichert werden kann nichts mehr. */
   | 'signed-out';
 
 /** Vor dem Abmelden: alles Wartende noch speichern, auch Entwürfe von vor dem Neuladen. */
@@ -163,10 +163,10 @@ export async function sendDrafts(): Promise<SendResult> {
     } catch (error) {
       const status = error instanceof ApiError ? error.status : null;
       if (status === 401) return 'signed-out';
-      // Beendet, überholt oder gelöscht: Da ist nichts mehr zu speichern.
-      if (error instanceof AlreadyFinished || error instanceof ChangedElsewhere || status === 404) {
-        saver.forget();
-      } else result = 'unsent';
+      // Beendet, und der Server hat alles: Da ist nichts mehr zu verlieren.
+      if (error instanceof AlreadyFinished && !error.lost) saver.forget();
+      // Sonst bleibt der Entwurf, bis jemand dem Verlust zustimmt.
+      else result = 'unsent';
     }
   }
   return result;

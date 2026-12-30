@@ -3,12 +3,16 @@
  * höchstens 7 Tage ab der ersten nicht gespeicherten Änderung und enthält nur,
  * was zum Wiederherstellen nötig ist (keine Werte vom letzten Mal).
  */
-import { SET_TYPES } from '@gt/contracts';
+import { EXERCISE_TYPES, SET_TYPES } from '@gt/contracts';
 import { Platform } from 'react-native';
 import { type Draft, newKey } from './draft.ts';
 
 const PREFIX = 'gt.workout-entwurf.';
 export const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+/** So weit darf ein Zeitstempel vorauseilen, etwa nach einer Zeitkorrektur des Geräts. */
+const CLOCK_SKEW_MS = 5 * 60 * 1000;
+/** Welches Konto gerade angemeldet ist, für alle Tabs dieses Browsers. */
+const ACCOUNT_KEY = 'gt.entwurf-konto';
 
 /** Worauf der Entwurf aufbaut und was zuletzt gesendet wurde (server-state.ts). */
 export interface Known {
@@ -52,7 +56,8 @@ const isSet = (set: unknown) =>
 
 const isExercise = (exercise: unknown) =>
   isRecord(exercise) &&
-  ['exerciseId', 'name', 'exerciseType', 'notes'].every((key) => isText(exercise[key])) &&
+  ['exerciseId', 'name', 'notes'].every((key) => isText(exercise[key])) &&
+  (EXERCISE_TYPES as readonly unknown[]).includes(exercise['exerciseType']) &&
   isTextOrNull(exercise['thumbnail']) &&
   isNumberOrNull(exercise['supersetGroup']) &&
   isNumberOrNull(exercise['restSeconds']) &&
@@ -79,7 +84,10 @@ function entryAt(key: string | null): Entry | null {
   if (text === null) return null;
   try {
     const entry: unknown = JSON.parse(text);
-    if (isEntry(entry) && Date.now() - entry.savedAt < MAX_AGE_MS) return entry;
+    if (isEntry(entry)) {
+      const age = Date.now() - entry.savedAt;
+      if (age < MAX_AGE_MS && age > -CLOCK_SKEW_MS) return entry;
+    }
   } catch {
     // Kein JSON: wie jeder kaputte Eintrag verwerfen.
   }
@@ -116,7 +124,8 @@ export const readKnown = (id: string): Known => {
 
 export function writeDraft(id: string, draft: Draft, known: Known): void {
   const key = keyFor(id);
-  if (key === null) return;
+  // Ein anderer Tab hat abgemeldet oder das Konto gewechselt: nichts mehr ablegen.
+  if (key === null || browserStorage()?.getItem(ACCOUNT_KEY) !== owner) return;
   const before = entryAt(key);
   put(key, {
     savedAt: before?.savedAt ?? Date.now(),
@@ -178,6 +187,11 @@ export function dropExpiredDrafts(): void {
 /** Anmeldung: Entwürfe anderer Konten haben in diesem Browser nichts mehr verloren. */
 export function setDraftOwner(userId: string): void {
   owner = userId;
+  try {
+    browserStorage()?.setItem(ACCOUNT_KEY, userId);
+  } catch {
+    // Speicher voll oder gesperrt: Dann entsteht auch kein Entwurf.
+  }
   for (const key of draftKeys()) {
     if (!key.startsWith(`${PREFIX}${userId}.`)) browserStorage()?.removeItem(key);
   }
@@ -186,5 +200,6 @@ export function setDraftOwner(userId: string): void {
 
 export function removeAllDrafts(): void {
   for (const key of draftKeys()) browserStorage()?.removeItem(key);
+  browserStorage()?.removeItem(ACCOUNT_KEY);
   owner = null;
 }
