@@ -71,7 +71,7 @@ Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde
 
 - **Zweck:** Betreuung durch einen Trainer in der App
 - **Betroffene:** Kundinnen und Kunden, Trainer
-- **Daten:** Verknüpfung mit Status, Einwilligung mit Version, Feedback, zugewiesene Routinen. Der Trainer sieht Workouts, Routinen, Rekorde, Statistiken und Körpermaße (falls vorhanden)
+- **Daten:** Verknüpfung mit Status, Einwilligung mit Version, Feedback, zugewiesene Routinen. Der Trainer sieht nach seiner Zusage Workouts samt Notizen (können Gesundheitsangaben enthalten), Routinen, Rekorde, Statistiken und Körpermaße (falls vorhanden)
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a, für Körpermaße Art. 9 Abs. 2 lit. a
 - **Empfänger:** netcup (Server), der gewählte Trainer
 - **Löschung:** Einblick endet sofort mit der Freigabe, Daten bei Kontolöschung

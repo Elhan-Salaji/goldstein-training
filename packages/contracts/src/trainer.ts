@@ -10,13 +10,14 @@ const timestamp = z.iso.datetime({ offset: true });
 
 /**
  * Text der Freigabe für den Trainer. Ändert sich der Text, steigt die
- * Version. Körpermaße sind ausdrücklich genannt (Gesundheitsdaten, Art. 9
+ * Version. Notizen und Körpermaße sind ausdrücklich genannt (Gesundheitsdaten, Art. 9
  * DSGVO). Endfassung prüft ein Anwalt.
  */
 export const TRAINER_SHARING_CONSENT = {
-  version: '2026-12-04',
+  version: '2026-12-30',
   text:
-    'Ich gebe dem gewählten Trainer Einblick in meine Workouts, Routinen, Rekorde und Statistiken. ' +
+    'Ich gebe dem gewählten Trainer Einblick in meine Workouts samt Notizen, Routinen, Rekorde und ' +
+    'Statistiken, sobald er zugesagt hat. ' +
     'Habe ich Körpermaße erfasst (Gesundheitsdaten), sieht er auch diese. Der Trainer kann mir ' +
     'Routinen zuweisen und Feedback zu Workouts geben. Ich kann die Freigabe jederzeit beenden. ' +
     'Danach sieht der Trainer nichts mehr von mir.',
