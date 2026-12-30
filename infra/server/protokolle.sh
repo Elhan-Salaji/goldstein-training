@@ -1,15 +1,22 @@
 #!/usr/bin/env bash
 # Aufbewahrung der Protokolle (#297): Journal und fehlgeschlagene Anmeldungen
 # höchstens 8 Tage. Erfolgreiche Anmeldungen und sudo-Aufrufe höchstens 31 Tage,
-# als Auszug in /var/log/goldstein/anmeldungen sowie in wtmp und wtmp.db, nur für
-# root lesbar. Nichts verlässt den Server.
+# nur für root lesbar, in /var/log/goldstein sowie in wtmp und wtmp.db. Nichts
+# verlässt den Server.
 #
-#   protokolle.sh          als root: einrichten (ruft grundeinrichtung.sh auf)
-#   protokolle.sh auszug   ein Lauf des täglichen Auszugs (macht der Timer)
+#   protokolle.sh           als root: einrichten (ruft grundeinrichtung.sh auf)
+#   protokolle.sh auszug    stündlicher Lauf: auslesen, löschen (macht der Timer)
+#   protokolle.sh auslesen  nur auslesen, ohne das Journal zu kürzen
 #
-# Kein eigener Journal-Namespace: sudo läuft in der Sitzung des Benutzers, nicht
-# in einem Dienst, und lässt sich so nicht umleiten. rsyslog wäre ein weiterer
-# Dienst, der erst alle übrigen Textprotokolle abgestellt bekommen müsste.
+# Woher die Einträge kommen: Jeder Benutzer kann ins Journal schreiben, mit
+# beliebigem Namen und Text. Verlässlich ist nur die Absenderkennung, die der
+# Kernel setzt (_UID). Anmeldungen (sshd, login) zählen deshalb nur von root.
+# sudo meldet sich unter der Kennung des Aufrufers und ist im Journal nicht
+# sicher von einer Fälschung zu unterscheiden (_COMM und _EXE liest journald erst
+# beim Empfang aus /proc). sudo schreibt darum selbst in eine eigene Datei.
+#
+# Kein eigener Journal-Namespace (er ändert an der Herkunft nichts) und kein
+# rsyslog (weiterer Dienst, dessen übrige Textprotokolle abzustellen wären).
 #
 # Auf einem schon eingerichteten Server löscht das Einrichten Journal-Einträge,
 # die älter als 7 Tage sind, und letzte Anmeldungen (lastlog2), die älter als
@@ -22,61 +29,129 @@ if [[ "$(id -u)" != 0 ]]; then
   exit 1
 fi
 
-ziel=/var/log/goldstein/anmeldungen
+ablage=/var/log/goldstein
+ziel=$ablage/anmeldungen
+sudo_log=$ablage/sudo/sudo.log
 programm=/usr/local/sbin/goldstein-protokolle
 
-auszug() {
-  local stand="$ziel/.cursor" grenze datei tag neu
-  umask 077
-  install -d -m 0700 /var/log/goldstein "$ziel"
+# Schreibt je Anmeldung genau eine Zeile in die Datei ihres Tages. Der Tag kommt
+# aus dem Zeitstempel von journald, nie aus dem Text.
+filter='
+import datetime, json, sys, time
+ziel, grenze = sys.argv[1:]
+spaetestens = time.time() + 300
+for zeile in sys.stdin.buffer:
+    e = json.loads(zeile)
+    name, text = e.get("SYSLOG_IDENTIFIER"), e.get("MESSAGE")
+    if isinstance(text, list):  # journalctl gibt Nicht-Text als Byte-Liste aus
+        text = bytes(text).decode("utf-8", "replace")
+    if e.get("_UID") != "0" or not isinstance(text, str):
+        continue
+    if not (name in ("sshd", "sshd-session") and text.startswith("Accepted ")
+            or name == "login" and text.startswith(("ROOT LOGIN", "LOGIN ON"))):
+        continue
+    zeit = int(e["__REALTIME_TIMESTAMP"]) / 1000000
+    if zeit > spaetestens:
+        continue
+    zeit = datetime.datetime.fromtimestamp(zeit).astimezone()
+    tag = zeit.date().isoformat()
+    if tag <= grenze:
+        continue
+    text = "".join(c if c.isprintable() else repr(c)[1:-1] for c in text)
+    with open(f"{ziel}/{tag}.log", "a", encoding="utf-8") as datei:
+        datei.write("{} {} {}[{}]: {}\n".format(
+            zeit.isoformat(timespec="seconds"), e.get("_HOSTNAME", "-"),
+            name, e.get("_PID", "-"), text))
+'
 
-  # Zuerst löschen: Ein Fehler beim Lesen darf die Frist nicht aufhalten. Maßgeblich
-  # ist der Tag der Einträge im Dateinamen, nicht das Änderungsdatum der Datei.
+# Ein Lauf zur Zeit: Zwei gleichzeitige schrieben dieselben Einträge doppelt.
+sperren() {
+  exec 9>/run/goldstein-protokolle.lock
+  flock 9
+}
+
+# Löscht abgelaufene Tagesdateien und alles, was nicht in die Ablage gehört.
+# Maßgeblich ist der Tag im Dateinamen, nicht das Änderungsdatum.
+aufraeumen() {
+  local grenze spaetestens pfad name fehler=0
+  install -d -m 0700 -o root -g root "$ablage" "$ziel" "${sudo_log%/*}" || return 1
   grenze="$(date -d '30 days ago' +%F)"
-  for datei in "$ziel"/????-??-??.log; do
-    [[ -e "$datei" ]] || continue
-    tag="${datei##*/}"
-    if [[ ! "${tag%.log}" > "$grenze" ]]; then
-      rm -- "$datei"
-    fi
-  done
+  spaetestens="$(date -d '5 minutes' +%F)"
+  while IFS= read -r -d '' pfad; do
+    name="${pfad#"$ablage"/}"
+    case "$name" in
+      anmeldungen | sudo | anmeldungen/.cursor | anmeldungen/.rotiert) continue ;;
+      sudo/sudo.log | sudo/sudo.log.[1-9] | sudo/sudo.log.[1-9][0-9]) continue ;;
+      anmeldungen/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].log)
+        name="${name#anmeldungen/}"
+        name="${name%.log}"
+        if [[ "$name" > "$grenze" && ! "$name" > "$spaetestens" ]]; then
+          continue
+        fi
+        ;;
+    esac
+    rm -rf -- "${pfad:?}" || fehler=1
+  done < <(find "$ablage" -mindepth 1 -maxdepth 2 -print0)
+  return "$fehler"
+}
 
-  # Die Lesemarke rückt erst vor, wenn alles geschrieben ist. Bricht der Lauf ab,
-  # liest der nächste dieselben Einträge noch einmal, statt sie zu verlieren.
-  neu="$ziel/.cursor.neu"
+# Die Lesemarke rückt erst vor, wenn alles geschrieben ist. Bricht der Lauf ab,
+# liest der nächste dieselben Einträge noch einmal, statt sie zu verlieren.
+# Fehlversuche fremder Rechner samt IP-Adressen bleiben im Journal.
+auslesen() {
+  local stand="$ziel/.cursor" neu="$ziel/.cursor.neu"
   rm -f "$neu"
   [[ ! -s "$stand" ]] || cp "$stand" "$neu"
-  # Von sshd nur die erfolgreichen Anmeldungen: Fehlversuche fremder Rechner samt
-  # IP-Adressen bleiben bei den 7 Tagen des Journals.
-  journalctl --quiet --no-pager --output=short-iso --cursor-file="$neu" \
-    --identifier=sshd --identifier=sshd-session --identifier=sudo --identifier=login |
-    awk -v ziel="$ziel" -v grenze="$grenze" '
-      substr($1, 1, 10) > grenze && ($3 ~ /^sudo(\[[0-9]+\])?:$/ || $4 == "Accepted" ||
-        ($3 ~ /^login(\[[0-9]+\])?:$/ && ($4 == "ROOT" || $4 == "LOGIN"))) {
-        datei = ziel "/" substr($1, 1, 10) ".log"
-        print >> datei
-        close(datei)
-      }'
+  journalctl --quiet --no-pager --all --output=json --cursor-file="$neu" \
+    --identifier=sshd --identifier=sshd-session --identifier=login _UID=0 |
+    python3 -I -c "$filter" "$ziel" "$(date -d '30 days ago' +%F)"
   [[ ! -s "$neu" ]] || mv "$neu" "$stand"
+}
 
-  # Die Obergrenze fürs Journal nicht allein journald überlassen: Es räumt nur,
-  # wenn geschrieben wird. Täglich abschließen, dann ist kein Eintrag älter als
-  # 8 Tage.
-  journalctl --quiet --rotate
+# Die Obergrenze fürs Journal nicht allein journald überlassen: Es räumt nur,
+# wenn geschrieben wird. Die Datei einmal am Tag abschließen (öfter füllte den
+# Platz mit halbleeren Dateien), stündlich Altes löschen. Dann ist kein Eintrag
+# älter als 8 Tage.
+journal_kuerzen() {
+  local heute marke="$ziel/.rotiert"
+  heute="$(date +%F)"
+  if [[ ! -f "$marke" || "$(<"$marke")" != "$heute" ]]; then
+    journalctl --quiet --rotate || return 1
+    printf '%s\n' "$heute" >"$marke" || return 1
+  fi
   journalctl --quiet --vacuum-time=7d
+}
 
-  letzte_anmeldungen
+# Jeder Teil läuft, auch wenn ein anderer scheitert: Die Fristen hängen nicht am
+# Auslesen. Am Ende meldet der Dienst den Fehler.
+auszug() {
+  local fehler=0 status
+  umask 077
+  sperren
+  aufraeumen || fehler=1
+  # Eigene Unter-Shell: Hinter "||" wäre "set -e" darin abgeschaltet.
+  set +e
+  (
+    set -e
+    auslesen
+  )
+  status=$?
+  set -e
+  ((status == 0)) || fehler=1
+  journal_kuerzen || fehler=1
+  letzte_anmeldungen || fehler=1
+  return "$fehler"
 }
 
 # lastlog2 hält je Konto die letzte Anmeldung mit IP-Adresse, ohne Ablauf.
 letzte_anmeldungen() {
-  local db=/var/lib/lastlog/lastlog2.db konto
+  local db=/var/lib/lastlog/lastlog2.db konten konto
   [[ -e "$db" ]] || return 0
-  chmod 0600 "$db"
-  lastlog2 --before 29 | awk 'NR > 1 { print $1 }' |
-    while read -r konto; do
-      lastlog2 --clear --user "$konto" >/dev/null
-    done
+  chmod 0600 "$db" || return 1
+  konten="$(lastlog2 --before 29 | awk 'NR > 1 { print $1 }')" || return 1
+  for konto in $konten; do
+    lastlog2 --clear --user "$konto" >/dev/null || return 1
+  done
 }
 
 # drehen <Datei in logrotate.d> <Protokoll> <Tage> <Modus Besitzer Gruppe>
@@ -95,13 +170,14 @@ $2 {
 EOF
 }
 
-# btmp: fehlgeschlagene Anmeldungen, wie das Journal. wtmp und wtmp.db:
-# erfolgreiche, wie der Auszug, deshalb auch nur für root lesbar.
+# btmp: fehlgeschlagene Anmeldungen, wie das Journal. wtmp, wtmp.db und das Log
+# von sudo: erfolgreiche, wie der Auszug, deshalb auch nur für root lesbar.
 anmeldedateien() {
   local datei
   drehen btmp /var/log/btmp 7 '0660 root utmp'
   drehen wtmp /var/log/wtmp 30 '0600 root utmp'
   drehen wtmpdb /var/log/wtmp.db 30 '0600 root root'
+  drehen goldstein-sudo "$sudo_log" 30 '0600 root root'
   for datei in /var/log/wtmp /var/log/wtmp.db; do
     [[ ! -e "$datei" ]] || chmod 0600 "$datei"
   done
@@ -112,16 +188,31 @@ anmeldedateien() {
   systemctl enable --quiet --now logrotate.timer
 }
 
+# sudo schreibt zusätzlich selbst mit, als root in eine Datei, an die kein
+# Benutzer etwas anhängen kann. Eine Zeile je Aufruf, Umbrüche als "#012".
+sudo_protokoll() {
+  local datei=/etc/sudoers.d/91-goldstein-protokoll
+  cat >"$datei.neu" <<EOF
+Defaults logfile=$sudo_log
+Defaults log_year, loglinelen=0
+EOF
+  visudo -cqf "$datei.neu"
+  chmod 0440 "$datei.neu"
+  mv "$datei.neu" "$datei"
+}
+
 einrichten() {
   if ! command -v logrotate >/dev/null; then
     echo 'logrotate fehlt: apt-get install logrotate' >&2
     exit 1
   fi
+  aufraeumen
   anmeldedateien
+  sudo_protokoll
   install -m 0755 "${BASH_SOURCE[0]}" "$programm"
   cat >/etc/systemd/system/goldstein-protokolle.service <<EOF
 [Unit]
-Description=Goldstein: Anmeldungen und sudo 30 Tage aufheben
+Description=Goldstein: Anmeldungen 30 Tage aufheben, Fristen durchsetzen
 # Die Meldung per Mail gibt es, sobald die Sicherung eingerichtet ist.
 OnFailure=goldstein-meldung@%n.service
 
@@ -131,20 +222,23 @@ ExecStart=$programm auszug
 EOF
   cat >/etc/systemd/system/goldstein-protokolle.timer <<'EOF'
 [Unit]
-Description=Goldstein: Anmeldungen und sudo täglich auszählen
+Description=Goldstein: Anmeldungen stündlich auslesen
 
+# Stündlich: Eine Flut fremder Anmeldeversuche kann alte Einträge aus dem
+# Journal drängen.
 [Timer]
-OnCalendar=daily
-RandomizedDelaySec=15m
+OnCalendar=hourly
+RandomizedDelaySec=5m
 Persistent=true
 
 [Install]
 WantedBy=timers.target
 EOF
   systemctl daemon-reload
+  # Erst auslesen, dann das Journal kürzen: Was es jetzt noch an Anmeldungen der
+  # letzten 30 Tage hält, bleibt so erhalten. Scheitert das, bleibt es liegen.
+  "$programm" auslesen
   systemctl enable --quiet --now goldstein-protokolle.timer
-  # Erst auszählen, dann das Journal begrenzen: Was es jetzt noch an Anmeldungen
-  # der letzten 30 Tage hält, bleibt so erhalten.
   systemctl start goldstein-protokolle.service
 
   # Es enthält IP-Adressen (SSH-Anmeldungen, Meldungen der Firewall). Gelöscht
@@ -160,13 +254,21 @@ MaxRetentionSec=7day
 MaxFileSec=1day
 EOF
   systemctl restart systemd-journald
+  # Schließt Dateien je Benutzer von früher ab, sonst blieben sie liegen.
+  journalctl --quiet --rotate
 }
 
 case "${1:-}" in
   '') einrichten ;;
   auszug) auszug ;;
+  auslesen)
+    umask 077
+    sperren
+    aufraeumen
+    auslesen
+    ;;
   *)
-    echo 'Aufruf: protokolle.sh [auszug]' >&2
+    echo 'Aufruf: protokolle.sh [auszug|auslesen]' >&2
     exit 1
     ;;
 esac
