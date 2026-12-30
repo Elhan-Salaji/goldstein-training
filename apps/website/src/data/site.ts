@@ -29,7 +29,8 @@ export const site = {
   /** Für strukturierte Daten in internationaler Schreibweise. */
   phoneE164: '+491767466069',
   logo: {
-    src: '/wp-content/uploads/2025/12/gold-stein-pt-logo.png',
+    /** Neuer Pfad bei jeder Änderung am Bild: Bilder bleiben 30 Tage im Browser-Cache. */
+    src: '/bilder/goldstein-personal-training-logo.png',
     width: 979,
     height: 216,
     alt: 'Goldstein Personal Training Logo',
