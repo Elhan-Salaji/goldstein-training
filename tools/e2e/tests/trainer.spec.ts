@@ -81,8 +81,13 @@ test('Trainer und Kunde: Anfrage mit Freigabe, Zwei-Faktor, Feedback, Routine, B
   await expect(visible(trainerPage.getByText(/1 Satz: 100 × 5/))).toBeVisible();
   const field = visible(trainerPage.getByLabel('Dein Feedback', { exact: true }));
   await field.fill('Saubere Tiefe, nächstes Mal 102,5 kg.');
+  // Erst wenn die API geantwortet hat, ist das Feld wieder leer. Unter Last dauert das länger als
+  // eine Erwartung wartet, deshalb auf die Antwort selbst warten.
+  const sent = trainerPage.waitForResponse(
+    (response) => response.url().endsWith('/feedback') && response.request().method() === 'POST',
+  );
   await visible(trainerPage.getByRole('button', { name: 'Feedback senden' })).click();
-  // Erst wenn die API geantwortet hat, ist das Feld wieder leer.
+  expect((await sent).ok()).toBe(true);
   await expect(field).toHaveValue('');
   await expect(
     visible(trainerPage.getByText('Saubere Tiefe, nächstes Mal 102,5 kg.')),
