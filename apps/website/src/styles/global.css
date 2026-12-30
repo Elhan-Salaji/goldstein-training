@@ -36,6 +36,18 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Auf kurzen Seiten steht die Fußzeile unten, darunter bleibt kein Streifen. */
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+main {
+  flex: 1 0 auto;
+}
+
 img {
   max-width: 100%;
   height: auto;
@@ -148,15 +160,15 @@ p {
   }
 }
 
-.section-head__logo {
-  width: var(--gt-theme-space-9);
-  margin-inline: auto;
-}
-
 .card {
   border: var(--gt-theme-stroke-thin) solid var(--gt-theme-color-border-subtle);
   border-radius: var(--gt-theme-radius-lg);
   background: var(--gt-theme-color-surface1);
+}
+
+/* Auf dem helleren Abschnittston trennt die Karte auch ihre Fläche, nicht nur der Rahmen. */
+.section--surface .card {
+  background: var(--gt-theme-color-background);
 }
 
 .card :is(h2, h3) {

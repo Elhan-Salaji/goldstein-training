@@ -31,6 +31,7 @@ interface Props {
 const { id, withGoal = false } = Astro.props;
 
 const goals = TRAINING_GOALS;
+const submitText = id === 'paket' ? 'Angebot anfordern' : 'Erstgespräch anfragen';
 const disabledText = `Der Versand ist gerade nicht möglich. Bitte ruf uns an: ${site.phoneDisplay}.`;
 const errorId = (name: string) => `${id}-${name}-fehler`;
 ---
@@ -78,7 +79,7 @@ const errorId = (name: string) => `${id}-${name}-fehler`;
 
   <div class="field">
     <label class="field__label" for={`${id}-email`}>
-      Email <span class="field__optional">(freiwillig)</span>
+      E-Mail <span class="field__optional">(freiwillig)</span>
     </label>
     <input id={`${id}-email`} name="email" type="email" autocomplete="email" />
     <p class="field__error" id={errorId('email')} data-error="email" hidden>
@@ -94,7 +95,7 @@ const errorId = (name: string) => `${id}-${name}-fehler`;
       </label>
       <div class="select">
         <select id={`${id}-ziel`} name="trainingsziel" required>
-          <option value="" />
+          <option value="">Bitte wählen</option>
           {goals.map((goal) => (
             <option value={goal}>{goal}</option>
           ))}
@@ -118,7 +119,7 @@ const errorId = (name: string) => `${id}-${name}-fehler`;
     aria-describedby={`${id}-datenschutz`}
   >
     <span class="gt-spinner" data-spinner hidden></span>
-    <span data-submit-label>Jetzt starten!</span>
+    <span data-submit-label>{submitText}</span>
   </button>
   <p class="visually-hidden" role="status" data-sending></p>
 
