@@ -5,7 +5,7 @@
  */
 import { PLAIN_HEADER_TITLE } from '../../../ui/header-title.tsx';
 import type { Comment, CommunityWorkout, Visibility } from '@gt/contracts';
-import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Link, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, type ViewInstance } from 'react-native';
 import { Avatar } from '../../../community/Avatar.tsx';
@@ -27,7 +27,7 @@ import { Card, CardList, ListRow, StatTile, StatTiles } from '../../../ui/Card.t
 import { Button, Field, Loading, Screen, Section } from '../../../ui/components.tsx';
 import { SettledRows } from '../../../ui/SettledRows.tsx';
 import { IconButton } from '../../../ui/controls.tsx';
-import { moveFocus } from '../../../ui/a11y.ts';
+import { announce, moveFocus } from '../../../ui/a11y.ts';
 import { ConfirmPanel, EmptyState, LoadError } from '../../../ui/feedback.tsx';
 import { useConfirm } from '../../../ui/use-confirm.ts';
 import { Icon } from '../../../ui/icons.tsx';
@@ -69,6 +69,14 @@ export default function CommunityWorkoutScreen() {
   } | null>(null);
   const [commentError, setCommentError] = useState('');
   const reveal = useReveal();
+  const field = useRef<{ focus: () => void }>(null);
+  // Beim Senden ist der Button gesperrt, im Browser fällt der Fokus dabei auf die Seite.
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (busy || !refocus.current) return;
+    refocus.current = false;
+    if (Platform.OS === 'web') field.current?.focus();
+  }, [busy]);
   const [error, setError] = useState('');
   const [now] = useState(() => new Date());
   const confirm = useConfirm((comment: Comment) => comment.id);
@@ -123,6 +131,8 @@ export default function CommunityWorkoutScreen() {
       .then(async () => {
         setDraft('');
         await loadComments();
+        refocus.current = true;
+        announce('Kommentar gesendet.');
       })
       .catch((caught: unknown) => {
         // Die Meldung der API zum Feld, z. B. zu unzulässigen Wörtern.
@@ -230,14 +240,11 @@ export default function CommunityWorkoutScreen() {
       />
       <CardList>
         <ListRow
-          role="link"
           accessibilityLabel={`Profil von ${workout.author.displayName}`}
           title={workout.author.displayName}
           meta={`${formatWhen(workout.startedAt, now)} · ${VISIBILITY_SHORT[workout.visibility]}`}
           leading={<Avatar name={workout.author.displayName} size={36} />}
-          onPress={() => {
-            router.push(`/community/person/${workout.author.userId}`);
-          }}
+          href={`/community/person/${workout.author.userId}`}
         />
       </CardList>
       {reported?.targetId === workout.id && (
@@ -336,18 +343,17 @@ export default function CommunityWorkoutScreen() {
                         <Text style={styles.strong}>{comment.author.displayName}</Text>
                       ) : (
                         // Im Profil lässt sich die Person melden und blockieren.
-                        <Pressable
-                          role="link"
-                          aria-label={`Profil von ${comment.author.displayName}`}
-                          style={styles.authorLink}
-                          onPress={() => {
-                            router.push(`/community/person/${comment.author.userId}`);
-                          }}
-                        >
-                          <Text style={[styles.strong, styles.underline]}>
-                            {comment.author.displayName}
-                          </Text>
-                        </Pressable>
+                        // Echter Link: im Browser auch mit der Tastatur bedienbar.
+                        <Link href={`/community/person/${comment.author.userId}`} asChild>
+                          <Pressable
+                            aria-label={`Profil von ${comment.author.displayName}`}
+                            style={styles.authorLink}
+                          >
+                            <Text style={[styles.strong, styles.underline]}>
+                              {comment.author.displayName}
+                            </Text>
+                          </Pressable>
+                        </Link>
                       )}
                       <Text style={styles.meta}>· {formatWhen(comment.createdAt, now)}</Text>
                     </View>
@@ -393,6 +399,7 @@ export default function CommunityWorkoutScreen() {
         </SettledRows>
         <Card style={styles.reply}>
           <Field
+            focusRef={field}
             label="Kommentar"
             value={draft}
             onChangeText={(text) => {

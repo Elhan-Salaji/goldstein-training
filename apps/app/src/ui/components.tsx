@@ -9,6 +9,7 @@ import {
   type Ref,
   type RefObject,
   useId,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
@@ -135,10 +136,13 @@ export function Button({
   icon,
   role = 'button',
   accessibilityLabel,
+  expanded,
   ref,
 }: {
   label: string;
   onPress: () => void;
+  /** Aufklappen: Der Zustand gehört auch zum Button, nicht nur in seinen Namen. */
+  expanded?: boolean;
   /** Z. B. damit eine Rückfrage den Fokus zurückgeben kann. */
   ref?: Ref<ViewInstance>;
   busy?: boolean;
@@ -164,6 +168,7 @@ export function Button({
       aria-label={name}
       aria-disabled={locked}
       aria-busy={busy}
+      aria-expanded={expanded}
       // Feste Kennung für UI-Tests (Maestro), auch wenn eine Überschrift gleich lautet.
       testID={`button:${name}`}
       disabled={locked}
@@ -232,10 +237,16 @@ export function Field({
   error,
   required = false,
   raised = false,
+  hint,
+  focusRef,
   ...input
 }: TextInputProps & {
   label: string;
   error?: string | undefined;
+  /** Erklärung unter dem Feld, mit ihm verknüpft. */
+  hint?: string | undefined;
+  /** Um nach einer Aktion in das Feld zurückzukehren. */
+  focusRef?: Ref<{ focus: () => void }>;
   required?: boolean;
   /** Feld auf surface2, z. B. in einer Überlagerung. */
   raised?: boolean;
@@ -249,6 +260,11 @@ export function Field({
   const ref = useRef<ComponentRef<typeof TextInput>>(null);
   useGrowInBrowser(ref, multiline, input.value);
   useRevealTarget(invalid, ref);
+  useImperativeHandle(focusRef, () => ({ focus: () => ref.current?.focus() }), []);
+  const hintId = useId();
+  const describedBy = [invalid ? errorId : '', hint === undefined ? '' : hintId]
+    .filter((id) => id !== '')
+    .join(' ');
   const look = fieldLook({ error: invalid, focused, hovered, disabled, raised });
   // Der breitere Rahmen darf den Text nicht verschieben.
   const extra = look.borderWidth - stroke.thin;
@@ -273,8 +289,8 @@ export function Field({
           placeholderTextColor={color.textMuted}
           // Eine Textarea im Browser ist ohne Angabe zwei Zeilen hoch.
           {...(multiline && Platform.OS === 'web' ? { rows: 1 } : {})}
-          {...ariaForField({ invalid, required, errorId })}
-          accessibilityHint={fieldHint(required, invalid ? error : undefined)}
+          {...ariaForField({ invalid, required, describedBy })}
+          accessibilityHint={fieldHint(required, invalid ? error : undefined, hint)}
           {...input}
           onFocus={(event) => {
             setFocused(true);
@@ -294,13 +310,24 @@ export function Field({
         />
       </View>
       <ErrorText id={errorId}>{error}</ErrorText>
+      {hint !== undefined && (
+        <Text nativeID={hintId} style={[styles.body, styles.muted]}>
+          {hint}
+        </Text>
+      )}
     </View>
   );
 }
 
 /** Nativ gehören „Pflicht“ und Fehlertext nur über den Hinweis zum Feld. */
-export function fieldHint(required: boolean, error: string | undefined): string | undefined {
-  const parts = [required ? 'Pflichtfeld' : undefined, error].filter((part) => part !== undefined);
+export function fieldHint(
+  required: boolean,
+  error: string | undefined,
+  hint?: string,
+): string | undefined {
+  const parts = [required ? 'Pflichtfeld' : undefined, error, hint].filter(
+    (part) => part !== undefined,
+  );
   return parts.length === 0 ? undefined : parts.join('. ');
 }
 
@@ -308,16 +335,16 @@ export function fieldHint(required: boolean, error: string | undefined): string 
 function ariaForField({
   invalid,
   required,
-  errorId,
+  describedBy,
 }: {
   invalid: boolean;
   required: boolean;
-  errorId: string;
+  describedBy: string;
 }): object {
   return {
     'aria-invalid': invalid,
     'aria-required': required,
-    ...(invalid ? { 'aria-describedby': errorId } : {}),
+    ...(describedBy === '' ? {} : { 'aria-describedby': describedBy }),
   };
 }
 

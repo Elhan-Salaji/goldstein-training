@@ -1,6 +1,6 @@
 /** Befunde zu Community, Moderation und Konto (#278). */
 import { randomBytes } from 'node:crypto';
-import { type Browser, expect, type Page, type Route, test } from '@playwright/test';
+import { type Browser, expect, type Locator, type Page, type Route, test } from '@playwright/test';
 import {
   call,
   confirmClick,
@@ -22,6 +22,16 @@ const answer = (route: Route, status: number, json: unknown) =>
     },
     json,
   });
+
+/** Mit Tab bis zum Ziel, wie ohne Maus. */
+async function tabTo(page: Page, target: Locator): Promise<void> {
+  await target.waitFor();
+  for (let step = 0; step < 60; step += 1) {
+    await page.keyboard.press('Tab');
+    if (await target.evaluate((node) => node === document.activeElement)) return;
+  }
+  throw new Error('Mit Tab nicht erreichbar');
+}
 
 interface Member {
   page: Page;
@@ -88,9 +98,14 @@ test('Kommentar: Fehler am Feld, Meldung sichtbar, vom Autor zum Blockieren', as
   await page.unroute(comments);
   await field.fill('Mein Entwurf 2');
   await expect(page.getByText(FILTERED)).toHaveCount(0);
+  await send.click();
+  await expect(page.getByTestId('announcer')).toHaveText('Kommentar gesendet.');
+  await expect(field).toBeFocused();
 
-  // Vom Kommentar zum Profil, dort blockieren.
-  await visible(page.getByRole('link', { name: 'Profil von Kim Kommentar' })).click();
+  // Vom Kommentar zum Profil, dort blockieren – nur mit der Tastatur erreichbar.
+  const author = visible(page.getByRole('link', { name: 'Profil von Kim Kommentar' }));
+  await tabTo(page, author);
+  await page.keyboard.press('Enter');
   await expect(page).toHaveURL(new RegExp(`/community/person/${other.userId}$`));
   await visible(page.getByRole('button', { name: 'Weitere Aktionen: Melden, Blockieren' })).click();
   await visible(page.getByRole('button', { name: 'Blockieren', exact: true })).click();
@@ -157,7 +172,7 @@ test('Meldungen: kurze Namen, lange Texte aufklappbar', async ({ page }) => {
   await expect(
     visible(
       page.getByRole('button', {
-        name: 'Meldung zu Profil von @ziel1 (Grund: Beleidigung) abweisen',
+        name: /^Meldung zu Profil von @ziel1 \(Grund: Beleidigung, gemeldet .+ Uhr\) abweisen$/,
       }),
     ),
   ).toBeVisible();
@@ -166,11 +181,12 @@ test('Meldungen: kurze Namen, lange Texte aufklappbar', async ({ page }) => {
   const text = visible(page.getByText(/Sehr langer Text/));
   const height = async () => (await text.boundingBox())?.height ?? 0;
   const short = await height();
-  await more.click();
+  await tabTo(page, visible(more));
+  await page.keyboard.press('Enter');
   expect(await height()).toBeGreaterThan(short * 2);
   await expect(
     visible(page.getByRole('button', { name: /^Weniger anzeigen: Profil von/ })),
-  ).toBeVisible();
+  ).toHaveAttribute('aria-expanded', 'true');
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
