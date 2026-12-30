@@ -267,6 +267,13 @@
       "when": 1798658987318,
       "tag": "0037_trainer_uebung_pruefung",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798659006545,
+      "tag": "0038_trainerkonto_loeschen",
+      "breakpoints": true
     }
   ]
 }
