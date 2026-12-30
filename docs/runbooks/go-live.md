@@ -76,6 +76,17 @@ Apple (Richtlinie 1.2) und Google verlangen, dass auf gemeldete Inhalte zeitnah 
 1. Postfach aus `CONTACT_TO` und im Admin-Bereich **Meldungen** prüfen. Die Mail zu einer neuen Meldung kommt sofort, weitere innerhalb einer Stunde werden gesammelt. Sie ersetzt den täglichen Blick nicht: Geht eine Mail verloren, steht die Meldung trotzdem im Admin-Bereich.
 2. Je Meldung entscheiden: abweisen, Kommentar ausblenden oder Konto sperren. Die Begründung geht an die betroffene Person, das Ergebnis an die meldende.
 3. Ein anstößiges Workout oder Profil lässt sich nicht einzeln ausblenden. Dafür bleibt die Sperre.
+4. Ist der gemeldete Inhalt für uns nicht mehr sichtbar und nicht belegt (zum Beispiel weil das Workout inzwischen privat ist), sperren wir nicht allein auf die Meldung hin.
+
+### Löschanfrage per E-Mail
+
+Für Menschen, die sich nicht mehr anmelden können, vor allem gesperrte Konten. Frist: sieben Tage (gesetzlich ein Monat).
+
+1. Prüfen, dass die Anfrage von der Adresse des Kontos kommt. Bei Zweifel an diese Adresse zurückfragen und auf die Antwort warten, die Löschung lässt sich nicht zurücknehmen. Läuft zu dem Konto ein Verdacht auf eine Straftat, erst mit der entscheidenden Person klären.
+2. Auf dem Server in `/srv/goldstein` löschen (Adresse zweimal, als Schutz gegen Tippfehler): `docker compose run --rm werkzeug node scripts/konto-loeschen.ts <email> <email>`. Das Skript entfernt Konto, Daten und Bilddateien wie „Konto löschen“ in der App und verschickt keine Mail.
+3. Die Löschung an die Adresse bestätigen.
+
+Verlangt jemand nur, einzelne Übungsnamen zu entfernen: **OFFEN**, im Repo gibt es dafür weder eine Admin-Funktion noch ein Skript. Die Kontolöschung entfernt sie mit. Bis ein Weg feststeht, die Anfrage an die zuständige Person geben.
 
 ### Verdacht auf eine Straftat
 
@@ -83,7 +94,7 @@ Etwa Darstellung von Kindesmissbrauch, ernst gemeinte Drohung, Volksverhetzung o
 
 1. Bei Gefahr für Leib und Leben sofort die Polizei unter 110 anrufen.
 2. Beweise sichern: Meldung, Inhalt, Nutzername, Zeitpunkt notieren (Bildschirmfoto). **Nichts löschen**, auch das Konto nicht, und die Meldung nicht vorschnell schließen. Damit andere den Inhalt nicht mehr sehen, das Konto sperren: Die Daten bleiben gespeichert. Darstellungen von Kindesmissbrauch nicht kopieren oder weiterleiten.
-3. Unverzüglich die entscheidende Person informieren. Sie erstattet unverzüglich Anzeige bei der zuständigen Polizeistelle (**PLATZHALTER: Polizeistelle und Telefonnummer fehlen**) und entscheidet über alles Weitere. Bei Verdacht auf eine Straftat gegen Leben oder Sicherheit einer Person verlangt die Anzeige auch Art. 18 DSA.
+3. Unverzüglich die entscheidende Person informieren. Sie erstattet unverzüglich Anzeige bei der Polizei (jede Polizeidienststelle oder die Onlinewache des Landes) und entscheidet über alles Weitere. Bei Verdacht auf eine Straftat gegen Leben oder Sicherheit einer Person verlangt die Anzeige auch Art. 18 DSA.
 4. Bittet die betroffene Person während eines Verfahrens um Löschung, erst mit der entscheidenden Person klären.
 
 ### Wortliste erweitern
