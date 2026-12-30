@@ -73,16 +73,17 @@ export function wireContactForm(
   });
 
   let sending = false;
+  const label = form.querySelector<HTMLElement>('[data-submit-label]');
+  const idle = label?.textContent ?? '';
   const setSending = (busy: boolean): void => {
     sending = busy;
     // aria-disabled statt disabled: Der Fokus bleibt auf dem Button.
     submit?.setAttribute('aria-disabled', String(busy));
     submit?.setAttribute('aria-busy', String(busy));
     const spinner = form.querySelector<HTMLElement>('[data-spinner]');
-    const label = form.querySelector<HTMLElement>('[data-submit-label]');
     const status = form.querySelector<HTMLElement>('[data-sending]');
     if (spinner) spinner.hidden = !busy;
-    if (label) label.textContent = busy ? 'Wird gesendet …' : 'Jetzt starten!';
+    if (label) label.textContent = busy ? 'Wird gesendet …' : idle;
     if (status) status.textContent = busy ? 'Wird gesendet …' : '';
   };
 
