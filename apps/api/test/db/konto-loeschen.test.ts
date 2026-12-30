@@ -228,7 +228,9 @@ describe.skipIf(!hasDatabase)('Konto löschen', () => {
     for (const who of [seen.client, admin, other]) {
       expect((await call(who, 'GET', `/exercises/${seen.used}`)).statusCode).toBe(404);
       expect((await ok(who, 'GET', '/exercises?q=Trainerzug')).body).not.toContain(seen.used);
-      expect((await ok(who, 'GET', `/exercises?ids=${seen.used}`)).body).not.toContain(seen.used);
+      // Nur wer sie in eigenen Daten hat, bekommt Name und Typ per ID.
+      const byId = (await ok(who, 'GET', `/exercises?ids=${seen.used}`)).body;
+      expect(byId.includes(seen.used)).toBe(who === seen.client);
       const client = await t.api.pool.connect();
       try {
         await client.query('BEGIN');

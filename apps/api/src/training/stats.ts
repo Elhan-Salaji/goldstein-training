@@ -216,7 +216,7 @@ export async function monthStats(
     from workout_set s
     join workout_exercise we on we.id = s.workout_exercise_id
     join workout w on w.id = we.workout_id
-    join exercise_muscle em on em.exercise_id = we.exercise_id
+    join app.used_exercise_muscles(${userId}::uuid) em on em.exercise_id = we.exercise_id
     join muscle m on m.id = em.muscle_id
     where ${inMonth(userId, month)} and ${countingSet} and ${setsOf(sql`${userId}::uuid`)}
     group by m.id, m.group_id, m.name_de
@@ -292,7 +292,7 @@ export async function overviewStats(
     from workout_set s
     join workout_exercise we on we.id = s.workout_exercise_id
     join workout w on w.id = we.workout_id
-    join exercise_muscle em on em.exercise_id = we.exercise_id
+    join app.used_exercise_muscles(${own}) em on em.exercise_id = we.exercise_id
     join muscle m on m.id = em.muscle_id
     where ${finished} and ${countingSet} and ${setsOf(own)}
     group by m.id, m.name_de

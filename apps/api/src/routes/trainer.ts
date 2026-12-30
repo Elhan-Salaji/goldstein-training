@@ -251,7 +251,12 @@ export function trainerRoutes(app: FastifyInstance, { db }: TrainerRouteOptions)
       if (current === null || !current.assignedByTrainer) return { missing: true as const };
       // Der Ordner bleibt, wie der Kunde ihn gewählt hat.
       const routineInput = { ...input, folderId: current.folderId };
-      const errors = await checkRoutine(tx, params.clientId, { ...routineInput, folderId: null });
+      const errors = await checkRoutine(
+        tx,
+        params.clientId,
+        { ...routineInput, folderId: null },
+        params.routineId,
+      );
       if (errors.length > 0) return { errors };
       // RLS lässt nur Routinen zu, die dieser Trainer zugewiesen hat.
       const changed = await replaceRoutine(tx, params.clientId, params.routineId, routineInput);

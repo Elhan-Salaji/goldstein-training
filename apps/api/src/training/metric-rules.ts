@@ -17,6 +17,8 @@ export interface ExerciseRules {
 export async function loadMetricRules(
   tx: Transaction,
   exerciseIds: readonly string[],
+  /** Weitere zulässige Übungen mit Typ, etwa die einer bestehenden Routine. */
+  extra: readonly { id: string; exerciseType: string }[] = [],
 ): Promise<Map<string, ExerciseRules>> {
   const result = new Map<string, ExerciseRules>();
   const unique = [...new Set(exerciseIds)];
@@ -33,6 +35,11 @@ export async function loadMetricRules(
       unique.filter((id) => !found.has(id)),
     )),
   );
+  for (const row of extra) {
+    if (unique.includes(row.id) && !exercises.some((known) => known.id === row.id)) {
+      exercises.push(row);
+    }
+  }
   const types = [...new Set(exercises.map((row) => row.exerciseType))];
   const definitions =
     types.length === 0

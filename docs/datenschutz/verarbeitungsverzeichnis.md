@@ -53,9 +53,9 @@ Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde
 - **Zweck:** Training planen und auswerten (Kernfunktion)
 - **Betroffene:** Nutzerinnen und Nutzer
 - **Daten:** Workouts, Sätze, Notizen (können Gesundheitsangaben enthalten), Routinen, eigene Übungen, Favoriten, Rekorde, Meilensteine
-- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b; für die nach der Kontolöschung zurückbehaltenen Übungen lit. f (vollständiger Verlauf der anderen Nutzer)
 - **Empfänger:** netcup. Trainer nur nach Freigabe (Tätigkeit 6), Community nur nach Einstellung (Tätigkeit 7), Notizen nie
-- **Löschung:** bei Kontolöschung sofort. Ausnahme: Name, Typ und Zuordnung (Kategorie, Muskeln, Geräte) eigener Übungen, die in Routinen oder Workouts anderer stecken, bleiben ohne Bezug zum Konto, solange diese darauf verweisen (ADR 0019)
+- **Löschung:** bei Kontolöschung sofort. Ausnahme: Name, Typ und Zuordnung (Kategorie, Muskeln, Geräte) eigener Übungen, die in Routinen, Workouts oder Rekorden anderer stecken, bleiben ohne Bezug zum Konto, solange diese darauf verweisen (ADR 0019)
 
 ### 5. Körpermaße
 
@@ -74,7 +74,7 @@ Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde
 - **Daten:** Verknüpfung mit Status, Einwilligung mit Version, Feedback, zugewiesene Routinen. Der Trainer sieht Workouts, Routinen, Rekorde, Statistiken und Körpermaße (falls vorhanden)
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a, für Körpermaße Art. 9 Abs. 2 lit. a
 - **Empfänger:** netcup (Server), der gewählte Trainer
-- **Löschung:** Einblick endet sofort mit der Freigabe, Daten bei Kontolöschung
+- **Löschung:** Einblick endet sofort mit der Freigabe, Daten bei Kontolöschung. Zugewiesene Routinen bleiben samt Notizen beim Kunden; Protokolleinträge ein Jahr
 
 ### 7. Community
 

@@ -82,6 +82,9 @@ const trainerReads = (name: string) =>
     using: sql`app.is_active_trainer_of(user_id)`,
   });
 
+/** Die Übung steckt schon in dieser Routine (auch mit Löschmarke). */
+const alreadyInRoutine = sql`app.routine_has_exercise(routine_id, exercise_id)`;
+
 /** Trainer bearbeiten Routinen, die sie dem Kunden zugewiesen haben. */
 const trainerEdits = (name: string, assigned: SQL, extraCheck?: SQL) => {
   const allowed = sql`app.is_active_trainer_of(user_id) and ${assigned}`;
@@ -211,13 +214,21 @@ export const routineExercise = pgTable(
     check('pause_sinnvoll', sql`rest_seconds is null or rest_seconds between 0 and 3600`),
     ownerOnly('routine_uebung', usableExercise),
     trainerReads('routine_uebung'),
-    // Auch der Trainer setzt nur Übungen ein, die er verwenden darf. Löschmarken
+    // Auch der Trainer setzt nur Übungen ein, die er verwenden darf oder die in
+    // dieser Routine schon stecken (Übung eines früheren Trainers). Löschmarken
     // bleiben frei, sonst könnte er Übungen des Kunden nicht mehr entfernen.
     trainerEdits(
       'routine_uebung',
       routineAssignedByMe,
-      sql`deleted_at is not null or ${usableExercise}`,
+      sql`deleted_at is not null or ${usableExercise} or ${alreadyInRoutine}`,
     ),
+    // Beim Einfügen gilt die Ausnahme für Löschmarken nicht.
+    pgPolicy('routine_uebung_einfuegen', {
+      as: 'restrictive',
+      for: 'insert',
+      to: 'api',
+      withCheck: sql`user_id = ${currentUserId} or ${usableExercise} or ${alreadyInRoutine}`,
+    }),
   ],
 ).enableRLS();
 

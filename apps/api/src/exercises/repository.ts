@@ -211,10 +211,81 @@ export async function listExercises(
     tx,
     rows.map((row) => row.id),
   );
+  const items = rows.map((row) => toSummary(row, userId, relations));
+  const references = wantsReferences(query)
+    ? await referencedSummaries(
+        tx,
+        (query.ids ?? []).filter((id) => !items.some((item) => item.id === id)),
+      )
+    : [];
   return {
-    items: rows.map((row) => toSummary(row, userId, relations)),
-    total: counted?.total ?? 0,
+    items: [...items, ...references].slice(0, query.limit),
+    total: (counted?.total ?? 0) + references.length,
   };
+}
+
+/** Nur der reine Abruf bestimmter Übungen, keine Suche und keine eigene Liste. */
+function wantsReferences(query: ExerciseListQuery): boolean {
+  return (
+    query.ids !== undefined &&
+    query.offset === 0 &&
+    query.scope === 'all' &&
+    query.favorites !== true &&
+    [query.q, query.muscle, query.group, query.equipment, query.category].every(
+      (filter) => filter === undefined || filter === '',
+    )
+  );
+}
+
+/**
+ * Übungen, die nur noch als Verweis in eigenen Routinen oder Workouts stecken
+ * (Trainer, gelöschtes Konto, gelöscht, ausgeblendet): was die App zum Anzeigen,
+ * Loggen und für die Muskelstatistik braucht, sonst nichts. status 'hidden'
+ * heißt: nicht in die eigene Übungsliste.
+ */
+async function referencedSummaries(tx: Transaction, ids: string[]): Promise<ExerciseSummary[]> {
+  if (ids.length === 0) return [];
+  const found = await tx.execute<{
+    id: string;
+    source: ExerciseSummary['source'];
+    name: string;
+    exercise_type: ExerciseSummary['exerciseType'];
+    primary_muscles: number[];
+    secondary_muscles: number[];
+  }>(sql`select * from app.own_exercise_infos(${`{${ids.join(',')}}`}::uuid[])`);
+  if (found.rows.length === 0) return [];
+  const names = new Map(
+    (await tx.select({ id: muscle.id, name: muscle.nameDe }).from(muscle)).map((row) => [
+      row.id,
+      row.name,
+    ]),
+  );
+  const named = (list: number[]) => list.map((id) => ({ id, name: names.get(id) ?? '' }));
+  return found.rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    exerciseType: row.exercise_type,
+    source: row.source,
+    status: 'hidden',
+    own: false,
+    category: null,
+    primaryMuscles: named(row.primary_muscles),
+    secondaryMuscles: named(row.secondary_muscles),
+    equipment: [],
+    thumbnail: null,
+    favorite: false,
+  }));
+}
+
+/** Typen der Übungen, die in dieser Routine schon stecken. Sie bleiben speicherbar. */
+export async function routineExerciseTypes(
+  tx: Transaction,
+  routineId: string,
+): Promise<{ id: string; exerciseType: string }[]> {
+  const result = await tx.execute<{ id: string; exercise_type: string }>(
+    sql`select id, exercise_type from app.routine_exercise_types(${routineId}::uuid)`,
+  );
+  return result.rows.map((row) => ({ id: row.id, exerciseType: row.exercise_type }));
 }
 
 export async function getExercise(

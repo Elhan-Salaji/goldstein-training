@@ -12,7 +12,7 @@ import { checkMetrics } from '@gt/domain';
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { Transaction } from '../db/client.ts';
 import { routine, routineExercise, routineFolder, routineSet } from '../db/schema/index.ts';
-import { exerciseLabels } from '../exercises/repository.ts';
+import { exerciseLabels, routineExerciseTypes } from '../exercises/repository.ts';
 import type { FieldError } from '../routes/validation.ts';
 import { loadMetricRules } from './metric-rules.ts';
 
@@ -191,6 +191,11 @@ export async function checkRoutine(
   tx: Transaction,
   userId: string,
   input: RoutineInput,
+  /**
+   * Bestehende Routine: Was in ihr steckt, bleibt speicherbar, auch eine Übung,
+   * die der Speichernde selbst nicht sieht (früherer Trainer).
+   */
+  routineId?: string,
 ): Promise<FieldError[]> {
   const errors: FieldError[] = [];
   if (input.folderId !== null) {
@@ -203,6 +208,7 @@ export async function checkRoutine(
   const rules = await loadMetricRules(
     tx,
     input.exercises.map((entry) => entry.exerciseId),
+    routineId === undefined ? [] : await routineExerciseTypes(tx, routineId),
   );
   input.exercises.forEach((entry, index) => {
     const exerciseRules = rules.get(entry.exerciseId);
