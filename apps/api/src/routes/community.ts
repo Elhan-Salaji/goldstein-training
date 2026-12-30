@@ -358,9 +358,11 @@ export function communityRoutes(
       return fieldErrors(reply, [{ field: 'details', message }]);
     }
     // Erst nach dem Speichern, die Meldung bleibt auch ohne Mail bestehen.
-    if (result.fresh) {
+    if (result.fresh || result.upgraded) {
       const { targetType, reason } = input;
-      await reports.notify({ targetType, reason, createdAt: result.createdAt });
+      // Bei einer Hochstufung zählt, wann der schwerere Vorwurf kam.
+      const createdAt = result.fresh ? result.createdAt : new Date();
+      await reports.notify({ targetType, reason, createdAt });
     }
     const receipt: ReportReceipt = {
       id: result.id,

@@ -255,13 +255,19 @@ describe.skipIf(!hasDatabase)('Community: Wortfilter und Meldungen', () => {
     );
     // Eigene Instanz, damit die Hinweis-Mail die der anderen Tests nicht verschiebt.
     const auth = createAuth({ config, db: t.auth.db, mailer, rateLimit: false });
-    const own = await buildApp({
-      config,
-      logger: false,
-      services: { db: t.api.db, auth, mailer: new MemoryMailer(), outbox: inlineOutbox },
-    });
+    const instance = async (inbox: MemoryMailer) =>
+      buildApp({
+        config,
+        logger: false,
+        services: { db: t.api.db, auth, mailer: inbox, outbox: inlineOutbox },
+      });
+    const own = await instance(new MemoryMailer());
+    // Zweite Instanz mit offenem Zeitfenster: Ihre erste Mail geht sofort raus.
+    const inbox = new MemoryMailer();
+    const later = await instance(inbox);
+    let target = own;
     const send = (reason: string, details?: string) =>
-      own.inject({
+      target.inject({
         method: 'POST',
         url: '/reports',
         payload: {
@@ -282,12 +288,17 @@ describe.skipIf(!hasDatabase)('Community: Wortfilter und Meldungen', () => {
       ).filter((entry) => entry.targetId === comment.id);
 
     const first = (await send('Spam oder Werbung')).json() as { id: string; receivedAt: string };
+    target = later;
     const second = await send('Rechtswidriger Inhalt', 'Das ist eine Drohung.');
     expect(second.statusCode).toBe(201);
     expect(second.json()).toEqual({ ...first, supplemented: true });
     // Wiederholung und milderer Grund ohne Neues ändern den Grund nicht.
     expect((await send('Rechtswidriger Inhalt', 'Das ist eine Drohung.')).json()).toEqual(first);
     await send('Beleidigend', 'Und beleidigend.');
+    // Eine Mail für die Hochstufung, keine für Wiederholung oder weitere Nachträge.
+    expect(inbox.sent).toHaveLength(1);
+    expect(inbox.sent[0]?.text).toContain('Grund: Rechtswidriger Inhalt');
+    expect(inbox.sent[0]?.text).not.toContain('Drohung');
     const entries = await listed();
     expect(entries).toHaveLength(1);
     expect(entries[0]?.reason).toBe('Rechtswidriger Inhalt');
@@ -302,6 +313,7 @@ describe.skipIf(!hasDatabase)('Community: Wortfilter und Meldungen', () => {
     expect((await send('Beleidigend', 'a\u0000b')).statusCode).toBe(400);
     await call('admin', 'POST', `/admin/reports/${first.id}/decision`, { decision: 'dismiss' });
     await own.close();
+    await later.close();
   });
 
   it('genau eine Mail je Meldung, ohne gemeldeten Text und ohne meldende Person', async () => {

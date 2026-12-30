@@ -59,8 +59,11 @@ async function ownerOf(tx: Transaction, input: ReportInput): Promise<string | nu
 }
 
 export type ReportResult =
-  /** fresh: neu angelegt. supplemented: eine offene Meldung wurde ergänzt. */
-  | { id: string; createdAt: Date; fresh: boolean; supplemented?: true }
+  /**
+   * fresh: neu angelegt. supplemented: eine offene Meldung wurde ergänzt,
+   * upgraded: dabei auf „Rechtswidriger Inhalt“ hochgestuft.
+   */
+  | { id: string; createdAt: Date; fresh: boolean; supplemented?: true; upgraded?: boolean }
   | { missing: true }
   | { own: true }
   | { tooLong: number };
@@ -132,7 +135,7 @@ export async function createReport(
       details = open.details;
     }
     await tx.update(report).set({ reason: next.reason, details }).where(eq(report.id, open.id));
-    return { ...receipt, supplemented: true };
+    return { ...receipt, supplemented: true, upgraded: next.reason !== open.reason };
   }
   const [created] = await tx
     .insert(report)
