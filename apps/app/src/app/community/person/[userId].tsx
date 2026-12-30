@@ -21,7 +21,7 @@ import { ActionSheet, type SheetAction } from '../../../ui/ActionSheet.tsx';
 import { Card, CardList, ListRow } from '../../../ui/Card.tsx';
 import { Body, Button, Heading, Label, Loading, Screen, Section } from '../../../ui/components.tsx';
 import { IconButton } from '../../../ui/controls.tsx';
-import { Badge, EmptyState, LoadError, Notice } from '../../../ui/feedback.tsx';
+import { Badge, ConfirmPanel, EmptyState, LoadError, Notice } from '../../../ui/feedback.tsx';
 import { color, space, stroke, type } from '../../../ui/theme.ts';
 
 type Sheet = 'menu' | 'report' | null;
@@ -31,6 +31,7 @@ export default function PersonScreen() {
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [workouts, setWorkouts] = useState<FeedItem[]>([]);
   const [sheet, setSheet] = useState<Sheet>(null);
+  const [confirmBlock, setConfirmBlock] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -123,15 +124,7 @@ export default function PersonScreen() {
             label: 'Blockieren',
             danger: true,
             onPress: () => {
-              setBusy(true);
-              network('POST', `/profiles/${profile.userId}/block`)
-                .then(() => {
-                  router.back();
-                })
-                .catch((caught: unknown) => {
-                  setError(errorText(caught));
-                  setBusy(false);
-                });
+              setConfirmBlock(true);
             },
           },
         ]
@@ -219,6 +212,30 @@ export default function PersonScreen() {
                 : `${profile.displayName} bestätigt Anfragen selbst. Danach siehst du auch Workouts für Follower.`}
           </Body>
         </>
+      )}
+      {confirmBlock && (
+        <ConfirmPanel
+          text={`${profile.displayName} blockieren? Ihr folgt euch dann nicht mehr und seht eure Inhalte gegenseitig nicht. Aufheben kannst du das unter „Blockiert“, das Folgen kommt dabei nicht zurück.`}
+          confirmLabel="Blockieren"
+          cancelLabel="Abbrechen"
+          busy={busy}
+          onConfirm={() => {
+            setBusy(true);
+            network('POST', `/profiles/${profile.userId}/block`)
+              .then(() => {
+                // Direkt aufgerufen gibt es kein Zurück, die Seite bliebe im Laden hängen.
+                if (router.canGoBack()) router.back();
+                else router.replace('/community');
+              })
+              .catch((caught: unknown) => {
+                setError(errorText(caught));
+                setBusy(false);
+              });
+          }}
+          onCancel={() => {
+            setConfirmBlock(false);
+          }}
+        />
       )}
       <LoadError message={error} />
       {notice !== '' && <Notice kind="success">{notice}</Notice>}

@@ -1,10 +1,19 @@
 import { randomBytes } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { API, call, collectErrors, confirmedAccount, signIn, visible } from './helpers.ts';
+import {
+  API,
+  call,
+  collectErrors,
+  confirmedAccount,
+  signIn,
+  visible,
+  confirmClick,
+} from './helpers.ts';
 
 test('Community: Profil anlegen, suchen, folgen, Feed, Like, Kommentar, Sichtbarkeit', async ({
   browser,
 }) => {
+  test.setTimeout(120_000);
   const suffix = randomBytes(3).toString('hex');
   const anna = await confirmedAccount('Anna Aktiv');
   const ben = await confirmedAccount('Ben Neugierig');
@@ -99,6 +108,26 @@ test('Community: Profil anlegen, suchen, folgen, Feed, Like, Kommentar, Sichtbar
   );
   expect(forAnna).toMatchObject({ likes: 1, comments: 1 });
 
+  // Kommentar löschen fragt nach. Den Schutz gegen Mehrfachklick prüft rueckfragen.spec.ts.
+  const deleted: string[] = [];
+  benPage.on('request', (request) => {
+    if (request.method() === 'DELETE') deleted.push(request.url());
+  });
+  const removeComment = visible(
+    benPage.getByRole('button', { name: 'Kommentar von Ben Neugierig löschen' }),
+  );
+  const commentQuestion = visible(benPage.getByText(/^Kommentar von Ben Neugierig löschen\?/));
+  const confirmComment = visible(benPage.getByRole('button', { name: 'Kommentar löschen' }));
+  await removeComment.click();
+  await expect(commentQuestion).toBeFocused();
+  await visible(benPage.getByRole('button', { name: 'Behalten' })).click();
+  await expect(removeComment).toBeFocused();
+  expect(deleted).toEqual([]);
+  await removeComment.click();
+  await confirmClick(confirmComment);
+  await expect(benPage.getByText('Starke Klimmzüge!')).toHaveCount(0);
+  expect(deleted).toHaveLength(1);
+
   // Anna stellt das Workout in der Zusammenfassung auf „Nur ich“, Ben sieht es nicht mehr.
   await annaPage.goto(`workout/${started.id}/zusammenfassung`);
   await visible(annaPage.getByRole('button', { name: 'Sichtbarkeit ändern' })).click();
@@ -109,6 +138,42 @@ test('Community: Profil anlegen, suchen, folgen, Feed, Like, Kommentar, Sichtbar
       (await benPage.request.get(`${API}/community/workouts/${started.id}`)).status(),
     )
     .toBe(404);
+
+  // Follower entfernen fragt nach.
+  await annaPage.goto('community/follower');
+  const removeFollower = visible(
+    annaPage.getByRole('button', { name: 'Ben Neugierig als Follower entfernen' }),
+  );
+  const confirmFollower = visible(
+    annaPage.getByRole('button', { name: 'Follower entfernen', exact: true }),
+  );
+  await removeFollower.click();
+  await visible(annaPage.getByRole('button', { name: 'Behalten' })).click();
+  await expect(removeFollower).toBeFocused();
+  expect(await call<unknown[]>(annaPage, 'GET', '/followers')).toHaveLength(1);
+  await removeFollower.click();
+  await confirmClick(confirmFollower);
+  await expect(visible(annaPage.getByText('Dir folgt noch niemand.'))).toBeVisible();
+
+  // Blockieren fragt nach.
+  const annaId = (await call<{ userId: string }>(annaPage, 'GET', '/profile')).userId;
+  await benPage.goto(`community/person/${annaId}`);
+  const askBlock = async () => {
+    await visible(
+      benPage.getByRole('button', { name: 'Weitere Aktionen: Melden, Blockieren' }),
+    ).click();
+    await visible(benPage.getByRole('button', { name: 'Blockieren', exact: true })).click();
+    await expect(visible(benPage.getByText(/^Anna Aktiv blockieren\?/))).toBeFocused();
+  };
+  const confirmBlock = visible(benPage.getByRole('button', { name: 'Blockieren', exact: true }));
+  await askBlock();
+  await visible(benPage.getByRole('button', { name: 'Abbrechen' })).click();
+  expect(await call<unknown[]>(benPage, 'GET', '/blocks')).toHaveLength(0);
+  await askBlock();
+  await confirmClick(confirmBlock);
+  // Direkt aufgerufen gibt es kein Zurück: dann zur Community.
+  await expect(benPage).toHaveURL(/\/community$/);
+  expect(await call<unknown[]>(benPage, 'GET', '/blocks')).toHaveLength(1);
 
   expect(annaErrors).toEqual([]);
   expect(benErrors).toEqual([]);

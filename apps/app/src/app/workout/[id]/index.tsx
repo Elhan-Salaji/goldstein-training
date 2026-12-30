@@ -46,7 +46,9 @@ import {
   type Draft,
   fillFromPrevious,
   finishedExercises,
+  type DraftSet,
   fromDetail,
+  insertSet,
   liveVolume,
   type MetricsByType,
   openSets,
@@ -105,6 +107,12 @@ export default function WorkoutScreen() {
   const [removing, setRemoving] = useState<string[]>([]);
   const [focusExercise, setFocusExercise] = useState<string | null>(null);
   const addButton = useRef<ViewInstance>(null);
+  // Der zuletzt über das Menü entfernte Satz, solange er sich zurückholen lässt.
+  const [removedSet, setRemovedSet] = useState<{
+    exercise: string;
+    index: number;
+    set: DraftSet;
+  } | null>(null);
 
   // Während des Trainings bleibt der Bildschirm an.
   useWorkoutAwake();
@@ -150,20 +158,23 @@ export default function WorkoutScreen() {
       });
   }, [exerciseIds, bests]);
 
-  const save = useCallback(async () => {
+  // false: Die Eingaben sind nicht beim Server.
+  const save = useCallback(async (): Promise<boolean> => {
     if (timer.current !== null) clearTimeout(timer.current);
     timer.current = null;
     const current = latest.current;
-    if (current === null || byType === null) return;
+    if (current === null || byType === null) return true;
     setSaveState('saving');
     try {
       await api<WorkoutDetail>('PUT', `/workouts/${id}`, toInput(current, byType));
       // Während des Speicherns kann schon die nächste Änderung gekommen sein.
       setSaveState(latest.current === current ? 'saved' : 'pending');
       setError('');
+      return true;
     } catch (caught) {
       setSaveState('error');
       setError(`Nicht gespeichert: ${errorText(caught)}`);
+      return false;
     }
   }, [byType, id]);
 
@@ -309,7 +320,15 @@ export default function WorkoutScreen() {
   const complete = async () => {
     setConfirmFinish(false);
     setFinishing(true);
-    await save();
+    if (!(await save())) {
+      // Offen lassen: Die Eingaben stehen nur hier. „Fertig“ versucht es erneut.
+      const message =
+        'Noch nicht beendet: Deine Eingaben ließen sich nicht speichern. Prüf die Verbindung und tippe erneut auf „Fertig“.';
+      if (error === message) announce(message);
+      setError(message);
+      setFinishing(false);
+      return;
+    }
     try {
       const result = await api<WorkoutFinishResult>('POST', `/workouts/${id}/finish`, {});
       rememberFinish(result);
@@ -330,16 +349,38 @@ export default function WorkoutScreen() {
     }
   };
 
+  const dropSet = (exerciseIndex: number, setIndex: number) => {
+    const exercise = draft.exercises[exerciseIndex];
+    const set = exercise?.sets[setIndex];
+    if (exercise === undefined || set === undefined) return;
+    change(removeSet(draft, { exercise: exerciseIndex, set: setIndex }));
+    setRemovedSet({ exercise: exercise.key, index: setIndex, set });
+    announce(`Satz ${String(setIndex + 1)} ${exercise.name} entfernt. Rückgängig ist möglich.`);
+  };
+
+  const restoreSet = () => {
+    if (removedSet === null) return;
+    const exerciseIndex = draft.exercises.findIndex((entry) => entry.key === removedSet.exercise);
+    const exercise = draft.exercises[exerciseIndex];
+    if (exercise === undefined) return;
+    change(insertSet(draft, { exercise: exerciseIndex, set: removedSet.index }, removedSet.set));
+    setRemovedSet(null);
+    // Der Button verschwindet: Fokus auf das Menü der Übung.
+    setFocusExercise(exercise.key);
+    announce(`Satz ${String(removedSet.index + 1)} ${exercise.name} wiederhergestellt.`);
+  };
+
   const addExercise = (exercise: ExerciseSummary) => {
     setPicking(false);
-    change(
-      appendExercise(draft, {
-        exerciseId: exercise.id,
-        name: exercise.name,
-        exerciseType: exercise.exerciseType,
-        thumbnail: exercise.thumbnail,
-      }),
-    );
+    const next = appendExercise(draft, {
+      exerciseId: exercise.id,
+      name: exercise.name,
+      exerciseType: exercise.exerciseType,
+      thumbnail: exercise.thumbnail,
+    });
+    change(next);
+    // Fokus auf die neue Übung, statt zurück ans Ende der Liste.
+    setFocusExercise(next.exercises.at(-1)?.key ?? null);
     // Ohne diese Abfrage blieben „Letztes Mal“ und die grauen Werte leer (#141).
     api<PreviousSets>(
       'GET',
@@ -450,11 +491,15 @@ export default function WorkoutScreen() {
                 );
               }}
               onAddSet={() => {
+                // Danach stimmte die alte Stelle nicht mehr.
+                if (removedSet?.exercise === exercise.key) setRemovedSet(null);
                 change(updateExercise(draft, exerciseIndex, addSet));
               }}
               onRemoveSet={(setIndex) => {
-                change(removeSet(draft, { exercise: exerciseIndex, set: setIndex }));
+                dropSet(exerciseIndex, setIndex);
               }}
+              removedSet={removedSet?.exercise === exercise.key ? removedSet.index + 1 : null}
+              onRestoreSet={restoreSet}
               confirmRemove={removing.includes(exercise.key)}
               takeFocus={focusExercise === exercise.key}
               onFocused={() => {

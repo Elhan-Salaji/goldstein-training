@@ -5,14 +5,16 @@
  */
 import type { Report } from '@gt/contracts';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { StyleSheet, Text, type TextInstance } from 'react-native';
 import { errorText, network } from '../../lib/api.ts';
 import { berlinDay, formatShortDay } from '../../lib/format.ts';
 import { Card } from '../../ui/Card.tsx';
 import { Body, Button, Chip, Field, Heading, Loading, Row, Screen } from '../../ui/components.tsx';
-import { Badge, EmptyState, LoadError } from '../../ui/feedback.tsx';
-import { color, space, type } from '../../ui/theme.ts';
+import { moveFocus } from '../../ui/a11y.ts';
+import { Badge, ConfirmPanel, EmptyState, LoadError } from '../../ui/feedback.tsx';
+import { useConfirm } from '../../ui/use-confirm.ts';
+import { color, type } from '../../ui/theme.ts';
 
 const STATUS = [
   ['open', 'Offen'],
@@ -39,7 +41,10 @@ export default function ReportsScreen() {
   const [list, setList] = useState<Report[] | null>(null);
   // Ausblenden und Sperren brauchen eine Begründung, sie geht per Mail an die
   // betroffene Person (#115, Digital Services Act).
-  const [pending, setPending] = useState<{ report: Report; decision: 'hide' | 'ban' } | null>(null);
+  const confirm = useConfirm(
+    (entry: { report: Report; decision: 'hide' | 'ban' }) => `${entry.report.id}:${entry.decision}`,
+  );
+  const heading = useRef<TextInstance>(null);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -64,7 +69,11 @@ export default function ReportsScreen() {
       decision === 'dismiss' ? { decision } : { decision, reason: why },
     )
       .then(async () => {
-        setPending(null);
+        if (decision !== 'dismiss') {
+          // Die Buttons der Meldung verschwinden: Fokus auf die Überschrift.
+          confirm.done();
+          moveFocus(heading.current);
+        }
         await load();
       })
       .catch((caught: unknown) => {
@@ -77,7 +86,7 @@ export default function ReportsScreen() {
 
   return (
     <Screen wide>
-      <Heading>Meldungen</Heading>
+      <Heading ref={heading}>Meldungen</Heading>
       <Row>
         <Button
           label="Sperren"
@@ -120,13 +129,25 @@ export default function ReportsScreen() {
             : undefined
         }
       />
-      {pending !== null && (
-        <Card variant="danger" style={styles.confirm}>
-          <Body>
-            {pending.decision === 'ban'
-              ? `${who(pending.report.targetUser)} sperren? Alle Sitzungen enden sofort, eine neue Anmeldung ist nicht möglich. Die Sperre lässt sich unter „Sperren“ wieder aufheben.`
-              : 'Kommentar ausblenden? Andere sehen ihn danach nicht mehr, nur die Person, die ihn geschrieben hat.'}
-          </Body>
+      {confirm.target !== null && (
+        <ConfirmPanel
+          key={confirm.round}
+          text={
+            confirm.target.decision === 'ban'
+              ? `${who(confirm.target.report.targetUser)} sperren? Alle Sitzungen enden sofort, eine neue Anmeldung ist nicht möglich. Die Sperre lässt sich unter „Sperren“ wieder aufheben.`
+              : 'Kommentar ausblenden? Andere sehen ihn danach nicht mehr, nur die Person, die ihn geschrieben hat.'
+          }
+          confirmLabel={
+            confirm.target.decision === 'ban' ? 'Konto sperren' : 'Kommentar ausblenden'
+          }
+          cancelLabel="Abbrechen"
+          busy={busy === `${confirm.target.report.id}:${confirm.target.decision}`}
+          onConfirm={() => {
+            if (confirm.target === null) return;
+            decide(confirm.target.report, confirm.target.decision, reason.trim());
+          }}
+          onCancel={confirm.cancel}
+        >
           <Field
             label="Begründung"
             value={reason}
@@ -138,24 +159,7 @@ export default function ReportsScreen() {
             Die Begründung geht per E-Mail an die betroffene Person. Nenne den Verstoß gegen die
             Community-Regeln, keine Daten der meldenden Person.
           </Body>
-          <Row>
-            <Button
-              label={pending.decision === 'ban' ? 'Konto sperren' : 'Kommentar ausblenden'}
-              variant="danger"
-              busy={busy === `${pending.report.id}:${pending.decision}`}
-              onPress={() => {
-                decide(pending.report, pending.decision, reason.trim());
-              }}
-            />
-            <Button
-              label="Abbrechen"
-              variant="secondary"
-              onPress={() => {
-                setPending(null);
-              }}
-            />
-          </Row>
-        </Card>
+        </ConfirmPanel>
       )}
       {list === null ? (
         error === '' && <Loading />
@@ -190,9 +194,10 @@ export default function ReportsScreen() {
                     label="Ausblenden"
                     variant="secondary"
                     accessibilityLabel={`Kommentar „${report.preview}“ ausblenden`}
+                    {...(confirm.isAsked(`${report.id}:hide`) ? { ref: confirm.trigger } : {})}
                     onPress={() => {
                       setReason(report.reason);
-                      setPending({ report, decision: 'hide' });
+                      confirm.ask({ report, decision: 'hide' });
                     }}
                   />
                 )}
@@ -201,9 +206,10 @@ export default function ReportsScreen() {
                     label="Sperren"
                     variant="danger"
                     accessibilityLabel={`${who(report.targetUser)} sperren`}
+                    {...(confirm.isAsked(`${report.id}:ban`) ? { ref: confirm.trigger } : {})}
                     onPress={() => {
                       setReason(report.reason);
-                      setPending({ report, decision: 'ban' });
+                      confirm.ask({ report, decision: 'ban' });
                     }}
                   />
                 )}
@@ -217,7 +223,6 @@ export default function ReportsScreen() {
 }
 
 const styles = StyleSheet.create({
-  confirm: { gap: space[3] },
   preview: { ...type.body, color: color.textPrimary },
   meta: { ...type.bodySmall, color: color.textMuted },
 });

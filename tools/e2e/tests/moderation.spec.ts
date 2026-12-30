@@ -10,6 +10,7 @@ import {
   mailSubjects,
   signIn,
   visible,
+  confirmClick,
 } from './helpers.ts';
 
 test('Moderation: Kommentar ausblenden, Konto sperren und Sperre aufheben', async ({ browser }) => {
@@ -81,7 +82,9 @@ test('Moderation: Kommentar ausblenden, Konto sperren und Sperre aufheben', asyn
   const reason = visible(adaPage.getByLabel('Begründung'));
   await expect(reason).toHaveValue('Spam oder Werbung');
   await reason.fill('Werbung für fremde Angebote');
-  await visible(adaPage.getByRole('button', { name: 'Kommentar ausblenden', exact: true })).click();
+  await confirmClick(
+    visible(adaPage.getByRole('button', { name: 'Kommentar ausblenden', exact: true })),
+  );
   await expect(visible(adaPage.getByText('Keine Meldungen.'))).toBeVisible();
   expect(await mailSubjects(sam.email, 2)).toContain('Dein Kommentar wurde ausgeblendet');
   expect(await mailSubjects(rita.email, 2)).toContain('Deine Meldung wurde geprüft');
@@ -96,7 +99,7 @@ test('Moderation: Kommentar ausblenden, Konto sperren und Sperre aufheben', asyn
   });
   await adaPage.reload();
   await visible(adaPage.getByRole('button', { name: `@sam_${suffix} sperren` })).click();
-  await visible(adaPage.getByRole('button', { name: 'Konto sperren' })).click();
+  await confirmClick(visible(adaPage.getByRole('button', { name: 'Konto sperren' })));
   await expect(visible(adaPage.getByText('Keine Meldungen.'))).toBeVisible();
   expect((await samPage.request.get(`${API}/me`)).status()).toBe(401);
 
