@@ -2,10 +2,15 @@
  * Gleichzeitige Schreibwege auf dasselbe Workout (#291). Alle sperren erst den
  * Nutzer, dann die Zeile. Sperrt einer andersherum, bricht PostgreSQL wegen
  * eines Deadlocks eine der beiden Anfragen ab (500).
+ *
+ * Die Reihenfolge wird nicht dem Zufall überlassen: Der Test hält die
+ * Nutzersperre, bis erst der Schreibweg und dann die Sichtbarkeit auf sie
+ * warten. Hält die Sichtbarkeit dabei schon die Zeile, entsteht beim
+ * Freigeben sicher ein Deadlock.
  */
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../../src/app.ts';
 import { createAuth } from '../../src/auth/auth.ts';
 import { MemoryMailer } from '../../src/mail.ts';
@@ -17,14 +22,15 @@ import { bankdruecken, licenses } from '../fixtures/wger.ts';
 import { createTestDatabase, hasDatabase, type TestDatabase } from './harness.ts';
 import { ORIGIN, signUpAndIn } from './session.ts';
 
-/** Je Weg. Ohne die Sperre traf etwa jede zehnte Runde, /sync/push erlaubt 30. */
-const ROUNDS = 25;
+/** Unter Last dauern Aufbau der Anfragen und Sperren mehrere Sekunden. */
+const TIMEOUT_MS = 60_000;
 
 describe.skipIf(!hasDatabase)('Rennen gegen eine Sichtbarkeitsänderung', () => {
   let t: TestDatabase;
   let app: FastifyInstance;
   let bench: string;
   let cookie: string;
+  let userId: string;
 
   const call = (method: 'POST' | 'PUT' | 'DELETE', url: string, payload?: object) =>
     app.inject({
@@ -67,12 +73,30 @@ describe.skipIf(!hasDatabase)('Rennen gegen eine Sichtbarkeitsänderung', () => 
     app = await buildApp({ config, logger: false, services: { db: t.api.db, auth, mailer } });
     await app.ready();
     cookie = (await signUpAndIn(app, mailer, 'renn@example.org')).cookie;
+    const users = await t.admin.query<{ id: string }>(
+      `SELECT id FROM "user" WHERE email = 'renn@example.org'`,
+    );
+    userId = users.rows[0]?.id ?? '';
   });
 
   afterAll(async () => {
     await app.close();
     await t.drop();
   });
+
+  /** Wartet, bis so viele Transaktionen auf eine Nutzersperre warten. */
+  const waiting = (count: number) =>
+    vi.waitFor(
+      async () => {
+        const { rows } = await t.admin.query<{ n: number }>(
+          `SELECT count(*)::int AS n FROM pg_locks
+           WHERE locktype = 'advisory' AND NOT granted
+             AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`,
+        );
+        expect(rows[0]?.n).toBe(count);
+      },
+      { timeout: TIMEOUT_MS / 2, interval: 20 },
+    );
 
   it.each([
     ['Speichern', (id: string) => call('PUT', `/workouts/${id}`, content())],
@@ -85,22 +109,40 @@ describe.skipIf(!hasDatabase)('Rennen gegen eine Sichtbarkeitsänderung', () => 
           changes: [{ type: 'workout', op: 'put', id, data: content() }],
         }),
     ],
-  ])('%s und Sichtbarkeit gleichzeitig: kein Deadlock', async (_name, write) => {
-    for (let round = 0; round < ROUNDS; round += 1) {
+  ])(
+    '%s und Sichtbarkeit gleichzeitig: kein Deadlock',
+    async (_name, write) => {
       const id = randomUUID();
-      expect((await call('POST', '/workouts', { id, startedAt })).statusCode).toBe(201);
-      expect((await call('PUT', `/workouts/${id}`, content())).statusCode).toBe(200);
-      const visibility = () => call('PUT', `/workouts/${id}/visibility`, { visibility: 'private' });
-      // Abwechselnd zuerst, damit beide Reihenfolgen vorkommen.
-      const responses = await Promise.all(
-        round % 2 === 0 ? [write(id), visibility()] : [visibility(), write(id)],
-      );
-      for (const response of responses) {
+      const requests: ReturnType<typeof call>[] = [];
+      const blocker = await t.admin.connect();
+      try {
+        expect((await call('POST', '/workouts', { id, startedAt })).statusCode).toBe(201);
+        expect((await call('PUT', `/workouts/${id}`, content())).statusCode).toBe(200);
+        await blocker.query('BEGIN');
+        await blocker.query('SELECT pg_advisory_xact_lock(app.sync_lock_key($1::uuid))', [userId]);
+        // Erst mit then() geht die Anfrage wirklich los.
+        requests.push(write(id).then((response) => response));
+        await waiting(1);
+        requests.push(
+          call('PUT', `/workouts/${id}/visibility`, { visibility: 'private' }).then(
+            (response) => response,
+          ),
+        );
+        await waiting(2);
+        await blocker.query('COMMIT');
+        const [written, visibility] = await Promise.all(requests);
+        expect([200, 204]).toContain(written?.statusCode);
+        expect(written?.body).not.toContain('"status":"invalid"');
         // 404: Das Löschen war vor der Sichtbarkeit dran.
-        expect([200, 204, 404]).toContain(response.statusCode);
-        expect(response.body).not.toContain('"status":"invalid"');
+        expect([200, 404]).toContain(visibility?.statusCode);
+      } finally {
+        await blocker.query('ROLLBACK');
+        blocker.release();
+        await Promise.allSettled(requests);
+        // Sonst liefe das Workout weiter und die nächsten Fälle scheiterten mit.
+        await call('DELETE', `/workouts/${id}`);
       }
-      await call('DELETE', `/workouts/${id}`);
-    }
-  });
+    },
+    TIMEOUT_MS,
+  );
 });
