@@ -12,10 +12,13 @@ import { berlinDay, formatKg, formatNumber } from '../lib/format.ts';
 import { CardList, ListRow, StatTile, StatTiles } from '../ui/Card.tsx';
 import { Loading, Section } from '../ui/components.tsx';
 import { IconButton } from '../ui/controls.tsx';
-import { EmptyState, Notice, ProgressBar } from '../ui/feedback.tsx';
+import { EmptyState, LoadError, ProgressBar } from '../ui/feedback.tsx';
 import { color, space, type } from '../ui/theme.ts';
 import { deltaText, isRunningMonth, musclesOfGroup } from './month.ts';
 import { formatHours } from './overview.ts';
+
+/** Ohne Vergleich (Vorwert 0) bleibt die Kachel ohne die Zeile. */
+const compared = (text: string | undefined) => (text === undefined ? {} : { comparison: text });
 
 export function MonthReport({
   month,
@@ -32,6 +35,7 @@ export function MonthReport({
 }) {
   const [stats, setStats] = useState<MonthStats | null>(null);
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     // Kommt die Antwort für einen vorher gewählten Monat erst danach, gilt sie nicht mehr (#165).
@@ -48,7 +52,7 @@ export function MonthReport({
     return () => {
       current = false;
     };
-  }, [path, month, refreshKey]);
+  }, [path, month, refreshKey, attempt]);
 
   return (
     <>
@@ -58,7 +62,12 @@ export function MonthReport({
           error === '' ? (
             <Loading />
           ) : (
-            <Notice kind="error">{error}</Notice>
+            <LoadError
+              message={error}
+              onRetry={() => {
+                setAttempt((count) => count + 1);
+              }}
+            />
           )
         ) : stats.totals.workouts === 0 ? (
           <EmptyState icon="history">
@@ -66,7 +75,8 @@ export function MonthReport({
           </EmptyState>
         ) : (
           <>
-            {isRunningMonth(month, new Date()) && (
+            {/* Ohne Vorwerte steht kein Vergleich da, dann auch kein Hinweis dazu. */}
+            {isRunningMonth(month, new Date()) && stats.previous.workouts > 0 && (
               <Text style={styles.small}>
                 Der Monat läuft noch, verglichen wird mit dem ganzen Vormonat.
               </Text>
@@ -115,22 +125,22 @@ function MonthTotals({ stats }: { stats: MonthStats }) {
       <StatTile
         label="Workouts"
         value={count(totals.workouts)}
-        comparison={deltaText(totals.workouts, previous.workouts, count)}
+        {...compared(deltaText(totals.workouts, previous.workouts, count))}
       />
       <StatTile
         label="Zeit"
         value={formatHours(totals.durationSeconds)}
-        comparison={deltaText(totals.durationSeconds, previous.durationSeconds, formatHours)}
+        {...compared(deltaText(totals.durationSeconds, previous.durationSeconds, formatHours))}
       />
       <StatTile
         label="Volumen"
         value={formatKg(totals.volumeKg)}
-        comparison={deltaText(totals.volumeKg, previous.volumeKg, formatKg)}
+        {...compared(deltaText(totals.volumeKg, previous.volumeKg, formatKg))}
       />
       <StatTile
         label="Sätze"
         value={count(totals.completedSets)}
-        comparison={deltaText(totals.completedSets, previous.completedSets, count)}
+        {...compared(deltaText(totals.completedSets, previous.completedSets, count))}
       />
     </StatTiles>
   );
@@ -143,7 +153,7 @@ function MuscleGroups({ stats }: { stats: MonthStats }) {
   return (
     <Section title="Sätze pro Muskelgruppe">
       <Text style={styles.small}>
-        Primärer Muskel zählt einen Satz, sekundärer einen halben. Tippe auf eine Gruppe für ihre
+        Hauptmuskel zählt einen Satz, Hilfsmuskel einen halben. Tippe auf eine Gruppe für ihre
         Muskeln.
       </Text>
       <CardList>

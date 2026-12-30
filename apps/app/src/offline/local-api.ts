@@ -23,7 +23,7 @@ import type {
 } from '@gt/contracts';
 import { recordHistory, type LoggedSet } from '@gt/domain';
 import { berlinDay } from '../lib/format.ts';
-import { ApiError } from '../lib/errors.ts';
+import { ApiError, UNREACHABLE } from '../lib/errors.ts';
 import type { FolderDoc, OfflineStore, RoutineDoc, WorkoutDoc } from './store.ts';
 import {
   activeWorkout,
@@ -500,7 +500,7 @@ export function createLocalApi({
         path,
         async () => {
           const cached = await store.getCached<MasterData>('master-data');
-          if (cached === null) throw new ApiError(0, 'Die API ist nicht erreichbar.');
+          if (cached === null) throw new ApiError(0, UNREACHABLE);
           return cached;
         },
         (value) => store.setCached('master-data', value),

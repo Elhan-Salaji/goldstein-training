@@ -162,6 +162,13 @@ zuruecknehmen() {
       fi
     fi
   fi
+  # Bricht postgres beim allerersten Start ab, ist das Volume schon angelegt, die
+  # Datenbank aber nicht. Spätere Starts überspringen das Anlegen.
+  if [[ -n "$db_beruehrt" && ! -f "$stand/compose.yaml" ]] &&
+    ! docker compose exec -T postgres psql -U postgres -d goldstein -qtAc 'select 1' </dev/null >/dev/null 2>&1; then
+    echo 'ACHTUNG: Erster Deploy, und die Datenbank "goldstein" ist nicht erreichbar. Das Volume kann halb angelegt sein.' >&2
+    echo 'Nichts wurde gelöscht. Vorgehen: docs/runbooks/server.md, „Fehlerbilder“.' >&2
+  fi
   if ((fehler)); then
     echo 'Rücknahme UNVOLLSTÄNDIG. Den Ordner prüfen, bevor etwas neu startet.' >&2
     return 1
