@@ -229,7 +229,9 @@ describe.each([
       'Der Entwurf ist an dein Konto gebunden.',
       'Nutzen andere deine eigenen Übungen',
       'Gelöscht sind sie spätestens nach 31 Tagen.',
-      'Automatisch arbeitet nur der Wortfilter (Abschnitt 4.7).',
+      'Automatisch arbeiten nur der Wortfilter und der Abgleich neuer Registrierungen mit gelöschten gesperrten Konten (Abschnitt 4.7).',
+      'War dein Konto gesperrt, bleibt außerdem der Abdruck deiner E-Mail-Adresse (Abschnitt 4.7).',
+      'bis wir die Sperre aufheben, höchstens ein Jahr nach der Löschung',
       'viele Daten ändern, exportieren und das Konto löschen. Deine E-Mail-Adresse ändern wir auf Anfrage.',
     ],
     [
@@ -249,6 +251,7 @@ describe.each([
       'Ergebnis und Beschwerde:',
       'Ausnahme: Namen deiner eigenen Übungen und Routinen',
       'Solange eine Sperre gilt, darfst du kein neues Konto anlegen.',
+      'Löschen kannst du es weiterhin selbst.',
     ],
     ['ohne automatisierte Entscheidung', 'Über eine Entscheidung informieren wir dich'],
   ],
