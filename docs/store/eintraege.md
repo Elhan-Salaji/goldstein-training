@@ -112,6 +112,7 @@ Zielgruppe: 16 bis 17 Jahre und ab 18 Jahren. Die App richtet sich nicht an Kind
 
 ```
 Zum Testen bitte das Konto unten verwenden. Es hat keine Zwei-Faktor-Anmeldung.
+Trainer- und Admin-Bereich verlangen Zwei-Faktor. Zugang oder Video auf Anfrage.
 E-Mail: (Testkonto, legt Elhan vor dem Einreichen an)
 Passwort: (nur im Feld der Store-Konsole, nie im Repo)
 

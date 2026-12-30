@@ -226,6 +226,7 @@ describe.each([
       'Ab der Anfrage seht ihr gegenseitig euren Kontonamen',
       'Ein Programm auf unserem Server vergleicht Profile, Kommentare',
       'Gesperrte Konten löschen:',
+      'Nach zu vielen falschen Codes sperren wir die Eingabe für 15 Minuten.',
       'Der Entwurf ist an dein Konto gebunden.',
       'Nutzen andere deine eigenen Übungen',
       'mit sudo ausführen, löschen wir spätestens nach 31 Tagen.',
@@ -268,7 +269,7 @@ describe.each([
   ],
   [
     'cookie-richtlinie',
-    ['Entwurf eines Workouts in der Web-App', 'gt.workout-entwurf'],
+    ['Entwurf eines Workouts in der Web-App', 'gt.workout-entwurf', '__Secure-gt.two_factor'],
     ['Cookies gibt es nur für die Anmeldung in der Web-App. 2.'],
   ],
 ])('Wortlaute auf %s', (slug, present, absent) => {
