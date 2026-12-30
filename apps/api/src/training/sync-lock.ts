@@ -2,14 +2,11 @@ import { sql } from 'drizzle-orm';
 import type { Transaction } from '../db/client.ts';
 
 /**
- * Sperrt den Nutzer bis zum Ende der Transaktion: erst seine Kontozeile (gegen
- * die Kontolöschung), dann seine Sync-Sperre (app.lock_user, ADR 0019). Wer
- * vorhandene Zeilen ändert, ruft das zuerst auf: erst der Nutzer, dann die
- * Zeile. false, wenn es das Konto nicht mehr gibt.
+ * Holt die Sync-Sperre des Nutzers (siehe Migration 0021), bis die Transaktion
+ * endet. Wer eine Zeile ändert, holt sie ohnehin im Trigger. Vorab geholt, kann
+ * zwischen Lesen und Schreiben niemand dazwischenkommen, und alle sperren in
+ * derselben Reihenfolge: erst den Nutzer, dann die Zeile.
  */
-export async function lockSync(tx: Transaction, userId: string): Promise<boolean> {
-  const result = await tx.execute<{ found: boolean }>(
-    sql`select app.lock_user(${userId}::uuid) as found`,
-  );
-  return result.rows[0]?.found === true;
+export async function lockSync(tx: Transaction, userId: string): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(app.sync_lock_key(${userId}::uuid))`);
 }

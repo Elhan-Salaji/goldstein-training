@@ -14,38 +14,39 @@ ALTER POLICY "uebung_anlegen" ON "exercise" TO api WITH CHECK ((source = 'user' 
 ALTER POLICY "uebung_aendern" ON "exercise" TO api USING (owner_id = app.current_user_id() or (owner_id is null and orphaned_at is null and app.has_role('admin'))) WITH CHECK ((source = 'user' and owner_id = app.current_user_id())
         or (owner_id is null and orphaned_at is null and app.has_role('admin')));--> statement-breakpoint
 ALTER POLICY "uebung_loeschen" ON "exercise" TO api USING (owner_id = app.current_user_id() or (owner_id is null and orphaned_at is null and app.has_role('admin')));--> statement-breakpoint
--- Sperrreihenfolge für alle (ADR 0019): erst die Kontozeile, dann die
--- Sync-Sperre des Nutzers, dann Datenzeilen. Die Löschung hält ihre Kontozeile
--- schon, bevor ein Trigger läuft, darum muss jeder andere auch dort beginnen.
-CREATE FUNCTION app.lock_user(owner uuid) RETURNS boolean
+-- Sperrreihenfolge (ADR 0019): erst alle betroffenen Sync-Sperren, aufsteigend
+-- nach Schlüssel, erst danach Zeilensperren, Trigger und Kaskaden. Betroffen
+-- sind das Konto selbst und alle, deren Sync-Zeilen die Löschung ändert: Kunden
+-- verlieren den Zuweiser ihrer Routinen. Die API ruft die Funktion als erste
+-- Anweisung der Löschtransaktion auf, der Trigger sichert die übrigen Wege ab.
+CREATE FUNCTION app.lock_for_account_deletion(account uuid) RETURNS void
   LANGUAGE plpgsql SECURITY DEFINER
   SET search_path = pg_catalog, public
   AS $$
 DECLARE
-  present boolean;
+  lock_key bigint;
 BEGIN
-  PERFORM 1 FROM public."user" u WHERE u.id = owner FOR KEY SHARE;
-  present := FOUND;
-  PERFORM pg_advisory_xact_lock(app.sync_lock_key(owner));
-  RETURN present;
+  FOR lock_key IN
+    SELECT app.sync_lock_key(affected.id)
+    FROM (
+      SELECT account AS id
+      -- Auch Kunden ohne Routine: Sonst käme eine gleichzeitige erste Zuweisung dazu.
+      UNION SELECT l.client_id FROM public.trainer_client_link l WHERE l.trainer_id = account
+      UNION SELECT r.user_id FROM public.routine r WHERE r.assigned_by_trainer_id = account
+      UNION SELECT r.user_id FROM public.routine r
+        JOIN public.routine source ON source.id = r.source_routine_id
+        WHERE source.user_id = account
+    ) affected
+    ORDER BY 1
+  LOOP
+    PERFORM pg_advisory_xact_lock(lock_key);
+  END LOOP;
 END
 $$;
 --> statement-breakpoint
-REVOKE ALL ON FUNCTION app.lock_user(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app.lock_for_account_deletion(uuid) FROM PUBLIC;
 --> statement-breakpoint
-GRANT EXECUTE ON FUNCTION app.lock_user(uuid) TO api;
---> statement-breakpoint
--- Auch der Sync-Trigger hält die Reihenfolge ein (bisher nur die Sync-Sperre).
-CREATE OR REPLACE FUNCTION app.touch_sync() RETURNS trigger
-  LANGUAGE plpgsql
-  AS $$
-BEGIN
-  PERFORM app.lock_user(NEW.user_id);
-  NEW.server_seq := nextval('app.sync_seq');
-  NEW.updated_at := now();
-  RETURN NEW;
-END
-$$;
+GRANT EXECUTE ON FUNCTION app.lock_for_account_deletion(uuid) TO auth;
 --> statement-breakpoint
 -- Als Trigger, damit jeder Löschweg ihn nimmt (Route, Aufräumen, von Hand) und
 -- alles in derselben Transaktion wie das Löschen passiert.
@@ -55,20 +56,9 @@ CREATE FUNCTION app.detach_before_user_delete() RETURNS trigger
   AS $$
 DECLARE
   kept uuid[];
-  affected uuid;
 BEGIN
-  -- Zuerst alle Nutzer, deren Sync-Zeilen die Löschung ändert (Kunden verlieren
-  -- den Verweis auf den Zuweiser), in fester Reihenfolge.
-  FOR affected IN
-    SELECT OLD.id
-    UNION SELECT r.user_id FROM public.routine r WHERE r.assigned_by_trainer_id = OLD.id
-    UNION SELECT r.user_id FROM public.routine r
-      JOIN public.routine source ON source.id = r.source_routine_id
-      WHERE source.user_id = OLD.id
-    ORDER BY 1
-  LOOP
-    PERFORM app.lock_user(affected);
-  END LOOP;
+  -- Ohne die API (von Hand, Aufräumen) holt erst der Trigger die Sperren.
+  PERFORM app.lock_for_account_deletion(OLD.id);
 
   -- Sperrt gegen neue Verweise, bis die Löschung abgeschlossen ist.
   PERFORM 1 FROM public.exercise WHERE owner_id = OLD.id FOR UPDATE;

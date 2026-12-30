@@ -174,4 +174,34 @@ describe.skipIf(!hasDatabase)('Kontolöschung im Wettlauf', { timeout: 600_000 }
       (seen) => seen.client,
     );
   });
+
+  it('die Löschung wartet auf die Sync-Sperren, bevor sie eine Zeile sperrt', async () => {
+    const seen = await setup();
+    const holder = await t.admin.connect();
+    let running: Promise<{ statusCode: number }> | undefined;
+    try {
+      await holder.query('BEGIN');
+      // Als liefe gerade ein Sync des Kunden.
+      await holder.query('SELECT pg_advisory_xact_lock(app.sync_lock_key($1))', [seen.client.id]);
+      running = remove(seen.trainer).then((response) => response);
+      const waiting = `SELECT 1 FROM pg_stat_activity
+        WHERE datname = current_database() AND wait_event = 'advisory'`;
+      for (let attempt = 0; (await holder.query(waiting)).rowCount === 0; attempt += 1) {
+        expect(attempt).toBeLessThan(200);
+        await sleep(25);
+      }
+      // Keine Zeile ist gesperrt: NOWAIT scheiterte sonst mit 55P03.
+      for (const sql of [
+        'SELECT 1 FROM session WHERE user_id = $1 FOR UPDATE NOWAIT',
+        'SELECT 1 FROM account WHERE user_id = $1 FOR UPDATE NOWAIT',
+        'SELECT 1 FROM "user" WHERE id = $1 FOR UPDATE NOWAIT',
+      ]) {
+        expect((await holder.query(sql, [seen.trainer.id])).rowCount, sql).toBeGreaterThan(0);
+      }
+    } finally {
+      await holder.query('ROLLBACK');
+      holder.release();
+    }
+    expect((await running)?.statusCode).toBe(200);
+  });
 });
