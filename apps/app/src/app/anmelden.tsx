@@ -1,6 +1,6 @@
-import { router, Stack } from 'expo-router';
+import { type Href, Link, router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { appUrl, currentLocation, fieldOfProblem, type FormField } from '../account/forms.ts';
 import { api, ApiError, errorText } from '../lib/api.ts';
 import { LEGAL_URLS } from '../lib/legal.ts';
@@ -11,7 +11,7 @@ import { AuthScreen } from '../ui/AuthScreen.tsx';
 import { Body, Button, Field, TextLink } from '../ui/components.tsx';
 import { LoadError } from '../ui/feedback.tsx';
 import { useReveal } from '../ui/reveal.ts';
-import { space } from '../ui/theme.ts';
+import { color, size, space, type } from '../ui/theme.ts';
 
 interface SignInResponse {
   twoFactorRedirect?: boolean;
@@ -134,14 +134,35 @@ export default function SignIn() {
           </Card>
           <TextLink href="/passwort-vergessen">Passwort vergessen?</TextLink>
           <TextLink href="/registrieren">Neu hier? Konto anlegen</TextLink>
-          <TextLink href={LEGAL_URLS.datenschutz}>Datenschutzerklärung</TextLink>
-          <TextLink href={LEGAL_URLS.nutzungsbedingungen}>Nutzungsbedingungen</TextLink>
+          <View style={styles.legal}>
+            <LegalLink href={LEGAL_URLS.datenschutz}>Datenschutzerklärung</LegalLink>
+            <LegalLink href={LEGAL_URLS.nutzungsbedingungen}>Nutzungsbedingungen</LegalLink>
+          </View>
         </>
       )}
     </AuthScreen>
   );
 }
 
+/** Rechtstexte leiser als die Wege zum Konto, aber weiter mit voller Trefferfläche. */
+function LegalLink({ href, children }: { href: Href; children: string }) {
+  return (
+    <Link href={href} asChild>
+      <Pressable style={styles.legalTarget}>
+        <Text style={styles.legalText}>{children}</Text>
+      </Pressable>
+    </Link>
+  );
+}
+
 const styles = StyleSheet.create({
   form: { gap: space[4] },
+  legal: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    columnGap: space[4],
+  },
+  legalTarget: { minHeight: size.target, justifyContent: 'center' },
+  legalText: { ...type.caption, color: color.textSecondary, textDecorationLine: 'underline' },
 });
