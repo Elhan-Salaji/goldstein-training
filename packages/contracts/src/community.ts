@@ -57,10 +57,30 @@ export const commentInputSchema = z.strictObject({
 
 export const REPORT_TARGETS = ['workout', 'comment', 'user'] as const;
 
+/**
+ * Die Gründe zur Auswahl (Art. 16 DSA). reason bleibt ein freier String, damit
+ * ältere Apps weiter melden können.
+ */
+export const REPORT_REASONS = [
+  'Spam oder Werbung',
+  'Beleidigend',
+  'Unangemessen',
+  'Rechtswidriger Inhalt',
+  'Sonstiges',
+] as const;
+
+export const MAX_REPORT_DETAILS = 1000;
+
 export const reportInputSchema = z.strictObject({
   targetType: z.enum(REPORT_TARGETS),
   targetId: id,
   reason: z.string().trim().min(1, 'Bitte beschreib kurz, was nicht stimmt.').max(1000),
+  /** Freiwillige Begründung, reiner Text. Der Wortfilter prüft sie bewusst nicht. */
+  details: z
+    .string()
+    .trim()
+    .max(MAX_REPORT_DETAILS, `Höchstens ${String(MAX_REPORT_DETAILS)} Zeichen.`)
+    .default(''),
 });
 export type ReportInput = z.infer<typeof reportInputSchema>;
 
@@ -89,6 +109,27 @@ export const reportDecisionSchema = z
   });
 
 // --- Antworten ----------------------------------------------------------------
+
+/** Eingangsbestätigung einer Meldung. Bei einer schon offenen Meldung deren Eingang. */
+export const reportReceiptSchema = z.object({ id, receivedAt: timestamp });
+export type ReportReceipt = z.infer<typeof reportReceiptSchema>;
+
+/**
+ * Was der Wortfilter in der Community durch *** ersetzt. Nur an den Autor und
+ * nur, wenn etwas betroffen ist.
+ */
+export const filteredSchema = z.object({
+  title: z.boolean(),
+  /** Übungen des Workouts, deren Name ersetzt wird. */
+  exerciseIds: z.array(z.uuid()),
+});
+export type Filtered = z.infer<typeof filteredSchema>;
+
+export const visibilityResultSchema = z.object({
+  visibility: z.enum(VISIBILITIES),
+  filtered: filteredSchema.optional(),
+});
+export type VisibilityResult = z.infer<typeof visibilityResultSchema>;
 
 export const personSchema = z.object({
   userId: id,
@@ -140,6 +181,7 @@ export const feedItemSchema = workoutSummarySchema.omit({ routineId: true }).ext
   likes: count,
   likedByMe: z.boolean(),
   comments: count,
+  filtered: filteredSchema.optional(),
 });
 export type FeedItem = z.infer<typeof feedItemSchema>;
 
@@ -174,6 +216,7 @@ export const reportSchema = z.object({
   targetType: z.enum(REPORT_TARGETS),
   targetId: id,
   reason: z.string(),
+  details: z.string(),
   status: z.enum(REPORT_STATUS),
   createdAt: timestamp,
   reporter: personSchema.nullable(),

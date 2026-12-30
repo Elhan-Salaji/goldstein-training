@@ -239,6 +239,8 @@ export const report = pgTable(
     /** Wem das Gemeldete gehört. Setzt die API beim Melden, Admins sehen private Workouts nicht. */
     targetUserId: uuid().references(() => user.id, { onDelete: 'cascade' }),
     reason: text().notNull(),
+    /** Freiwillige Begründung der meldenden Person, sehen nur sie und Admins. */
+    details: text().notNull().default(''),
     status: reportStatus().notNull().default('open'),
     handledBy: uuid().references(() => user.id, { onDelete: 'set null' }),
     handledAt: timestamp({ withTimezone: true }),
@@ -247,6 +249,7 @@ export const report = pgTable(
   (table) => [
     index().on(table.status),
     check('meldung_laenge', sql`char_length(reason) between 1 and 1000`),
+    check('meldung_text_laenge', sql`char_length(details) <= 1000`),
     pgPolicy('meldung_lesen', {
       for: 'select',
       to: 'api',

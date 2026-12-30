@@ -53,8 +53,8 @@ async function ownerOf(tx: Transaction, input: ReportInput): Promise<string | nu
 }
 
 export type ReportResult =
-  /** createdAt nur bei einer neuen Meldung, nicht bei einer schon offenen. */
-  { id: string; createdAt?: Date } | { missing: true } | { own: true };
+  /** fresh: neu angelegt, sonst gab es sie schon offen. */
+  { id: string; createdAt: Date; fresh: boolean } | { missing: true } | { own: true };
 
 /** Meldung anlegen. Eine offene Meldung desselben Nutzers zum selben Ziel reicht. */
 export async function createReport(
@@ -66,7 +66,7 @@ export async function createReport(
   if (owner === null) return { missing: true };
   if (owner === me) return { own: true };
   const [open] = await tx
-    .select({ id: report.id })
+    .select({ id: report.id, createdAt: report.createdAt })
     .from(report)
     .where(
       and(
@@ -76,7 +76,7 @@ export async function createReport(
         eq(report.status, 'open'),
       ),
     );
-  if (open !== undefined) return open;
+  if (open !== undefined) return { ...open, fresh: false };
   const [created] = await tx
     .insert(report)
     .values({
@@ -85,10 +85,11 @@ export async function createReport(
       targetId: input.targetId,
       targetUserId: owner,
       reason: input.reason,
+      details: input.details,
     })
     .returning({ id: report.id, createdAt: report.createdAt });
   if (created === undefined) throw new Error('Meldung nicht gespeichert');
-  return created;
+  return { ...created, fresh: true };
 }
 
 /** Alles, was an einem Profil gemeldet werden kann. Ungefiltert, damit Admins urteilen können. */
@@ -223,6 +224,7 @@ export async function listReports(tx: Transaction, status: Report['status']): Pr
       targetType: row.targetType,
       targetId: row.targetId,
       reason: row.reason,
+      details: row.details,
       status: row.status,
       createdAt: row.createdAt.toISOString(),
       reporter: personOf(known, row.reporterId),

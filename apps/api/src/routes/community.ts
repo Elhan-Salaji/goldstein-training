@@ -30,6 +30,8 @@ import {
   reportListQuerySchema,
   userIdParamsSchema,
   visibilityInputSchema,
+  type ReportReceipt,
+  type VisibilityResult,
 } from '@gt/contracts';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { asUser, type Database, type Transaction } from '../db/client.ts';
@@ -61,6 +63,7 @@ import {
   communityWorkout,
   deleteComment,
   feed,
+  filteredOfOwn,
   like,
   setVisibility,
   unlike,
@@ -277,11 +280,15 @@ export function communityRoutes(
     const result = await asUser(db, me, async (tx) => {
       // Für andere sichtbar nur mit Profil, sonst stünde kein Name daneben.
       if (input.visibility !== 'private' && !(await hasProfile(tx, me))) return 'profile';
-      return (await setVisibility(tx, me, params.id, input.visibility)) ? 'done' : 'missing';
+      if (!(await setVisibility(tx, me, params.id, input.visibility))) return 'missing';
+      // Der Autor erfährt beim Teilen, was andere nur als *** sehen (Art. 17 DSA).
+      return { filtered: await filteredOfOwn(tx, me, params.id) };
     });
     if (result === 'profile') return reply.code(403).send(NEEDS_PROFILE);
     if (result === 'missing') return reply.code(404).send(NOT_FOUND);
-    return { visibility: input.visibility };
+    const answer: VisibilityResult = { visibility: input.visibility, ...result };
+    if (answer.filtered === undefined) delete answer.filtered;
+    return answer;
   });
 
   // --- Likes und Kommentare -----------------------------------------------------
@@ -344,11 +351,15 @@ export function communityRoutes(
     if ('missing' in result) return reply.code(404).send(NOT_FOUND);
     if ('own' in result) return reply.code(400).send({ error: 'Eigenes lässt sich nicht melden.' });
     // Erst nach dem Speichern, die Meldung bleibt auch ohne Mail bestehen.
-    if (result.createdAt !== undefined) {
+    if (result.fresh) {
       const { targetType, reason } = input;
       await reports.notify({ targetType, reason, createdAt: result.createdAt });
     }
-    return reply.code(201).send({ id: result.id });
+    const receipt: ReportReceipt = {
+      id: result.id,
+      receivedAt: result.createdAt.toISOString(),
+    };
+    return reply.code(201).send(receipt);
   });
 
   // --- Moderation (Admin) ---------------------------------------------------------

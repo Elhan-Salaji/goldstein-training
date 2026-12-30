@@ -4,7 +4,13 @@
  * Übungsnamen ersetzt sie erst bei der Ausgabe, damit der Offline-Sync nie an
  * einem Wort hängen bleibt. Die Liste steht in wortliste.ts.
  */
-import { GERAETE, HARMLOSE_WOERTER, STAEMME, WOERTER } from './wortliste.ts';
+import {
+  HARMLOSE_TEILE,
+  HARMLOSE_WENDUNGEN,
+  HARMLOSE_WOERTER,
+  STAEMME,
+  WOERTER,
+} from './wortliste.ts';
 
 export const MASKE = '***';
 
@@ -96,11 +102,17 @@ const PHRASE = new RegExp(
 const SPACED = new RegExp(alternatives(WOERTER.filter((entry) => entry.length >= 4)), 'u');
 
 const HARMLESS = new Set(HARMLOSE_WOERTER);
-const EQUIPMENT = new RegExp(`(?<![^ ])white power (?:${GERAETE.join('|')})`, 'gu');
+const HARMLESS_PARTS = new RegExp(HARMLOSE_TEILE.join('|'), 'gu');
+const HARMLESS_PHRASES = new RegExp(
+  `(?<![^ ])(?:${HARMLOSE_WENDUNGEN.flatMap(spellings).join('|')})`,
+  'gu',
+);
 
 function hit(word: string): boolean {
   const short = squeeze(word);
-  return !HARMLESS.has(short) && (WORD.test(short) || STEM.test(short));
+  return (
+    !HARMLESS.has(short) && (WORD.test(short) || STEM.test(short.replace(HARMLESS_PARTS, '-')))
+  );
 }
 
 /** Zeichenersetzungen auflösen. Reine Zahlen („100“) bleiben Zahlen. */
@@ -128,7 +140,7 @@ export function isOffensive(text: string): boolean {
   }
 
   const words = chunks.flat().map(unleet);
-  if (PHRASE.test(squeeze(words.join(' ')).replace(EQUIPMENT, ''))) return true;
+  if (PHRASE.test(squeeze(words.join(' ')).replace(HARMLESS_PHRASES, ''))) return true;
 
   // „f o t z e“: mindestens drei einzelne Zeichen hintereinander.
   const runs = words

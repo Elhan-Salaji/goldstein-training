@@ -169,6 +169,82 @@ describe.skipIf(!hasDatabase)('Community: Wortfilter und Meldungen', () => {
     expect(own).toMatchObject({ name: TITLE, exercises: [{ name: EXERCISE }] });
   });
 
+  it('Autor erfährt beim Teilen, im Detail und im Feed, was gefiltert ist', async () => {
+    const own = (await call('anna', 'GET', `/community/workouts/${workout}`)).json() as {
+      exercises: { exerciseId: string }[];
+    };
+    const filtered = { title: true, exerciseIds: [own.exercises[0]?.exerciseId] };
+    expect(own).toMatchObject({ filtered });
+    const shared = await call('anna', 'PUT', `/workouts/${workout}/visibility`, {
+      visibility: 'public',
+    });
+    expect(shared.json()).toEqual({ visibility: 'public', filtered });
+    expect((await call('anna', 'GET', '/feed')).json()).toMatchObject([{ filtered }]);
+    // Andere bekommen nur ***, ohne Kennzeichen.
+    for (const url of ['/feed', `/community/workouts/${workout}`]) {
+      expect((await call('ben', 'GET', url)).body).not.toContain('filtered');
+    }
+  });
+
+  it('ohne Treffer kein Kennzeichen', async () => {
+    const startedAt = new Date(Date.now() - 1000).toISOString();
+    const clean = (await body(call('ben', 'POST', '/workouts', { startedAt }))).id ?? '';
+    const shared = await call('ben', 'PUT', `/workouts/${clean}/visibility`, {
+      visibility: 'public',
+    });
+    expect(shared.json()).toEqual({ visibility: 'public' });
+  });
+
+  it('Freitext: ungefiltert gespeichert, für Admins sichtbar, nicht in der Mail', async () => {
+    const own = await body(call('anna', 'POST', `/workouts/${workout}/comments`, { body: 'Na?' }));
+    const comment = await body(
+      call('ben', 'POST', `/workouts/${workout}/comments`, { body: 'Hm' }),
+    );
+    expect(own.id).toBeDefined();
+    const details = 'Er nennt mich Arschloch. <b>Gruß</b> Ben';
+    const payload = {
+      targetType: 'comment',
+      targetId: comment.id,
+      reason: 'Rechtswidriger Inhalt',
+      details,
+    };
+    // Frische Instanz: Ihr Zeitfenster ist zu, die Mail geht sofort raus.
+    const inbox = new MemoryMailer();
+    const auth = createAuth({ config, db: t.auth.db, mailer, rateLimit: false });
+    const fresh = await buildApp({
+      config,
+      logger: false,
+      services: { db: t.api.db, auth, mailer: inbox, outbox: inlineOutbox },
+    });
+    const send = () =>
+      fresh.inject({
+        method: 'POST',
+        url: '/reports',
+        payload,
+        headers: { ...ORIGIN, cookie: cookies.anna },
+      });
+    const first = await send();
+    expect(first.statusCode).toBe(201);
+    const receipt = first.json() as { id: string; receivedAt: string };
+    expect(Date.parse(receipt.receivedAt)).not.toBeNaN();
+    expect((await send()).json()).toEqual(receipt);
+    expect(inbox.sent).toHaveLength(1);
+    expect(inbox.sent[0]?.text).toContain('Grund: Rechtswidriger Inhalt');
+    expect(inbox.sent[0]?.text).not.toMatch(/Arschloch|Gruß|Ben/);
+    await fresh.close();
+    const open = (await call('admin', 'GET', '/admin/reports')).json() as { id: string }[];
+    expect(open.find((entry) => entry.id === receipt.id)).toMatchObject({
+      reason: 'Rechtswidriger Inhalt',
+      details,
+    });
+    const tooLong = await call('anna', 'POST', '/reports', {
+      ...payload,
+      details: 'a'.repeat(1001),
+    });
+    expect(tooLong.statusCode).toBe(400);
+    expect((tooLong.json() as Body).fields?.[0]?.field).toBe('details');
+  });
+
   it('genau eine Mail je Meldung, ohne gemeldeten Text und ohne meldende Person', async () => {
     const before = operatorMails().length;
     expect((await report('workout', workout)).statusCode).toBe(201);

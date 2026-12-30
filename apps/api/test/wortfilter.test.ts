@@ -49,6 +49,16 @@ describe('Wortfilter', () => {
     'kill   yourself',
     'Starker Satz, du Wichser!',
     'fick dir ins Knie',
+    'fick deine Mutter',
+    'Fick deinen Trainer',
+    'f1ck de1ne',
+    // Die Ausnahmen öffnen keine Lücke
+    'du Drecksau',
+    'duDrecksau',
+    'Sieg Heil',
+    'Sieg heil und weiter',
+    'Ausländer raus!',
+    'Ausländer raus aus Deutschland',
     // Fette Großbuchstaben, Kapitälchen, kyrillische und griechische Doppelgänger
     '𝐅𝐔𝐂𝐊',
     '𝗙𝗨𝗖𝗞',
@@ -90,6 +100,14 @@ describe('Wortfilter', () => {
     'Push!Pull',
     'A B C Zirkel',
     'anna_public',
+    // Aus der Nachprüfung
+    'Drecksaugroboter',
+    'Drecksauwetter',
+    'Drecksauger',
+    'Sieg, Heil und Segen',
+    'Ausländer raus aus der Komfortzone',
+    'Auslaender raus aus der Komfortzone',
+    'Fick',
     // Aus der Abnahme: Vereine, Namen, Geräte
     '1. FCK',
     'Adolf Fick',

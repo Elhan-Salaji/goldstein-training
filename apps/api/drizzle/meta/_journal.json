@@ -253,6 +253,13 @@
       "when": 1798182433672,
       "tag": "0035_kaskaden_indizes",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798656847247,
+      "tag": "0036_meldung_begruendung",
+      "breakpoints": true
     }
   ]
 }

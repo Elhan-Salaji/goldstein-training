@@ -4,7 +4,7 @@
  * Meldung geht sofort raus, weitere werden bis zum Ende des Fensters gesammelt.
  * So belegt auch eine Flut höchstens einen Platz in der Mail-Warteschlange.
  */
-import type { ReportInput } from '@gt/contracts';
+import { REPORT_REASONS, type ReportInput } from '@gt/contracts';
 import { smtpErrorFields } from '../log.ts';
 import type { Mailer, MailMessage } from '../mail.ts';
 import type { Outbox } from '../outbox.ts';
@@ -12,12 +12,6 @@ import type { Outbox } from '../outbox.ts';
 export const REPORT_MAIL_INTERVAL_MS = 60 * 60_000;
 /** So viele Meldungen nennt eine Sammelmail einzeln, der Rest wird gezählt. */
 export const REPORT_MAIL_LINES = 20;
-
-/**
- * Die Gründe, die die App anbietet (apps/app/src/community/format.ts). Anderes
- * ist freier Text der meldenden Person und steht deshalb nicht in der Mail.
- */
-const KNOWN_REASONS = ['Spam oder Werbung', 'Beleidigend', 'Unangemessen', 'Sonstiges'];
 
 const TARGET: Record<ReportInput['targetType'], string> = {
   workout: 'Workout',
@@ -55,7 +49,10 @@ const time = (date: Date) =>
   });
 
 function line({ targetType, reason, createdAt }: ReportNotice): string {
-  const shown = KNOWN_REASONS.includes(reason) ? reason : 'eigener Text, siehe Moderation';
+  // Freier Text der meldenden Person steht nicht in der Mail.
+  const shown = (REPORT_REASONS as readonly string[]).includes(reason)
+    ? reason
+    : 'eigener Text, siehe Moderation';
   return `- ${time(createdAt)} · Art: ${TARGET[targetType]} · Grund: ${shown}`;
 }
 
