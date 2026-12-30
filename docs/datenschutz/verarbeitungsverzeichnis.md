@@ -72,8 +72,8 @@ Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde
 
 - **Zweck:** Betreuung durch einen Trainer in der App
 - **Betroffene:** Kundinnen und Kunden, Trainer
-- **Daten:** Verknüpfung mit Status, Einwilligung mit Version, Feedback, zugewiesene Routinen. Kontoname und E-Mail-Adresse sehen Trainer und Kunde gegenseitig ab der Anfrage bis zu Ablehnung, Rückzug oder Ende. Nach der Zusage sieht der Trainer Workouts samt Notizen, Routinen, Rekorde, Statistiken und Körpermaße (falls vorhanden)
-- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a, für Körpermaße Art. 9 Abs. 2 lit. a, für Kontoname und E-Mail-Adresse Art. 6 Abs. 1 lit. b, für verbleibende Routinen nach Löschung des Trainerkontos lit. f
+- **Daten:** Verknüpfung mit Status, Einwilligung mit Version, Feedback, zugewiesene Routinen. Kontoname und E-Mail-Adresse sehen Trainer und Kunde gegenseitig ab der Anfrage bis zu Ablehnung, Rückzug oder Ende. Nach der Zusage sieht der Trainer Workouts samt Notizen (können Gesundheitsangaben enthalten), Routinen, Rekorde, Statistiken und Körpermaße (falls vorhanden)
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. a, für Körpermaße und Gesundheitsangaben in Notizen Art. 9 Abs. 2 lit. a, für Kontoname und E-Mail-Adresse Art. 6 Abs. 1 lit. b, für verbleibende Routinen nach Löschung des Trainerkontos lit. f
 - **Empfänger:** netcup (Server), der gewählte Trainer, für dessen Kontaktdaten der Kunde
 - **Löschung:** Einblick endet sofort mit der Freigabe, Daten bei Kontolöschung. Zugewiesene Routinen samt Notizen bleiben beim Kunden, auch wenn der Trainer sein Konto löscht; sein Feedback wird dann gelöscht
 

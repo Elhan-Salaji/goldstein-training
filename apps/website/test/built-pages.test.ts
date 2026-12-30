@@ -224,6 +224,7 @@ describe.each([
     'datenschutzerklarung',
     [
       'Ab der Anfrage seht ihr gegenseitig euren Kontonamen',
+      'Das umfasst auch Angaben zu deiner Gesundheit in Notizen.',
       'Ein Programm auf unserem Server vergleicht Profile, Kommentare',
       'Gesperrte Konten löschen:',
       'Nach zu vielen falschen Codes sperren wir die Eingabe für 15 Minuten.',
