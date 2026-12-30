@@ -416,6 +416,8 @@ export default function WorkoutScreen() {
     locked.current = true;
     release.current = saver.beginFinish();
     Keyboard.dismiss();
+    // Auch ohne offene Änderung: Beendet wird nur, wenn der Stand beim Server ankommt.
+    if (latest.current !== null) saver.set(latest.current);
     if (!(await save())) {
       // Offen lassen: Die Eingaben stehen nur hier. „Fertig“ versucht es erneut.
       const message =
