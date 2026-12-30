@@ -5,7 +5,8 @@
 import { smtpErrorFields } from './log.ts';
 
 export interface Outbox {
-  run(job: () => Promise<void>): Promise<void>;
+  /** false, wenn die Schlange voll ist und die Sendung nie startet. */
+  run(job: () => Promise<void>): Promise<boolean>;
   /** Wartet beim Herunterfahren auf offene Sendungen, höchstens so lange. */
   idle(timeoutMs: number): Promise<void>;
 }
@@ -45,9 +46,12 @@ export function createOutbox({ concurrency = 4, capacity = 200 }: OutboxLimits =
     run(job) {
       if (active < concurrency) start(job);
       else if (waiting.length < capacity) waiting.push(job);
-      // Vor dem Start verworfen, also auch nicht gegen das Mail-Limit gezählt.
-      else report('Mail verworfen, Warteschlange voll');
-      return Promise.resolve();
+      else {
+        // Vor dem Start verworfen, also auch nicht gegen das Mail-Limit gezählt.
+        report('Mail verworfen, Warteschlange voll');
+        return Promise.resolve(false);
+      }
+      return Promise.resolve(true);
     },
     async idle(timeoutMs) {
       if (active === 0) return;
@@ -62,4 +66,10 @@ export function createOutbox({ concurrency = 4, capacity = 200 }: OutboxLimits =
 }
 
 /** Sendet in der Anfrage selbst, für Tests, die danach die Mail lesen. */
-export const inlineOutbox: Outbox = { run: (job) => job(), idle: () => Promise.resolve() };
+export const inlineOutbox: Outbox = {
+  run: async (job) => {
+    await job();
+    return true;
+  },
+  idle: () => Promise.resolve(),
+};

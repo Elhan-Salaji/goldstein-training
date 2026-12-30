@@ -55,12 +55,13 @@ describe('Versand neben der Anfrage', () => {
     let most = 0;
     let done = 0;
     for (let i = 0; i < 9; i += 1) {
-      await outbox.run(async () => {
+      const accepted = await outbox.run(async () => {
         most = Math.max(most, ++active);
         await gate.promise;
         active -= 1;
         done += 1;
       });
+      expect(accepted).toBe(i < 5);
     }
     expect(active).toBe(2);
     gate.resolve(undefined);

@@ -29,6 +29,7 @@ const app = await buildApp({
     authDb: authDb.db,
     auth,
     mailer,
+    outbox,
     storage,
   },
 });
