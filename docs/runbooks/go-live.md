@@ -83,7 +83,7 @@ Etwa Darstellung von Kindesmissbrauch, ernst gemeinte Drohung, Volksverhetzung o
 
 1. Bei Gefahr für Leib und Leben sofort die Polizei unter 110 anrufen.
 2. Beweise sichern: Meldung, Inhalt, Nutzername, Zeitpunkt notieren (Bildschirmfoto). **Nichts löschen**, auch das Konto nicht, und die Meldung nicht vorschnell schließen. Damit andere den Inhalt nicht mehr sehen, das Konto sperren: Die Daten bleiben gespeichert. Darstellungen von Kindesmissbrauch nicht kopieren oder weiterleiten.
-3. Die entscheidende Person informieren. Sie erstattet Anzeige bei der Polizei (bei Verdacht auf eine Straftat gegen Leben oder Sicherheit einer Person verlangt das auch Art. 18 DSA) und entscheidet über alles Weitere.
+3. Unverzüglich die entscheidende Person informieren. Sie erstattet unverzüglich Anzeige bei der zuständigen Polizeistelle (**PLATZHALTER: Polizeistelle und Telefonnummer fehlen**) (bei Verdacht auf eine Straftat gegen Leben oder Sicherheit einer Person verlangt das auch Art. 18 DSA) und entscheidet über alles Weitere.
 4. Bittet die betroffene Person während eines Verfahrens um Löschung, erst mit der entscheidenden Person klären.
 
 ### Wortliste erweitern

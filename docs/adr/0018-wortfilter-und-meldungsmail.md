@@ -18,6 +18,12 @@ Apple (Richtlinie 1.2) verlangt für Nutzerinhalte ein Filtern anstößiger Inha
 - Eine Liste erkennt keine Zusammenhänge und lässt sich umgehen (andere Schriften, Umschreibungen). Melden und Blockieren bleiben nötig.
 - Beim Herunterfahren geht Gesammeltes sofort raus, bei einem Absturz geht nur der Hinweis verloren, die Meldung steht in der Datenbank. Bei mehreren API-Instanzen gäbe es ein Fenster je Instanz.
 
+## Grenzen des Filters
+
+Bewusst nicht erkannt werden Leerzeichen mitten im Wort („Ar sch loch“), Sternchen und andere ersetzte Buchstaben („Arschl*ch“), angehängte Wörter und neue Zusammensetzungen, rein kyrillisch oder griechisch geschriebene Umgehungen sowie Nachnamen und Vereinskürzel, die wie Schimpfwörter lauten („Fick“, „Wank“, „FCK“). Jede strengere Regel träfe harmlose Wörter. Dafür gibt es Melden und Sperren.
+
+Vor dem Abgleich werden Folgen gleicher Zeichen auf drei gekürzt, damit die Laufzeit linear bleibt.
+
 ## Verworfene Alternativen
 
 - Externer Moderationsdienst: neuer Auftragsverarbeiter, Inhalte verlassen den Server, Kosten.
