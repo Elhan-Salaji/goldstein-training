@@ -17,7 +17,7 @@ interface Result {
   id: string;
   status: string;
   error?: string;
-  fields?: { field: string }[];
+  fields?: { field: string; message: string }[];
 }
 interface Pull {
   folders: { id: string; name: string }[];
