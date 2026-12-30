@@ -188,6 +188,7 @@ overrides:
   css-select@<7.0.0: 7.0.0
   domutils@<4.1.0: 4.1.2
   css-what@<8.1.0: 8.1.0
+  node-forge@<1.5.0: 1.5.0
 
 importers:
 
@@ -257,8 +258,8 @@ importers:
         specifier: 5.12.8
         version: 5.12.8
       nodemailer:
-        specifier: 10.6.7
-        version: 10.6.7
+        specifier: 10.6.11
+        version: 10.6.11
       pg:
         specifier: 8.23.1
         version: 8.23.1
@@ -5060,8 +5061,8 @@ packages:
       encoding:
         optional: true
 
-  node-forge@1.4.4:
-    resolution: {integrity: sha512-T6VRRpF3+czIGcXW/LOeoD7Ej28d8CF1UMEAbJyJRUtYMvyXAgxUPW2kbUibumvV9LiUQAznJOFyeYclzSJMMg==}
+  node-forge@1.5.0:
+    resolution: {integrity: sha512-tgu4P1sZf7VLoFb6MYApMTG1R2wEItBN7GFtY180fgwO7ePGH7yIzRK97YsRiRJJZZTwEFOHnz+naCvz8DJgMQ==}
     engines: {node: '>= 6.13.0'}
 
   node-int64@0.4.0:
@@ -5074,8 +5075,8 @@ packages:
     resolution: {integrity: sha512-uSMWN9/XtWzxaE0d9ZNHe00Hda6028AXH3WRjTsK71neiPCSeL5nGSD9MXTQX/6Qx0k7Op1AyyinmIUw9fBzrg==}
     engines: {node: '>=18'}
 
-  nodemailer@10.6.7:
-    resolution: {integrity: sha512-oM3qCUHeOdWD7Y88IymeI/zl33dbg585hKl49e1inGhb5Z9fSOGSdrXXTCkbw6389t6Dhwf369nyF1z2tGnvLQ==}
+  nodemailer@10.6.11:
+    resolution: {integrity: sha512-Y5u2wkYQx/PmCG7UdN35eBSbp6SZV4fk59TRmgSWtqDFgoSZyOJI1tbCeCmyTUQGq/tmlS4Wl2an/reKg/g71Q==}
     engines: {node: '>=20.0.0'}
 
   normalize-path@3.0.0:
@@ -7623,7 +7624,7 @@ snapshots:
       fetch-nodeshim: 0.4.11
       lan-network: 0.2.1
       multitars: 1.0.3
-      node-forge: 1.4.4
+      node-forge: 1.5.0
       npm-package-arg: 11.0.3
       ora: 3.4.0
       picomatch: 4.0.7
@@ -7660,7 +7661,7 @@ snapshots:
 
   '@expo/code-signing-certificates@0.0.7':
     dependencies:
-      node-forge: 1.4.4
+      node-forge: 1.5.0
 
   '@expo/config-plugins@58.0.14(supports-color@8.1.1)(typescript@6.0.3)':
     dependencies:
@@ -11156,7 +11157,7 @@ snapshots:
     dependencies:
       whatwg-url: 5.0.0
 
-  node-forge@1.4.4: {}
+  node-forge@1.5.0: {}
 
   node-int64@0.4.0: {}
 
@@ -11164,7 +11165,7 @@ snapshots:
 
   node-releases@2.0.66: {}
 
-  nodemailer@10.6.7: {}
+  nodemailer@10.6.11: {}
 
   normalize-path@3.0.0: {}
 
