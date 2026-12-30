@@ -12,11 +12,14 @@ import Fastify, {
 } from 'fastify';
 import type { Auth } from './auth/auth.ts';
 import { authRoutes } from './auth/routes.ts';
-import type { Config } from './config.ts';
+import { type Config, webAppUrl } from './config.ts';
 import type { Database } from './db/client.ts';
 import { loggableError, loggableUrl } from './log.ts';
 import type { Mailer } from './mail.ts';
+import { createOutbox, type Outbox } from './outbox.ts';
+import { createReportNotifier } from './community/report-mail.ts';
 import type { MediaStorage } from './media/storage.ts';
+import { PG_INSUFFICIENT_PRIVILEGE, pgErrorCode } from './routes/validation.ts';
 import { exerciseRoutes } from './routes/exercises.ts';
 import { contactRoutes } from './routes/kontakt.ts';
 import { healthRoutes } from './routes/health.ts';
@@ -35,9 +38,13 @@ import { trainerRoutes } from './routes/trainer.ts';
 
 export interface AppServices {
   mailer: Mailer;
+  /** Versand neben der Anfrage, dieselbe Warteschlange wie bei der Anmeldung. */
+  outbox?: Outbox;
   /** Verbindung als Rolle api. Ohne db und auth gibt es keine Anmeldung. */
   db?: Database;
   auth?: Auth;
+  /** Verbindung als Rolle auth, nur für die Bereitschaftsprüfung. */
+  authDb?: Database;
   /** Ablage der Mediendateien. Ohne sie gibt es keine Bilder. */
   storage?: MediaStorage;
 }
@@ -162,6 +169,13 @@ export async function buildApp({ config, logger, services }: AppOptions): Promis
   });
 
   app.setErrorHandler<FastifyError>((error, request, reply) => {
+    // Eine Regel der Datenbank hat abgelehnt: fachliche Antwort statt 500. Ins Log
+    // gehört es trotzdem, denn die API soll so etwas vorher selbst erkennen.
+    if (pgErrorCode(error) === PG_INSUFFICIENT_PRIVILEGE) {
+      request.log.error({ err: error }, 'Von der Datenbank abgelehnt');
+      void reply.code(403).send({ error: 'Dafür fehlt dir die Berechtigung.' });
+      return;
+    }
     const status = error.statusCode ?? 500;
     if (status >= 500) {
       request.log.error({ err: error }, 'Unerwarteter Fehler');
@@ -172,7 +186,9 @@ export async function buildApp({ config, logger, services }: AppOptions): Promis
     void reply.code(status).send({ error: error.message });
   });
 
-  await app.register(healthRoutes, { db: services?.db });
+  await app.register(healthRoutes, {
+    databases: [services?.db, services?.authDb].filter((db) => db !== undefined),
+  });
   openApiRoutes(app);
 
   if (services !== undefined) {
@@ -193,7 +209,18 @@ export async function buildApp({ config, logger, services }: AppOptions): Promis
       adminMilestoneRoutes(app, { db: services.db });
       syncRoutes(app, { db: services.db });
       trainerRoutes(app, { db: services.db });
+      const reports = createReportNotifier({
+        mailer: services.mailer,
+        outbox: services.outbox ?? createOutbox(),
+        to: config.CONTACT_TO,
+        moderationUrl: `${webAppUrl(config)}/admin/meldungen`,
+        onError: (fields) => {
+          app.log.error(fields, 'Mail zu neuer Meldung nicht zugestellt');
+        },
+      });
+      app.addHook('onClose', () => reports.close());
       communityRoutes(app, {
+        reports,
         db: services.db,
         mailer: services.mailer,
         replyTo: config.CONTACT_TO,

@@ -53,6 +53,11 @@ const configSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   // Erlaubte Origins für CORS mit Credentials, kommagetrennt.
   WEB_ORIGINS: origins,
+  // Adresse der Web-App, Ziel der Links in Mails. Ohne Angabe die erste aus
+  // WEB_ORIGINS mit /app.
+  WEB_APP_URL: z.url({ protocol: /^https?$/ }).optional(),
+  // Registrierungen je Minute und IP. In Produktion höchstens 10.
+  SIGN_UP_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(5),
   // Anzahl vertrauenswürdiger Proxys vor der API (Caddy = 1). 0 lokal.
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(3).default(0),
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(120),
@@ -65,7 +70,7 @@ const configSchema = z.object({
   BETTER_AUTH_SECRET: z.string().min(32),
   SMTP_URL: z.string().refine(isSmtpUrl),
   MAIL_FROM: z.string().min(3),
-  // Empfänger der Kontaktformulare der Website.
+  // Empfänger der Kontaktformulare der Website und der Hinweise auf neue Meldungen.
   CONTACT_TO: z.email(),
   // Signiert die ALTCHA-Rätsel. Mindestens 32 Zeichen: openssl rand -hex 32
   ALTCHA_HMAC_SECRET: z.string().min(32),
@@ -78,7 +83,35 @@ const configSchema = z.object({
     .transform((value) => value === 'true'),
 });
 
+/** Mehr ließe Fremde in großer Zahl Bestätigungsmails verschicken. */
+const MAX_SIGN_UP_LIMIT = 10;
+
+/** https und nicht der eigene Rechner. */
+function isPublicOrigin(value: string): boolean {
+  if (!URL.canParse(value)) return false;
+  const { protocol, hostname } = new URL(value);
+  const local = /(^|\.)localhost\.?$|^127\.|^0\.0\.0\.0$|^\[::1?\]$/;
+  return protocol === 'https:' && !local.test(hostname);
+}
+
 const checkedSchema = configSchema.superRefine((config, context) => {
+  if (config.NODE_ENV === 'production') {
+    const reject = (name: string) => {
+      context.addIssue({ code: 'custom', path: [name] });
+    };
+    const { WEB_APP_URL: web, WEB_ORIGINS: list } = config;
+    if (Array.isArray(list) && !list.every(isPublicOrigin)) reject('WEB_ORIGINS');
+    if (web !== undefined && !isPublicOrigin(web)) reject('WEB_APP_URL');
+    if (config.SIGN_UP_LIMIT_PER_MINUTE > MAX_SIGN_UP_LIMIT) reject('SIGN_UP_LIMIT_PER_MINUTE');
+  }
+  // Better Auth leitet nur zu Adressen aus WEB_ORIGINS weiter.
+  const { WEB_APP_URL: app, WEB_ORIGINS: allowed } = config;
+  if (app !== undefined && URL.canParse(app) && Array.isArray(allowed)) {
+    const origin = new URL(app).origin;
+    if (!allowed.some((entry) => URL.canParse(entry) && new URL(entry).origin === origin)) {
+      context.addIssue({ code: 'custom', path: ['WEB_APP_URL'] });
+    }
+  }
   // Läuft auch, wenn das Feld schon abgelehnt ist. new URL würfe dann mit dem Wert.
   if (config.NODE_ENV !== 'production' || !isSmtpUrl(config.SMTP_URL)) return;
   // nodemailer liest jede Query als Option, auch url= (ersetzt das Ziel) und
@@ -89,6 +122,11 @@ const checkedSchema = configSchema.superRefine((config, context) => {
 });
 
 export type Config = z.infer<typeof configSchema>;
+
+/** Adresse der Web-App ohne Schrägstrich am Ende, Ziel der Links in Mails. */
+export function webAppUrl(config: Pick<Config, 'WEB_APP_URL' | 'WEB_ORIGINS'>): string {
+  return (config.WEB_APP_URL ?? `${config.WEB_ORIGINS[0] ?? ''}/app`).replace(/\/$/, '');
+}
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const result = checkedSchema.safeParse(env);

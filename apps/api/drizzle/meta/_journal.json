@@ -246,6 +246,20 @@
       "when": 1796485519290,
       "tag": "0034_muskelgruppen",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798182433672,
+      "tag": "0035_kaskaden_indizes",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798656905408,
+      "tag": "0036_trainer_uebungen",
+      "breakpoints": true
     }
   ]
 }

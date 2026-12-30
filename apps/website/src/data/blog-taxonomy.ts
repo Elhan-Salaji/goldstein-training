@@ -14,5 +14,5 @@ export const tags: Record<string, string> = {
   '2027': '2027',
   neujahrsziele: 'Neujahrsziele',
   'reden-ist-silber-taten-sind-gold': 'Reden ist Silber Taten sind Gold',
-  weiterbildung: 'Weiterbildung.',
+  weiterbildung: 'Weiterbildung',
 };

@@ -14,6 +14,26 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 ### Geändert
 
 - Datenschutzerklärung und Verarbeitungsverzeichnis beschreiben das Journal des Servers mit IP-Adressen samt Löschfrist und geben die Mailgrenze genauer an (#253)
+- Website: Das Logo liegt unter `/bilder/`, damit niemand die alte Fassung aus dem Browser-Cache sieht; die bisherige Adresse liefert weiter das korrigierte Bild
+- App: Das App-Icon zeigt nur die Faust mit Hantel, Android hat ein eigenes Vordergrundbild (#270)
+- App: Anmeldung, Registrierung und „Passwort vergessen“ mit größerem Logo und ohne leere Kopfzeile; die Anmeldung verlinkt Datenschutz und Nutzungsbedingungen (#270)
+- App: Einheitlich „Hauptmuskel“, „Hilfsmuskel“ und „Gerät“; verständliche Meldung ohne Netz; „Neue Routine“ und „Neuer Ordner“ gleich hoch; mehr Kennzahlen passen zu zweit in eine Zeile (#270)
+- Server: Journal höchstens rund 7 Tage; Hinweis bei halb angelegter Datenbank nach gescheitertem ersten Deploy; Abziehen und Entschlüsseln des Abzugs hinterlassen bei Fehler oder Abbruch keinen Klartext; Protokollstufe der Firewall festgelegt (#248)
+- Website und App: Tippfehler in der Unterzeile des Logos korrigiert, sie lautet jetzt „personal training“
+- API: Kunden können Routinen mit eigenen Übungen ihres Trainers starten, speichern und kopieren, auch nach Ende der Betreuung (bisher Fehler 500); von der Datenbank abgelehnte Zugriffe enden mit 403 statt 500, im Sync als `invalid` (#284)
+- API: Community-Profil und Kommentare mit anstößigen Wörtern werden mit Meldung am Feld abgelehnt; Workout-Titel und Übungsnamen erscheinen in der Community dann als `***`. Neue Meldungen gehen per Mail an `CONTACT_TO` (höchstens eine je Stunde), Admins sehen bei Profilmeldungen Anzeigename und Profiltext, Mails zu Sperre und Ausblenden nennen Anlass und Dauer, zur Sperre auch den beanstandeten Inhalt; die Übungsstatistik zeigt fremde eigene Übungen nicht mehr (#274)
+- App: Der Kontoname lässt sich auf der Seite „Konto“ ändern; Registrierung zeigt Fehler zum Namen am Feld; nach Registrierung und „Passwort vergessen“ steht der Hinweis auf in der Regel höchstens drei Mails pro Stunde und den Spam-Ordner (#250)
+- Website: Die Hauptaktion heißt „Erstgespräch anfragen“ und führt zum Formular, der Anruf ist ein eigener Knopf mit Nummer; dazu Sprachfehler korrigiert, Kopfbereiche, Karten, Urkunden und Angebotsfotos überarbeitet, Geburtsdatum in den Urkunden abgedeckt; im Kopf der Startseite liegt kein Text mehr auf dem Gesicht, Urkunden lassen sich groß ansehen (#265)
+- Abhängigkeiten: node-forge 1.5.0 (13 hohe Advisories, nur im Expo-Werkzeug) und nodemailer 10.6.11 (#267)
+- API: Reset- und Bestätigungsmails führen immer in die App; fremde Domains als Ziel werden mit 403 abgewiesen, jedes andere Ziel vom Client ersetzt; neue optionale Variable `WEB_APP_URL` (#247)
+- API: Mails gehen neben der Anfrage raus, die Antwortzeit verrät weder Konten noch das Mail-Limit; sicher nicht zugestellte Mails zählen nicht, `+Zusätze` einer Adresse teilen sich einen eigenen Zähler; höchstens 4 Sendungen gleichzeitig und 200 wartende (#247)
+- API: Registrierung höchstens 5-mal je Minute und IP, einstellbar mit `SIGN_UP_LIMIT_PER_MINUTE` (#247)
+- API: In Produktion brauchen `WEB_ORIGINS` und `WEB_APP_URL` https ohne localhost (#247)
+- API: `update-user` ändert nur noch den Namen (#247)
+- API: Die Bestätigungsmail nennt Löschfrist und Datenschutzerklärung (#247)
+- API: Zeitlimits für Datenbankverbindungen; `/health/bereit` prüft beide Pools und erholt sich nach verworfenen Verbindungen (#247)
+- Namen ohne lesbares Zeichen werden abgelehnt (#247)
+- API: Kontolöschung, Übersicht, Monatsübersicht und Meilensteine bleiben auch bei großer Datenbank schnell; die Migration legt dafür 13 Indizes an (#256)
 - Datenschutzerklärung und Verarbeitungsverzeichnis beschreiben den Zähler je Zieladresse gegen Mailflut und seine Speicherdauer (#245)
 - API: Mails an unbestätigte Adressen beginnen ohne Namen; je Adresse und Art gehen höchstens 3 Mails je Stunde raus, die Antwort bleibt gleich (#243)
 - API: Neue Route `/health/bereit` meldet 503, wenn die Datenbank nicht antwortet (#243)
@@ -122,13 +142,26 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Behoben
 
+- App: Die Diagrammachse nennt Tage, wenn alle Werte nah beieinander liegen; kein Vormonatsvergleich ohne Vorwert; Zahl und Einheit sowie „nur ich“ bleiben zusammen (#270)
+- App: Ladefehler in den Reitern und bei der Übung lassen sich erneut versuchen (#270)
+- App: Auch Statistik und Routinenauswahl der Übung, Kalender, Monatsüberblick und „Ältere laden“ lassen sich erneut versuchen; neben der Fehlermeldung dreht sich kein Spinner mehr (#270)
+- App: Die Diagrammachse zeigt keine doppelten Beschriftungen; große Werte und „Meiste Wiederholungen“ brechen nicht mehr mitten durch; das Android-Icon bleibt in der sicheren Zone; „Hauptmuskel“ auch in der Hilfsmuskel-Auswahl; die Rechtstext-Links der Anmeldung stehen leiser in einer Zeile (#270)
+- App: Der Hinweis zu den Ersatzcodes verspricht nicht mehr, dass man sich damit anmelden kann (#270)
+- App: Nach der Übungswahl bleibt der Fokus bei der neuen Übung, sofort Getipptes geht nicht mehr verloren (#255)
+- App: „Fertig“ schließt das Workout nicht mehr ab, wenn sich die letzten Eingaben nicht speichern ließen (#255)
+- App: Ohne Werte vom letzten Mal steht keine leere Zeile „Letztes Mal:“ mehr (#255)
+- App: Folge-Anfrage ablehnen, Meldung abweisen und Entfolgen eines nicht öffentlichen Profils fragen nach (#255)
+- App: Ein Mehrfachtipp trifft in Anfragen, Followern, Blockierten, Meldungen, Sperren und Kommentaren keine zweite Zeile; nach Abbrechen kehrt der Fokus zum Auslöser zurück (#255)
+- App: Follower entfernen, Kommentar löschen und Blockieren fragen nach; Sperren und Ausblenden in der Moderation nutzen dieselbe geschützte Rückfrage (#255)
+- App: „Letzten Satz entfernen“ lässt sich rückgängig machen (#255)
+- App, Bedienhilfen: Ansagen kommen auch im Web an; eine früh gedrückte Leertaste bestätigt beim Loslassen nicht mehr (#255)
 - App im Web: Schnell getippte Ziffern gehen im Satzfeld nicht mehr verloren (#220)
 - App: „Fertig“ mit offenen Sätzen und „Übung entfernen“ mit eingetragenen Sätzen fragen nach, ebenso das Löschen eines Körpermaßes; im Web bricht Escape solche Rückfragen ab (#220)
 - App: Ein Doppelklick auf „Gefällt mir“ zeigt nichts anderes mehr als der Server; bei 320 px passen Zielwerte im Routine-Editor und lange Kennzahlen, lange Kopfzeilentitel brechen um; die Zusammenfassung hält Platz für die Sichtbarkeit frei (#220)
 - App: Schnelles Mehrfachtippen bestätigt keine Rückfrage und löst keinen nachgerückten Löschknopf aus; erst ein Druck nach einer halben Sekunde Ruhe zählt (#235)
 - App: Eine eigene Übung wird erst nach einer Rückfrage auf der Seite gelöscht, ein Doppelklick im Menü reicht nicht mehr
 - App, Bedienhilfen: Nach dem Entfernen einer leeren Übung, dem Löschen eines Ordners oder des letzten Körpermaßes geht der Fokus nicht mehr verloren
-- App, Bedienhilfen: Die Satzart steht im Namen des Hakens, wiederholte Fehler werden unter iOS und Android erneut angesagt (im Web nicht), die Leertaste rollt nicht mehr mit, das Pausenende wird unter Android nur einmal angesagt (#220)
+- App, Bedienhilfen: Die Satzart steht im Namen des Hakens, wiederholte Fehler werden erneut angesagt, die Leertaste rollt nicht mehr mit, das Pausenende wird unter Android nur einmal angesagt (#220)
 - App: Gewichte, Zeiten und Strecken sind auch bei 320 px vollständig lesbar (unter 420 px steht „Letztes Mal“ unter der Zeile), lange Titel brechen um, jede Ansicht hat genau eine Hauptüberschrift (#209)
 - App: Screenreader bekommen Fehler, Rückfragen, Like-Zustand, Feed-Kennzahlen und Diagramme angesagt; die Anmeldung zeigt die Meldung zur E-Mail-Adresse deutsch, Lizenzlinks öffnen nur per https, und ältere Browser starten ohne den Fokusring-Zusatz statt leer zu bleiben (#209)
 - Deploy der Website (Staging und live): Ein Verbindungs-Timeout beim Hochladen lässt den Lauf nicht mehr sofort scheitern, der Upload versucht es bis zu dreimal (#211)

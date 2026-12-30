@@ -14,9 +14,12 @@ import Container from './layout/Container.astro';
         näher.
       </p>
     </div>
-    <Button href={site.phoneHref} class="cta__action">
-      TRITT HEUTE BEI!
-    </Button>
+    <div class="cta__actions">
+      <Button href={site.requestHref}>{site.requestLabel}</Button>
+      <Button href={site.phoneHref} variant="secondary">
+        Anrufen: {site.phoneDisplay}
+      </Button>
+    </div>
   </div>
 </Container>
 
@@ -43,12 +46,19 @@ import Container from './layout/Container.astro';
     margin: 0;
   }
 
+  .cta__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gt-theme-space-4);
+  }
+
   @media (max-width: 800px) {
     .cta__text {
       flex-basis: 100%;
     }
 
-    .cta__row :global(.cta__action) {
+    .cta__actions {
+      flex-direction: column;
       width: 100%;
     }
   }

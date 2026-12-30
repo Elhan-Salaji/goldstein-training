@@ -50,6 +50,16 @@ const onPhoto = ['/', '/uber-mich/', '/mein-angebot/', '/blog/'].includes(curren
             </a>
           </li>
         ))}
+        <li class="menu__contact">
+          <a href={site.requestHref} class="menu__link">
+            {site.requestLabel}
+          </a>
+        </li>
+        <li class="menu__contact">
+          <a href={site.phoneHref} class="menu__link">
+            Anrufen: {site.phoneDisplay}
+          </a>
+        </li>
       </ul>
     </nav>
 
@@ -72,6 +82,9 @@ const onPhoto = ['/', '/uber-mich/', '/mein-angebot/', '/blog/'].includes(curren
     };
     toggle.addEventListener('click', () => {
       setOpen(toggle.getAttribute('aria-expanded') !== 'true');
+    });
+    list.addEventListener('click', (event) => {
+      if (event.target instanceof HTMLAnchorElement) setOpen(false);
     });
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
@@ -154,6 +167,13 @@ const onPhoto = ['/', '/uber-mich/', '/mein-angebot/', '/blog/'].includes(curren
 
   .menu__link[aria-current='page'] {
     border-bottom-color: var(--gt-theme-color-accent);
+  }
+
+  /* Kontakt steht nur im ausklappbaren Menü, ab 1100px trägt ihn die Seite. */
+  @media (min-width: 1100px) {
+    .menu__contact {
+      display: none;
+    }
   }
 
   @media (max-width: 1099px) {

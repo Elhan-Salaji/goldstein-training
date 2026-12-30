@@ -19,8 +19,8 @@ export interface Account {
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** Auf das Ende der Anfragegrenze warten; die Wartezeit zählt nicht gegen den Test. */
-async function pauseForLimit(response: Response): Promise<void> {
-  const seconds = Number(response.headers.get('x-retry-after') ?? '5');
+async function pauseForLimit(retryAfter: string | null | undefined): Promise<void> {
+  const seconds = Number(retryAfter ?? '5');
   const pause = (Number.isFinite(seconds) ? seconds : 5) * 1000 + 250;
   test.setTimeout(test.info().timeout + pause);
   await sleep(pause);
@@ -40,9 +40,9 @@ export async function confirmedAccount(name: string): Promise<Account> {
       body: JSON.stringify({ ...account, callbackURL: `${APP_ORIGIN}/app/` }),
     });
   let response = await register();
-  // Better Auth lässt wenige Registrierungen pro 10 s zu. Parallele Tests warten kurz.
+  // Die API begrenzt Registrierungen je IP (ci.sh setzt die Grenze hoch). Bei 429 warten.
   for (let attempt = 0; response.status === 429 && attempt < 5; attempt += 1) {
-    await pauseForLimit(response);
+    await pauseForLimit(response.headers.get('x-retry-after'));
     response = await register();
   }
   expect(response.ok, `Registrierung: ${String(response.status)}`).toBe(true);
@@ -50,7 +50,7 @@ export async function confirmedAccount(name: string): Promise<Account> {
   let confirmed = await fetch(link, { redirect: 'manual' });
   // Auch der Bestätigungslink läuft bei vielen Tests in die Anfragegrenze.
   for (let attempt = 0; confirmed.status === 429 && attempt < 5; attempt += 1) {
-    await pauseForLimit(confirmed);
+    await pauseForLimit(confirmed.headers.get('x-retry-after'));
     confirmed = await fetch(link, { redirect: 'manual' });
   }
   expect(confirmed.status).toBeLessThan(400);
@@ -204,4 +204,25 @@ export async function enableTwoFactor(page: Page, password: string): Promise<voi
 export async function confirmClick(button: Locator): Promise<void> {
   await button.page().waitForTimeout(600);
   await button.click();
+}
+
+/**
+ * Absenden wie ein Mensch: Meldet die API „Zu viele Anfragen“, warten und noch einmal.
+ * Better Auth begrenzt seine Routen je IP.
+ */
+export async function submitPastLimit(
+  page: Page,
+  path: string,
+  submit: () => Promise<void>,
+): Promise<void> {
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const [response] = await Promise.all([
+      page.waitForResponse(
+        (answer) => answer.url().endsWith(path) && answer.request().method() === 'POST',
+      ),
+      submit(),
+    ]);
+    if (response.status() !== 429) return;
+    await pauseForLimit(response.headers()['x-retry-after']);
+  }
 }

@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { api, errorText } from '../lib/api.ts';
 import { berlinDay, WEEKDAY_SHORT } from '../lib/format.ts';
-import { ErrorText } from '../ui/components.tsx';
 import { IconButton } from '../ui/controls.tsx';
+import { LoadError } from '../ui/feedback.tsx';
 import { color, radius, size, space, stroke, type } from '../ui/theme.ts';
 import { dayName, formatMonth, monthGrid, shiftMonth } from './calendar.ts';
 
@@ -28,15 +28,16 @@ export function MonthCalendar({
   };
   const [days, setDays] = useState<Map<string, number>>(new Map());
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     // Späte Antworten für einen anderen Monat verwerfen (#165).
     let current = true;
+    setError('');
     api<Calendar>('GET', `/workouts/calendar?month=${month}`)
       .then((calendar) => {
         if (!current) return;
         setDays(new Map(calendar.days.map((entry) => [entry.date, entry.workouts])));
-        setError('');
       })
       .catch((caught: unknown) => {
         if (current) setError(errorText(caught));
@@ -44,7 +45,7 @@ export function MonthCalendar({
     return () => {
       current = false;
     };
-  }, [month, refreshKey]);
+  }, [month, refreshKey, attempt]);
 
   const trained = [...days.values()].filter((count) => count > 0).length;
 
@@ -60,9 +61,12 @@ export function MonthCalendar({
         />
         <View style={styles.title}>
           <Text style={styles.month}>{formatMonth(month)}</Text>
-          <Text style={styles.meta}>
-            {trained} {trained === 1 ? 'Trainingstag' : 'Trainingstage'}
-          </Text>
+          {/* Ohne Antwort wäre die Zahl die des vorigen Monats. */}
+          {error === '' && (
+            <Text style={styles.meta}>
+              {trained} {trained === 1 ? 'Trainingstag' : 'Trainingstage'}
+            </Text>
+          )}
         </View>
         <IconButton
           icon="forward"
@@ -73,7 +77,12 @@ export function MonthCalendar({
           }}
         />
       </View>
-      <ErrorText>{error}</ErrorText>
+      <LoadError
+        message={error}
+        onRetry={() => {
+          setAttempt((count) => count + 1);
+        }}
+      />
       <View style={styles.row}>
         {WEEKDAY_SHORT.map((name) => (
           <Text key={name} style={styles.weekday}>

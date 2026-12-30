@@ -6,6 +6,7 @@
 import type { MetricRule } from '@gt/domain';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { Transaction } from '../db/client.ts';
+import { ownExerciseTypes } from '../exercises/repository.ts';
 import { exercise, exerciseTypeMetric, metricDefinition } from '../db/schema/index.ts';
 
 export interface ExerciseRules {
@@ -25,6 +26,13 @@ export async function loadMetricRules(
     .select({ id: exercise.id, exerciseType: exercise.exerciseType })
     .from(exercise)
     .where(and(inArray(exercise.id, unique), isNull(exercise.deletedAt)));
+  const found = new Set(exercises.map((row) => row.id));
+  exercises.push(
+    ...(await ownExerciseTypes(
+      tx,
+      unique.filter((id) => !found.has(id)),
+    )),
+  );
   const types = [...new Set(exercises.map((row) => row.exerciseType))];
   const definitions =
     types.length === 0

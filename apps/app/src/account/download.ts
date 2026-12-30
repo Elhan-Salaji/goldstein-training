@@ -4,6 +4,7 @@
  * Token, danach öffnet sich das Teilen-Menü (Speichern, Mail, Dateien …).
  */
 import { API_URL, ApiError } from '../lib/api.ts';
+import { UNREACHABLE } from '../lib/errors.ts';
 import { buildRequest } from '../lib/request.ts';
 import { sessionToken, usesToken } from '../lib/token.ts';
 import { shareFile } from '../native/share-file';
@@ -15,7 +16,7 @@ export async function download(path: string, fallbackName: string): Promise<void
     const init = buildRequest({ method: 'GET', token: await sessionToken(), native: usesToken });
     response = await fetch(`${API_URL}${path}`, init);
   } catch {
-    throw new ApiError(0, 'Die API ist nicht erreichbar.');
+    throw new ApiError(0, UNREACHABLE);
   }
   if (!response.ok) {
     throw new ApiError(

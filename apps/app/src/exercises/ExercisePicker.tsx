@@ -1,7 +1,7 @@
 /** Vollbild-Auswahl einer Übung, z. B. „Übung hinzufügen“ im Workout und im Routinen-Editor. */
 import type { ExerciseSummary } from '@gt/contracts';
 import { useState } from 'react';
-import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../ui/components.tsx';
 import { useReducedMotion } from '../ui/a11y.ts';
@@ -32,7 +32,9 @@ export function ExercisePicker({
   return (
     <Modal
       visible={visible}
-      animationType={reducedMotion ? 'none' : 'slide'}
+      // Im Web ohne Ausblenden: Erst danach gäbe die Überlagerung den Fokus zurück und
+      // zöge ihn aus einem Feld, in das schon getippt wird.
+      animationType={reducedMotion || (Platform.OS === 'web' && !visible) ? 'none' : 'slide'}
       onRequestClose={close}
     >
       <View style={[styles.screen, { paddingTop: insets.top }]}>

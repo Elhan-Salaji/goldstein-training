@@ -401,6 +401,14 @@ export function removeSet(draft: Draft, position: Position): Draft {
   }));
 }
 
+/** Gegenstück zu `removeSet`: Satz wieder an seine Stelle setzen. */
+export function insertSet(draft: Draft, position: Position, set: DraftSet): Draft {
+  return updateExercise(draft, position.exercise, (exercise) => ({
+    ...exercise,
+    sets: [...exercise.sets.slice(0, position.set), set, ...exercise.sets.slice(position.set)],
+  }));
+}
+
 export function removeExercise(draft: Draft, index: number): Draft {
   return { ...draft, exercises: draft.exercises.filter((_, position) => position !== index) };
 }

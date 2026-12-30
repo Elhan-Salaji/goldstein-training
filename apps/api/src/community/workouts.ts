@@ -18,6 +18,7 @@ import {
 import { exerciseLabels } from '../exercises/repository.ts';
 import { getWorkout, summarizeWorkouts } from '../training/workouts.ts';
 import { people, personOf } from './people.ts';
+import { censored, isOffensive } from './wortfilter.ts';
 
 type WorkoutRow = typeof workout.$inferSelect;
 
@@ -101,7 +102,7 @@ async function topRecords(tx: Transaction, ids: readonly string[]) {
   for (const [workoutId, row] of best) {
     result.set(workoutId, {
       exerciseId: row.exerciseId,
-      exerciseName: labels.get(row.exerciseId)?.name ?? '',
+      exerciseName: censored(labels.get(row.exerciseId)?.name ?? ''),
       type: row.type,
       value: row.value,
       weightKg: row.weightKg === null ? null : Number(row.weightKg),
@@ -132,10 +133,11 @@ async function toFeedItems(tx: Transaction, me: string, rows: WorkoutRow[]): Pro
     // Felder einzeln, damit Neues im eigenen Verlauf nicht unbemerkt in die Community rutscht.
     return {
       id: summary.id,
-      name: summary.name,
+      // Titel und Übungsnamen speichert der Sync ungeprüft, gefiltert wird hier.
+      name: censored(summary.name),
       startedAt: summary.startedAt,
       endedAt: summary.endedAt,
-      exerciseNames: summary.exerciseNames,
+      exerciseNames: summary.exerciseNames.map(censored),
       exerciseCount: summary.exerciseCount,
       completedSets: summary.completedSets,
       volumeKg: summary.volumeKg,
@@ -215,7 +217,7 @@ export async function communityWorkout(
     exercises: detail.exercises.map((exercise) => ({
       id: exercise.id,
       exerciseId: exercise.exerciseId,
-      name: exercise.name,
+      name: censored(exercise.name),
       exerciseType: exercise.exerciseType,
       thumbnail: exercise.thumbnail,
       supersetGroup: exercise.supersetGroup,
@@ -289,14 +291,18 @@ export async function comments(
   }));
 }
 
-/** Kommentar schreiben. null, wenn das Workout nicht sichtbar ist. */
+/**
+ * Kommentar schreiben. null, wenn das Workout nicht sichtbar ist, 'rejected',
+ * wenn der Wortfilter anschlägt. Er läuft nach allen billigeren Prüfungen.
+ */
 export async function addComment(
   tx: Transaction,
   me: string,
   workoutId: string,
   body: string,
-): Promise<Comment | null> {
+): Promise<Comment | 'rejected' | null> {
   if ((await visibleWorkout(tx, workoutId)) === null) return null;
+  if (isOffensive(body)) return 'rejected';
   const [created] = await tx
     .insert(workoutComment)
     .values({ workoutId, authorId: me, body })

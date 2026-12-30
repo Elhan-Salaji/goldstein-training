@@ -10,11 +10,14 @@ export const site = {
   /** Wählbar für tel:-Links. */
   phoneHref: 'tel:+491767466069',
   /** Anzeige im Header-Button. */
-  phoneDisplay: '01767466069',
-  /** Anzeige im Footer, international geschrieben wie live. */
-  phoneFooter: '+491767466069',
+  phoneDisplay: '0176 7466069',
+  /** Anzeige im Footer, international geschrieben. */
+  phoneFooter: '+49 176 7466069',
   whatsappHref:
-    'https://wa.me/+491767466069?text=Hallo%2C%20ich%20m%C3%B6chte%20Ihren%20Personal%20Training-Service%20in%20Anspruch%20nehmen.',
+    'https://wa.me/+491767466069?text=Hallo%20Furkan%2C%20ich%20interessiere%20mich%20f%C3%BCr%20dein%20Personal%20Training.',
+  /** Sprungziel der Hauptaktion: das Erstgespräch-Formular auf der Startseite. */
+  requestHref: '/#anfrage',
+  requestLabel: 'Erstgespräch anfragen',
   instagramHref: 'https://www.instagram.com/goldstein.pt/',
   /** Anschrift wie im Impressum, auch für die strukturierten Daten (#121). */
   address: {
@@ -26,7 +29,8 @@ export const site = {
   /** Für strukturierte Daten in internationaler Schreibweise. */
   phoneE164: '+491767466069',
   logo: {
-    src: '/wp-content/uploads/2025/12/gold-stein-pt-logo.png',
+    /** Neuer Pfad bei jeder Änderung am Bild: Bilder bleiben 30 Tage im Browser-Cache. */
+    src: '/bilder/goldstein-personal-training-logo.png',
     width: 979,
     height: 216,
     alt: 'Goldstein Personal Training Logo',

@@ -69,6 +69,11 @@ import Icon from './Icon.astro';
     color: var(--gt-theme-color-on-accent);
   }
 
+  /* Der weiße Fokusring braucht auch außen dunklen Grund, sonst fehlt er auf Weiß. */
+  .whatsapp:focus-visible {
+    box-shadow: 0 0 0 calc(3 * var(--gt-theme-focus-ring-width)) var(--gt-theme-color-background);
+  }
+
   /* Unsichtbar statt entfernt: Mit der Tastatur bleibt er erreichbar und erscheint dann. */
   .whatsapp:global([data-covering]:not(:focus-visible)) {
     opacity: 0;

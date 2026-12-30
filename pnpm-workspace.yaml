@@ -10,7 +10,10 @@ packages:
 minimumReleaseAge: 10080
 # Ausnahmen nur für Sicherheitspatches, immer mit genauer Version und Advisory.
 # Eintrag entfernen, sobald die Version älter als sieben Tage ist.
-minimumReleaseAgeExclude: []
+minimumReleaseAgeExclude:
+  # Vom 2026-12-27, für GHSA-6jp5-wpxx-g65c und GHSA-9qhm-wq3j-j774 (30.12.2026).
+  # Ab 2027-01-04 entfernen.
+  - node-forge@1.5.0
 
 overrides:
   cross-spawn@>=7.0.0 <7.1.0: 7.1.2
@@ -30,6 +33,12 @@ overrides:
   css-select@<7.0.0: 7.0.0
   domutils@<4.1.0: 4.1.2
   css-what@<8.1.0: 8.1.0
+  # @expo/cli und @expo/code-signing-certificates (expo 58) ziehen node-forge 1
+  # (13 hohe Advisories, u. a. GHSA-q5xr-2c22-5qfr, GHSA-9qhm-wq3j-j774 und
+  # GHSA-6jp5-wpxx-g65c; die letzten beiden erst ab 1.5.0 behoben). Gleiche
+  # Hauptversion, beide verlangen ^1. Läuft nur im Expo-Werkzeug beim
+  # Entwickeln und Bauen (Zertifikate, Code-Signing), nicht in App oder API.
+  node-forge@<1.5.0: 1.5.0
 # Keine Installation, wenn ein Paket weniger Vertrauensnachweise hat als vorher
 # (z. B. früher mit Provenance veröffentlicht, jetzt ohne).
 trustPolicy: no-downgrade

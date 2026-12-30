@@ -102,7 +102,7 @@ export function ExerciseEditor({ form, onChange, masterData, errors }: Props) {
 
       <Section
         title="Muskeln"
-        hint="Ein Klick: primär (gold). Zweiter Klick: sekundär (Rahmen). Dritter Klick: entfernt."
+        hint="Ein Klick: Hauptmuskel (gold). Zweiter Klick: Hilfsmuskel (Rahmen). Dritter Klick: entfernt."
         error={errorFor(errors, 'primaryMuscles') ?? errorFor(errors, 'secondaryMuscles')}
       >
         {muscleSections(masterData).map((section) => (

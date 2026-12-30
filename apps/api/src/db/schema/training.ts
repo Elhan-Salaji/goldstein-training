@@ -57,7 +57,7 @@ const sync = () => ({
 /** Nur der Eigentümer liest und schreibt. Trainer und Follower kommen als weitere Policies dazu. */
 const ownerOnly = (name: string, extraCheck?: SQL) => {
   const own = sql`user_id = ${currentUserId}`;
-  const checkSql = extraCheck === undefined ? own : sql`${own} and ${extraCheck}`;
+  const checkSql = extraCheck === undefined ? own : sql`${own} and (${extraCheck})`;
   return pgPolicy(`${name}_eigentuemer`, {
     for: 'all',
     to: 'api',
@@ -66,8 +66,13 @@ const ownerOnly = (name: string, extraCheck?: SQL) => {
   });
 };
 
-/** Übungen nur, wenn der Nutzer sie sehen darf (global oder eigene). */
-const visibleExercise = sql`exists (select 1 from exercise e where e.id = exercise_id)`;
+/**
+ * Übungen nur, wenn der Nutzer sie sehen darf (global oder eigene) oder sie schon
+ * in seinen Routinen oder Workouts stecken, etwa eine eigene Übung des Trainers.
+ * Die zweite Prüfung läuft nur, wenn die erste nicht greift.
+ */
+const usableExercise = sql`exists (select 1 from exercise e where e.id = exercise_id)
+  or exists (select 1 from app.own_exercise_types(array[exercise_id]))`;
 
 /** Trainer mit aktiver Verknüpfung und Einwilligung des Kunden lesen mit. */
 const trainerReads = (name: string) =>
@@ -163,6 +168,7 @@ export const routine = pgTable(
     ...sync(),
   },
   (table) => [
+    index().on(table.sourceRoutineId),
     unique().on(table.id, table.userId),
     index().on(table.userId, table.serverSeq),
     foreignKey({
@@ -194,6 +200,8 @@ export const routineExercise = pgTable(
     ...sync(),
   },
   (table) => [
+    index().on(table.routineId),
+    index().on(table.exerciseId),
     unique().on(table.id, table.userId),
     index().on(table.userId, table.serverSeq),
     foreignKey({
@@ -201,7 +209,7 @@ export const routineExercise = pgTable(
       foreignColumns: [routine.id, routine.userId],
     }).onDelete('cascade'),
     check('pause_sinnvoll', sql`rest_seconds is null or rest_seconds between 0 and 3600`),
-    ownerOnly('routine_uebung', visibleExercise),
+    ownerOnly('routine_uebung', usableExercise),
     trainerReads('routine_uebung'),
     trainerEdits('routine_uebung', routineAssignedByMe),
   ],
@@ -219,6 +227,7 @@ export const routineSet = pgTable(
     ...sync(),
   },
   (table) => [
+    index().on(table.routineExerciseId),
     index().on(table.userId, table.serverSeq),
     foreignKey({
       columns: [table.routineExerciseId, table.userId],
@@ -248,6 +257,7 @@ export const workout = pgTable(
     ...sync(),
   },
   (table) => [
+    index().on(table.routineId),
     unique().on(table.id, table.userId),
     index().on(table.userId, table.serverSeq),
     index().on(table.userId, table.startedAt),
@@ -283,6 +293,8 @@ export const workoutExercise = pgTable(
     ...sync(),
   },
   (table) => [
+    index().on(table.workoutId),
+    index().on(table.exerciseId),
     unique().on(table.id, table.userId),
     index().on(table.userId, table.serverSeq),
     index().on(table.userId, table.exerciseId),
@@ -291,7 +303,7 @@ export const workoutExercise = pgTable(
       foreignColumns: [workout.id, workout.userId],
     }).onDelete('cascade'),
     check('workout_pause_sinnvoll', sql`rest_seconds is null or rest_seconds between 0 and 3600`),
-    ownerOnly('workout_uebung', visibleExercise),
+    ownerOnly('workout_uebung', usableExercise),
     trainerReads('workout_uebung'),
     pgPolicy('workout_uebung_community_lesen', {
       for: 'select',
@@ -322,6 +334,7 @@ export const workoutSet = pgTable(
     ...sync(),
   },
   (table) => [
+    index().on(table.workoutExerciseId),
     index().on(table.userId, table.serverSeq),
     foreignKey({
       columns: [table.workoutExerciseId, table.userId],

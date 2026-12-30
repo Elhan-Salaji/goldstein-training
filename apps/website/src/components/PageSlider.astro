@@ -2,17 +2,20 @@
 /** Seitenkopf mit Foto (Über mich, Angebot, Blog). Der Titel ist die h1 der Seite. */
 interface Props {
   title: string;
+  /** Zeile über der Überschrift, z. B. ein Name. */
+  overline?: string;
   caption?: string;
   image: string;
 }
 
-const { title, caption, image } = Astro.props;
+const { title, overline, caption, image } = Astro.props;
 ---
 
 <div class="page-slider">
   <img class="page-slider__bg" src={image} alt="" fetchpriority="high" />
   <div class="page-slider__veil"></div>
   <div class="page-slider__content photo-text">
+    {overline && <p class="page-slider__overline">{overline}</p>}
     <h1 class="page-slider__title">{title}</h1>
     {caption && <p class="page-slider__caption">{caption}</p>}
   </div>
@@ -45,6 +48,16 @@ const { title, caption, image } = Astro.props;
 
   .page-slider__content {
     max-width: 100%;
+  }
+
+  .page-slider__overline {
+    margin: 0 0 var(--gt-theme-space-2);
+    color: var(--gt-theme-color-text-primary);
+    font-size: var(--gt-theme-type-overline-web-size);
+    font-weight: 600;
+    line-height: var(--gt-theme-type-overline-web-line);
+    letter-spacing: var(--gt-theme-type-overline-tracking-em);
+    text-transform: uppercase;
   }
 
   .page-slider__title {

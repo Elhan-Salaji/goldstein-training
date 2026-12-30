@@ -6,8 +6,8 @@
 import { PLAIN_HEADER_TITLE } from '../../../ui/header-title.tsx';
 import type { Comment, CommunityWorkout, Visibility } from '@gt/contracts';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { StyleSheet, Text, View, type ViewInstance } from 'react-native';
 import { Avatar } from '../../../community/Avatar.tsx';
 import { REPORT_REASONS, VISIBILITY_OPTIONS, VISIBILITY_SHORT } from '../../../community/format.ts';
 import { LikeButton } from '../../../community/LikeButton.tsx';
@@ -24,8 +24,11 @@ import { useSession } from '../../../lib/session.tsx';
 import { ActionSheet, type SheetAction } from '../../../ui/ActionSheet.tsx';
 import { Card, CardList, ListRow, StatTile, StatTiles } from '../../../ui/Card.tsx';
 import { Button, Field, Loading, Screen, Section } from '../../../ui/components.tsx';
+import { SettledRows } from '../../../ui/SettledRows.tsx';
 import { IconButton } from '../../../ui/controls.tsx';
-import { EmptyState, LoadError, Notice } from '../../../ui/feedback.tsx';
+import { moveFocus } from '../../../ui/a11y.ts';
+import { ConfirmPanel, EmptyState, LoadError, Notice } from '../../../ui/feedback.tsx';
+import { useConfirm } from '../../../ui/use-confirm.ts';
 import { Icon } from '../../../ui/icons.tsx';
 import { color, space, type } from '../../../ui/theme.ts';
 import { longTextProps, longTextStyle } from '../../../ui/long-text.ts';
@@ -59,6 +62,8 @@ export default function CommunityWorkoutScreen() {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [now] = useState(() => new Date());
+  const confirm = useConfirm((comment: Comment) => comment.id);
+  const commentList = useRef<ViewInstance>(null);
 
   const loadComments = useCallback(async () => {
     setComments(await network<Comment[]>('GET', `/workouts/${id}/comments`));
@@ -276,51 +281,72 @@ export default function CommunityWorkoutScreen() {
       <Section
         title={`Kommentare · ${String(comments.filter((comment) => !comment.hidden).length)}`}
       >
-        {comments.length > 0 && (
-          <CardList>
-            {comments.map((comment) => (
-              <View key={comment.id} style={styles.comment}>
-                <Avatar name={comment.author.displayName} size={30} />
-                <View style={styles.commentText}>
-                  <Text style={styles.meta}>
-                    <Text style={styles.strong}>{comment.author.displayName}</Text> ·{' '}
-                    {formatWhen(comment.createdAt, now)}
-                  </Text>
-                  <Text style={styles.body}>{comment.body}</Text>
-                  {comment.hidden && (
-                    <Text style={styles.meta}>Ausgeblendet. Nur du siehst diesen Kommentar.</Text>
-                  )}
-                  <View style={styles.commentActions}>
-                    {comment.canDelete && (
-                      <Button
-                        label="Löschen"
-                        variant="quiet"
-                        accessibilityLabel={`Kommentar von ${comment.author.displayName} löschen`}
-                        onPress={() => {
-                          removeComment(comment.id);
-                        }}
-                      />
+        {confirm.target !== null && (
+          <ConfirmPanel
+            key={confirm.round}
+            text={`Kommentar von ${confirm.target.author.displayName} löschen? Das lässt sich nicht rückgängig machen.`}
+            confirmLabel="Kommentar löschen"
+            cancelLabel="Behalten"
+            onConfirm={() => {
+              if (confirm.target === null) return;
+              const { id: commentId } = confirm.target;
+              confirm.done();
+              // Der Kommentar verschwindet: Fokus auf den Abschnitt.
+              moveFocus(commentList.current);
+              removeComment(commentId);
+            }}
+            onCancel={confirm.cancel}
+          />
+        )}
+        <View ref={commentList} {...({ tabIndex: -1 } as object)} />
+        <SettledRows count={comments.length}>
+          {comments.length > 0 && (
+            <CardList>
+              {comments.map((comment) => (
+                <View key={comment.id} style={styles.comment}>
+                  <Avatar name={comment.author.displayName} size={30} />
+                  <View style={styles.commentText}>
+                    <Text style={styles.meta}>
+                      <Text style={styles.strong}>{comment.author.displayName}</Text> ·{' '}
+                      {formatWhen(comment.createdAt, now)}
+                    </Text>
+                    <Text style={styles.body}>{comment.body}</Text>
+                    {comment.hidden && (
+                      <Text style={styles.meta}>Ausgeblendet. Nur du siehst diesen Kommentar.</Text>
                     )}
-                    {comment.author.userId !== me?.id && (
-                      <Button
-                        label="Melden"
-                        variant="quiet"
-                        accessibilityLabel={`Kommentar von ${comment.author.displayName} melden`}
-                        onPress={() => {
-                          setSheet({
-                            kind: 'report',
-                            targetType: 'comment',
-                            targetId: comment.id,
-                          });
-                        }}
-                      />
-                    )}
+                    <View style={styles.commentActions}>
+                      {comment.canDelete && (
+                        <Button
+                          {...(confirm.isAsked(comment.id) ? { ref: confirm.trigger } : {})}
+                          label="Löschen"
+                          variant="quiet"
+                          accessibilityLabel={`Kommentar von ${comment.author.displayName} löschen`}
+                          onPress={() => {
+                            confirm.ask(comment);
+                          }}
+                        />
+                      )}
+                      {comment.author.userId !== me?.id && (
+                        <Button
+                          label="Melden"
+                          variant="quiet"
+                          accessibilityLabel={`Kommentar von ${comment.author.displayName} melden`}
+                          onPress={() => {
+                            setSheet({
+                              kind: 'report',
+                              targetType: 'comment',
+                              targetId: comment.id,
+                            });
+                          }}
+                        />
+                      )}
+                    </View>
                   </View>
                 </View>
-              </View>
-            ))}
-          </CardList>
-        )}
+              ))}
+            </CardList>
+          )}
+        </SettledRows>
         <Card style={styles.reply}>
           <Field
             label="Kommentar"
