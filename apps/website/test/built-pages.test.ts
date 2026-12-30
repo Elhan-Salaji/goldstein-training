@@ -122,6 +122,20 @@ describe('Hauptaktion führt zum Formular', () => {
   });
 });
 
+describe.each(['index.html', 'mein-angebot/index.html'])('Logo auf %s', (page) => {
+  it('kommt in Kopfbereich, Social-Bild und strukturierten Daten vom neuen Pfad', () => {
+    const html = read(page);
+    const url = new URL(site.logo.src, site.url).toString();
+    expect(html).toMatch(new RegExp(`<header.*?<img[^>]*src="${site.logo.src}"`, 's'));
+    if (page === 'index.html') {
+      expect(html).toContain(`property="og:image" content="${url}"`);
+      expect(html).toContain(`"logo":"${url}"`);
+    }
+    expect(html).not.toContain('gold-stein-pt-logo');
+    expect(readFileSync(join(dist, site.logo.src)).length).toBeGreaterThan(0);
+  });
+});
+
 describe('Urkunden', () => {
   it('führt jede Urkunde als benannter Link zu ihrer vorhandenen Bilddatei', () => {
     const links = [
