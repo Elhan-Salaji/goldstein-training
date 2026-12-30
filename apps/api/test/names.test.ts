@@ -17,6 +17,7 @@ describe('Anrede in Mails', () => {
         decision: 'ban',
         targetType: 'user',
         reason: 'Werbung',
+        ownInitiative: false,
         reportedAt: new Date(),
         affected: contact,
         reporter: contact,
