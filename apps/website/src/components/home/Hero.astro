@@ -58,7 +58,8 @@ import Button from '../Button.astro';
 
   /*
    * Kinn bei 365 von 853 Bildzeilen: 57,2 % des Bildes hängen unter dem Platz,
-   * 233,6cqh füllt ihn bis oben. Mindestens 640px hoch und so breit wie der Platz.
+   * ab 233,6cqh Bildhöhe reicht es bis an die Oberkante, deshalb nie weniger.
+   * Mindestens 640px hoch und so breit wie der Platz.
    */
   .hero__image {
     position: absolute;
@@ -66,9 +67,9 @@ import Button from '../Button.astro';
     left: 50%;
     width: auto;
     max-width: none;
-    height: max(640px, 66.7cqw, min(233.6cqh, 1100px));
+    height: max(640px, 66.7cqw, 233.6cqh);
     transform: translate(-50%, 57.2%);
-    mask-image: linear-gradient(transparent, black 8%, black 88%, transparent);
+    mask-image: linear-gradient(black 88%, transparent);
   }
 
   /* Nur hier heller als auf den übrigen Fotos, das Motiv soll erkennbar sein. */
@@ -116,6 +117,9 @@ import Button from '../Button.astro';
     max-width: 100%;
     margin-bottom: var(--gt-theme-space-5);
     color: var(--gt-theme-color-accent);
+    /* Nie im Wort trennen, umbrochen wird nur nach den Gedankenstrichen. */
+    hyphens: manual;
+    overflow-wrap: normal;
     font-size: var(--gt-theme-type-display-web-size);
     line-height: var(--gt-theme-type-display-web-line);
     text-wrap: balance;
@@ -133,7 +137,12 @@ import Button from '../Button.astro';
 
   @media (min-width: 801px) {
     .hero {
+      padding-inline: var(--gt-theme-space-6);
       padding-bottom: var(--gt-theme-space-9);
+    }
+
+    .hero__photo {
+      margin-inline: calc(-1 * var(--gt-theme-space-6));
     }
 
     .hero__title {
