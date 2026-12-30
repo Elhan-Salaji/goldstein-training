@@ -191,9 +191,10 @@ cd /srv/goldstein && ./deploy.sh --status
 3. Einmal die Datenbank sichern und außerhalb des Servers ablegen, vom Mac aus in einem Ordner außerhalb des Repos. Der Abzug enthält alle Nutzerdaten und die Passwort-Hashes. `<IP>` zweimal durch die IPv4 ersetzen. Vorher im Passwort-Manager eine lange Zufallspassphrase anlegen (mindestens 30 Zeichen) und erst eingeben, wenn `openssl` danach fragt, nie in der Befehlszeile. Den Block am Stück einfügen: Er sichert, liest den ganzen Abzug zur Kontrolle, verschlüsselt und löscht erst dann den Klartext.
    ```sh
    (umask 077
-     [ ! -e goldstein-vor-deploy.dump ] ||
-       { echo 'goldstein-vor-deploy.dump gibt es schon, nichts getan'; exit 1; }
-     trap 'rm -f goldstein-vor-deploy.dump' EXIT
+     for f in goldstein-vor-deploy.dump goldstein-vor-deploy.dump.enc goldstein-vor-deploy.dump.enc.teil; do
+       [ ! -e "$f" ] || { echo "$f gibt es schon, nichts getan: erst umbenennen oder wegsichern"; exit 1; }
+     done
+     trap 'rm -f goldstein-vor-deploy.dump goldstein-vor-deploy.dump.enc.teil' EXIT
      trap 'exit 130' INT HUP TERM
      ssh -i ~/.ssh/goldstein_server_deploy "deploy@<IP>" \
        'cd /srv/goldstein && docker compose exec -T postgres pg_dump -U postgres -d goldstein --format=custom' \
@@ -202,11 +203,12 @@ cd /srv/goldstein && ./deploy.sh --status
        'cd /srv/goldstein && docker compose exec -T postgres pg_restore -f /dev/null' \
        < goldstein-vor-deploy.dump &&
      openssl enc -aes-256-cbc -md sha256 -pbkdf2 -iter 600000 -salt \
-       -in goldstein-vor-deploy.dump -out goldstein-vor-deploy.dump.enc &&
+       -in goldstein-vor-deploy.dump -out goldstein-vor-deploy.dump.enc.teil &&
+     mv goldstein-vor-deploy.dump.enc.teil goldstein-vor-deploy.dump.enc &&
      rm goldstein-vor-deploy.dump &&
      echo 'Abzug geprueft und verschluesselt')
    ```
-   Fehlt die letzte Zeile der Ausgabe, ist etwas gescheitert. Der Block löscht dann den Klartext selbst, auch nach Strg-C oder beim Schließen des Fensters: Ursache beheben und den Block erneut ausführen. Nur wenn der Prozess hart beendet wird (`kill -9`, Absturz), bleibt die Datei liegen und ist von Hand zu löschen. Entschlüsseln, ebenfalls am Stück und mit ersetztem `<IP>`. Die Datei `goldstein-vor-deploy.dump` entsteht nur, wenn die Passphrase stimmt und der Abzug sich ganz lesen lässt, sonst bleibt nichts liegen. Gibt es die Datei schon, bricht der Block ab:
+   Fehlt die letzte Zeile der Ausgabe, ist etwas gescheitert. Der Block löscht dann den Klartext selbst, auch nach Strg-C oder beim Schließen des Fensters: Ursache beheben und den Block erneut ausführen. `goldstein-vor-deploy.dump.enc` entsteht erst, wenn die Verschlüsselung ganz durchgelaufen ist. Gibt es die Datei von einem früheren Lauf, bricht der Block vor dem Abziehen ab und lässt sie unverändert: die alte Datei umbenennen oder wegsichern. Nur wenn der Prozess hart beendet wird (`kill -9`, Absturz), bleiben `goldstein-vor-deploy.dump` (Klartext) oder `goldstein-vor-deploy.dump.enc.teil` liegen und sind von Hand zu löschen. Entschlüsseln, ebenfalls am Stück und mit ersetztem `<IP>`. Die Datei `goldstein-vor-deploy.dump` entsteht nur, wenn die Passphrase stimmt und der Abzug sich ganz lesen lässt, sonst bleibt nichts liegen. Gibt es die Datei schon, bricht der Block ab:
    ```sh
    (umask 077
      [ ! -e goldstein-vor-deploy.dump ] ||
@@ -285,7 +287,7 @@ Danach den Workflow „API deploy“ erneut starten.
 
 Das Journal enthält IP-Adressen, zum Beispiel aus SSH-Anmeldungen und Meldungen der Firewall. `grundeinrichtung.sh` begrenzt es auf rund 7 Tage (höchstens 8, weil journald ganze Tagesdateien löscht). Die Container schreiben nicht ins Journal. Ohne `sudo` zeigt `journalctl` diese Einträge nicht und wirkt leer.
 
-Bei einem Sicherheitsvorfall vor Ablauf der Frist nur die betroffenen Einträge exportieren (`sudo journalctl -u <Dienst> --since <Beginn> --until <Ende>`), geschützt und außerhalb des Repos ablegen (`umask 077`, verschlüsselt wie der Datenbankabzug) und nach der Klärung löschen.
+Bei einem Sicherheitsvorfall vor Ablauf der Frist nur die betroffenen Einträge exportieren, jeweils mit `--since <Beginn> --until <Ende>`: Dienst `sudo journalctl -u <Dienst>`, Firewall `sudo journalctl -k`, Rechteerhöhung `sudo journalctl -t sudo`. Die Ablage liegt außerhalb des Servers, verschlüsselt auf dem eigenen Rechner und außerhalb des Repos. Dazu vom Mac aus je Befehl und in eine neue Datei: `(umask 077; ssh -i ~/.ssh/goldstein_server "elhan@<IP>" '<Befehl>' | openssl enc -aes-256-cbc -md sha256 -pbkdf2 -iter 600000 -salt -out <neue-Datei>.enc)`. Die Datei einmal entschlüsseln und ansehen, nach der Klärung löschen.
 
 ### Auf einem schon eingerichteten Server nachholen
 
