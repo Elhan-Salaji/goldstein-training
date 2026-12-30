@@ -14,7 +14,7 @@ import { Card } from './Card.tsx';
 import { Button, ErrorText } from './components.tsx';
 import { Icon, type IconName } from './icons.tsx';
 import { whenFocusFree } from './overlay.ts';
-import { ignoreKeyRepeat, noteConfirm, pressAllowed } from './press-guard.ts';
+import { ignoreKeyRepeat, isTextEntry, noteConfirm, pressAllowed } from './press-guard.ts';
 import { RevealContext } from './reveal.ts';
 import { noticeKind } from './states.ts';
 import { color, radius, size, space, stroke, type } from './theme.ts';
@@ -118,7 +118,10 @@ export function ConfirmPanel({
   onCancel,
   busy = false,
   error,
+  children,
 }: {
+  /** Zwischen Frage und Buttons, z. B. eine Begründung. */
+  children?: ReactNode;
   text: string;
   confirmLabel: string;
   cancelLabel: string;
@@ -130,6 +133,8 @@ export function ConfirmPanel({
   const panel = useRef<ViewInstance>(null);
   const question = useRef<TextInstance>(null);
   const [shownAt] = useState(() => Date.now());
+  // Die Leertaste drückt erst beim Loslassen: Kam sie zu früh herunter, zählt das nicht.
+  const earlySpace = useRef(false);
   const reveal = useContext(RevealContext);
   // Die Rückfrage ersetzt ihren Auslöser: Fokus hierher, damit sie angesagt wird.
   useEffect(() => {
@@ -150,7 +155,21 @@ export function ConfirmPanel({
   const escape =
     Platform.OS === 'web'
       ? {
-          onKeyDownCapture: ignoreKeyRepeat,
+          onKeyDownCapture: (event: {
+            key: string;
+            repeat?: boolean;
+            target: unknown;
+            preventDefault: () => void;
+          }) => {
+            if (isTextEntry(event.target)) return;
+            ignoreKeyRepeat(event);
+            if (event.key === ' ' && event.repeat !== true) {
+              earlySpace.current = !pressAllowed(shownAt);
+            }
+          },
+          onPointerDownCapture: () => {
+            earlySpace.current = false;
+          },
           onKeyDown: (event: { key: string; stopPropagation: () => void }) => {
             if (event.key !== 'Escape' || busy) return;
             event.stopPropagation();
@@ -169,6 +188,7 @@ export function ConfirmPanel({
         >
           {text}
         </Text>
+        {children}
         <View style={styles.actions}>
           <Button
             label={confirmLabel}
@@ -176,6 +196,10 @@ export function ConfirmPanel({
             busy={busy}
             // Nicht `disabled`: Der Button behält Fokus, Aussehen und Ansage.
             onPress={() => {
+              if (earlySpace.current) {
+                earlySpace.current = false;
+                return;
+              }
               if (!pressAllowed(shownAt)) return;
               noteConfirm();
               onConfirm();

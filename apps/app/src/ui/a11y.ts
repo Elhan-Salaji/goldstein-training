@@ -2,18 +2,54 @@
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, type ViewInstance } from 'react-native';
 
-/**
- * Meldung unter iOS und Android vorlesen. Im Web übernehmen das `role="alert"`
- * und `aria-live`, ein Aufruf hier würde dort doppelt ansagen.
- */
-export function announce(message: unknown, os: string = Platform.OS): void {
-  if (os === 'web' || typeof message !== 'string' || message === '') return;
-  AccessibilityInfo.announceForAccessibility(message);
+/** Was von den DOM-Elementen gebraucht wird, ohne die DOM-Typen einzubinden. */
+interface LiveNode {
+  textContent: string;
+  setAttribute: (name: string, value: string) => void;
+  style: { cssText: string };
+}
+interface LiveDocument {
+  createElement: (tag: string) => LiveNode;
+  body: { appendChild: (node: LiveNode) => void; contains: (node: LiveNode) => boolean };
 }
 
+let region: LiveNode | null = null;
+
+/** Eine unsichtbare Live-Region für alles, was keine eigene hat. */
+function announceOnWeb(message: string): void {
+  const page = (globalThis as unknown as { document?: LiveDocument }).document;
+  if (page === undefined) return;
+  if (region === null || !page.body.contains(region)) {
+    region = page.createElement('div');
+    region.setAttribute('role', 'status');
+    region.setAttribute('aria-live', 'polite');
+    region.setAttribute('data-testid', 'announcer');
+    region.style.cssText =
+      'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
+    page.body.appendChild(region);
+  }
+  const node = region;
+  // Erst leeren: Nur eine Änderung wird angesagt, auch wenn der Text derselbe bleibt.
+  node.textContent = '';
+  setTimeout(() => {
+    node.textContent = message;
+  }, 100);
+}
+
+/** Meldung vorlesen, die sich nicht von selbst ansagt. */
+export function announce(message: unknown, os: string = Platform.OS): void {
+  if (typeof message !== 'string' || message === '') return;
+  if (os === 'web') announceOnWeb(message);
+  else AccessibilityInfo.announceForAccessibility(message);
+}
+
+/**
+ * Für Texte mit `role="alert"` oder `aria-live`: Im Web liest die der Browser vor,
+ * nur iOS und Android brauchen den Aufruf.
+ */
 export function useAnnounce(message: unknown): void {
   useEffect(() => {
-    announce(message);
+    if (Platform.OS !== 'web') announce(message);
   }, [message]);
 }
 

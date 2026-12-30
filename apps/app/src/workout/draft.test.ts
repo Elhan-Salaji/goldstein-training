@@ -9,6 +9,8 @@ import {
   finishedExercises,
   formatMetric,
   formatPrevious,
+  insertSet,
+  removeSet,
   fromDetail,
   hasEntries,
   liveVolume,
@@ -288,5 +290,35 @@ describe('Rückfragen im Workout (#220)', () => {
     expect(hasEntries(exercise(set(false), set(false, { weight_kg: ' ' })))).toBe(false);
     expect(hasEntries(exercise(set(false, { weight_kg: '60' })))).toBe(true);
     expect(hasEntries(exercise(set(true)))).toBe(true);
+  });
+});
+
+describe('Satz zurückholen', () => {
+  const set = (key: string) => ({ key, setType: 'normal' as const, completed: false, values: {} });
+  const draft = {
+    name: 'W',
+    notes: '',
+    startedAt: '2026-12-01T10:00:00Z',
+    exercises: [
+      {
+        key: 'e',
+        exerciseId: 'x',
+        name: 'Drücken',
+        exerciseType: 'weight_reps' as const,
+        thumbnail: null,
+        supersetGroup: null,
+        restSeconds: null,
+        notes: '',
+        previousSets: [],
+        sets: [set('a'), set('b'), set('c')],
+      },
+    ],
+  };
+
+  it('setzt den entfernten Satz an dieselbe Stelle', () => {
+    const position = { exercise: 0, set: 1 };
+    const without = removeSet(draft, position);
+    expect(without.exercises[0]?.sets.map((entry) => entry.key)).toEqual(['a', 'c']);
+    expect(insertSet(without, position, set('b'))).toEqual(draft);
   });
 });
