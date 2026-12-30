@@ -35,7 +35,7 @@ Dieses Dokument ist keine Rechtsberatung. Es sammelt, was ein Anwalt oder Datens
 ## Rechte der Nutzer
 
 - Auskunft und Datenexport (Art. 15, 20): Download als JSON und CSV direkt in der App und im Web.
-- Löschung (Art. 17): Konto löschen in der App, Pflicht in beiden Stores. Harte Löschung nach einer kurzen Frist, Backups laufen nach ihrer Aufbewahrungszeit (30 Tage) aus.
+- Löschung (Art. 17): Konto löschen in der App, Pflicht in beiden Stores. Harte Löschung sofort, Ausnahmen in ADR 0019 und im Verarbeitungsverzeichnis. Sicherungen gibt es derzeit nicht; vor dem Einschalten Frist festlegen und in den Texten ergänzen.
 - Berichtigung: alle Daten in der App bearbeitbar.
 
 ## Store-Angaben

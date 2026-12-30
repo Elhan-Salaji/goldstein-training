@@ -13,6 +13,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- Rechtstexte, Verarbeitungsverzeichnis und Store-Angaben nach der Prüfung durch Compliance neu gefasst: Meldungen und Wortfilter, Kontolöschung und was dabei bleibt, Entwurf im Browser, Server-Protokolle (#253)
 - Datenschutzerklärung und Verarbeitungsverzeichnis beschreiben das Journal des Servers mit IP-Adressen samt Löschfrist und geben die Mailgrenze genauer an (#253)
 - Website: Das Logo liegt unter `/bilder/`, damit niemand die alte Fassung aus dem Browser-Cache sieht; die bisherige Adresse liefert weiter das korrigierte Bild
 - App: Das App-Icon zeigt nur die Faust mit Hantel, Android hat ein eigenes Vordergrundbild (#270)

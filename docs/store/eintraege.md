@@ -87,15 +87,16 @@ Tracking: **Nein**. Für jede Kategorie gilt: mit der Identität verknüpft, Zwe
 - Nutzer können die Löschung ihrer Daten beantragen: **ja** (in der App und über https://goldsteinpt.de/konto-loeschen/)
 - Daten werden an Dritte weitergegeben: **nein** (Teilen mit Trainer und Community geschieht auf Wunsch der Nutzer, Dienstleister sind Auftragsverarbeiter)
 
-| Kategorie                                                      | Datentyp                  | Erhoben | Optional | Zweck                              |
-| -------------------------------------------------------------- | ------------------------- | ------- | -------- | ---------------------------------- |
-| Personenbezogene Daten                                         | Name                      | ja      | nein     | App-Funktionen, Kontoverwaltung    |
-| Personenbezogene Daten                                         | E-Mail-Adresse            | ja      | nein     | App-Funktionen, Kontoverwaltung    |
-| Personenbezogene Daten                                         | Nutzer-IDs                | ja      | nein     | App-Funktionen, Kontoverwaltung    |
-| Gesundheit und Fitness                                         | Fitnessinformationen      | ja      | nein     | App-Funktionen                     |
-| Gesundheit und Fitness                                         | Gesundheitsinformationen  | nein    |          | erst mit Körpermaßen: ja, optional |
-| Nachrichten                                                    | Andere In-App-Nachrichten | ja      | ja       | App-Funktionen (Kommentare)        |
-| Fotos, Standort, Kontakte, Finanzen, App-Aktivität für Analyse |                           | nein    |          |                                    |
+| Kategorie                                                      | Datentyp                             | Erhoben | Optional | Zweck                                                                                       |
+| -------------------------------------------------------------- | ------------------------------------ | ------- | -------- | ------------------------------------------------------------------------------------------- |
+| Personenbezogene Daten                                         | Name                                 | ja      | nein     | App-Funktionen, Kontoverwaltung                                                             |
+| Personenbezogene Daten                                         | E-Mail-Adresse                       | ja      | nein     | App-Funktionen, Kontoverwaltung                                                             |
+| Personenbezogene Daten                                         | Nutzer-IDs                           | ja      | nein     | App-Funktionen, Kontoverwaltung                                                             |
+| Gesundheit und Fitness                                         | Fitnessinformationen                 | ja      | nein     | App-Funktionen                                                                              |
+| Gesundheit und Fitness                                         | Gesundheitsinformationen             | nein    |          | erst mit Körpermaßen: ja, optional                                                          |
+| Nachrichten                                                    | Andere In-App-Nachrichten            | ja      | ja       | App-Funktionen (Kommentare)                                                                 |
+| App-Aktivität                                                  | Andere von Nutzern erstellte Inhalte | ja      | ja       | App-Funktionen (Profiltext, Notizen, eigene Übungen), Sicherheit (Begründung einer Meldung) |
+| Fotos, Standort, Kontakte, Finanzen, App-Aktivität für Analyse |                                      | nein    |          |                                                                                             |
 
 Zielgruppe: 16 bis 17 Jahre und ab 18 Jahren. Die App richtet sich nicht an Kinder.
 
