@@ -23,11 +23,11 @@ Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde
 
 - **Zweck:** Website ausliefern, Betrieb und Sicherheit
 - **Betroffene:** Besucherinnen und Besucher, Personen, die sich per SSH anmelden oder den Server auf gesperrten Ports ansprechen
-- **Daten:** IP-Adresse, aufgerufene Adresse, Browser und Betriebssystem zur Auslieferung, ohne Zugriffsprotokoll. Protokolliert werden beim Webserver Fehler ab Status 500 und abgebrochene Antworten (Zeitpunkt, Methode, Host, Adresse ohne Query und ohne Reset-Code, Fehlertext), bei der API Methode und Pfad jeder Anfrage. In diesen Protokollen keine IP-Adressen und keine Kopfzeilen. Protokoll des Betriebssystems (Journal): SSH-Anmeldungen und Anmeldeversuche sowie von der Firewall abgewiesene Verbindungen, mit Zeitpunkt und IP-Adresse; Aufrufe der Website stehen dort nicht
+- **Daten:** IP-Adresse, aufgerufene Adresse, Browser und Betriebssystem zur Auslieferung, ohne Zugriffsprotokoll. Protokolliert werden beim Webserver Fehler ab Status 500 und abgebrochene Antworten (Zeitpunkt, Methode, Host, Adresse ohne Query und ohne Reset-Code, Fehlertext), bei der API Methode und Pfad jeder Anfrage. In diesen Protokollen keine IP-Adressen und keine Kopfzeilen. Protokoll des Betriebssystems (Journal): SSH-Anmeldungen und Anmeldeversuche sowie von der Firewall abgewiesene Verbindungen, mit Zeitpunkt und IP-Adresse, sowie `sudo`-Aufrufe mit Zeitpunkt, Benutzer und Befehl; Aufrufe der Website stehen dort nicht. Erfolgreiche SSH-Anmeldungen und `sudo`-Aufrufe zusätzlich getrennt, nur für root lesbar, um Schlüsseldiebstahl aufzuklären
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f, Sicherheit des Servers auch Art. 32
 - **Empfänger:** netcup
 - **Speicher im Browser:** keiner, die Website setzt keine Cookies und hat keinen Cookie-Banner
-- **Löschung:** Protokolle je Container höchstens 5 Dateien zu 10 MB, ältere Einträge werden überschrieben. Protokoll des Betriebssystems nach 7, spätestens 8 Tagen; Einträge zu einem Sicherheitsvorfall länger, bis er geklärt ist
+- **Löschung:** Protokolle je Container höchstens 5 Dateien zu 10 MB, ältere Einträge werden überschrieben. Protokoll des Betriebssystems nach 7, spätestens 8 Tagen, die getrennte Ablage der erfolgreichen SSH-Anmeldungen und sudo-Aufrufe nach 30, spätestens 31 Tagen; Einträge zu einem Sicherheitsvorfall länger, bis er geklärt ist
 
 ### 2. Anfragen
 
