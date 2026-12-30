@@ -85,6 +85,15 @@ printf 'elhan ALL=(ALL) NOPASSWD:ALL\n' >/etc/sudoers.d/elhan
 systemctl start ssh
 dpkg-query -W -f='${Package} ${Version}\n' systemd openssh-server sudo logrotate wtmpdb lastlog2
 
+echo '== Einrichten ohne eine frühere Anmeldung'
+gilt 'läuft durch' bash "$skript"
+gilt 'Journal danach begrenzt' test -f /etc/systemd/journald.conf.d/50-goldstein.conf
+# Zurück auf Anfang, die Datenbank von lastlog2 bleibt leer liegen.
+rm -rf /var/log/goldstein /etc/systemd/journald.conf.d/50-goldstein.conf /etc/sudoers.d/91-goldstein-protokoll
+systemctl restart systemd-journald
+# Sonst zählt systemd die Neustarts zusammen und verweigert den nächsten.
+systemctl reset-failed systemd-journald
+
 echo '== Einträge vor dem Einrichten'
 anmelden elhan
 anmelden fremder || true
@@ -241,6 +250,14 @@ gilt 'Umbruch bleibt in einer Zeile' in_datei 'UMBRUCH\\n9999-12-31 ZWEITZEILE'
 for rest in "$ziel/zz" "$ziel/zz-immer.log" "$ziel/9999-12-31.log" "$ziel/.rest" /var/log/goldstein/liegengeblieben; do
   nie "aufgeräumt: ${rest#/var/log/goldstein/}" test -e "$rest"
 done
+
+echo '== Gedrehte sudo-Dateien nach Alter'
+touch -d '28 days ago' "$sudo_log.7"
+touch -d '30 days ago' "$sudo_log.8"
+"$programm" auszug || true
+gilt '28 Tage alt bleibt' test -e "$sudo_log.7"
+nie '30 Tage alt ist gelöscht' test -e "$sudo_log.8"
+rm -f "$sudo_log.7"
 
 echo '== Zwei Läufe zugleich'
 # Langsames Lesen, damit sich die Läufe sicher überschneiden.

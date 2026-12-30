@@ -295,7 +295,7 @@ Alle Fristen stehen hier.
 | `sudo`-Aufrufe (mit Befehlszeile)                                                       | höchstens 30 Tage                                                                   | `/var/log/goldstein/sudo/`                                          | Dateirechte: nur `root`                                     |
 | Erfolgreiche Anmeldungen in den Systemdateien                                           | höchstens 30 Tage                                                                   | `/var/log/wtmp*`, `/var/log/wtmp.db*`                               | Dateirechte: nur `root`                                     |
 | Letzte Anmeldung je Konto                                                               | höchstens 30 Tage                                                                   | `/var/lib/lastlog/lastlog2.db`                                      | Dateirechte: nur `root`                                     |
-| Paketverwaltung: `apt`, `dpkg`, `alternatives` (ohne IP-Adresse, ggf. mit Benutzername) | 12 monatlich gedrehte Stände, rund 12 Monate                                        | `/var/log/apt/`, `/var/log/dpkg.log*`, `/var/log/alternatives.log*` | lokale Benutzer, `term.log` nur `root` und Gruppe `adm`     |
+| Paketverwaltung: `apt`, `dpkg`, `alternatives` (ohne IP-Adresse, ggf. mit Benutzername) | 12 monatlich gedrehte Stände, rund 12 Monate, ohne neue Einträge länger             | `/var/log/apt/`, `/var/log/dpkg.log*`, `/var/log/alternatives.log*` | lokale Benutzer, `term.log` nur `root` und Gruppe `adm`     |
 | Container: API, Caddy, PostgreSQL (ohne IP-Adressen)                                    | je Container höchstens 5 Dateien zu 10 MB                                           | Docker-Logtreiber `local`                                           | `deploy` und `root` (`docker compose logs`)                 |
 | Sitzungen, Zähler und Anmeldeprotokoll der App                                          | [Verarbeitungsverzeichnis](../datenschutz/verarbeitungsverzeichnis.md), Tätigkeit 3 | Datenbank                                                           | wer Zugriff auf die Datenbank hat                           |
 | Sicherung der Datenbank (noch nicht eingerichtet)                                       | 7 Tage, 4 Wochen, 3 Monate                                                          | Storage Box, verschlüsselt                                          | wer `RESTIC_PASSWORD` und den Schlüssel zur Storage Box hat |
@@ -305,7 +305,7 @@ Alle Fristen stehen hier.
 
 Die Obergrenzen erzwingen zwei Timer, sie gelten also, solange der Server läuft; ein verpasster Lauf wird nach dem Start nachgeholt (`Persistent=true`). `goldstein-protokolle.timer` (stündlich) liest neue Anmeldungen aus, löscht abgelaufene Tagesdateien und alles, was nicht in die Ablage gehört, schließt einmal am Tag die Journal-Datei ab, löscht daraus Älteres als 7 Tage und räumt `lastlog2`. Scheitert das Auslesen, laufen die Löschungen trotzdem. `logrotate.timer` (täglich) dreht `btmp`, `wtmp`, `wtmp.db` und `sudo.log`.
 
-`grundeinrichtung.sh` richtet das über `protokolle.sh` ein. Anmeldungen kommen aus dem Journal, und nur solche, die ein Prozess von `root` gemeldet hat. `sudo` schreibt selbst in seine Datei (`/etc/sudoers.d/91-goldstein-protokoll`), weil sich seine Meldungen im Journal nicht sicher von Fälschungen anderer Benutzer unterscheiden lassen; `journalctl -t sudo` ist deshalb kein Beleg. Befehle in einer Root-Shell (`sudo -i`, Konsole) hält die Datei nicht fest, nur den Aufruf von `sudo`. Nichts davon verlässt den Server; Abbilder des ganzen Servers beim Anbieter enthalten die Dateien aber so lange, wie das Abbild besteht. Argumente eines `sudo`-Aufrufs stehen mit darin, deshalb nie ein Passwort in die Befehlszeile schreiben. Scheitert der Lauf, meldet `systemctl --failed` ihn; per Mail erst, wenn die Sicherung eingerichtet ist (Schritt 9).
+`grundeinrichtung.sh` richtet das über `protokolle.sh` ein. Anmeldungen kommen aus dem Journal, und nur solche, die ein Prozess von `root` gemeldet hat. `sudo` schreibt selbst in seine Datei (`/etc/sudoers.d/91-goldstein-protokoll`), weil sich seine Meldungen im Journal nicht sicher von Fälschungen anderer Benutzer unterscheiden lassen; `journalctl -t sudo` ist deshalb kein Beleg. Befehle in einer Root-Shell (`sudo -i`, Konsole) hält die Datei nicht fest, nur den Aufruf von `sudo`. Nichts davon verlässt den Server; Abbilder des ganzen Servers beim Anbieter enthalten die Dateien aber so lange, wie das Abbild besteht. Argumente eines `sudo`-Aufrufs stehen mit darin, deshalb nie Passwörter, Schlüssel oder Daten von Nutzern (Name, E-Mail-Adresse) in die Befehlszeile schreiben; wo nötig, die interne Konto-ID verwenden. Scheitert der Lauf, meldet `systemctl --failed` ihn; per Mail erst, wenn die Sicherung eingerichtet ist (Schritt 9).
 
 Ohne `sudo` zeigt `journalctl` `elhan` die Einträge zu SSH, `sudo` und Firewall nicht und wirkt leer. `deploy` liest sie über die Gruppe `systemd-journal`. Die Container schreiben nicht ins Journal.
 
@@ -394,9 +394,20 @@ Nach 8 und nach 31 Tagen das jeweils Älteste prüfen. Nach 8 Tagen reicht das J
 sudo journalctl | head -n 3
 sudo ls /var/log/goldstein/anmeldungen
 sudo sh -c 'head -q -n 1 /var/log/goldstein/sudo/sudo.log*'
-sudo wtmpdb last | tail -n 3
+sudo sh -c 'for f in /var/log/wtmp.db*; do wtmpdb last -f "$f" | tail -n 3; done'
 sudo lastlog2
 ```
+
+### Falls `sudo` nach der Einrichtung streikt
+
+Im SCP (bei Hetzner in der Cloud-Konsole) die Konsole öffnen, als `root` mit dem Passwort aus dem Passwort-Manager anmelden und die Ergänzung entfernen:
+
+```sh
+rm /etc/sudoers.d/91-goldstein-protokoll
+visudo -c
+```
+
+Danach fehlt die eigene Datei für `sudo`-Aufrufe. Ursache klären und `protokolle.sh` erneut ausführen.
 
 ## Website, Staging und TLS
 

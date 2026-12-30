@@ -73,15 +73,21 @@ sperren() {
 # Löscht abgelaufene Tagesdateien und alles, was nicht in die Ablage gehört.
 # Maßgeblich ist der Tag im Dateinamen, nicht das Änderungsdatum.
 aufraeumen() {
-  local grenze spaetestens pfad name fehler=0
+  local grenze spaetestens gedreht pfad name fehler=0
   install -d -m 0700 -o root -g root "$ablage" "$ziel" "${sudo_log%/*}" || return 1
   grenze="$(date -d '30 days ago' +%F)"
   spaetestens="$(date -d '5 minutes' +%F)"
+  # Gedrehte sudo-Dateien auch nach Alter, falls logrotate ausfällt. Sie enthalten
+  # einen Tag, mit 29 Tagen bleibt kein Eintrag länger als 31.
+  gedreht="$(date -d '29 days ago' +%s)"
   while IFS= read -r -d '' pfad; do
     name="${pfad#"$ablage"/}"
     case "$name" in
       anmeldungen | sudo | anmeldungen/.cursor | anmeldungen/.rotiert) continue ;;
-      sudo/sudo.log | sudo/sudo.log.[1-9] | sudo/sudo.log.[1-9][0-9]) continue ;;
+      sudo/sudo.log) continue ;;
+      sudo/sudo.log.[1-9] | sudo/sudo.log.[1-9][0-9])
+        (($(stat -c %Y "$pfad") > gedreht)) && continue
+        ;;
       anmeldungen/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].log)
         name="${name#anmeldungen/}"
         name="${name%.log}"
@@ -148,6 +154,8 @@ letzte_anmeldungen() {
   local db=/var/lib/lastlog/lastlog2.db konten konto
   [[ -e "$db" ]] || return 0
   chmod 0600 "$db" || return 1
+  # Ohne eine erste Anmeldung ist die Datenbank leer, lastlog2 scheiterte daran.
+  [[ -s "$db" ]] || return 0
   konten="$(lastlog2 --before 29 | awk 'NR > 1 { print $1 }')" || return 1
   for konto in $konten; do
     lastlog2 --clear --user "$konto" >/dev/null || return 1
@@ -165,6 +173,7 @@ $2 {
     rotate $(($3 - 1))
     maxage $3
     nocompress
+    nodateext
     create $4
 }
 EOF
@@ -195,6 +204,9 @@ sudo_protokoll() {
   cat >"$datei.neu" <<EOF
 Defaults logfile=$sudo_log
 Defaults log_year, loglinelen=0
+# Vorgabe, hier festgeschrieben: Lässt sich die Datei nicht schreiben, läuft
+# sudo trotzdem. Sonst sperrte eine volle Platte die Verwaltung aus.
+Defaults ignore_logfile_errors
 EOF
   visudo -cqf "$datei.neu"
   chmod 0440 "$datei.neu"
