@@ -287,7 +287,7 @@ Danach den Workflow „API deploy“ erneut starten.
 
 Das Journal enthält IP-Adressen, zum Beispiel aus SSH-Anmeldungen und Meldungen der Firewall. `grundeinrichtung.sh` begrenzt es auf rund 7 Tage (höchstens 8, weil journald ganze Tagesdateien löscht). Die Container schreiben nicht ins Journal. Ohne `sudo` zeigt `journalctl` diese Einträge nicht und wirkt leer.
 
-Bei einem Sicherheitsvorfall vor Ablauf der Frist nur die betroffenen Einträge exportieren, jeweils mit `--since <Beginn> --until <Ende>`: Dienst `sudo journalctl -u <Dienst>`, Firewall `sudo journalctl -k`, Rechteerhöhung `sudo journalctl -t sudo`. Die Ablage liegt außerhalb des Servers, verschlüsselt auf dem eigenen Rechner und außerhalb des Repos. Dazu vom Mac aus je Befehl und in eine neue Datei: `(umask 077; ssh -i ~/.ssh/goldstein_server "elhan@<IP>" '<Befehl>' | openssl enc -aes-256-cbc -md sha256 -pbkdf2 -iter 600000 -salt -out <neue-Datei>.enc)`. Die Datei einmal entschlüsseln und ansehen, nach der Klärung löschen.
+Bei einem Sicherheitsvorfall vor Ablauf der Frist nur die betroffenen Einträge exportieren, jeweils mit `--since <Beginn> --until <Ende>`: Dienst `sudo journalctl -u <Dienst>`, Firewall `sudo journalctl -k -b all`, Rechteerhöhung `sudo journalctl -t sudo`. Die Ablage liegt außerhalb des Servers, verschlüsselt auf dem eigenen Rechner und außerhalb des Repos. Dazu vom Mac aus je Befehl und in eine neue Datei: `(umask 077; ssh -i ~/.ssh/goldstein_server "elhan@<IP>" '<Befehl>' | openssl enc -aes-256-cbc -md sha256 -pbkdf2 -iter 600000 -salt -out <neue-Datei>.enc)`. Die Datei einmal entschlüsseln und ansehen, nach der Klärung löschen.
 
 ### Auf einem schon eingerichteten Server nachholen
 
