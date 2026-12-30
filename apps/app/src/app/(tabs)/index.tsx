@@ -189,15 +189,7 @@ function TodayBlock({
               onStart(null);
             }}
           />
-          <Button
-            label="Oder eine Routine anlegen"
-            variant="quiet"
-            role="link"
-            stretch
-            onPress={() => {
-              router.push('/routinen/neu');
-            }}
-          />
+          <Button label="Oder eine Routine anlegen" variant="quiet" stretch href="/routinen/neu" />
         </>
       ) : (
         <>

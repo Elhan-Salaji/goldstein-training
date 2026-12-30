@@ -4,9 +4,9 @@
  * Namensnennung (CC-BY-SA) in der Anleitung.
  */
 import type { ExerciseDetail, ExerciseStats, RoutineSummary, StatRange } from '@gt/contracts';
-import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { type Href, Link, router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Fragment, useCallback, useEffect, useState } from 'react';
-import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExerciseThumb } from '../../exercises/ExerciseSearch.tsx';
 import {
@@ -472,15 +472,11 @@ function GuideTab({ exercise }: { exercise: ExerciseDetail }) {
             </Text>
           )}
           {licenseUrl !== null && (
-            <Pressable
-              role="link"
-              style={styles.linkTarget}
-              onPress={() => {
-                void Linking.openURL(licenseUrl);
-              }}
-            >
-              <Text style={styles.link}>Lizenz ansehen</Text>
-            </Pressable>
+            <Link href={licenseUrl as Href} target="_blank" rel="noopener noreferrer" asChild>
+              <Pressable style={styles.linkTarget}>
+                <Text style={styles.link}>Lizenz ansehen</Text>
+              </Pressable>
+            </Link>
           )}
         </View>
       )}
