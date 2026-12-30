@@ -23,7 +23,7 @@ import {
 import { and, eq, isNull, type SQL, sql } from 'drizzle-orm';
 import type { Transaction } from '../db/client.ts';
 import { milestoneDefinition, personalRecord, userMilestone } from '../db/schema/index.ts';
-import { exerciseLabels } from '../exercises/repository.ts';
+import { canAccessExercise, exerciseLabels } from '../exercises/repository.ts';
 import { loadStats, TIME_ZONE, todayInBerlin } from './milestones.ts';
 import { loadSets } from './records.ts';
 
@@ -43,6 +43,7 @@ export async function exerciseStats(
   exerciseId: string,
   range: StatRange,
 ): Promise<ExerciseStats | null> {
+  if (!(await canAccessExercise(tx, userId, exerciseId))) return null;
   const label = (await exerciseLabels(tx, [exerciseId])).get(exerciseId);
   if (label === undefined) return null;
 
