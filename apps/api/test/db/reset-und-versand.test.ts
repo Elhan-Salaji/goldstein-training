@@ -312,6 +312,50 @@ describe.skipIf(!hasDatabase)('Links und Versand der Mails', () => {
     });
   });
 
+  describe('Sperre nach falschen Zwei-Faktor-Codes', () => {
+    it('behält Status und Code, an denen die App sie erkennt', async () => {
+      const { app, mailer, post } = await start(inlineOutbox);
+      const email = 'zweifaktor@example.org';
+      const { cookie } = await signUpAndIn(app, mailer.sent, email);
+      const enabled = await app.inject({
+        method: 'POST',
+        url: '/api/auth/two-factor/enable',
+        payload: { password: TEST_PASSWORD },
+        headers: { ...ORIGIN, cookie },
+      });
+      expect(enabled.statusCode).toBe(200);
+      // Ohne gültigen Code freischalten, es geht hier nur um falsche.
+      await t.admin.query('UPDATE "user" SET two_factor_enabled = true WHERE email = $1', [email]);
+      await t.admin.query(
+        'UPDATE two_factor SET verified = true WHERE user_id = (SELECT id FROM "user" WHERE email = $1)',
+        [email],
+      );
+      const challenge = async () => {
+        const response = await post('/sign-in/email', { email, password: TEST_PASSWORD });
+        return [response.headers['set-cookie'] ?? []]
+          .flat()
+          .map((value) => value.split(';')[0])
+          .join('; ');
+      };
+      const wrongCode = (pending: string) =>
+        app.inject({
+          method: 'POST',
+          url: '/api/auth/two-factor/verify-totp',
+          payload: { code: '000000' },
+          headers: { ...ORIGIN, cookie: pending },
+        });
+      // Je Anmeldung fünf Versuche, nach zehn Fehlern ist das Konto gesperrt.
+      let pending = '';
+      for (let i = 0; i < 10; i += 1) {
+        if (i % 5 === 0) pending = await challenge();
+        expect((await wrongCode(pending)).statusCode).toBe(401);
+      }
+      const locked = await wrongCode(await challenge());
+      expect(locked.statusCode).toBe(429);
+      expect(locked.json()).toMatchObject({ code: 'ACCOUNT_TEMPORARILY_LOCKED' });
+    });
+  });
+
   describe('Änderung des Kontos', () => {
     it('lässt nur den Namen zu', async () => {
       const { app, mailer } = await start(inlineOutbox);
