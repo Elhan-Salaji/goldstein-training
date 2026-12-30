@@ -1,11 +1,16 @@
 import { createServer, type Socket } from 'node:net';
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
-import { createSmtpMailer, MailError } from '../src/mail.ts';
+import { createSmtpMailer, MailError, SMTP_TIMEOUTS } from '../src/mail.ts';
 import { startSmtp } from './smtp.ts';
 
 const MAIL = { to: 'b@example.org', subject: 's', text: 't' };
-const SHORT = { connectionTimeout: 300, greetingTimeout: 300, socketTimeout: 300 };
+/**
+ * Stille doppelt so lang wie Verbindung und Begrüßung, wie in SMTP_TIMEOUTS. Bei
+ * gleichen Werten laufen beide Uhren zugleich ab, und der Zufall entscheidet, ob
+ * ein stummer Server als Begrüßungs- oder als unklares Stille-Limit gilt.
+ */
+const SHORT = { connectionTimeout: 300, greetingTimeout: 300, socketTimeout: 600 };
 
 const notSent = async (url: string, deadlineMs?: number) => {
   const mailer = createSmtpMailer(url, 'a@example.org', {
@@ -46,6 +51,12 @@ async function afterData(mode: 'cut' | 'mute') {
 }
 
 describe('Sicher nicht zugestellt', () => {
+  it('setzt voraus, dass Verbindung und Begrüßung vor der Stille ablaufen', () => {
+    const { connectionTimeout, greetingTimeout, socketTimeout } = SMTP_TIMEOUTS;
+    expect(socketTimeout).toBeGreaterThan(connectionTimeout);
+    expect(socketTimeout).toBeGreaterThan(greetingTimeout);
+  });
+
   it('gilt ohne Verbindung', async () => {
     expect(await notSent('smtp://127.0.0.1:1')).toBe(true);
   });
