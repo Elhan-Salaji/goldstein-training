@@ -56,6 +56,7 @@ Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b; für Reste nach der Kontolöschung lit. f (Trainingsverlauf anderer Nutzer)
 - **Empfänger:** netcup. Trainer nur nach Freigabe, dann auch Notizen (Tätigkeit 6). Community nur nach Einstellung und nie Notizen (Tätigkeit 7)
 - **Löschung:** bei Kontolöschung sofort. Ausnahme: Name, Typ und Zuordnung (Kategorie, Muskeln, Geräte) eigener Übungen, die in Routinen, Workouts oder Rekorden anderer stecken, bleiben ohne Bezug zum Konto, solange diese darauf verweisen (ADR 0019). Personenbezug im Namen entfernt der Betreiber auf Anfrage
+- **Speicher im Browser (Web-App):** nicht übertragener Entwurf eines laufenden Workouts samt Notizen im lokalen Speicher, an das Konto gebunden (§ 25 Abs. 2 Nr. 2 TDDDG). Löschung nach Übertragung, beim Abmelden, bei Kontolöschung und Kontowechsel, sonst beim nächsten Öffnen nach 7 Tagen
 
 ### 5. Körpermaße
 
