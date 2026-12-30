@@ -1,4 +1,4 @@
-/** Rückmeldung zu einer Meldung an der Stelle, an der gemeldet wurde. */
+/** Rückmeldung an der Stelle der Aktion, z. B. nach „Melden“ oder „Aufheben“. */
 import { useContext, useEffect, useRef } from 'react';
 import { Platform, View, type ViewInstance } from 'react-native';
 import { announce } from '../ui/a11y.ts';

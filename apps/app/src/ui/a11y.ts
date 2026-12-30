@@ -60,6 +60,19 @@ export function moveFocus(node: unknown): void {
   else AccessibilityInfo.sendAccessibilityEvent(node as ViewInstance, 'focus');
 }
 
+/**
+ * Merkt sich den Fokus vor einer Anfrage, die den Button sperrt. Schlägt sie
+ * fehl, stellt der Aufruf ihn im Browser wieder her.
+ */
+export function rememberFocus(): () => void {
+  const page = (globalThis as unknown as { document?: Page }).document;
+  const origin = Platform.OS === 'web' ? (page?.activeElement ?? null) : null;
+  return () => {
+    // Erst wenn der Button wieder frei ist.
+    setTimeout(() => origin?.focus(), 100);
+  };
+}
+
 interface PageNode {
   focus: () => void;
   getClientRects: () => { length: number };

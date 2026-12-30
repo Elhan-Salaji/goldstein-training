@@ -10,7 +10,8 @@ import { Button, Heading, Loading, Row, Screen } from '../../ui/components.tsx';
 import { SettledRows } from '../../ui/SettledRows.tsx';
 import { EmptyState, LoadError } from '../../ui/feedback.tsx';
 import { color, space, type } from '../../ui/theme.ts';
-import { moveFocus } from '../../ui/a11y.ts';
+import { ReportNotice } from '../../community/ReportNotice.tsx';
+import { moveFocus, rememberFocus } from '../../ui/a11y.ts';
 import { usePending } from '../../ui/use-pending.ts';
 
 export default function BansScreen() {
@@ -18,6 +19,7 @@ export default function BansScreen() {
   const [error, setError] = useState('');
   const heading = useRef<TextInstance>(null);
   const pending = usePending();
+  const [done, setDone] = useState('');
 
   const load = useCallback(async () => {
     setList(await network<Ban[]>('GET', '/admin/bans'));
@@ -29,17 +31,21 @@ export default function BansScreen() {
     });
   }, [load]);
 
-  const lift = (userId: string) => {
+  const lift = (userId: string, name: string) => {
+    const restoreFocus = rememberFocus();
     pending.run(userId, async () => {
       setError('');
+      setDone('');
       try {
         await network('DELETE', `/admin/bans/${userId}`);
         await load();
+        setDone(`Sperre von ${name} aufgehoben.`);
+        // Die Zeile verschwindet samt Button: Fokus auf die Überschrift.
+        moveFocus(heading.current);
       } catch (caught) {
         setError(errorText(caught));
+        restoreFocus();
       }
-      // Die Zeile verschwindet samt Button: Fokus auf die Überschrift.
-      moveFocus(heading.current);
     });
   };
 
@@ -68,6 +74,7 @@ export default function BansScreen() {
             : undefined
         }
       />
+      {done !== '' && <ReportNotice kind="success" text={done} />}
       <SettledRows count={list?.length}>
         {list === null ? (
           error === '' && <Loading />
@@ -92,7 +99,7 @@ export default function BansScreen() {
                     accessibilityLabel={`Sperre von ${name} aufheben`}
                     busy={pending.isPending(ban.user.userId)}
                     onPress={() => {
-                      lift(ban.user.userId);
+                      lift(ban.user.userId, name);
                     }}
                   />
                 </View>

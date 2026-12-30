@@ -4,12 +4,13 @@ import { Stack } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, type ViewInstance } from 'react-native';
 import { PersonRow } from '../../community/PersonRow.tsx';
+import { ReportNotice } from '../../community/ReportNotice.tsx';
 import { errorText, network } from '../../lib/api.ts';
 import { CardList } from '../../ui/Card.tsx';
 import { Body, Button, Loading, Screen } from '../../ui/components.tsx';
 import { SettledRows } from '../../ui/SettledRows.tsx';
 import { EmptyState, LoadError } from '../../ui/feedback.tsx';
-import { moveFocus } from '../../ui/a11y.ts';
+import { moveFocus, rememberFocus } from '../../ui/a11y.ts';
 import { usePending } from '../../ui/use-pending.ts';
 
 export default function BlockedScreen() {
@@ -17,6 +18,7 @@ export default function BlockedScreen() {
   const [error, setError] = useState('');
   const results = useRef<ViewInstance>(null);
   const pending = usePending();
+  const [done, setDone] = useState('');
 
   const load = useCallback(async () => {
     setList(await network<Person[]>('GET', '/blocks'));
@@ -28,17 +30,21 @@ export default function BlockedScreen() {
     });
   }, [load]);
 
-  const unblock = (userId: string) => {
+  const unblock = ({ userId, displayName }: Person) => {
+    const restoreFocus = rememberFocus();
     pending.run(userId, async () => {
       setError('');
+      setDone('');
       try {
         await network('DELETE', `/profiles/${userId}/block`);
         await load();
+        setDone(`Blockierung von ${displayName} aufgehoben.`);
+        // Die Zeile verschwindet samt Button: Fokus auf die Liste.
+        moveFocus(results.current);
       } catch (caught) {
         setError(errorText(caught));
+        restoreFocus();
       }
-      // Die Zeile verschwindet samt Button: Fokus auf die Liste.
-      moveFocus(results.current);
     });
   };
 
@@ -59,7 +65,13 @@ export default function BlockedScreen() {
             : undefined
         }
       />
-      <View ref={results} {...({ tabIndex: -1 } as object)}>
+      {done !== '' && <ReportNotice kind="success" text={done} />}
+      <View
+        ref={results}
+        role="group"
+        aria-label="Blockierte Personen"
+        {...({ tabIndex: -1 } as object)}
+      >
         <SettledRows count={list?.length}>
           {list === null ? (
             error === '' && <Loading />
@@ -75,7 +87,7 @@ export default function BlockedScreen() {
                     accessibilityLabel={`Blockierung von ${person.displayName} aufheben`}
                     busy={pending.isPending(person.userId)}
                     onPress={() => {
-                      unblock(person.userId);
+                      unblock(person);
                     }}
                   />
                 </PersonRow>

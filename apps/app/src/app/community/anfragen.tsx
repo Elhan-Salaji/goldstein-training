@@ -4,12 +4,13 @@ import { Stack } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, type ViewInstance } from 'react-native';
 import { PersonRow } from '../../community/PersonRow.tsx';
+import { ReportNotice } from '../../community/ReportNotice.tsx';
 import { errorText, network } from '../../lib/api.ts';
 import { CardList } from '../../ui/Card.tsx';
 import { berlinDay, formatShortDay } from '../../lib/format.ts';
 import { Button, Loading, Screen } from '../../ui/components.tsx';
 import { SettledRows } from '../../ui/SettledRows.tsx';
-import { moveFocus } from '../../ui/a11y.ts';
+import { moveFocus, rememberFocus } from '../../ui/a11y.ts';
 import { ConfirmPanel, EmptyState, LoadError } from '../../ui/feedback.tsx';
 import { useConfirm } from '../../ui/use-confirm.ts';
 import { usePending } from '../../ui/use-pending.ts';
@@ -20,6 +21,7 @@ export default function RequestsScreen() {
   const confirm = useConfirm((request: FollowRequest) => request.userId);
   const results = useRef<ViewInstance>(null);
   const pending = usePending();
+  const [done, setDone] = useState('');
 
   const load = useCallback(async () => {
     setList(await network<FollowRequest[]>('GET', '/follow-requests'));
@@ -31,17 +33,21 @@ export default function RequestsScreen() {
     });
   }, [load]);
 
-  const decide = (userId: string, action: 'accept' | 'decline') => {
+  const decide = ({ userId, displayName }: FollowRequest, action: 'accept' | 'decline') => {
+    const restoreFocus = rememberFocus();
     pending.run(userId, async () => {
       setError('');
+      setDone('');
       try {
         await network('POST', `/follow-requests/${userId}/${action}`);
         await load();
+        setDone(`Anfrage von ${displayName} ${action === 'accept' ? 'angenommen' : 'abgelehnt'}.`);
+        // Die Zeile verschwindet samt Button: Fokus auf die Liste.
+        moveFocus(results.current);
       } catch (caught) {
         setError(errorText(caught));
+        restoreFocus();
       }
-      // Die Zeile verschwindet samt Button: Fokus auf die Liste.
-      moveFocus(results.current);
     });
   };
 
@@ -69,16 +75,17 @@ export default function RequestsScreen() {
           cancelLabel="Behalten"
           onConfirm={() => {
             if (confirm.target === null) return;
-            const { userId } = confirm.target;
+            const target = confirm.target;
             confirm.done();
             // Die Rückfrage verschwindet: Fokus auf die Liste.
             moveFocus(results.current);
-            decide(userId, 'decline');
+            decide(target, 'decline');
           }}
           onCancel={confirm.cancel}
         />
       )}
-      <View ref={results} {...({ tabIndex: -1 } as object)}>
+      {done !== '' && <ReportNotice kind="success" text={done} />}
+      <View ref={results} role="group" aria-label="Anfragen" {...({ tabIndex: -1 } as object)}>
         <SettledRows count={list?.length}>
           {list === null ? (
             error === '' && <Loading />
@@ -98,7 +105,7 @@ export default function RequestsScreen() {
                       accessibilityLabel={`Anfrage von ${request.displayName} annehmen`}
                       busy={pending.isPending(request.userId)}
                       onPress={() => {
-                        decide(request.userId, 'accept');
+                        decide(request, 'accept');
                       }}
                     />
                     <Button
