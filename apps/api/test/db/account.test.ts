@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { mediaCleanup } from '../../src/account/cleanup.ts';
 import { buildApp } from '../../src/app.ts';
+import { inlineOutbox } from '../../src/outbox.ts';
 import { createAuth } from '../../src/auth/auth.ts';
 import { MemoryMailer } from '../../src/mail.ts';
 import { MemoryStorage } from '../../src/media/storage.ts';
@@ -87,6 +88,7 @@ describe.skipIf(!hasDatabase)('Konto: Export und Löschen', () => {
       db: t.auth.db,
       mailer,
       rateLimit: false,
+      outbox: inlineOutbox,
       accountCleanup: mediaCleanup(t.api.db, storage),
     });
     app = await buildApp({

@@ -139,6 +139,7 @@ export const trainerFeedback = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    index().on(table.workoutId),
     foreignKey({
       columns: [table.workoutId, table.clientId],
       foreignColumns: [workout.id, workout.userId],

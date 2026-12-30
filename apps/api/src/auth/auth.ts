@@ -14,7 +14,8 @@ import { sql } from 'drizzle-orm';
 import { twoFactor as twoFactorPlugin } from 'better-auth/plugins/two-factor';
 import type { Config } from '../config.ts';
 import type { Database } from '../db/client.ts';
-import { authLog } from '../log.ts';
+import { authLog, logError } from '../log.ts';
+import { createOutbox, type Outbox } from '../outbox.ts';
 import {
   account,
   auditLog,
@@ -24,7 +25,7 @@ import {
   user,
   verification,
 } from '../db/schema/index.ts';
-import { greeting, type Mailer, type MailMessage } from '../mail.ts';
+import { greeting, MailError, type Mailer, type MailMessage } from '../mail.ts';
 import { createMailLimit, type MailKind } from './mail-limit.ts';
 import { hashPassword, verifyPassword } from './password.ts';
 
@@ -33,6 +34,9 @@ export const CLIENT_IP_HEADER = 'x-gt-client-ip';
 
 const MINUTE = 60;
 const DAY = 24 * 60 * MINUTE;
+
+// Feste Adresse wie in community/notices.ts, eine Variable dafür gibt es nicht.
+const PRIVACY_URL = 'https://goldsteinpt.de/datenschutzerklarung/';
 
 export interface AuthDependencies {
   config: Config;
@@ -43,6 +47,8 @@ export interface AuthDependencies {
   rateLimit?: boolean;
   /** Aufräumen außerhalb der Datenbank beim Löschen eines Kontos (z. B. Bilddateien). */
   accountCleanup?: AccountCleanup;
+  /** Versand der Mails. Ohne Angabe neben der Anfrage. */
+  outbox?: Outbox;
 }
 
 export interface AccountCleanup {
@@ -58,6 +64,7 @@ export function createAuth({
   mailer,
   rateLimit: limit = true,
   accountCleanup,
+  outbox = createOutbox(),
 }: AuthDependencies) {
   const ipHash = (ip: string | null | undefined): string | null =>
     ip
@@ -81,10 +88,32 @@ export function createAuth({
     });
   };
 
-  const mailAllowed = createMailLimit(db, config.BETTER_AUTH_SECRET);
+  const reserveMail = createMailLimit(db, config.BETTER_AUTH_SECRET);
   // Über dem Limit passiert nichts, die Antwort nach außen bleibt dieselbe.
-  const sendLimited = async (kind: MailKind, mail: MailMessage): Promise<void> => {
-    if (await mailAllowed(kind, mail.to)) await mailer.send(mail);
+  const deliver = (mail: MailMessage, kind?: MailKind): Promise<void> =>
+    outbox.run(async () => {
+      const release = kind === undefined ? undefined : await reserveMail(kind, mail.to);
+      if (release === null) return;
+      try {
+        await mailer.send(mail);
+      } catch (error) {
+        // Nur zurückzählen, wenn sicher nichts ankam, sonst hebt jeder Abbruch
+        // nach der Übergabe die Grenze auf.
+        if (error instanceof MailError && error.notSent) {
+          await release?.().catch((failed: unknown) => {
+            logError('Mail-Zähler nicht zurückgesetzt', failed);
+          });
+        }
+        throw error;
+      }
+    });
+  // Das Ziel des Links legt der Server fest, nicht wer die Mail anfordert: Jede
+  // Mail führt in die App, und im Link steht kein fremder Text.
+  const appUrl = (config.WEB_APP_URL ?? `${config.WEB_ORIGINS[0] ?? ''}/app`).replace(/\/$/, '');
+  const toApp = (link: string, path: string): string => {
+    const url = new URL(link);
+    url.searchParams.set('callbackURL', `${appUrl}${path}`);
+    return url.href;
   };
   // Eine unbestätigte Adresse kann fremd sein: dort kein frei gewählter Name.
   const greetingFor = (u: { name: string; emailVerified: boolean }) =>
@@ -125,20 +154,26 @@ export function createAuth({
       revokeSessionsOnPasswordReset: true,
       resetPasswordTokenExpiresIn: 60 * MINUTE,
       sendResetPassword: ({ user: u, url }) =>
-        sendLimited('passwort', {
-          to: u.email,
-          subject: 'Passwort zurücksetzen',
-          text: `${greetingFor(u)}\n\nüber diesen Link setzt du ein neues Passwort für Goldstein Training:\n${url}\n\nDer Link gilt eine Stunde. Wenn du das nicht angefordert hast, ignoriere diese Mail. Dein Passwort bleibt dann unverändert.\n\nGoldstein Personal Training`,
-        }),
+        deliver(
+          {
+            to: u.email,
+            subject: 'Passwort zurücksetzen',
+            text: `${greetingFor(u)}\n\nüber diesen Link setzt du ein neues Passwort für Goldstein Training:\n${toApp(url, '/passwort-neu')}\n\nDer Link gilt eine Stunde. Wenn du das nicht angefordert hast, ignoriere diese Mail. Dein Passwort bleibt dann unverändert.\n\nGoldstein Personal Training`,
+          },
+          'passwort',
+        ),
       onPasswordReset: ({ user: u }) => audit('passwort_zurueckgesetzt', u.id),
       // Registrierung mit bekannter Adresse: gleiche Antwort wie bei neuer Adresse,
       // der Inhaber bekommt einen Hinweis statt einer zweiten Bestätigung.
       onExistingUserSignUp: ({ user: u }) =>
-        sendLimited('konto-vorhanden', {
-          to: u.email,
-          subject: 'Du hast schon ein Konto',
-          text: `${greetingFor(u)}\n\njemand wollte mit deiner E-Mail-Adresse ein neues Konto bei Goldstein Training anlegen. Du hast schon eins. Wenn du dein Passwort vergessen hast, setze es in der App zurück.\n\nGoldstein Personal Training`,
-        }),
+        deliver(
+          {
+            to: u.email,
+            subject: 'Du hast schon ein Konto',
+            text: `${greetingFor(u)}\n\njemand wollte mit deiner E-Mail-Adresse ein neues Konto bei Goldstein Training anlegen. Du hast schon eins. Wenn du dein Passwort vergessen hast, setze es in der App zurück.\n\nGoldstein Personal Training`,
+          },
+          'konto-vorhanden',
+        ),
     },
     emailVerification: {
       sendOnSignUp: true,
@@ -147,11 +182,14 @@ export function createAuth({
       autoSignInAfterVerification: false,
       expiresIn: 60 * MINUTE,
       sendVerificationEmail: ({ user: u, url }) =>
-        sendLimited('bestaetigung', {
-          to: u.email,
-          subject: 'Bitte bestätige deine E-Mail-Adresse',
-          text: `${greetingFor(u)}\n\nbitte bestätige deine E-Mail-Adresse für Goldstein Training:\n${url}\n\nDer Link gilt eine Stunde. Wenn du dich nicht registriert hast, ignoriere diese Mail.\n\nGoldstein Personal Training`,
-        }),
+        deliver(
+          {
+            to: u.email,
+            subject: 'Bitte bestätige deine E-Mail-Adresse',
+            text: `${greetingFor(u)}\n\nbitte bestätige deine E-Mail-Adresse für Goldstein Training:\n${toApp(url, '/e-mail-bestaetigt')}\n\nDer Link gilt eine Stunde. Wenn du dich nicht registriert hast, hat jemand anderes deine Adresse angegeben. Ignoriere diese Mail dann, wir löschen das Konto nach sieben Tagen. Mehr zum Datenschutz: ${PRIVACY_URL}\n\nGoldstein Personal Training`,
+          },
+          'bestaetigung',
+        ),
     },
     user: {
       // Konto löschen in der App (Store-Pflicht, Art. 17 DSGVO). Mit Passwort oder
@@ -165,7 +203,7 @@ export function createAuth({
         afterDelete: async (u) => {
           await accountCleanup?.after(u.id);
           await audit('konto_geloescht', u.id);
-          await mailer.send({
+          await deliver({
             to: u.email,
             subject: 'Dein Konto wurde gelöscht',
             text: `${greeting(u.name)}\n\ndein Konto bei Goldstein Training und alle Trainingsdaten wurden gelöscht. Wenn du das nicht warst, melde dich bitte unter info@goldsteinpt.de.\n\nGoldstein Personal Training`,
@@ -184,6 +222,10 @@ export function createAuth({
       storage: 'database',
       window: MINUTE,
       max: 30,
+      // Jede Registrierung schickt eine Mail an eine fremde oder eigene Adresse.
+      customRules: {
+        '/sign-up/email': { window: MINUTE, max: config.SIGN_UP_LIMIT_PER_MINUTE },
+      },
     },
     hooks: {
       // Vor der Route, nicht erst beim Speichern: Bei bekannter Adresse legt die
@@ -191,6 +233,13 @@ export function createAuth({
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path !== '/sign-up/email' && ctx.path !== '/update-user') return;
         const body = ctx.body as { name?: unknown } | undefined;
+        // Über die API lässt sich nur der Name ändern, nicht etwa image.
+        if (ctx.path === '/update-user' && Object.keys(body ?? {}).some((key) => key !== 'name')) {
+          throw new APIError('BAD_REQUEST', {
+            message: 'Nur der Name lässt sich ändern.',
+            code: 'FIELD_NOT_ALLOWED',
+          });
+        }
         if (body?.name === undefined) return;
         const name = userNameSchema.safeParse(body.name);
         if (!name.success) {

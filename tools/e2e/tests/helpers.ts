@@ -40,7 +40,7 @@ export async function confirmedAccount(name: string): Promise<Account> {
       body: JSON.stringify({ ...account, callbackURL: `${APP_ORIGIN}/app/` }),
     });
   let response = await register();
-  // Better Auth lässt wenige Registrierungen pro 10 s zu. Parallele Tests warten kurz.
+  // Die API begrenzt Registrierungen je IP (ci.sh setzt die Grenze hoch). Bei 429 warten.
   for (let attempt = 0; response.status === 429 && attempt < 5; attempt += 1) {
     await pauseForLimit(response);
     response = await register();
