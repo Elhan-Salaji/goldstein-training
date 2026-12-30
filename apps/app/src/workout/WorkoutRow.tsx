@@ -3,7 +3,7 @@ import type { WorkoutSummary } from '@gt/contracts';
 import { type Href, router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { berlinDay, countLabel, formatKg, formatMinutes, formatShortDay } from '../lib/format.ts';
-import { ListRow } from '../ui/Card.tsx';
+import { keepUnits, ListRow } from '../ui/Card.tsx';
 import { Badge } from '../ui/feedback.tsx';
 
 export function WorkoutRow({
@@ -23,7 +23,7 @@ export function WorkoutRow({
     <ListRow
       role="link"
       title={workout.name}
-      meta={meta.join(' · ')}
+      meta={keepUnits(meta.join(' · '))}
       onPress={() => {
         router.push(href);
       }}
