@@ -55,6 +55,10 @@ export default function ExerciseScreen() {
   const [range, setRange] = useState<StatRange>('3m');
   const [tab, setTab] = useState<Tab>('progress');
   const [error, setError] = useState('');
+  // Ladefehler getrennt von Fehlern einer Aktion: Nur sie lassen sich neu versuchen.
+  const [loadError, setLoadError] = useState('');
+  const [statsError, setStatsError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const [picking, setPicking] = useState(false);
   const [notice, setNotice] = useState('');
   const [menu, setMenu] = useState(false);
@@ -65,37 +69,58 @@ export default function ExerciseScreen() {
   // Bei jedem Fokus neu laden, z. B. nach dem Bearbeiten einer eigenen Übung (#143).
   useFocusEffect(
     useCallback(() => {
+      setLoadError('');
       Promise.all([api<ExerciseDetail>('GET', `/exercises/${id}`), metricsByType()])
         .then(([detail, types]) => {
           setExercise(detail);
           setByType(types);
         })
         .catch((caught: unknown) => {
-          setError(errorText(caught));
+          setLoadError(errorText(caught));
         });
-    }, [id]),
+      // `attempt` lädt nach „Erneut versuchen“ noch einmal.
+    }, [id, attempt]),
   );
 
   useEffect(() => {
     // Späte Antworten für einen anderen Zeitraum verwerfen (#165).
     let current = true;
+    setStatsError('');
     api<ExerciseStats>('GET', `/stats/exercises/${id}?range=${range}`)
       .then((loaded) => {
         if (current) setStats(loaded);
       })
       .catch((caught: unknown) => {
-        if (current) setError(errorText(caught));
+        if (current) setStatsError(errorText(caught));
       });
     return () => {
       current = false;
     };
-  }, [id, range]);
+  }, [id, range, attempt]);
+
+  const back = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/uebungen');
+  };
+
+  const retry = () => {
+    setAttempt((count) => count + 1);
+  };
 
   if (exercise === null) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>
         <Stack.Screen options={{ headerShown: false }} />
-        {error === '' ? <Loading /> : <LoadError message={error} />}
+        <ScreenHeader title="Übung" onBack={back} />
+        {loadError === '' ? (
+          <Loading />
+        ) : (
+          <View style={styles.main}>
+            <View style={styles.column}>
+              <LoadError message={loadError} onRetry={retry} />
+            </View>
+          </View>
+        )}
       </View>
     );
   }
@@ -138,10 +163,7 @@ export default function ExerciseScreen() {
         title={exercise.name}
         subtitle={subtitle}
         leading={<ExerciseThumb path={exercise.thumbnail} />}
-        onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.replace('/uebungen');
-        }}
+        onBack={back}
         action={
           <>
             <IconButton
@@ -206,10 +228,12 @@ export default function ExerciseScreen() {
         contentContainerStyle={styles.main}
       >
         <View style={styles.column}>
+          <LoadError message={loadError || statsError} onRetry={retry} />
           <LoadError message={error} />
           {tab === 'progress' && (
             <ProgressTab
               stats={stats}
+              failed={statsError !== ''}
               range={range}
               onRange={setRange}
               onHistory={() => {
@@ -218,7 +242,9 @@ export default function ExerciseScreen() {
               byType={byType}
             />
           )}
-          {tab === 'history' && <HistoryTab stats={stats} byType={byType} />}
+          {tab === 'history' && (
+            <HistoryTab stats={stats} failed={statsError !== ''} byType={byType} />
+          )}
           {tab === 'guide' && <GuideTab exercise={exercise} />}
         </View>
       </ScrollView>
@@ -242,6 +268,7 @@ export default function ExerciseScreen() {
         }}
         onPick={(routine) => {
           setPicking(false);
+          setError('');
           appendToRoutine(routine.id, exercise.id)
             .then(() => {
               setNotice(`Zu „${routine.name}“ hinzugefügt.`);
@@ -257,18 +284,21 @@ export default function ExerciseScreen() {
 
 function ProgressTab({
   stats,
+  failed,
   range,
   onRange,
   onHistory,
   byType,
 }: {
   stats: ExerciseStats | null;
+  /** Neben der Fehlermeldung dreht sich nichts. */
+  failed: boolean;
   range: StatRange;
   onRange: (range: StatRange) => void;
   onHistory: () => void;
   byType: MetricsByType;
 }) {
-  if (stats === null) return <Loading />;
+  if (stats === null) return failed ? null : <Loading />;
   const tiles = recordTiles(stats);
   const metric = chartMetric(stats.exerciseType);
   const points = metric === null ? [] : chartPoints(stats.series, metric, range === '1m');
@@ -294,6 +324,7 @@ function ProgressTab({
               <StatTile
                 key={tile.type}
                 label={RECORD_LABELS[tile.type]}
+                {...(tile.type === 'most_reps' ? { shortLabel: 'Meiste Wdh.' } : {})}
                 value={formatRecordValue(tile.type, tile.value)}
                 comparison={`${formatDayMonth(tile.day)}${tile.fresh ? ' · neu' : ''}`}
               />
@@ -352,8 +383,16 @@ function ProgressTab({
   );
 }
 
-function HistoryTab({ stats, byType }: { stats: ExerciseStats | null; byType: MetricsByType }) {
-  if (stats === null) return <Loading />;
+function HistoryTab({
+  stats,
+  failed,
+  byType,
+}: {
+  stats: ExerciseStats | null;
+  failed: boolean;
+  byType: MetricsByType;
+}) {
+  if (stats === null) return failed ? null : <Loading />;
   if (stats.sessions.length === 0) {
     return <EmptyState icon="history">Noch keine Einheiten mit dieser Übung.</EmptyState>;
   }
@@ -406,11 +445,15 @@ function GuideTab({ exercise }: { exercise: ExerciseDetail }) {
         <View style={styles.block}>
           <Label>Muskeln</Label>
           {exercise.primaryMuscles.length > 0 && (
-            <Body>Primär: {exercise.primaryMuscles.map((muscle) => muscle.name).join(', ')}</Body>
+            <Body>
+              {exercise.primaryMuscles.length === 1 ? 'Hauptmuskel' : 'Hauptmuskeln'}:{' '}
+              {exercise.primaryMuscles.map((muscle) => muscle.name).join(', ')}
+            </Body>
           )}
           {exercise.secondaryMuscles.length > 0 && (
             <Body muted>
-              Sekundär: {exercise.secondaryMuscles.map((muscle) => muscle.name).join(', ')}
+              {exercise.secondaryMuscles.length === 1 ? 'Hilfsmuskel' : 'Hilfsmuskeln'}:{' '}
+              {exercise.secondaryMuscles.map((muscle) => muscle.name).join(', ')}
             </Body>
           )}
         </View>
@@ -456,17 +499,20 @@ function RoutinePicker({
 }) {
   const [list, setList] = useState<RoutineSummary[] | null>(null);
   const [error, setError] = useState('');
-  useEffect(() => {
-    if (!visible) return;
+  const load = useCallback(() => {
+    setError('');
     api<RoutineSummary[]>('GET', '/routines')
       .then(setList)
       .catch((caught: unknown) => {
         setError(errorText(caught));
       });
-  }, [visible]);
+  }, []);
+  useEffect(() => {
+    if (visible) load();
+  }, [visible, load]);
   return (
     <Sheet visible={visible} title="Zu welcher Routine?" animation="fade" onClose={onClose}>
-      <LoadError message={error} />
+      <LoadError message={error} onRetry={load} />
       {list === null ? (
         error === '' && <Loading />
       ) : list.length === 0 ? (
