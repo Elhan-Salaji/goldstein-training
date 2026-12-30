@@ -11,8 +11,12 @@ export interface FieldError {
 }
 
 /** 400 mit Feldfehlern, die erst die Datenbank erkennt (z. B. Übung nicht sichtbar). */
-export function fieldErrors(reply: FastifyReply, fields: FieldError[]): FastifyReply {
-  return reply.code(400).send({ error: 'Ungültige Eingabe', fields });
+export function fieldErrors(
+  reply: FastifyReply,
+  fields: FieldError[],
+  error = 'Ungültige Eingabe',
+): FastifyReply {
+  return reply.code(400).send({ error, fields });
 }
 
 export function parseOr400<S extends z.ZodType>(
@@ -39,3 +43,5 @@ export function pgErrorCode(error: unknown): string | undefined {
 }
 
 export const PG_FOREIGN_KEY_VIOLATION = '23503';
+/** Von Rechten oder einer RLS-Policy abgelehnt. */
+export const PG_INSUFFICIENT_PRIVILEGE = '42501';

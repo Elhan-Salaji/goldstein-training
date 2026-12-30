@@ -516,6 +516,44 @@ export async function exerciseLabels(
   return labels;
 }
 
+/**
+ * Typ fremder Übungen, die in eigenen Routinen oder Workouts stecken (Übung des
+ * Trainers, ausgeblendete Katalog-Übung). Die Zeilen selbst bleiben für die RLS
+ * unsichtbar: nicht in der Übungsliste, nicht änderbar.
+ */
+export async function ownExerciseTypes(
+  tx: Transaction,
+  ids: readonly string[],
+): Promise<{ id: string; exerciseType: string }[]> {
+  if (ids.length === 0) return [];
+  const result = await tx.execute<{ id: string; exercise_type: string }>(
+    sql`select id, exercise_type from app.own_exercise_types(${`{${ids.join(',')}}`}::uuid[])`,
+  );
+  return result.rows.map((row) => ({ id: row.id, exerciseType: row.exercise_type }));
+}
+
+/**
+ * Darf userId eine Übung per ID ansprechen? Ja, wenn die RLS sie zeigt (eigene,
+ * gemeinsame) oder sie in eigenen Daten oder denen eines Kunden steckt. Name und
+ * Typ aus exerciseLabels() reichen dafür nicht: Die gibt es für jedes sichtbare
+ * Workout, auch von Fremden.
+ */
+export async function canAccessExercise(
+  tx: Transaction,
+  userId: string,
+  id: string,
+): Promise<boolean> {
+  // Die Community-Policy zeigt auch fremde Zeilen, daher die Bedingung auf user_id.
+  const mine = sql`deleted_at is null
+    and (user_id = ${userId}::uuid or app.is_active_trainer_of(user_id))`;
+  const found = await tx.execute(sql`
+    select 1 from exercise where id = ${id}::uuid
+    union all select 1 from workout_exercise where exercise_id = ${id}::uuid and ${mine}
+    union all select 1 from routine_exercise where exercise_id = ${id}::uuid and ${mine}
+    limit 1`);
+  return found.rows.length > 0;
+}
+
 /** Favorit setzen oder entfernen. false, wenn die Übung nicht sichtbar ist. */
 export async function setFavorite(
   tx: Transaction,
