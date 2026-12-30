@@ -5,6 +5,7 @@
  */
 import { HEALTH_DATA_CONSENT, TRAINER_SHARING_CONSENT } from '@gt/contracts';
 import type { FastifyInstance } from 'fastify';
+import { createHmac } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.ts';
 import { createAuth } from '../../src/auth/auth.ts';
@@ -29,8 +30,29 @@ interface Person {
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-/** Bleiben nach der Löschung mit Frist: Protokoll ein Jahr, Einmal-Token bis zum Ablauf. */
-const KEPT_WITH_DEADLINE = ['audit_log', 'verification'];
+const cookiesOf = (response: { headers: Record<string, unknown> }): string =>
+  [response.headers['set-cookie'] ?? []]
+    .flat()
+    .map((value) => String(value).split(';')[0] ?? '')
+    .filter((value) => !value.endsWith('='))
+    .join('; ');
+
+/** TOTP nach RFC 6238, wie ihn eine Authenticator-App rechnet. */
+const totp = (secret: string): string => {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const bits = [...secret.replace(/=+$/, '')]
+    .map((char) => alphabet.indexOf(char).toString(2).padStart(5, '0'))
+    .join('');
+  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((byte) => Number.parseInt(byte, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const hash = createHmac('sha1', key).update(counter).digest();
+  const offset = (hash.at(-1) ?? 0) & 15;
+  return String((hash.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0');
+};
+
+/** Bleibt nach der Löschung mit Frist: das Protokoll, ein Jahr. */
+const KEPT_WITH_DEADLINE = ['audit_log'];
 
 describe.skipIf(!hasDatabase)('Konto löschen', () => {
   let t: TestDatabase;
@@ -199,7 +221,11 @@ describe.skipIf(!hasDatabase)('Konto löschen', () => {
     });
     await ok(client, 'DELETE', `/workouts/${next.id}`);
     const json = await ok(client, 'GET', '/account/export');
-    expect(json.body).toContain(used);
+    expect(json.json<{ data: { referenced_exercise: unknown[] } }>().data).toMatchObject({
+      referenced_exercise: [
+        { exercise_id: used, name: 'Trainerzug', exercise_type: 'weight_reps' },
+      ],
+    });
     const csv = await ok(client, 'GET', '/account/export/workouts.csv');
     expect(csv.body).toContain('Trainerzug');
   };
@@ -259,6 +285,45 @@ describe.skipIf(!hasDatabase)('Konto löschen', () => {
     });
     expect(patched.statusCode).toBe(404);
     expect((await call(other, 'GET', `/stats/exercises/${seen.used}`)).statusCode).toBe(404);
+  });
+
+  it('die verwaiste Zeile lässt sich auch als Eigentümer nicht wiederbeleben', async () => {
+    const seen = await coached();
+    await expectGone(seen.trainer);
+    for (const change of [`status = 'active'`, 'deleted_at = NULL', `source = 'admin'`]) {
+      await expect(
+        t.admin.query(`UPDATE exercise SET ${change} WHERE id = $1`, [seen.used]),
+        change,
+      ).rejects.toMatchObject({ code: '23514' });
+    }
+  });
+
+  it('mit Zwei-Faktor und vertrautem Gerät bleibt kein Einmal-Token zurück', async () => {
+    const who = await person();
+    const enabled = await ok(who, 'POST', '/api/auth/two-factor/enable', {
+      password: TEST_PASSWORD,
+    });
+    const secret = new URL(enabled.json<{ totpURI: string }>().totpURI).searchParams.get('secret');
+    await ok(who, 'POST', '/api/auth/two-factor/verify-totp', { code: totp(secret ?? '') });
+    const signIn = await app.inject({
+      method: 'POST',
+      url: '/api/auth/sign-in/email',
+      payload: { email: who.email, password: TEST_PASSWORD },
+      headers: ORIGIN,
+    });
+    const verified = await app.inject({
+      method: 'POST',
+      url: '/api/auth/two-factor/verify-totp',
+      payload: { code: totp(secret ?? ''), trustDevice: true },
+      headers: { ...ORIGIN, cookie: cookiesOf(signIn) },
+    });
+    expect(verified.statusCode, verified.body).toBe(200);
+    const before = await t.admin.query(
+      'SELECT 1 FROM verification WHERE position($1 IN value) > 0',
+      [who.id],
+    );
+    expect(before.rowCount).toBeGreaterThan(0);
+    await expectGone({ ...who, cookie: cookiesOf(verified) });
   });
 
   it('Trainer nach beendeter Betreuung', async () => {

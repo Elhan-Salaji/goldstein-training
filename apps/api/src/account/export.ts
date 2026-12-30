@@ -65,6 +65,18 @@ export async function exportJson(tx: Transaction, userId: string): Promise<objec
     where e.owner_id = ${userId} and e.deleted_at is null`);
   data['exercise_translation'] = translations.rows.map((entry) => entry.row);
 
+  // Name und Typ fremder Übungen in eigenen Routinen und Workouts (Trainer,
+  // gelöschtes Konto, Katalog), sonst stünden dort nur Kennungen.
+  const referenced = await tx.execute<{ row: Record<string, unknown> }>(sql`
+    select jsonb_build_object('exercise_id', l.id, 'name', l.name,
+                              'exercise_type', l.exercise_type) as row
+    from app.shared_exercise_labels(array(
+      select exercise_id from workout_exercise where user_id = ${userId}
+      union select exercise_id from routine_exercise where user_id = ${userId}
+    )) l
+    where not exists (select 1 from exercise e where e.id = l.id and e.owner_id = ${userId})`);
+  data['referenced_exercise'] = referenced.rows.map((entry) => entry.row);
+
   return {
     format: 'goldstein-training-export',
     version: 1,
