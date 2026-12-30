@@ -79,7 +79,7 @@ export function OwnExerciseForm({
           label: muscle.name,
           section: section.title,
         };
-        if (primaryNote && form.primaryMuscles.includes(muscle.id)) choice.note = 'primär';
+        if (primaryNote && form.primaryMuscles.includes(muscle.id)) choice.note = 'Hauptmuskel';
         return choice;
       }),
     );

@@ -17,9 +17,9 @@ test('Eigene Übung anlegen, bearbeiten und löschen (#143)', async ({ page }) =
   await visible(page.getByRole('button', { name: 'Hauptmuskel: Wählen' })).click();
   await visible(page.getByRole('radio', { name: 'Seitliche Schulter' })).click();
   await visible(page.getByRole('button', { name: 'Hilfsmuskeln: Wählen (optional)' })).click();
-  // Der primäre Muskel ist hier nicht wählbar.
+  // Der Hauptmuskel ist hier nicht wählbar.
   await expect(
-    visible(page.getByRole('checkbox', { name: 'Seitliche Schulter (primär)' })),
+    visible(page.getByRole('checkbox', { name: 'Seitliche Schulter (Hauptmuskel)' })),
   ).toBeDisabled();
   await visible(page.getByRole('checkbox', { name: 'Hintere Schulter' })).click();
   await visible(page.getByRole('checkbox', { name: 'Oberer Rücken' })).click();
