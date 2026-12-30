@@ -3,6 +3,7 @@
  */
 import type { FeatureState } from '@gt/contracts';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
+import { Modal, StyleSheet, View } from 'react-native';
 import {
   pauseOffline,
   pendingChanges,
@@ -10,7 +11,9 @@ import {
   stopOffline,
   syncNow,
 } from '../offline/runtime';
-import { clearDrafts } from '../workout/saving.ts';
+import { ConfirmPanel } from '../ui/feedback.tsx';
+import { color, layout, space } from '../ui/theme.ts';
+import { claimDrafts, clearDrafts, dropExpiredDrafts, sendDrafts } from '../workout/saving.ts';
 import { api, ApiError } from './api.ts';
 import { clearLastUser, clearSessionToken, lastUser, saveLastUser, sessionToken } from './token.ts';
 
@@ -36,11 +39,16 @@ const SessionContext = createContext<Session | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
 
+  // Offene Rückfrage vor dem Abmelden; die Funktion nimmt die Antwort an.
+  const [answer, setAnswer] = useState<((signOut: boolean) => void) | null>(null);
+
   const refresh = useCallback(async (): Promise<Me | null> => {
+    dropExpiredDrafts();
     try {
       const loaded = await api<Me>('GET', '/me');
       await saveLastUser(loaded);
       await startOffline(loaded.id);
+      claimDrafts(loaded.id);
       setMe(loaded);
       return loaded;
     } catch (error) {
@@ -57,6 +65,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         const known = await lastUser<Me>();
         if (known !== null) {
           await startOffline(known.id);
+          claimDrafts(known.id);
           setMe(known);
           return known;
         }
@@ -66,6 +75,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    // Zuerst das laufende Workout: Was sich nicht speichern lässt, geht nur mit Zustimmung.
+    const drafts = await sendDrafts();
+    if (drafts === 'unsent') {
+      const confirmed = await new Promise<boolean>((resolve) => {
+        setAnswer(() => resolve);
+      });
+      setAnswer(null);
+      // Wie bei offenen Offline-Änderungen: signOut scheitert, wenn nicht abgemeldet wurde.
+      if (!confirmed) throw new ApiError(0, 'Du bist noch angemeldet.');
+    }
     // Offline eingetragene Workouts erst übertragen, sonst gingen sie beim Abmelden verloren.
     await syncNow();
     const open = await pendingChanges();
@@ -88,7 +107,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } finally {
       // Auch ohne Netz: Das Gerät vergisst die Sitzung sofort.
       await stopOffline();
-      clearDrafts();
+      // Abgelaufene Sitzung: Der Entwurf wartet auf die nächste Anmeldung desselben Kontos.
+      if (drafts !== 'signed-out') clearDrafts();
       await clearSessionToken();
       await clearLastUser();
       setMe(null);
@@ -102,9 +122,47 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   return (
-    <SessionContext.Provider value={{ me, refresh, signOut }}>{children}</SessionContext.Provider>
+    <SessionContext.Provider value={{ me, refresh, signOut }}>
+      {children}
+      {answer !== null && (
+        <Modal
+          transparent
+          visible
+          onRequestClose={() => {
+            answer(false);
+          }}
+        >
+          <View style={styles.backdrop}>
+            <View style={styles.dialog}>
+              <ConfirmPanel
+                text="Dein laufendes Workout ist noch nicht gespeichert. Trotzdem abmelden?"
+                confirmLabel="Trotzdem abmelden"
+                cancelLabel="Angemeldet bleiben"
+                onConfirm={() => {
+                  answer(true);
+                }}
+                onCancel={() => {
+                  answer(false);
+                }}
+              />
+            </View>
+          </View>
+        </Modal>
+      )}
+    </SessionContext.Provider>
   );
 }
+
+const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: space[4],
+    backgroundColor: color.background,
+  },
+  dialog: { width: '100%', maxWidth: layout.appColumnForm },
+});
 
 export function useSession(): Session {
   const session = useContext(SessionContext);
