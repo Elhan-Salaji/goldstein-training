@@ -271,7 +271,12 @@ describe.each([
   ],
   [
     'cookie-richtlinie',
-    ['Entwurf eines Workouts in der Web-App', 'gt.workout-entwurf', '__Secure-gt.two_factor'],
+    [
+      'Entwurf eines Workouts in der Web-App',
+      'gt.workout-entwurf',
+      '__Secure-gt.two_factor',
+      'Der Entwurf enthält Name, Beginn, Übungen, Sätze und Notizen',
+    ],
     ['Cookies gibt es nur für die Anmeldung in der Web-App. 2.'],
   ],
 ])('Wortlaute auf %s', (slug, present, absent) => {
