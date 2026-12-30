@@ -7,6 +7,7 @@
 import { type ExerciseType, type LoggedSet, recordHistory, type RecordEntry } from '@gt/domain';
 import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { Transaction } from '../db/client.ts';
+import { ownExerciseTypes } from '../exercises/repository.ts';
 import {
   exercise,
   personalRecord,
@@ -74,6 +75,14 @@ export async function recomputeRecords(
     .select({ id: exercise.id, exerciseType: exercise.exerciseType })
     .from(exercise)
     .where(inArray(exercise.id, ids));
+  // Ohne den Typ gälten die Rekorde einer fremden Übung als veraltet.
+  const found = new Set(types.map((row) => row.id));
+  types.push(
+    ...(await ownExerciseTypes(
+      tx,
+      ids.filter((id) => !found.has(id)),
+    )),
+  );
   const sets = await loadSets(tx, userId, ids);
 
   const wanted = new Map<string, StoredRecord & { achievedAt: Date; supersededAt: Date | null }>();

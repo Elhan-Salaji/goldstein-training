@@ -1,5 +1,5 @@
 {
-  "id": "b7098134-63cd-4730-b410-c7464913139d",
+  "id": "f90393af-4309-4d92-aee8-f9a3347835e2",
   "prevId": "04f821cb-cc38-4904-a75e-dd5fa67d9569",
   "version": "7",
   "dialect": "postgresql",
@@ -1666,13 +1666,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "details": {
-          "name": "details",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
         "status": {
           "name": "status",
           "type": "report_status",
@@ -1795,10 +1788,6 @@
         "meldung_laenge": {
           "name": "meldung_laenge",
           "value": "char_length(reason) between 1 and 1000"
-        },
-        "meldung_text_laenge": {
-          "name": "meldung_text_laenge",
-          "value": "char_length(details) <= 1000"
         }
       },
       "isRLSEnabled": true
@@ -3353,7 +3342,7 @@
             "api"
           ],
           "using": "user_id = app.current_user_id()",
-          "withCheck": "user_id = app.current_user_id() and exists (select 1 from exercise e where e.id = exercise_id)"
+          "withCheck": "user_id = app.current_user_id() and (exists (select 1 from exercise e where e.id = exercise_id)\n  or exists (select 1 from app.own_exercise_types(array[exercise_id])))"
         },
         "routine_uebung_trainer_lesen": {
           "name": "routine_uebung_trainer_lesen",
@@ -4127,7 +4116,7 @@
             "api"
           ],
           "using": "user_id = app.current_user_id()",
-          "withCheck": "user_id = app.current_user_id() and exists (select 1 from exercise e where e.id = exercise_id)"
+          "withCheck": "user_id = app.current_user_id() and (exists (select 1 from exercise e where e.id = exercise_id)\n  or exists (select 1 from app.own_exercise_types(array[exercise_id])))"
         },
         "workout_uebung_trainer_lesen": {
           "name": "workout_uebung_trainer_lesen",

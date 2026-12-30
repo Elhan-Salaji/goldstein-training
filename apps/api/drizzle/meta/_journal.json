@@ -257,8 +257,15 @@
     {
       "idx": 36,
       "version": "7",
-      "when": 1798656847247,
-      "tag": "0036_meldung_begruendung",
+      "when": 1798656905408,
+      "tag": "0036_trainer_uebungen",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798660519508,
+      "tag": "0037_meldung_begruendung",
       "breakpoints": true
     }
   ]

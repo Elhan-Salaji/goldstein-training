@@ -43,3 +43,5 @@ export function pgErrorCode(error: unknown): string | undefined {
 }
 
 export const PG_FOREIGN_KEY_VIOLATION = '23503';
+/** Von Rechten oder einer RLS-Policy abgelehnt. */
+export const PG_INSUFFICIENT_PRIVILEGE = '42501';
