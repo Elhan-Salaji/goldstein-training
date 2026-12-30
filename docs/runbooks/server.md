@@ -45,7 +45,7 @@ Vom Mac aus im Repo, `<IP>` ist die IPv4:
 
 ```sh
 ssh-add --apple-use-keychain ~/.ssh/goldstein_server
-scp infra/server/grundeinrichtung.sh ~/.ssh/goldstein_server.pub ~/.ssh/goldstein_server_deploy.pub root@<IP>:
+scp infra/server/grundeinrichtung.sh infra/server/protokolle.sh ~/.ssh/goldstein_server.pub ~/.ssh/goldstein_server_deploy.pub root@<IP>:
 ssh root@<IP> bash grundeinrichtung.sh goldstein_server.pub goldstein_server_deploy.pub
 ```
 
@@ -283,11 +283,47 @@ docker volume rm goldstein_postgres-data
 
 Danach den Workflow „API deploy“ erneut starten.
 
-## Journal des Servers
+## Protokolle und Aufbewahrung
 
-Das Journal enthält IP-Adressen, zum Beispiel aus SSH-Anmeldungen und Meldungen der Firewall. `grundeinrichtung.sh` begrenzt es auf rund 7 Tage (höchstens 8, weil journald ganze Tagesdateien löscht). Die Container schreiben nicht ins Journal. Ohne `sudo` zeigt `journalctl` diese Einträge nicht und wirkt leer.
+Alle Fristen stehen hier.
 
-Bei einem Sicherheitsvorfall vor Ablauf der Frist nur die betroffenen Einträge exportieren, jeweils mit `--since <Beginn> --until <Ende>`: Dienst `sudo journalctl -u <Dienst>`, Firewall `sudo journalctl -k -b all`, Rechteerhöhung `sudo journalctl -t sudo`. Die Ablage liegt außerhalb des Servers, verschlüsselt auf dem eigenen Rechner und außerhalb des Repos. Dazu vom Mac aus je Befehl und in eine neue Datei: `(umask 077; ssh -i ~/.ssh/goldstein_server "elhan@<IP>" '<Befehl>' | openssl enc -aes-256-cbc -md sha256 -pbkdf2 -iter 600000 -salt -out <neue-Datei>.enc)`. Die Datei einmal entschlüsseln und ansehen, nach der Klärung löschen.
+| Was                                                                                   | Wie lange                                                                           | Wo                                | Wer liest                                                   |
+| ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------- | ----------------------------------------------------------- |
+| Journal: SSH samt Fehlversuchen und `sudo`, Firewall (beides mit IP-Adresse), Dienste | rund 7 Tage, höchstens 8 (journald löscht ganze Tagesdateien)                       | systemd-Journal                   | `elhan` mit `sudo`, `deploy` (Gruppe `systemd-journal`)     |
+| Erfolgreiche SSH-Anmeldungen (mit IP-Adresse) und `sudo`-Aufrufe (mit Befehlszeile)   | 30 Tage, gelöscht beim täglichen Lauf                                               | `/var/log/goldstein/anmeldungen/` | nur `root`                                                  |
+| Container: API, Caddy, PostgreSQL (ohne IP-Adressen)                                  | je Container höchstens 5 Dateien zu 10 MB                                           | Docker-Logtreiber `local`         | `deploy` und `root` (`docker compose logs`)                 |
+| Sitzungen, Zähler und Anmeldeprotokoll der App                                        | [Verarbeitungsverzeichnis](../datenschutz/verarbeitungsverzeichnis.md), Tätigkeit 3 | Datenbank                         | wer Zugriff auf die Datenbank hat                           |
+| `btmp`, `wtmp`, `wtmp.db` (Anmeldungen)                                               | von der Grundeinrichtung nicht festgelegt                                           | `/var/log`, `/var/lib/wtmpdb`     | siehe unten, Schritt 3                                      |
+| Sicherung der Datenbank (noch nicht eingerichtet)                                     | 7 Tage, 4 Wochen, 3 Monate                                                          | Storage Box, verschlüsselt        | wer `RESTIC_PASSWORD` und den Schlüssel zur Storage Box hat |
+| Export bei einem Vorfall                                                              | bis zur Klärung                                                                     | eigener Rechner, verschlüsselt    | wer die Passphrase hat                                      |
+
+`grundeinrichtung.sh` richtet Journal und Auszug über `protokolle.sh` ein. Ein Timer (`goldstein-protokolle.timer`, täglich) hängt neue Anmeldungen und `sudo`-Aufrufe an eine Datei je Tag an und löscht Dateien, deren Tag 30 Tage zurückliegt. Er sendet nichts; Abbilder des ganzen Servers beim Anbieter enthalten die Dateien aber so lange, wie das Abbild besteht. Argumente eines `sudo`-Aufrufs stehen mit darin, deshalb nie ein Passwort in die Befehlszeile schreiben. Scheitert der Lauf, meldet `systemctl --failed` ihn; per Mail erst, wenn die Sicherung eingerichtet ist (Schritt 9).
+
+Ohne `sudo` zeigt `journalctl` die Einträge zu SSH, `sudo` und Firewall nicht und wirkt leer. Die Container schreiben nicht ins Journal.
+
+### Bei einem Sicherheitsvorfall
+
+Vor Ablauf der Frist nur die betroffenen Einträge exportieren. Journal, jeweils mit `--since <Beginn> --until <Ende>`: Dienst `sudo journalctl -u <Dienst>`, Firewall `sudo journalctl -k -b all`, Rechteerhöhung `sudo journalctl -t sudo`. Anmeldungen der letzten 30 Tage: `sudo sh -c "cat /var/log/goldstein/anmeldungen/*.log"`.
+
+Die Ablage liegt außerhalb des Servers, verschlüsselt auf dem eigenen Rechner und außerhalb des Repos. Vom Mac aus, je Befehl in eine neue Datei:
+
+```sh
+bash -c 'set -o pipefail; umask 077
+  [ ! -e "$2" ] || { echo "$2 gibt es schon, nichts getan"; exit 1; }
+  ssh -i ~/.ssh/goldstein_server "elhan@<IP>" "$1" |
+    openssl enc -aes-256-cbc -md sha256 -pbkdf2 -iter 600000 -salt -out "$2"' - '<Befehl>' <neue-Datei>.enc
+```
+
+Das `bash -c` ist nötig: In zsh bricht `openssl` sonst mit `bad password read` ab, sobald `ssh` während der Eingabe fertig wird.
+
+Ansehen ohne Klartextdatei, der Text geht nur in den Pager:
+
+```sh
+bash -c 'openssl enc -d -aes-256-cbc -md sha256 -pbkdf2 -iter 600000 -in "$1" |
+  { IFS= read -r zeile && { printf "%s\n" "$zeile"; cat; } | LESSSECURE=1 LESSHISTFILE=- less; }' - <Datei>.enc
+```
+
+`less` startet erst nach der Passphrase und speichert weder Datei noch Suchbegriffe. Die Ausgabe nicht mit `>` umleiten und nicht in die Zwischenablage kopieren. Nach `q` das Terminalfenster schließen: Rückscroll und die Fensterwiederherstellung von macOS können Angezeigtes behalten. Im Befehlsverlauf steht nur der Befehl, nicht die Passphrase. Die `.enc`-Datei nach der Klärung löschen.
 
 ### Auf einem schon eingerichteten Server nachholen
 
@@ -301,17 +337,15 @@ sudo journalctl -t sudo
 
 Die erste Zeile zeigt, wie weit das Journal zurückreicht. Erwartet sind Anmeldungen mit Schlüssel für `elhan`, `deploy` (Deploys aus GitHub Actions, deshalb wechselnde Adressen) und später `web`, dazu `root` nur am Tag der Grundeinrichtung, und `sudo`-Aufrufe nur von `elhan`. Bei einem unbekannten Eintrag **nichts löschen**, sondern den Auftraggeber informieren.
 
-**2. Nachholen**, vom Mac aus, `<IP>` ersetzen. **Dabei werden alle Journal-Einträge gelöscht, die älter als 7 Tage sind. Das ist eine Löschung und braucht vorher die Freigabe des Auftraggebers.** Ein zweiter Lauf schadet nicht.
+**2. Nachholen**, vom Mac aus im Repo, `<IP>` ersetzen. **Dabei werden alle Journal-Einträge gelöscht, die älter als 7 Tage sind. Das ist eine Löschung und braucht vorher die Freigabe des Auftraggebers.** Erfolgreiche Anmeldungen und `sudo`-Aufrufe der letzten 30 Tage kopiert das Skript vorher in den Auszug. Ein zweiter Lauf schadet nicht.
 
 ```sh
-printf '[Journal]\nMaxRetentionSec=7day\nMaxFileSec=1day\n' |
-  ssh -i ~/.ssh/goldstein_server "elhan@<IP>" \
-    'sudo install -D -m 644 /dev/stdin /etc/systemd/journald.conf.d/50-goldstein.conf &&
-     sudo systemctl restart systemd-journald &&
-     sudo journalctl --rotate && sudo journalctl --vacuum-time=7d'
+scp -i ~/.ssh/goldstein_server infra/server/protokolle.sh "elhan@<IP>:"
+ssh -i ~/.ssh/goldstein_server "elhan@<IP>" \
+  'sudo bash protokolle.sh && sudo journalctl --rotate && sudo journalctl --vacuum-time=7d'
 ```
 
-Danach zeigen `sudo journalctl | head -n 3` und `sudo journalctl --list-boots` nichts Älteres.
+Danach zeigen `sudo journalctl | head -n 3` und `sudo journalctl --list-boots` nichts Älteres, `systemctl list-timers goldstein-protokolle.timer` nennt den nächsten Lauf, und `sudo ls -l /var/log/goldstein/anmeldungen` zeigt die Tagesdateien.
 
 **3. Weitere Kopien mit IP-Adressen ansehen**, auf dem Server:
 

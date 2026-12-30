@@ -13,6 +13,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- Server: erfolgreiche SSH-Anmeldungen und `sudo`-Aufrufe bleiben 30 Tage, das übrige Journal weiter rund 7 Tage; die Grundeinrichtung braucht dafür zusätzlich `protokolle.sh`; der Befehl zum Sichern bei einem Vorfall läuft jetzt auch in zsh (#297)
 - Server: Journal höchstens rund 7 Tage; Hinweis bei halb angelegter Datenbank nach gescheitertem ersten Deploy; Abziehen und Entschlüsseln des Abzugs hinterlassen bei Fehler oder Abbruch keinen Klartext; Protokollstufe der Firewall festgelegt (#248)
 - Website und App: Tippfehler in der Unterzeile des Logos korrigiert, sie lautet jetzt „personal training“
 - API: Kunden können Routinen mit eigenen Übungen ihres Trainers starten, speichern und kopieren, auch nach Ende der Betreuung (bisher Fehler 500); von der Datenbank abgelehnte Zugriffe enden mit 403 statt 500, im Sync als `invalid` (#284)
