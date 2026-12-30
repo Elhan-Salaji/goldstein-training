@@ -17,6 +17,8 @@ export interface DecisionFacts {
   reason: string;
   targetType: 'workout' | 'comment' | 'user';
   reportedAt: Date;
+  /** Ohne Meldung einer anderen Person (von Amts wegen). */
+  ownInitiative: boolean;
   reporter: Contact | null;
   /** Wer von der Entscheidung betroffen ist (nur bei hide und ban). */
   affected: Contact | null;
@@ -67,6 +69,12 @@ function toAffected(facts: DecisionFacts, affected: Contact): MailMessage {
       '',
       ...lines,
       `Begründung: ${facts.reason}`,
+      facts.ownInitiative
+        ? 'Anlass: Wir haben den Fall selbst festgestellt (von Amts wegen).'
+        : `Anlass: eine Meldung vom ${day(facts.reportedAt)}.`,
+      facts.decision === 'hide'
+        ? 'Dauer: unbefristet. Der Kommentar bleibt ausgeblendet, solange wir nichts anderes entscheiden.'
+        : 'Dauer: unbefristet. Die Sperre gilt, bis wir sie aufheben.',
       `Regeln: Abschnitt 5 der Nutzungsbedingungen, ${TERMS_URL}`,
       '',
       OBJECTION,

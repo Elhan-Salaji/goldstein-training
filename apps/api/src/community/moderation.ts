@@ -50,7 +50,9 @@ async function ownerOf(tx: Transaction, input: ReportInput): Promise<string | nu
   return row?.owner ?? null;
 }
 
-export type ReportResult = { id: string } | { missing: true } | { own: true };
+export type ReportResult =
+  /** createdAt nur bei einer neuen Meldung, nicht bei einer schon offenen. */
+  { id: string; createdAt?: Date } | { missing: true } | { own: true };
 
 /** Meldung anlegen. Eine offene Meldung desselben Nutzers zum selben Ziel reicht. */
 export async function createReport(
@@ -82,9 +84,24 @@ export async function createReport(
       targetUserId: owner,
       reason: input.reason,
     })
-    .returning({ id: report.id });
+    .returning({ id: report.id, createdAt: report.createdAt });
   if (created === undefined) throw new Error('Meldung nicht gespeichert');
   return created;
+}
+
+/** Alles, was an einem Profil gemeldet werden kann. Ungefiltert, damit Admins urteilen können. */
+async function profileTexts(tx: Transaction, userIds: string[]) {
+  return userIds.length === 0
+    ? []
+    : tx
+        .select({
+          userId: profile.userId,
+          username: profile.username,
+          displayName: profile.displayName,
+          bio: profile.bio,
+        })
+        .from(profile)
+        .where(inArray(profile.userId, userIds));
 }
 
 /** Vorschau fürs Admin-Panel, soweit die RLS sie zeigt. */
@@ -107,7 +124,8 @@ async function previews(tx: Transaction, rows: (typeof report.$inferSelect)[]) {
           .select({ id: workout.id, name: workout.name })
           .from(workout)
           .where(inArray(workout.id, workoutIds));
-  return (row: typeof report.$inferSelect, username: string): string => {
+  const profileRows = await profileTexts(tx, ids('user'));
+  return (row: typeof report.$inferSelect): string => {
     if (row.targetType === 'comment') {
       return commentRows.find((entry) => entry.id === row.targetId)?.body ?? '(Kommentar gelöscht)';
     }
@@ -117,7 +135,13 @@ async function previews(tx: Transaction, rows: (typeof report.$inferSelect)[]) {
         '(Workout nicht sichtbar oder gelöscht)'
       );
     }
-    return username === '' ? '(Profil nicht sichtbar)' : `@${username}`;
+    const found = profileRows.find((entry) => entry.userId === row.targetId);
+    if (found === undefined) return '(Profil nicht sichtbar)';
+    return [
+      `@${found.username}`,
+      `Anzeigename: ${found.displayName}`,
+      `Profiltext: ${found.bio === '' ? '(leer)' : found.bio}`,
+    ].join('\n');
   };
 }
 
@@ -149,7 +173,7 @@ export async function listReports(tx: Transaction, status: Report['status']): Pr
       createdAt: row.createdAt.toISOString(),
       reporter: personOf(known, row.reporterId),
       targetUser: target,
-      preview: preview(row, target?.username ?? ''),
+      preview: preview(row),
       targetBanned: banned.some((entry) => entry.userId === row.targetUserId),
     };
   });
@@ -222,6 +246,8 @@ export async function decideReport(
       reason,
       targetType: row.targetType,
       reportedAt: row.createdAt,
+      // Hat der Admin selbst gemeldet, handelt die Moderation von Amts wegen.
+      ownInitiative: row.reporterId === admin,
       reporter: contacts.get(row.reporterId) ?? null,
       affected:
         decision === 'dismiss' || row.targetUserId === null

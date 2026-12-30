@@ -12,7 +12,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { bearer, haveIBeenPwned } from 'better-auth/plugins';
 import { sql } from 'drizzle-orm';
 import { twoFactor as twoFactorPlugin } from 'better-auth/plugins/two-factor';
-import type { Config } from '../config.ts';
+import { type Config, webAppUrl } from '../config.ts';
 import type { Database } from '../db/client.ts';
 import { authLog, logError } from '../log.ts';
 import { createOutbox, type Outbox } from '../outbox.ts';
@@ -109,7 +109,7 @@ export function createAuth({
     });
   // Das Ziel des Links legt der Server fest, nicht wer die Mail anfordert: Jede
   // Mail führt in die App, und im Link steht kein fremder Text.
-  const appUrl = (config.WEB_APP_URL ?? `${config.WEB_ORIGINS[0] ?? ''}/app`).replace(/\/$/, '');
+  const appUrl = webAppUrl(config);
   const toApp = (link: string, path: string): string => {
     const url = new URL(link);
     url.searchParams.set('callbackURL', `${appUrl}${path}`);

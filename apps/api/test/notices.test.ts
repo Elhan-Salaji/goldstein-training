@@ -6,6 +6,7 @@ const base: DecisionFacts = {
   reason: 'Beleidigung einer anderen Person',
   targetType: 'comment',
   reportedAt: new Date('2026-12-04T10:00:00Z'),
+  ownInitiative: false,
   reporter: { name: 'Rita', email: 'rita@example.org' },
   affected: { name: 'Sam', email: 'sam@example.org' },
   commentBody: 'Du bist zu schwach',
@@ -38,6 +39,15 @@ describe('Mails nach einer Moderationsentscheidung', () => {
     expect(affected?.subject).toBe('Dein Konto wurde gesperrt');
     expect(affected?.text).toContain('nicht mehr anmelden');
     expect(affected?.text).toContain('löschen');
+  });
+
+  it('nennt Anlass und Dauer der Maßnahme (Art. 17 DSA)', () => {
+    const [hidden] = moderationMails(base, 'x@y.de');
+    expect(hidden?.text).toContain('Anlass: eine Meldung vom 04.12.2026.');
+    expect(hidden?.text).toContain('Dauer: unbefristet. Der Kommentar bleibt ausgeblendet');
+    const [banned] = moderationMails({ ...base, decision: 'ban', ownInitiative: true }, 'x@y.de');
+    expect(banned?.text).toContain('von Amts wegen');
+    expect(banned?.text).toContain('Die Sperre gilt, bis wir sie aufheben.');
   });
 
   it('Abweisen schreibt nur der meldenden Person', () => {
