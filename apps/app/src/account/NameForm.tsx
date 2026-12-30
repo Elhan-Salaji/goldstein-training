@@ -94,10 +94,10 @@ export function NameForm({
         error={nameError === '' ? undefined : nameError}
       />
       <Body muted>
-        Der Kontoname steht in E-Mails an dich und ist für deinen Trainer sichtbar. Deinen
-        Anzeigenamen in der Community änderst du im Community-Profil.
+        Dein Kontoname steht in E-Mails an dich. Ab einer Trainer-Anfrage sehen Trainer und Kunde
+        gegenseitig Kontoname und E-Mail-Adresse. Deinen Anzeigenamen in der Community änderst du im
+        Community-Profil.
       </Body>
-      <TextLink href="/community/profil">Zum Community-Profil</TextLink>
       {saved && <Notice kind="success">Dein Name ist gespeichert.</Notice>}
       <LoadError message={error} />
       <Button
@@ -109,6 +109,7 @@ export function NameForm({
         }}
         busy={busy}
       />
+      <TextLink href="/community/profil">Zum Community-Profil</TextLink>
     </Card>
   );
 }
