@@ -345,4 +345,77 @@ describe.skipIf(!hasDatabase)('Eigene Übung des Trainers beim Kunden', () => {
     );
     expect(replaced.statusCode, replaced.body).toBe(200);
   });
+
+  const useFromRoutine = async (exerciseId: string, metrics: Record<string, number>) => {
+    const startedAt = new Date(Date.now() - 3_600_000).toISOString();
+    // Frühere Fälle lassen ein Workout laufen.
+    await t.admin.query(
+      'UPDATE workout SET ended_at = now() WHERE user_id = $1 AND ended_at IS NULL',
+      [ids.kunde],
+    );
+    const started = await call('kunde', 'POST', '/workouts', { routineId, startedAt });
+    expect(started.statusCode, started.body).toBe(201);
+    const { id } = started.json<Json>();
+    const saved = await call('kunde', 'PUT', `/workouts/${id}`, {
+      name: 'Plan',
+      startedAt,
+      exercises: [{ exerciseId, sets: [{ metrics, completed: true }] }],
+    });
+    expect(saved.statusCode, saved.body).toBe(200);
+    const finished = await call('kunde', 'POST', `/workouts/${id}/finish`, {});
+    expect(finished.statusCode, finished.body).toBe(200);
+    return started.json<Json>();
+  };
+
+  it('Dauer-Übung des Trainers: die Werte richten sich nach ihrem Typ', async () => {
+    const created = await call('trainer', 'POST', '/exercises', {
+      translations: { de: { name: 'Trainerhalt' } },
+      exerciseType: 'duration',
+    });
+    const hold = created.json<Json>().id;
+    const changed = await call(
+      'trainer',
+      'PUT',
+      `/trainer/clients/${ids.kunde}/routines/${routineId}`,
+      { name: 'Halten', exercises: [{ exerciseId: hold }] },
+    );
+    expect(changed.statusCode, changed.body).toBe(200);
+    const workout = await useFromRoutine(hold, { duration_s: 45 });
+    expect(workout.exercises).toMatchObject([{ name: 'Trainerhalt', exerciseType: 'duration' }]);
+    const stats = await call('kunde', 'GET', `/stats/exercises/${hold}`);
+    expect(stats.json()).toMatchObject({ exerciseType: 'duration', sessions: [expect.anything()] });
+    const wrong = await call('kunde', 'PUT', `/workouts/${workout.id}`, {
+      name: 'Plan',
+      startedAt: new Date(Date.now() - 3_600_000).toISOString(),
+      exercises: [{ exerciseId: hold, sets: [{ metrics: { weight_kg: 5 }, completed: true }] }],
+    });
+    expect(wrong.statusCode).toBe(400);
+  });
+
+  it('ausgeblendete Katalog-Übung bleibt in eigener Routine nutzbar, sonst nirgends', async () => {
+    const hidden = (
+      await t.admin.query<{ id: string }>(
+        `INSERT INTO exercise (source, exercise_type) VALUES ('admin', 'weight_reps') RETURNING id`,
+      )
+    ).rows[0]?.id as string;
+    await t.admin.query(
+      `INSERT INTO exercise_translation (exercise_id, locale, name) VALUES ($1, 'de', 'Altübung')`,
+      [hidden],
+    );
+    const changed = await call('kunde', 'PUT', `/routines/${routineId}`, {
+      name: 'Alt',
+      exercises: [{ exerciseId: hidden }],
+    });
+    expect(changed.statusCode, changed.body).toBe(200);
+    await t.admin.query(`UPDATE exercise SET status = 'hidden' WHERE id = $1`, [hidden]);
+
+    const workout = await useFromRoutine(hidden, { weight_kg: 40, reps: 10 });
+    expect(workout.exercises).toMatchObject([{ name: 'Altübung' }]);
+    const other = await call('fremd', 'POST', '/routines', {
+      name: 'x',
+      exercises: [{ exerciseId: hidden }],
+    });
+    expect(other.statusCode).toBe(400);
+    expect(other.json<Json>().fields?.[0]?.message).toBe('Übung nicht gefunden.');
+  });
 });
