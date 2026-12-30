@@ -10,6 +10,7 @@ import {
   stopOffline,
   syncNow,
 } from '../offline/runtime';
+import { clearDrafts } from '../workout/saving.ts';
 import { api, ApiError } from './api.ts';
 import { clearLastUser, clearSessionToken, lastUser, saveLastUser, sessionToken } from './token.ts';
 
@@ -87,6 +88,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } finally {
       // Auch ohne Netz: Das Gerät vergisst die Sitzung sofort.
       await stopOffline();
+      clearDrafts();
       await clearSessionToken();
       await clearLastUser();
       setMe(null);

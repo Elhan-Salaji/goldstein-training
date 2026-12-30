@@ -21,6 +21,7 @@ import {
 } from '../ui/components.tsx';
 import { LoadError } from '../ui/feedback.tsx';
 import { space } from '../ui/theme.ts';
+import { clearDrafts } from '../workout/saving.ts';
 
 /** Eigenes Konto: Export (Art. 15/20 DSGVO), Abmelden, Löschen (Art. 17, Store-Pflicht). */
 export default function Account() {
@@ -48,6 +49,7 @@ export default function Account() {
   const deleteAccount = () => {
     run('delete', async () => {
       await api('POST', '/api/auth/delete-user', { password });
+      clearDrafts();
       await refresh();
       router.replace('/anmelden');
     });
