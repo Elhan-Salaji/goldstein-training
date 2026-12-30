@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../../src/app.ts';
+import { inlineOutbox } from '../../src/outbox.ts';
 import { createAuth } from '../../src/auth/auth.ts';
 import { asUser } from '../../src/db/client.ts';
 import { account, auditLog, session, user, userRole } from '../../src/db/schema/index.ts';
@@ -67,7 +68,13 @@ describe.skipIf(!hasDatabase)('Anmeldung', () => {
 
   beforeAll(async () => {
     t = await createTestDatabase();
-    const auth = createAuth({ config, db: t.auth.db, mailer, rateLimit: false });
+    const auth = createAuth({
+      config,
+      db: t.auth.db,
+      mailer,
+      rateLimit: false,
+      outbox: inlineOutbox,
+    });
     app = await buildApp({ config, logger: false, services: { db: t.api.db, auth, mailer } });
     app.get('/test/admin', { preHandler: app.requireUser({ role: 'admin' }) }, () => ({
       ok: true,
@@ -270,6 +277,7 @@ describe.skipIf(!hasDatabase)('Anmeldung: Protokoll bei Fehlern der Datenbank (#
       db: t.auth.db,
       mailer: new MemoryMailer(),
       rateLimit: false,
+      outbox: inlineOutbox,
     });
     app = await buildApp({
       config,
@@ -343,7 +351,13 @@ describe.skipIf(!hasDatabase)('Anmeldung: Namen und fehlende Anmeldung (#239)', 
 
   beforeAll(async () => {
     t = await createTestDatabase();
-    const auth = createAuth({ config, db: t.auth.db, mailer, rateLimit: false });
+    const auth = createAuth({
+      config,
+      db: t.auth.db,
+      mailer,
+      rateLimit: false,
+      outbox: inlineOutbox,
+    });
     app = await buildApp({ config, logger: false, services: { db: t.api.db, auth, mailer } });
   });
 
