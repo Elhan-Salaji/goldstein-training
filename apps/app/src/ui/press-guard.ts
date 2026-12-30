@@ -25,6 +25,12 @@ export function pressAllowed(shownAt = Number.NEGATIVE_INFINITY): boolean {
   return false;
 }
 
+/** Ob der Tastendruck in ein Textfeld geht: Dort bleibt die Wiederholung erhalten. */
+export function isTextEntry(target: unknown): boolean {
+  const tag = (target as { tagName?: string } | null | undefined)?.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA';
+}
+
 /** Im Web: Eine gehaltene Taste (Enter, Leertaste) drückt keinen Button immer wieder. */
 export function ignoreKeyRepeat(event: {
   key: string;
