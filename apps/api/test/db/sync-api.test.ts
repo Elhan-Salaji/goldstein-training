@@ -43,7 +43,7 @@ describe.skipIf(!hasDatabase)('Sync-API', () => {
 
   const call = (
     who: keyof typeof cookies | null,
-    method: 'GET' | 'POST',
+    method: 'GET' | 'POST' | 'PUT',
     url: string,
     payload?: object,
   ) =>
@@ -241,5 +241,29 @@ describe.skipIf(!hasDatabase)('Sync-API', () => {
     expect(new Set(seen).size).toBe(seen.length);
     expect(seen).toContain(ids.folder);
     expect(seen).toContain(ids.workout);
+  });
+
+  it('NUL im Text: 400, im Sync invalid nur für diese Änderung', async () => {
+    const nul = 'a\u0000b';
+    const clean = workoutData(hoursAgo(1));
+    const [before, broken, notes, after] = [1, 2, 3, 4].map(() => randomUUID());
+    const results = await push('anna', [
+      { type: 'folder', op: 'put', id: before, data: { name: 'Davor' } },
+      { type: 'workout', op: 'put', id: broken, data: { ...clean, name: nul } },
+      {
+        type: 'workout',
+        op: 'put',
+        id: notes,
+        data: { ...clean, exercises: [{ exerciseId: bench, notes: nul, sets: [] }] },
+      },
+      { type: 'folder', op: 'put', id: after, data: { name: 'Danach' } },
+    ]);
+    expect(results.map((result) => result.status)).toEqual(['ok', 'invalid', 'invalid', 'ok']);
+    expect(results[1]?.fields?.[0]?.message).toContain('Zeichen');
+
+    const put = await call('anna', 'PUT', `/workouts/${ids.workout}`, { ...clean, name: nul });
+    expect(put.statusCode).toBe(400);
+    expect((await call('anna', 'POST', '/routine-folders', { name: nul })).statusCode).toBe(400);
+    expect((await call('anna', 'POST', '/routines', { name: nul })).statusCode).toBe(400);
   });
 });

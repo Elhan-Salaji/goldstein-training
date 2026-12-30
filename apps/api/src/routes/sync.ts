@@ -10,9 +10,11 @@ import { asUser, type Database } from '../db/client.ts';
 import { applyChange, type ChangeOutcome, pull } from '../training/sync.ts';
 import {
   parseOr400,
+  PG_CHARACTER_NOT_IN_REPERTOIRE,
   pgErrorCode,
   PG_FOREIGN_KEY_VIOLATION,
   PG_INSUFFICIENT_PRIVILEGE,
+  UNSTORABLE_TEXT,
 } from './validation.ts';
 
 const PG_UNIQUE_VIOLATION = '23505';
@@ -52,6 +54,8 @@ export function syncRoutes(app: FastifyInstance, { db }: SyncRouteOptions): void
               status: 'invalid',
               fields: [{ field: 'data', message: 'Verweis ungültig.' }],
             };
+          } else if (code === PG_CHARACTER_NOT_IN_REPERTOIRE) {
+            outcome = { status: 'invalid', fields: [{ field: 'data', message: UNSTORABLE_TEXT }] };
           } else if (code === PG_INSUFFICIENT_PRIVILEGE) {
             // Sonst scheiterte der ganze Push, und die App schickte ihn immer wieder.
             request.log.error({ err: error }, 'Von der Datenbank abgelehnt');
