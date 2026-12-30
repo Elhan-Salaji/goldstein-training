@@ -12,7 +12,7 @@
 #
 #   ssh root@<IP> bash grundeinrichtung.sh elhan.pub deploy.pub web-live.pub web-staging.pub
 #
-# Das Journal hält rund 7 Tage, SSH-Anmeldungen und sudo stehen 30 Tage daneben
+# Das Journal hält rund 7 Tage, erfolgreiche Anmeldungen und sudo stehen 30 Tage daneben
 # (protokolle.sh). Auf einem schon eingerichteten Server löscht ein erneuter Lauf
 # Journal-Einträge, die älter als 7 Tage sind (docs/runbooks/server.md,
 # „Protokolle“).
@@ -76,7 +76,7 @@ apt_get() {
 echo '== Pakete'
 apt_get update
 apt_get full-upgrade
-apt_get install ca-certificates curl gnupg openssl python3 rsync sudo ufw unattended-upgrades
+apt_get install ca-certificates curl gnupg logrotate openssl python3 rsync sudo ufw unattended-upgrades
 # Genaue Uhrzeit für TLS und die Codes der Zwei-Faktor-Anmeldung
 if ! systemctl is-active --quiet systemd-timesyncd chrony ntpsec; then
   apt_get install systemd-timesyncd
@@ -150,7 +150,7 @@ Unattended-Upgrade::Automatic-Reboot "true";
 Unattended-Upgrade::Automatic-Reboot-Time "04:30";
 EOF
 
-echo '== Protokolle: Journal 7 Tage, Anmeldungen und sudo 30 Tage'
+echo '== Protokolle: Journal und Fehlversuche 7 Tage, Anmeldungen und sudo 30 Tage'
 bash "$protokoll_skript"
 
 echo '== Docker'
