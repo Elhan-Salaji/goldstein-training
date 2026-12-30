@@ -8,6 +8,7 @@ import { hasFeature } from '../lib/features.ts';
 import { LEGAL_URLS } from '../lib/legal.ts';
 import { useSession } from '../lib/session.tsx';
 import { useReturnFocus } from '../ui/a11y.ts';
+import { PRESS_DELAY_MS } from '../ui/press-guard.ts';
 import { Card, CardList, ListRow } from '../ui/Card.tsx';
 import {
   Body,
@@ -49,6 +50,8 @@ export default function Account() {
   const deleteAccount = () => {
     run('delete', async () => {
       await api('POST', '/api/auth/delete-user', { password });
+      // Folgetipps treffen noch den gesperrten Button, nicht „Anmelden“ darunter.
+      await new Promise((done) => setTimeout(done, PRESS_DELAY_MS));
       await refresh();
       router.replace('/anmelden');
     });
