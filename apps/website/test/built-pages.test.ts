@@ -218,3 +218,73 @@ describe('Rechtstexte nach dem Umzug', () => {
     expect(privacy()).not.toMatch(/solange wir sie zur Bearbeitung brauchen|richtet sich danach/);
   });
 });
+
+describe.each([
+  [
+    'datenschutzerklarung',
+    [
+      'Ab der Anfrage seht ihr gegenseitig euren Kontonamen',
+      'Ein Programm auf unserem Server vergleicht Profile, Kommentare',
+      'Gesperrte Konten löschen:',
+      'Der Entwurf ist an dein Konto gebunden.',
+      'Nutzen andere deine eigenen Übungen',
+      'Gelöscht sind sie spätestens nach 31 Tagen.',
+      'Automatisch arbeitet nur der Wortfilter (Abschnitt 4.7).',
+      'viele Daten ändern, exportieren und das Konto löschen. Deine E-Mail-Adresse ändern wir auf Anfrage.',
+    ],
+    [
+      'Wir treffen keine automatisierten Entscheidungen',
+      'Wir löschen es dann sofort mit allen Daten',
+      'Meldungen und Sperren löschen wir zusammen mit dem betroffenen Konto',
+      'Diese Einträge löschen wir nach spätestens acht Tagen',
+    ],
+  ],
+  [
+    'nutzungsbedingungen',
+    [
+      // Auf diese beiden Abschnitte verweisen App-Hinweis und E-Mails.
+      '5. Regeln für die Community',
+      '6. Melden und Moderation',
+      'Automatischer Wortfilter:',
+      'Ergebnis und Beschwerde:',
+      'Ausnahme: Namen deiner eigenen Übungen und Routinen',
+      'Solange eine Sperre gilt, darfst du kein neues Konto anlegen.',
+    ],
+    ['ohne automatisierte Entscheidung', 'Über eine Entscheidung informieren wir dich'],
+  ],
+  [
+    'konto-loeschen',
+    ['Wenn dein Konto gesperrt ist', 'höchstens ein Jahr.', 'Was bleibt'],
+    ['und alle zugehörigen Daten', 'Wir löschen das Konto sofort mit allen Daten'],
+  ],
+  [
+    'cookie-richtlinie',
+    ['Entwurf eines Workouts in der Web-App', 'gt.workout-entwurf'],
+    ['Cookies gibt es nur für die Anmeldung in der Web-App. 2.'],
+  ],
+])('Wortlaute auf %s', (slug, present, absent) => {
+  const page = () => read(`${slug}/index.html`);
+  const headings = () =>
+    [...read('datenschutzerklarung/index.html').matchAll(/<h[23][^>]*>(\d+(?:\.\d+)?)\.? /g)].map(
+      (match) => match[1],
+    );
+
+  it('enthält die neuen Kernsätze und keine alten', () => {
+    for (const sentence of present) expect(text(page())).toContain(sentence);
+    for (const sentence of absent) expect(text(page())).not.toContain(sentence);
+  });
+
+  it('verweist nur auf vorhandene Seiten und Abschnitte', () => {
+    // Nur der Rechtstext selbst, ohne Kopf und Fuß der Seite.
+    const source = readFileSync(join(ROOT, 'src/content/legal', `${slug}.html`), 'utf8');
+    for (const [, path] of source.matchAll(/href="\/([a-z-]+)\/"/g)) {
+      // /app/ liefert der Server aus der Web-App, nicht aus diesem Build.
+      if (path !== 'app') expect(files(/\.html$/), path).toContain(`${path}/index.html`);
+    }
+    for (const [, first, second] of text(page()).matchAll(
+      /Abschnitt (\d+(?:\.\d+)?)(?: und (\d+(?:\.\d+)?))?/g,
+    )) {
+      for (const section of [first, second].filter(Boolean)) expect(headings()).toContain(section);
+    }
+  });
+});
