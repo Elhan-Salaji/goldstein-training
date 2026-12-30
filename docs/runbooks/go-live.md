@@ -65,11 +65,11 @@ Runbook: [app-release.md](app-release.md), Texte: [docs/store/eintraege.md](../s
 
 Apple (Richtlinie 1.2) und Google verlangen, dass auf gemeldete Inhalte zeitnah reagiert wird. Wir sagen **24 Stunden** zu, auch am Wochenende und im Urlaub. Vor dem Einreichen müssen beide Namen eingetragen sein, jede der beiden Personen braucht ein Admin-Konto mit Zwei-Faktor-Anmeldung.
 
-| Rolle                               | Name                        | Erreichbar über          |
-| ----------------------------------- | --------------------------- | ------------------------ |
-| Zuständige Person                   | **PLATZHALTER: Name fehlt** | **PLATZHALTER: Kontakt** |
-| Vertretung                          | **PLATZHALTER: Name fehlt** | **PLATZHALTER: Kontakt** |
-| Entscheidet im Ernstfall (Straftat) | **PLATZHALTER: Name fehlt** | **PLATZHALTER: Kontakt** |
+| Rolle                               | Name                        | Erreichbar über                             |
+| ----------------------------------- | --------------------------- | ------------------------------------------- |
+| Zuständige Person                   | Furkan Altuntas             | Admin-Bereich, Postfach info@goldsteinpt.de |
+| Vertretung                          | Elhan Salaji                | Admin-Bereich, Postfach info@goldsteinpt.de |
+| Entscheidet im Ernstfall (Straftat) | **PLATZHALTER: Name fehlt** | **PLATZHALTER: Kontakt**                    |
 
 ### Täglicher Ablauf
 

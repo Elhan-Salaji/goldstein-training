@@ -12,6 +12,9 @@ Apple (Richtlinie 1.2) verlangt für Nutzerinhalte ein Filtern anstößiger Inha
 - Profil und Kommentare werden beim Schreiben abgelehnt. Workout-Titel und Übungsnamen werden unverändert gespeichert und erst bei der Ausgabe in der Community durch `***` ersetzt.
 - Neue Meldungen gehen per Mail an `CONTACT_TO`, höchstens eine Mail je Stunde, dazwischen gesammelt. Der Zähler liegt im Speicher der API.
 
+- Der Autor erfährt, was ersetzt wird: `filtered` (Titel, Übungs-IDs) in den eigenen Community-Antworten und beim Ändern der Sichtbarkeit, ohne zusätzliche Anfrage und ohne Änderung am Sync (Art. 17 DSA).
+- Zum Meldegrund kommt „Rechtswidriger Inhalt“ und eine freiwillige Begründung in der neuen Spalte `report.details` (Art. 16 DSA). Sie steht getrennt vom Grund, weil die App den Grund als Begründung für die betroffene Person vorschlägt. Der Wortfilter prüft sie nicht, sie steht nie in der Mail. Die Antwort mit `id` und `receivedAt` ist die Eingangsbestätigung.
+
 ## Konsequenzen
 
 - Ein abgelehntes Wort hält nie den Sync auf. Die Liste lässt sich ändern und wirkt auf alte Titel sofort, auf alte Profile und Kommentare nicht.
