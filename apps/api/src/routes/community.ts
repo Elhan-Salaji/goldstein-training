@@ -2,6 +2,7 @@
  * Community (#96). Alle Routen nur angemeldet. Folgen, Liken, Kommentieren
  * und Melden brauchen ein eigenes Profil. Was nicht sichtbar ist, antwortet
  * mit 404, so verrät die API nicht, ob es existiert.
+ * Profil und Kommentare prüft der Wortfilter (community/wortfilter.ts).
  *
  * - GET  /profile, PUT /profile                    eigenes Profil
  * - GET  /profiles/:userId/workouts                sichtbare Workouts einer Person
@@ -66,6 +67,8 @@ import {
   workoutsOf,
 } from '../community/workouts.ts';
 import { moderationMails } from '../community/notices.ts';
+import type { ReportNotifier } from '../community/report-mail.ts';
+import { isOffensive } from '../community/wortfilter.ts';
 import { smtpErrorFields } from '../log.ts';
 import type { Mailer } from '../mail.ts';
 import { fieldErrors, parseOr400, pgErrorCode, PG_FOREIGN_KEY_VIOLATION } from './validation.ts';
@@ -75,11 +78,20 @@ export interface CommunityRouteOptions {
   mailer: Mailer;
   /** Antworten auf Mails der Moderation (info@goldsteinpt.de). */
   replyTo: string;
+  /** Hinweis an den Betreiber bei neuen Meldungen. */
+  reports: ReportNotifier;
 }
 
 const PG_UNIQUE_VIOLATION = '23505';
 const NOT_FOUND = { error: 'Nicht gefunden.' };
 const NEEDS_PROFILE = { error: 'Lege zuerst ein Profil mit Nutzernamen an.' };
+
+const FILTERED = {
+  username: 'Dieser Nutzername enthält ein Wort, das wir nicht zulassen. Bitte wähl einen anderen.',
+  displayName: 'Dein Anzeigename enthält ein Wort, das wir nicht zulassen. Bitte ändere ihn.',
+  bio: 'Dein Profiltext enthält ein Wort, das wir nicht zulassen. Bitte formulier ihn um.',
+  body: 'Dein Kommentar enthält ein Wort, das wir nicht zulassen. Bitte formulier ihn um.',
+};
 
 const userId = (request: FastifyRequest): string => {
   if (request.currentUser === null) throw new Error('requireUser fehlt vor der Route');
@@ -88,7 +100,7 @@ const userId = (request: FastifyRequest): string => {
 
 export function communityRoutes(
   app: FastifyInstance,
-  { db, mailer, replyTo }: CommunityRouteOptions,
+  { db, mailer, replyTo, reports }: CommunityRouteOptions,
 ): void {
   const signedIn = { preHandler: app.requireUser() };
   const admin = { preHandler: app.requireUser({ role: 'admin' }) };
@@ -119,6 +131,10 @@ export function communityRoutes(
   app.put('/profile', limited(20, '1 hour'), async (request, reply) => {
     const input = parseOr400(profileInputSchema, request.body, reply);
     if (input === undefined) return reply;
+    const rejected = (['username', 'displayName', 'bio'] as const)
+      .filter((field) => isOffensive(input[field]))
+      .map((field) => ({ field, message: FILTERED[field] }));
+    if (rejected.length > 0) return fieldErrors(reply, rejected);
     const me = userId(request);
     try {
       return await asUser(db, me, async (tx) => {
@@ -303,6 +319,10 @@ export function communityRoutes(
     );
     if (result === null) return reply.code(403).send(NEEDS_PROFILE);
     if (result.value === null) return reply.code(404).send(NOT_FOUND);
+    if (result.value === 'rejected') {
+      // Auch als error: Die App zeigt beim Kommentar nur diese Meldung.
+      return fieldErrors(reply, [{ field: 'body', message: FILTERED.body }], FILTERED.body);
+    }
     return reply.code(201).send(result.value);
   });
 
@@ -323,7 +343,12 @@ export function communityRoutes(
     const result = await asUser(db, me, (tx) => createReport(tx, me, input));
     if ('missing' in result) return reply.code(404).send(NOT_FOUND);
     if ('own' in result) return reply.code(400).send({ error: 'Eigenes lässt sich nicht melden.' });
-    return reply.code(201).send(result);
+    // Erst nach dem Speichern, die Meldung bleibt auch ohne Mail bestehen.
+    if (result.createdAt !== undefined) {
+      const { targetType, reason } = input;
+      await reports.notify({ targetType, reason, createdAt: result.createdAt });
+    }
+    return reply.code(201).send({ id: result.id });
   });
 
   // --- Moderation (Admin) ---------------------------------------------------------
