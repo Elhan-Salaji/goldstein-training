@@ -301,6 +301,9 @@ export const personalRecord = pgTable(
       .default(sql`nextval('app.sync_seq')`),
   },
   (table) => [
+    index().on(table.workoutSetId),
+    index().on(table.workoutId),
+    index().on(table.exerciseId),
     index().on(table.userId, table.exerciseId, table.type),
     index().on(table.userId, table.serverSeq),
     pgPolicy('rekord_eigene', {
@@ -360,6 +363,7 @@ export const userMilestone = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.userId, table.milestoneId] }),
+    index().on(table.workoutId),
     pgPolicy('meilenstein_eigene', {
       for: 'all',
       to: 'api',
