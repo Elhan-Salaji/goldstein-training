@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  commentInputSchema,
   MAX_REPORT_DETAILS,
+  profileInputSchema,
+  profileSearchQuerySchema,
+  reportDecisionSchema,
   REPORT_REASONS,
   reportInputSchema,
   visibilityResultSchema,
@@ -23,6 +27,29 @@ describe('Meldung', () => {
     expect(quoted.details).toBe('Er schrieb „Arschloch“');
     const long = { ...report, details: 'a'.repeat(MAX_REPORT_DETAILS + 1) };
     expect(reportInputSchema.safeParse(long).success).toBe(false);
+  });
+});
+
+describe('Steuerzeichen in Freitext', () => {
+  const profile = { username: 'anna', displayName: 'Anna', privacy: 'public' };
+  const fields = (text: string) => [
+    reportInputSchema.safeParse({ ...report, details: text }),
+    reportInputSchema.safeParse({ ...report, reason: text }),
+    reportDecisionSchema.safeParse({ decision: 'ban', reason: text }),
+    commentInputSchema.safeParse({ body: text }),
+    profileInputSchema.safeParse({ ...profile, bio: text }),
+    profileSearchQuerySchema.safeParse({ q: text }),
+  ];
+
+  it('NUL und andere Steuerzeichen werden abgelehnt', () => {
+    for (const code of [0, 1, 8, 27, 127, 133]) {
+      const results = fields(`ab${String.fromCharCode(code)}cd`);
+      expect(results.map((result) => result.success)).toEqual(results.map(() => false));
+    }
+  });
+
+  it('Zeilenumbruch und Tab bleiben erlaubt', () => {
+    expect(fields('a\tb\r\nc').every((result) => result.success)).toBe(true);
   });
 });
 
