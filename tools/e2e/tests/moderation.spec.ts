@@ -76,7 +76,7 @@ test('Moderation: Kommentar ausblenden, Konto sperren und Sperre aufheben', asyn
   await visible(adaPage.getByRole('button', { name: 'Meldungen' })).click();
   await expect(visible(adaPage.getByText('Kauf billige Proteine!'))).toBeVisible();
   await visible(
-    adaPage.getByRole('button', { name: 'Kommentar „Kauf billige Proteine!“ ausblenden' }),
+    adaPage.getByRole('button', { name: /^Kommentar von @sam_.+ ausblenden$/ }),
   ).click();
   // Begründung geht per Mail an Sam (#115), vorausgefüllt mit dem Text der Meldung.
   const reason = visible(adaPage.getByLabel('Begründung'));
