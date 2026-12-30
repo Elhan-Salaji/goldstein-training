@@ -107,6 +107,10 @@ test('Workout melden: Die Bestätigung steht im Bild und wird angesagt', async (
   const me = await member(browser, 'Noa Meldet');
   const { page } = me;
   await page.setViewportSize({ width: 320, height: 568 });
+  // Ohne echte Meldung: Andere Tests erwarten eine leere Moderation in derselben Datenbank.
+  await page.route(/\/reports$/, (route) =>
+    route.request().method() === 'POST' ? answer(route, 201, {}) : route.fallback(),
+  );
   await page.goto(`community/workout/${other.workoutId}`);
   // Ganz unten, wie nach dem Lesen der Kommentare.
   await visible(page.getByRole('button', { name: 'Senden' })).scrollIntoViewIfNeeded();
@@ -211,6 +215,14 @@ test('Konto: Rechtliches als Zeilen, Exportfehler bei den Daten, Fokus beim Lös
   await open.click();
   const question = visible(page.getByText(/^Das löscht dein Konto/));
   await expect(question).toBeFocused();
+  // Lange Beschriftung: Der Button bleibt in der Karte.
+  const confirm = await visible(
+    page.getByRole('button', { name: 'Konto endgültig löschen' }),
+  ).boundingBox();
+  const text = await question.boundingBox();
+  expect((confirm?.x ?? 0) + (confirm?.width ?? 999)).toBeLessThanOrEqual(
+    (text?.x ?? 0) + (text?.width ?? 0) + 1,
+  );
   await visible(page.getByRole('button', { name: 'Abbrechen' })).click();
   await expect(open).toBeFocused();
 

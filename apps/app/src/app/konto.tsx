@@ -148,6 +148,7 @@ export default function Account() {
             text="Das löscht dein Konto mit allen Workouts, Routinen, Rekorden und Bildern sofort und endgültig. Lade vorher deine Daten herunter, wenn du sie behalten willst."
             confirmLabel="Konto endgültig löschen"
             cancelLabel="Abbrechen"
+            stacked
             busy={busy === 'delete'}
             error={failed('delete')}
             onConfirm={deleteAccount}
