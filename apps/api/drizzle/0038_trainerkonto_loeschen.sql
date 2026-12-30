@@ -18,7 +18,8 @@ ALTER POLICY "uebung_loeschen" ON "exercise" TO api USING (owner_id = app.curren
 -- nach Schlüssel, erst danach Zeilensperren, Trigger und Kaskaden. Betroffen
 -- sind das Konto selbst und alle, deren Sync-Zeilen die Löschung ändert: Kunden
 -- verlieren den Zuweiser ihrer Routinen. Die API ruft die Funktion als erste
--- Anweisung der Löschtransaktion auf, der Trigger sichert die übrigen Wege ab.
+-- Anweisung der Löschtransaktion auf. Jeder andere Löschweg muss das ebenso tun:
+-- Der Trigger unten läuft erst, wenn die Nutzerzeile schon gesperrt ist.
 CREATE FUNCTION app.lock_for_account_deletion(account uuid) RETURNS void
   LANGUAGE plpgsql SECURITY DEFINER
   SET search_path = pg_catalog, public
@@ -48,7 +49,7 @@ REVOKE ALL ON FUNCTION app.lock_for_account_deletion(uuid) FROM PUBLIC;
 --> statement-breakpoint
 GRANT EXECUTE ON FUNCTION app.lock_for_account_deletion(uuid) TO auth;
 --> statement-breakpoint
--- Als Trigger, damit jeder Löschweg ihn nimmt (Route, Aufräumen, von Hand) und
+-- Als Trigger, damit er bei jedem Löschweg läuft (Route, Aufräumen, von Hand) und
 -- alles in derselben Transaktion wie das Löschen passiert.
 CREATE FUNCTION app.detach_before_user_delete() RETURNS trigger
   LANGUAGE plpgsql SECURITY DEFINER
@@ -57,7 +58,8 @@ CREATE FUNCTION app.detach_before_user_delete() RETURNS trigger
 DECLARE
   kept uuid[];
 BEGIN
-  -- Ohne die API (von Hand, Aufräumen) holt erst der Trigger die Sperren.
+  -- Netz für Wege, die nicht vorab gesperrt haben. Die Reihenfolge aus ADR 0019
+  -- stellt das nicht her, die Zeile ist hier schon gesperrt.
   PERFORM app.lock_for_account_deletion(OLD.id);
 
   -- Sperrt gegen neue Verweise, bis die Löschung abgeschlossen ist.
@@ -125,3 +127,29 @@ REVOKE ALL ON FUNCTION app.drop_unused_orphans() FROM PUBLIC;
 --> statement-breakpoint
 CREATE TRIGGER konto_loeschen_nachraeumen AFTER DELETE ON "user"
   FOR EACH STATEMENT EXECUTE FUNCTION app.drop_unused_orphans();
+--> statement-breakpoint
+-- Wie 0031, zuerst die Sync-Sperren der unbestätigten Konten, aufsteigend nach
+-- Schlüssel (ADR 0019).
+CREATE OR REPLACE FUNCTION app.aufraeumen() RETURNS void
+  LANGUAGE sql VOLATILE SECURITY DEFINER
+  SET search_path = pg_catalog, public
+  AS $$
+    SELECT pg_advisory_xact_lock(doomed.lock_key)
+    FROM (
+      SELECT app.sync_lock_key(u.id) AS lock_key FROM public."user" u
+      WHERE u.email_verified = false
+        AND u.created_at < now() - interval '7 days'
+        AND NOT EXISTS (SELECT 1 FROM public.session s
+          WHERE s.user_id = u.id AND s.expires_at >= now() - interval '1 day')
+      ORDER BY 1
+    ) doomed;
+    DELETE FROM public.rate_limit
+      WHERE last_request < (extract(epoch FROM now() - interval '1 day') * 1000)::bigint;
+    DELETE FROM public.session WHERE expires_at < now() - interval '1 day';
+    DELETE FROM public.verification WHERE expires_at < now() - interval '1 day';
+    DELETE FROM public.audit_log WHERE at < now() - interval '1 year';
+    DELETE FROM public."user" u
+      WHERE u.email_verified = false
+        AND u.created_at < now() - interval '7 days'
+        AND NOT EXISTS (SELECT 1 FROM public.session s WHERE s.user_id = u.id);
+  $$;

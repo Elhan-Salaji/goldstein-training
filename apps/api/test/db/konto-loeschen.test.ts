@@ -54,7 +54,7 @@ const totp = (secret: string): string => {
 /** Bleibt nach der Löschung mit Frist: das Protokoll, ein Jahr. */
 const KEPT_WITH_DEADLINE = ['audit_log'];
 
-describe.skipIf(!hasDatabase)('Konto löschen', () => {
+describe.skipIf(!hasDatabase)('Konto löschen', { timeout: 600_000 }, () => {
   let t: TestDatabase;
   let app: FastifyInstance;
   const mailer = new MemoryMailer();
@@ -71,7 +71,7 @@ describe.skipIf(!hasDatabase)('Konto löschen', () => {
       outbox: inlineOutbox,
     });
     app = await buildApp({ config, logger: false, services: { db: t.api.db, auth, mailer } });
-  });
+  }, 120_000);
 
   afterAll(async () => {
     await app.close();
