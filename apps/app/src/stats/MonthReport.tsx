@@ -17,6 +17,9 @@ import { color, space, type } from '../ui/theme.ts';
 import { deltaText, isRunningMonth, musclesOfGroup } from './month.ts';
 import { formatHours } from './overview.ts';
 
+/** Ohne Vergleich (Vorwert 0) bleibt die Kachel ohne die Zeile. */
+const compared = (text: string | undefined) => (text === undefined ? {} : { comparison: text });
+
 export function MonthReport({
   month,
   refreshKey,
@@ -66,7 +69,8 @@ export function MonthReport({
           </EmptyState>
         ) : (
           <>
-            {isRunningMonth(month, new Date()) && (
+            {/* Ohne Vorwerte steht kein Vergleich da, dann auch kein Hinweis dazu. */}
+            {isRunningMonth(month, new Date()) && stats.previous.workouts > 0 && (
               <Text style={styles.small}>
                 Der Monat läuft noch, verglichen wird mit dem ganzen Vormonat.
               </Text>
@@ -115,22 +119,22 @@ function MonthTotals({ stats }: { stats: MonthStats }) {
       <StatTile
         label="Workouts"
         value={count(totals.workouts)}
-        comparison={deltaText(totals.workouts, previous.workouts, count)}
+        {...compared(deltaText(totals.workouts, previous.workouts, count))}
       />
       <StatTile
         label="Zeit"
         value={formatHours(totals.durationSeconds)}
-        comparison={deltaText(totals.durationSeconds, previous.durationSeconds, formatHours)}
+        {...compared(deltaText(totals.durationSeconds, previous.durationSeconds, formatHours))}
       />
       <StatTile
         label="Volumen"
         value={formatKg(totals.volumeKg)}
-        comparison={deltaText(totals.volumeKg, previous.volumeKg, formatKg)}
+        {...compared(deltaText(totals.volumeKg, previous.volumeKg, formatKg))}
       />
       <StatTile
         label="Sätze"
         value={count(totals.completedSets)}
-        comparison={deltaText(totals.completedSets, previous.completedSets, count)}
+        {...compared(deltaText(totals.completedSets, previous.completedSets, count))}
       />
     </StatTiles>
   );
@@ -143,7 +147,7 @@ function MuscleGroups({ stats }: { stats: MonthStats }) {
   return (
     <Section title="Sätze pro Muskelgruppe">
       <Text style={styles.small}>
-        Primärer Muskel zählt einen Satz, sekundärer einen halben. Tippe auf eine Gruppe für ihre
+        Hauptmuskel zählt einen Satz, Hilfsmuskel einen halben. Tippe auf eine Gruppe für ihre
         Muskeln.
       </Text>
       <CardList>

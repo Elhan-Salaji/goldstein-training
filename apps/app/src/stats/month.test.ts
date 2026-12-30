@@ -5,6 +5,11 @@ import { deltaText, isRunningMonth, musclesOfGroup } from './month.ts';
 import { formatHours } from './overview.ts';
 
 describe('Monatsüberblick (#144)', () => {
+  it('Ohne Vorwert kein Vergleich', () => {
+    expect(deltaText(46856, 0, formatKg)).toBeUndefined();
+    expect(deltaText(0, 0, formatKg)).toBeUndefined();
+  });
+
   it('Unterschied zum Vormonat mit Vorzeichen, gleich bleibt ohne Zahl', () => {
     const count = (value: number) => formatNumber(value, 0);
     expect(deltaText(12, 10, count)).toBe('+2 zum Vormonat');

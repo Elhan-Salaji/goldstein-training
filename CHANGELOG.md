@@ -13,6 +13,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- App: Das App-Icon zeigt nur die Faust mit Hantel, Android hat ein eigenes Vordergrundbild (#270)
+- App: Anmeldung, Registrierung und „Passwort vergessen“ mit größerem Logo und ohne leere Kopfzeile; die Anmeldung verlinkt Datenschutz und Nutzungsbedingungen (#270)
+- App: Einheitlich „Hauptmuskel“, „Hilfsmuskel“ und „Gerät“; verständliche Meldung ohne Netz; „Neue Routine“ und „Neuer Ordner“ gleich hoch; mehr Kennzahlen passen zu zweit in eine Zeile (#270)
 - Website: Die Hauptaktion heißt „Erstgespräch anfragen“ und führt zum Formular, der Anruf ist ein eigener Knopf mit Nummer; dazu Sprachfehler korrigiert, Kopfbereiche, Karten, Urkunden und Angebotsfotos überarbeitet, Geburtsdatum in den Urkunden abgedeckt; im Kopf der Startseite liegt kein Text mehr auf dem Gesicht, Urkunden lassen sich groß ansehen (#265)
 - Abhängigkeiten: node-forge 1.5.0 (13 hohe Advisories, nur im Expo-Werkzeug) und nodemailer 10.6.11 (#267)
 - API: Reset- und Bestätigungsmails führen immer in die App; fremde Domains als Ziel werden mit 403 abgewiesen, jedes andere Ziel vom Client ersetzt; neue optionale Variable `WEB_APP_URL` (#247)
@@ -132,6 +135,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Behoben
 
+- App: Die Diagrammachse nennt Tage, wenn alle Werte nah beieinander liegen; kein Vormonatsvergleich ohne Vorwert; Zahl und Einheit sowie „nur ich“ bleiben zusammen (#270)
+- App: Ladefehler in den Reitern und bei der Übung lassen sich erneut versuchen (#270)
+- App: Der Hinweis zu den Ersatzcodes verspricht nicht mehr, dass man sich damit anmelden kann (#270)
 - App im Web: Schnell getippte Ziffern gehen im Satzfeld nicht mehr verloren (#220)
 - App: „Fertig“ mit offenen Sätzen und „Übung entfernen“ mit eingetragenen Sätzen fragen nach, ebenso das Löschen eines Körpermaßes; im Web bricht Escape solche Rückfragen ab (#220)
 - App: Ein Doppelklick auf „Gefällt mir“ zeigt nichts anderes mehr als der Server; bei 320 px passen Zielwerte im Routine-Editor und lange Kennzahlen, lange Kopfzeilentitel brechen um; die Zusammenfassung hält Platz für die Sichtbarkeit frei (#220)

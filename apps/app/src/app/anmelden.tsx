@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import { appUrl, currentLocation, fieldOfProblem, type FormField } from '../account/forms.ts';
 import { api, ApiError, errorText } from '../lib/api.ts';
+import { LEGAL_URLS } from '../lib/legal.ts';
 import { useSession } from '../lib/session.tsx';
 import { usesToken } from '../lib/token.ts';
 import { Card } from '../ui/Card.tsx';
@@ -133,6 +134,8 @@ export default function SignIn() {
           </Card>
           <TextLink href="/passwort-vergessen">Passwort vergessen?</TextLink>
           <TextLink href="/registrieren">Neu hier? Konto anlegen</TextLink>
+          <TextLink href={LEGAL_URLS.datenschutz}>Datenschutzerklärung</TextLink>
+          <TextLink href={LEGAL_URLS.nutzungsbedingungen}>Nutzungsbedingungen</TextLink>
         </>
       )}
     </AuthScreen>

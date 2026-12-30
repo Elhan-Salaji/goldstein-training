@@ -173,11 +173,12 @@ export const keepUnits = (value: string): string =>
   value.replace(/(\d) (?=h\b|min\b|kg\b|Wdh\.)/g, '$1\u00a0');
 
 /**
- * Passt ein Wert in die halbe Zeile? Gerechnet mit rund 14 px je Zeichen bei
- * Schriftgröße 1; 108 px gehen für Seitenrand, Abstand und Kachelrand ab.
+ * Passt ein Wert in die halbe Zeile? Gerechnet mit rund 12,5 px je Zeichen bei
+ * Schriftgröße 1, auf sehr schmalen Geräten vorsichtiger mit 14 px; 108 px gehen
+ * für Seitenrand, Abstand und Kachelrand ab.
  */
 export const needsFullRow = (value: string, width: number, fontScale: number): boolean =>
-  value.length * 14 * fontScale > (width - 108) / 2;
+  value.length * (width < 360 ? 14 : 12.5) * fontScale > (width - 108) / 2;
 
 /** Zwei Kennzahlen je Zeile. */
 export function StatTiles({ children }: { children: ReactNode }) {

@@ -24,6 +24,7 @@ export default function CommunityTab() {
   const [feed, setFeed] = useState<FeedItem[] | null>(null);
   const [more, setMore] = useState(false);
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
   const [now, setNow] = useState(() => new Date());
 
   const loadFeed = useCallback(async (before: string | null) => {
@@ -34,25 +35,25 @@ export default function CommunityTab() {
     setMore(page.length === PAGE);
   }, []);
 
-  useFocusEffect(
-    useCallback(() => {
-      setError('');
-      setNow(new Date());
-      network<Profile | null>('GET', '/profile')
-        .then(async (own) => {
-          setProfile(own);
-          if (own === null) return;
-          const [open] = await Promise.all([
-            network<FollowRequest[]>('GET', '/follow-requests'),
-            loadFeed(null),
-          ]);
-          setRequests(open);
-        })
-        .catch((caught: unknown) => {
-          setError(errorText(caught));
-        });
-    }, [loadFeed]),
-  );
+  const reload = useCallback(() => {
+    setError('');
+    setLoadError('');
+    setNow(new Date());
+    network<Profile | null>('GET', '/profile')
+      .then(async (own) => {
+        setProfile(own);
+        if (own === null) return;
+        const [open] = await Promise.all([
+          network<FollowRequest[]>('GET', '/follow-requests'),
+          loadFeed(null),
+        ]);
+        setRequests(open);
+      })
+      .catch((caught: unknown) => {
+        setLoadError(errorText(caught));
+      });
+  }, [loadFeed]);
+  useFocusEffect(reload);
 
   const header = (
     <View style={styles.header}>
@@ -73,7 +74,7 @@ export default function CommunityTab() {
     return (
       <Screen>
         {header}
-        {error === '' ? <Loading /> : <LoadError message={error} />}
+        {loadError === '' ? <Loading /> : <LoadError message={loadError} onRetry={reload} />}
       </Screen>
     );
   }
@@ -118,9 +119,10 @@ export default function CommunityTab() {
           />
         </CardList>
       )}
+      <LoadError message={loadError} onRetry={reload} />
       <LoadError message={error} />
       {feed === null ? (
-        error === '' && <Loading />
+        loadError === '' && <Loading />
       ) : feed.length === 0 ? (
         <EmptyState
           icon="community"

@@ -55,6 +55,7 @@ export default function ExerciseScreen() {
   const [range, setRange] = useState<StatRange>('3m');
   const [tab, setTab] = useState<Tab>('progress');
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const [picking, setPicking] = useState(false);
   const [notice, setNotice] = useState('');
   const [menu, setMenu] = useState(false);
@@ -73,7 +74,8 @@ export default function ExerciseScreen() {
         .catch((caught: unknown) => {
           setError(errorText(caught));
         });
-    }, [id]),
+      // `attempt` lädt nach „Erneut versuchen“ noch einmal.
+    }, [id, attempt]),
   );
 
   useEffect(() => {
@@ -89,13 +91,33 @@ export default function ExerciseScreen() {
     return () => {
       current = false;
     };
-  }, [id, range]);
+  }, [id, range, attempt]);
+
+  const back = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/uebungen');
+  };
 
   if (exercise === null) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>
         <Stack.Screen options={{ headerShown: false }} />
-        {error === '' ? <Loading /> : <LoadError message={error} />}
+        <ScreenHeader title="Übung" onBack={back} />
+        {error === '' ? (
+          <Loading />
+        ) : (
+          <View style={styles.main}>
+            <View style={styles.column}>
+              <LoadError
+                message={error}
+                onRetry={() => {
+                  setError('');
+                  setAttempt((count) => count + 1);
+                }}
+              />
+            </View>
+          </View>
+        )}
       </View>
     );
   }
@@ -138,10 +160,7 @@ export default function ExerciseScreen() {
         title={exercise.name}
         subtitle={subtitle}
         leading={<ExerciseThumb path={exercise.thumbnail} />}
-        onBack={() => {
-          if (router.canGoBack()) router.back();
-          else router.replace('/uebungen');
-        }}
+        onBack={back}
         action={
           <>
             <IconButton
@@ -406,11 +425,15 @@ function GuideTab({ exercise }: { exercise: ExerciseDetail }) {
         <View style={styles.block}>
           <Label>Muskeln</Label>
           {exercise.primaryMuscles.length > 0 && (
-            <Body>Primär: {exercise.primaryMuscles.map((muscle) => muscle.name).join(', ')}</Body>
+            <Body>
+              {exercise.primaryMuscles.length === 1 ? 'Hauptmuskel' : 'Hauptmuskeln'}:{' '}
+              {exercise.primaryMuscles.map((muscle) => muscle.name).join(', ')}
+            </Body>
           )}
           {exercise.secondaryMuscles.length > 0 && (
             <Body muted>
-              Sekundär: {exercise.secondaryMuscles.map((muscle) => muscle.name).join(', ')}
+              {exercise.secondaryMuscles.length === 1 ? 'Hilfsmuskel' : 'Hilfsmuskeln'}:{' '}
+              {exercise.secondaryMuscles.map((muscle) => muscle.name).join(', ')}
             </Body>
           )}
         </View>
