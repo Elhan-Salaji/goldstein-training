@@ -468,6 +468,7 @@ describe.skipIf(!hasDatabase)('Community-API', () => {
         'Begründung: Werbung für fremde Angebote',
       );
       expect(mailer.lastTo('dora@example.org')?.text).toContain('„Spam!!“');
+      expect(mailer.lastTo('dora@example.org')?.text).toContain('Anlass: eine Meldung vom');
       expect(mailer.lastTo('anna@example.org')?.subject).toBe('Deine Meldung wurde geprüft');
       const forCara = (
         await call('cara', 'GET', `/workouts/${workouts.annaPublic}/comments`)

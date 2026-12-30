@@ -102,7 +102,7 @@ Zielgruppe: 16 bis 17 Jahre und ab 18 Jahren. Die App richtet sich nicht an Kind
 ## Altersfreigabe (Fragebögen beider Stores)
 
 - Gewalt, Sexualität, Drogen, Glücksspiel, Schimpfwörter von uns: nein
-- Nutzergenerierte Inhalte mit Austausch zwischen Nutzern: **ja** (Community). Vorhanden: Melden, Blockieren, Moderation durch Admins, Nutzungsbedingungen mit Regeln.
+- Nutzergenerierte Inhalte mit Austausch zwischen Nutzern: **ja** (Community). Vorhanden: Wortfilter, Melden mit Reaktion binnen 24 Stunden, Blockieren, Moderation durch Admins, veröffentlichter Kontakt, Nutzungsbedingungen mit Regeln.
 - Medizinische Informationen: nein (keine Diagnosen; Hinweis „keine ärztliche Beratung“ in Beschreibung und Nutzungsbedingungen)
 - Uneingeschränkter Webzugriff: nein
 - Standortfreigabe: nein
@@ -114,13 +114,26 @@ Zum Testen bitte das Konto unten verwenden. Es hat keine Zwei-Faktor-Anmeldung.
 E-Mail: (Testkonto, legt Elhan vor dem Einreichen an)
 Passwort: (nur im Feld der Store-Konsole, nie im Repo)
 
-Die Community hat Melden (Profil, Workout, Kommentar), Blockieren und eine
-Moderation durch Admins. Konto löschen: Profil > Konto > Konto löschen.
+Die Community hat einen serverseitigen Wortfilter (Profil und Kommentare
+werden beim Speichern abgelehnt, Workout-Titel und Übungsnamen durch ***
+ersetzt), Melden (Profil, Workout, Kommentar), Blockieren und eine Moderation
+durch Admins. Jede Meldung benachrichtigt den Betreiber per E-Mail, wir
+reagieren binnen 24 Stunden. Kontakt: info@goldsteinpt.de.
+Im Testkonto liegt ein Beispielbeitrag einer zweiten Person mit Kommentar:
+Community > Beitrag öffnen > Kommentar melden, oder Profil der Person >
+Blockieren. Filter ausprobieren: einen Kommentar mit einem Schimpfwort
+senden, er wird abgelehnt.
+Konto löschen: Profil > Konto > Konto löschen.
 Die App nutzt keine Kamera, keinen Standort und keine Kontakte.
 Benachrichtigungen nur lokal für den Pausentimer. Unter Android kann der
 Nutzer im Pausentimer „Wecker & Erinnerungen“ erlauben, damit die Mitteilung
 am Ende der Pause pünktlich kommt.
 ```
+
+Vor dem Einreichen im Testkonto anlegen: ein Community-Profil, ein zweites Konto
+mit öffentlichem Profil, einem abgeschlossenen Workout und einem harmlosen
+Kommentar, dem das Testkonto folgt. Die Menüwege oben einmal in der App
+nachklicken.
 
 ## Screenshots
 

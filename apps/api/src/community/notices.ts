@@ -17,11 +17,15 @@ export interface DecisionFacts {
   reason: string;
   targetType: 'workout' | 'comment' | 'user';
   reportedAt: Date;
+  /** Ohne Meldung einer anderen Person (von Amts wegen). */
+  ownInitiative: boolean;
   reporter: Contact | null;
   /** Wer von der Entscheidung betroffen ist (nur bei hide und ban). */
   affected: Contact | null;
   /** Text des ausgeblendeten Kommentars. */
   commentBody?: string;
+  /** Bei einer Sperre der beanstandete Inhalt, soweit für Admins sichtbar. */
+  content?: string;
 }
 
 const TERMS_URL = 'https://goldsteinpt.de/nutzungsbedingungen/';
@@ -29,6 +33,12 @@ const TARGET: Record<DecisionFacts['targetType'], string> = {
   workout: 'ein Workout',
   comment: 'einen Kommentar',
   user: 'ein Profil',
+};
+
+const CONTENT: Record<DecisionFacts['targetType'], string> = {
+  workout: 'Workout',
+  comment: 'Kommentar',
+  user: 'Profil',
 };
 
 const day = (date: Date) =>
@@ -57,6 +67,9 @@ function toAffected(facts: DecisionFacts, affected: Contact): MailMessage {
             'mehr anmelden, und andere sehen deine Inhalte nicht mehr. Deine Daten bleiben ' +
             'gespeichert. Auf Wunsch löschen wir sie: Antworte dazu einfach auf diese Mail.',
           '',
+          `Beanstandeter Inhalt (${CONTENT[facts.targetType]}): ${
+            facts.content === undefined ? 'nicht mehr abrufbar' : `„${quote(facts.content)}“`
+          }`,
         ];
   return {
     to: affected.email,
@@ -67,6 +80,12 @@ function toAffected(facts: DecisionFacts, affected: Contact): MailMessage {
       '',
       ...lines,
       `Begründung: ${facts.reason}`,
+      facts.ownInitiative
+        ? 'Anlass: Wir haben den Fall selbst festgestellt (von Amts wegen).'
+        : `Anlass: eine Meldung vom ${day(facts.reportedAt)}.`,
+      facts.decision === 'hide'
+        ? 'Dauer: unbefristet. Der Kommentar bleibt ausgeblendet, solange wir nichts anderes entscheiden.'
+        : 'Dauer: unbefristet. Die Sperre gilt, bis wir sie aufheben.',
       `Regeln: Abschnitt 5 der Nutzungsbedingungen, ${TERMS_URL}`,
       '',
       OBJECTION,
