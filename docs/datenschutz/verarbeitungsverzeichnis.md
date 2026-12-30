@@ -89,10 +89,10 @@ Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde
 
 - **Zweck:** Meldungen bearbeiten, Pflichten nach dem Digital Services Act
 - **Betroffene:** meldende und gemeldete Personen
-- **Daten:** Meldung mit Grund, gemeldeter Inhalt, Entscheidung, Sperren mit Begründung, Protokoll der Admin-Aktionen, Name und E-Mail der Beteiligten für die Benachrichtigung (Art. 16 Abs. 5 und Art. 17 DSA)
+- **Daten:** Meldung mit Grund, gemeldeter Inhalt, Entscheidung, Sperren mit Begründung, Protokoll der Admin-Aktionen, Name und E-Mail der Beteiligten für die Benachrichtigung (Art. 16 Abs. 5 und Art. 17 DSA). Die Mail an den Betreiber zu neuen Meldungen nennt nur Art, Grund aus der Auswahlliste und Zeitpunkt. Ein Wortfilter prüft Profil, Kommentare, Titel und Übungsnamen; abgelehnte Texte werden nicht gespeichert
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. c (DSA) und lit. f
-- **Empfänger:** Admins, netcup (Server), Hostinger (Mailversand der Benachrichtigungen)
-- **Löschung:** mit dem Konto der meldenden oder gemeldeten Person, Protokoll nach einem Jahr
+- **Empfänger:** Admins, netcup (Server), Hostinger (Mailversand der Benachrichtigungen und Postfach des Betreibers)
+- **Löschung:** mit dem Konto der meldenden oder gemeldeten Person, Protokoll nach einem Jahr. Hinweis-Mails nach Bearbeitung, spätestens nach 30 Tagen löschen
 
 ### 9. Sicherungen
 

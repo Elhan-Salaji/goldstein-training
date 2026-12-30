@@ -228,12 +228,28 @@ for fall in 'alt 70' 'erster 1'; do
     grep -q 'UNVOLLSTÄNDIG' pg.log || abbruch 'Meldung fehlt'
   else
     grep -q '^Zurückgenommen' pg.log || abbruch 'erster Deploy: Meldung fehlt'
+    if grep -q 'halb angelegt' pg.log; then abbruch 'Datenbank da, trotzdem als halb angelegt gemeldet'; fi
   fi
   sed -i "s|^API_IMAGE=.*|API_IMAGE=$image|" .env
   cp stand.image .stand/API_IMAGE
   cp stand.compose .stand/compose.yaml
 done
 rm pg.log stand.image stand.compose
+
+echo '== Erster Deploy ohne Datenbank: klare Meldung, nichts gelöscht'
+cat >attrappe/docker <<ATTRAPPE
+#!/bin/sh
+case "\$*" in *db-setup.ts* | *'select 1'*) exit 1 ;; esac
+exec $(command -v docker) "\$@"
+ATTRAPPE
+cp .stand/compose.yaml stand.compose
+rm .stand/compose.yaml
+code=0
+PATH="$ordner/attrappe:$PATH" ./deploy.sh "$image" >pg.log 2>&1 || code=$?
+[[ "$code" == 1 ]] || abbruch "erster Deploy ohne Datenbank: erwartet 1, ist $code"
+grep -q 'halb angelegt' pg.log || abbruch 'Hinweis auf das halb angelegte Volume fehlt'
+cp stand.compose .stand/compose.yaml
+rm pg.log stand.compose
 
 echo '== Zu altes Compose: Abbruch vor jeder Änderung'
 cat >attrappe/docker <<ATTRAPPE

@@ -57,8 +57,45 @@ Runbook: [app-release.md](app-release.md), Texte: [docs/store/eintraege.md](../s
 - Körpermaße bleiben aus, bis F entscheidet. Einschalten im Admin-Bereich unter „Funktionen“, vorher Datenschutzerklärung 4.4 und die Store-Angaben (Gesundheitsdaten) anpassen.
 - Vier Wochen nach dem Livegang der Website: altes WordPress mit den Formular-Anfragen löschen (mit Furkans OK, [website-live.md](website-live.md)).
 - Vor Ende des Hostinger-Vertrags 2027: Umzug von Mail und Domain ([umzug-hostinger.md](umzug-hostinger.md), #119).
-- Monatlich: Mail der Wiederherstellungsprobe prüfen, offene Meldungen im Admin-Bereich bearbeiten.
+- Täglich: offene Meldungen im Admin-Bereich prüfen, Reaktion binnen 24 Stunden (Abschnitt G).
+- Monatlich: Mail der Wiederherstellungsprobe prüfen.
 - Jährlich: Apple-Mitgliedschaft verlängern, Rechtstexte gegen den Stand der App prüfen.
+
+## G. Meldungen und Moderation
+
+Apple (Richtlinie 1.2) und Google verlangen, dass auf gemeldete Inhalte zeitnah reagiert wird. Wir sagen **24 Stunden** zu, auch am Wochenende und im Urlaub. Vor dem Einreichen müssen beide Namen eingetragen sein, jede der beiden Personen braucht ein Admin-Konto mit Zwei-Faktor-Anmeldung.
+
+| Rolle                               | Name                        | Erreichbar über          |
+| ----------------------------------- | --------------------------- | ------------------------ |
+| Zuständige Person                   | **PLATZHALTER: Name fehlt** | **PLATZHALTER: Kontakt** |
+| Vertretung                          | **PLATZHALTER: Name fehlt** | **PLATZHALTER: Kontakt** |
+| Entscheidet im Ernstfall (Straftat) | **PLATZHALTER: Name fehlt** | **PLATZHALTER: Kontakt** |
+
+### Täglicher Ablauf
+
+1. Postfach aus `CONTACT_TO` und im Admin-Bereich **Meldungen** prüfen. Die Mail zu einer neuen Meldung kommt sofort, weitere innerhalb einer Stunde werden gesammelt. Sie ersetzt den täglichen Blick nicht: Geht eine Mail verloren, steht die Meldung trotzdem im Admin-Bereich.
+2. Je Meldung entscheiden: abweisen, Kommentar ausblenden oder Konto sperren. Die Begründung geht an die betroffene Person, das Ergebnis an die meldende.
+3. Ein anstößiges Workout oder Profil lässt sich nicht einzeln ausblenden. Dafür bleibt die Sperre.
+
+### Verdacht auf eine Straftat
+
+Etwa Darstellung von Kindesmissbrauch, ernst gemeinte Drohung, Volksverhetzung oder angekündigte Selbstgefährdung.
+
+1. Bei Gefahr für Leib und Leben sofort die Polizei unter 110 anrufen.
+2. Beweise sichern: Meldung, Inhalt, Nutzername, Zeitpunkt notieren (Bildschirmfoto). **Nichts löschen**, auch das Konto nicht, und die Meldung nicht vorschnell schließen. Damit andere den Inhalt nicht mehr sehen, das Konto sperren: Die Daten bleiben gespeichert. Darstellungen von Kindesmissbrauch nicht kopieren oder weiterleiten.
+3. Unverzüglich die entscheidende Person informieren. Sie erstattet unverzüglich Anzeige bei der zuständigen Polizeistelle (**PLATZHALTER: Polizeistelle und Telefonnummer fehlen**) und entscheidet über alles Weitere. Bei Verdacht auf eine Straftat gegen Leben oder Sicherheit einer Person verlangt die Anzeige auch Art. 18 DSA.
+4. Bittet die betroffene Person während eines Verfahrens um Löschung, erst mit der entscheidenden Person klären.
+
+### Wortliste erweitern
+
+Der Filter lehnt Profil und Kommentare beim Speichern ab und ersetzt Workout-Titel und Übungsnamen in der Community durch `***`. Die Liste steht in `apps/api/src/community/wortliste.ts`.
+
+1. Ganzes Wort in `WOERTER` eintragen (Beugungen einzeln), klein und mit Umlauten. Schreibweisen wie `4rsch`, `a.r.s.c.h` oder `Arrrsch` erkennt der Filter selbst.
+2. Nur wenn das Wort in keinem harmlosen Wort steckt, gehört es in `STAEMME` (trifft auch mitten im Wort).
+3. Treffer und harmlose Nachbarn in `apps/api/test/wortfilter.test.ts` ergänzen, `pnpm --filter @gt/api test` ausführen.
+4. Wie jede Änderung über Issue, Branch und Pull Request, danach API deployen.
+
+Vorhandene Profile und Kommentare prüft der Filter nicht nachträglich. Sie bleiben bis zu einer Meldung oder einer Änderung durch die Person stehen.
 
 ## Was nicht mehr nötig ist
 
