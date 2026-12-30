@@ -4,6 +4,7 @@
  * nach einem Jahr und nie bestätigte Konten nach 7 Tagen. Frische Einträge bleiben.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createDatabase } from '../../src/db/client.ts';
 import { cleanUp } from '../../src/maintenance.ts';
 import { createTestDatabase, hasDatabase, type TestDatabase } from './harness.ts';
 
@@ -80,5 +81,27 @@ describe.skipIf(!hasDatabase)('Aufräumen nach den Speicherfristen', () => {
   it('direkt darf die Rolle api weiterhin nichts davon löschen', async () => {
     await t.api.db.execute('DELETE FROM rate_limit').catch(() => undefined);
     expect(await keys('rate_limit', 'key')).toEqual(['neu']);
+  });
+
+  it('läuft länger als das Zeitlimit für Anfragen', async () => {
+    const short = createDatabase(t.api.pool.options.connectionString ?? '', {
+      options: '-c role=api',
+      statement_timeout: 200,
+    });
+    const blocker = await t.admin.connect();
+    await blocker.query('BEGIN');
+    await blocker.query('LOCK TABLE rate_limit');
+    const release = setTimeout(() => void blocker.query('COMMIT'), 600);
+    try {
+      await expect(cleanUp(short.db)).resolves.toBeUndefined();
+      // Das eigene Limit gilt nur für diese Transaktion.
+      const { rows } = await short.pool.query('SHOW statement_timeout');
+      expect(rows).toEqual([{ statement_timeout: '200ms' }]);
+    } finally {
+      clearTimeout(release);
+      await blocker.query('COMMIT');
+      blocker.release();
+      await short.pool.end();
+    }
   });
 });

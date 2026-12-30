@@ -8,9 +8,18 @@ import type { Database } from './db/client.ts';
 import { loggableError } from './log.ts';
 
 const EINE_STUNDE = 60 * 60 * 1000;
+/**
+ * Eigenes Limit statt der 15 s für Anfragen (APP_TIMEOUTS): Nach viel Zulauf
+ * darf das Löschen dauern, sonst bräche es jede Stunde ab und käme nie durch.
+ */
+const CLEANUP_TIMEOUT = '5min';
 
 export async function cleanUp(db: Database): Promise<void> {
-  await db.execute(sql`SELECT app.aufraeumen()`);
+  await db.transaction(async (tx) => {
+    // true: gilt nur bis zum Ende dieser Transaktion.
+    await tx.execute(sql`select set_config('statement_timeout', ${CLEANUP_TIMEOUT}, true)`);
+    await tx.execute(sql`SELECT app.aufraeumen()`);
+  });
 }
 
 /** Startet sofort und dann stündlich. Gibt eine Funktion zum Anhalten zurück. */

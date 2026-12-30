@@ -79,6 +79,10 @@ export function authRoutes(
       if (!(response.headers.get('content-type') ?? '').startsWith('application/json')) {
         void reply.type('text/plain; charset=utf-8');
       }
+      // Better Auth antwortet über seinem Limit fest auf Englisch.
+      if (response.status === 429) {
+        return reply.send({ message: 'Zu viele Anfragen. Bitte warte kurz.' });
+      }
       // Antwort von Better Auth, Typ oben auf JSON oder Text begrenzt, dazu CSP default-src 'none'.
       // nosemgrep: javascript.express.security.audit.xss.direct-response-write.direct-response-write
       return reply.send(await response.text());
