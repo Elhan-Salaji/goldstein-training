@@ -75,6 +75,69 @@ describe.each([
   });
 });
 
+describe('Hauptaktion führt zum Formular', () => {
+  const links = (page: string) =>
+    [...read(page).matchAll(/<a\s[^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/gs)].map((match) => ({
+      href: match[1] ?? '',
+      label: text(match[2] ?? '').trim(),
+    }));
+
+  it('das Sprungziel auf der Startseite enthält das Erstgespräch-Formular', () => {
+    expect(site.requestHref).toBe('/#anfrage');
+    expect(read('index.html')).toMatch(
+      /id="anfrage"[^>]*>\s*<h2[^>]*>.*?<\/h2>\s*<form[^>]*id="erstgespraech"/s,
+    );
+  });
+
+  it.each([
+    'index.html',
+    'uber-mich/index.html',
+    'mein-angebot/index.html',
+    'neujahr-goldener-start-reden-ist-silber-taten-sind-gold-aktion/index.html',
+  ])('%s hat einen Hauptknopf zum Formular', (page) => {
+    const primary = [
+      ...read(page).matchAll(/<a href="([^"]+)" class="[^"]*gt-button--primary[^"]*"/g),
+    ].map((match) => match[1]);
+    expect(primary.length).toBeGreaterThan(0);
+    for (const href of primary) expect(href).toBe(site.requestHref);
+  });
+
+  it.each(['index.html', 'impressum/index.html', '404.html'])(
+    '%s bietet im Menü Anfrage und Anruf an',
+    (page) => {
+      expect(links(page)).toContainEqual({ href: site.requestHref, label: site.requestLabel });
+      expect(links(page)).toContainEqual({
+        href: site.phoneHref,
+        label: `Anrufen: ${site.phoneDisplay}`,
+      });
+    },
+  );
+
+  it('wählt nirgends eine Nummer, ohne dass der Text sie nennt', () => {
+    const calls = files(/\.html$/)
+      .flatMap((page) => links(page))
+      .filter((link) => link.href.startsWith('tel:'));
+    expect(calls.length).toBeGreaterThan(0);
+    for (const call of calls) expect(call.label).toMatch(/\d{4}/);
+  });
+});
+
+describe('Urkunden', () => {
+  it('führt jede Urkunde als benannter Link zu ihrer vorhandenen Bilddatei', () => {
+    const links = [
+      ...read('uber-mich/index.html').matchAll(
+        /<a class="certificate__link[^"]*" href="([^"]+)" aria-label="([^"]+) groß ansehen">\s*<img src="([^"]+)"[^>]*alt="([^"]+)"/g,
+      ),
+    ];
+    expect(links).toHaveLength(7);
+    for (const [, href, name, src, alt] of links) {
+      expect(href).toBe(src);
+      expect(name).toBe(alt);
+      expect(files(/\.jpg$/)).toContain(href?.slice(1));
+    }
+  });
+});
+
 describe('Ausgabeordner', () => {
   it('blendet ohne JavaScript alles außer dem Hinweis aus', () => {
     const css = files(/\.css$/)

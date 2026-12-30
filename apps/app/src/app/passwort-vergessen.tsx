@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { appUrl, currentLocation, emailProblem, fieldOfProblem } from '../account/forms.ts';
+import { MailLimitHint } from '../account/MailLimitHint.tsx';
 import { api, errorText } from '../lib/api.ts';
 import { Card } from '../ui/Card.tsx';
 import { AuthScreen } from '../ui/AuthScreen.tsx';
@@ -51,6 +52,7 @@ export default function ForgotPassword() {
           <Notice kind="success">
             {`Wenn es zu ${email.trim()} ein Konto gibt, bekommst du gleich eine Mail mit einem Link. Er gilt eine Stunde.`}
           </Notice>
+          <MailLimitHint />
           <TextLink href="/anmelden">Zur Anmeldung</TextLink>
         </>
       ) : (

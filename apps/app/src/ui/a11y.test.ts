@@ -18,9 +18,29 @@ describe('announce', () => {
     expect(said.mock.calls).toEqual([['Bitte Wdh eintragen.'], ['Gespeichert.']]);
   });
 
-  it('schweigt im Web (dort role="alert") und ohne Text', () => {
+  it('schreibt im Web in eine Live-Region, auch denselben Text noch einmal', () => {
+    vi.useFakeTimers();
     const said = spy();
-    announce('Fehler', 'web');
+    const node = { textContent: '', setAttribute: vi.fn(), style: { cssText: '' } };
+    vi.stubGlobal('document', {
+      createElement: () => node,
+      body: { appendChild: vi.fn(), contains: () => true },
+    });
+    announce('Satz entfernt.', 'web');
+    vi.advanceTimersByTime(100);
+    expect(node.textContent).toBe('Satz entfernt.');
+    announce('Satz entfernt.', 'web');
+    expect(node.textContent).toBe('');
+    vi.advanceTimersByTime(100);
+    expect(node.textContent).toBe('Satz entfernt.');
+    expect(node.setAttribute).toHaveBeenCalledWith('aria-live', 'polite');
+    expect(said).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it('schweigt ohne Text', () => {
+    const said = spy();
     announce('', 'ios');
     announce(undefined, 'ios');
     expect(said).not.toHaveBeenCalled();

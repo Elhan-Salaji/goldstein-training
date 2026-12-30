@@ -21,12 +21,12 @@ const tiles = [
   {
     image: `${uploads}/pexels-victorfreitas-897064-scaled.jpg`,
     title: 'Individuelle Technik-Analyse & Optimierung',
-    text: 'Reduziere das Verletzungsrisiko auf null, perfektioniere deine Bewegungen. Lass uns sicher und effizient zusammenarbeiten.',
+    text: 'Halte das Verletzungsrisiko so gering wie möglich und perfektioniere deine Bewegungen. Lass uns sicher und effizient zusammenarbeiten.',
   },
   {
     image: `${uploads}/pexels-victorfreitas-703012-scaled.jpg`,
-    title: 'Du Bestimmst Deinen Trainingsort',
-    text: 'Zu Hause, im Büro oder draußen… Das Training <b>kommt zu dir</b>. Maximaler Komfort und Flexibilität.',
+    title: 'Du bestimmst deinen Trainingsort',
+    text: 'Zu Hause, im Büro oder draußen … Das Training <b>kommt zu dir</b>. Maximaler Komfort und Flexibilität.',
   },
 ];
 
@@ -59,12 +59,12 @@ const faq = [
   {
     question: 'Ich habe noch nie Sport gemacht, kann ich trotzdem anfangen?',
     answer:
-      '<p>Auch als Anfänger macht es Sinn mit Personal Training anzufangen. Die meisten machen die ersten Jahre nur Fehler bis sie es besser wissen und du überspringst diese Jahre dadurch und kommst schneller an deine Ziele heran.</p>',
+      '<p>Auch als Anfänger macht es Sinn, mit Personal Training anzufangen. Die meisten machen die ersten Jahre nur Fehler, bis sie es besser wissen, und du überspringst diese Jahre dadurch und kommst schneller an deine Ziele heran.</p>',
   },
   {
     question: 'Wann werde ich Ergebnisse sehen?',
     answer:
-      '<p>Bei regelmäßiger Teilnahme und Einhaltung der Ernährung spürst du die ersten positiven Effekte wie erhöhte Energie, bessere Schlafqualität und Kraftzuwachs in der Regel innerhalb der ersten <b>6-7 Wochen</b>. Sichtbare körperliche Veränderungen beginnen je nach Ziel nach <b>2-3 Monate.</b></p>',
+      '<p>Bei regelmäßiger Teilnahme und Einhaltung der Ernährung spürst du die ersten positiven Effekte wie erhöhte Energie, bessere Schlafqualität und Kraftzuwachs in der Regel innerhalb der ersten <b>6–7 Wochen</b>. Sichtbare körperliche Veränderungen beginnen je nach Ziel nach <b>2–3 Monaten.</b></p>',
   },
 ];
 
@@ -80,7 +80,7 @@ const carousel = [
 
 <BaseLayout
   title="Angebot"
-  description="Personalisiertes Training & Coaching Schnelle und dauerhafte Ergebnisse durch einen Plan, der zu deinen Zielen und deinem Körper passt. Individuelle Technik-Analyse & Optimierung Reduziere das Verletzungsrisiko auf null, perfektioniere deine Bewegungen."
+  description="Personalisiertes Training & Coaching Schnelle und dauerhafte Ergebnisse durch einen Plan, der zu deinen Zielen und deinem Körper passt. Individuelle Technik-Analyse & Optimierung Halte das Verletzungsrisiko so gering wie möglich."
 >
   <PageSlider
     title="MEIN ANGEBOT"
@@ -103,14 +103,7 @@ const carousel = [
 
   <Container class="faq section">
     <div class="section-head">
-      <h2>HÄUFIG GESTELLTE FRAGEN</h2>
-      <img
-        class="section-head__logo"
-        src={`${uploads}/icon-gold-stein-150x150.png`}
-        width="150"
-        height="149"
-        alt=""
-      />
+      <h2>Häufig gestellte Fragen</h2>
     </div>
     <div class="faq__grid">
       <img
@@ -132,7 +125,11 @@ const carousel = [
 
   <Container class="package section">
     <div class="section-head">
-      <h2>Daten ausfüllen und wir schicken dir ein Paket zu</h2>
+      <h2>Angebot anfordern</h2>
+      <p>
+        Schick mir deine Angaben und dein Trainingsziel. Ich melde mich bei dir telefonisch oder per
+        E-Mail mit einem Angebot.
+      </p>
     </div>
     <ContactForm id="paket" withGoal />
   </Container>
