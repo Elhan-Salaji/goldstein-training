@@ -14,6 +14,39 @@ ALTER POLICY "uebung_anlegen" ON "exercise" TO api WITH CHECK ((source = 'user' 
 ALTER POLICY "uebung_aendern" ON "exercise" TO api USING (owner_id = app.current_user_id() or (owner_id is null and orphaned_at is null and app.has_role('admin'))) WITH CHECK ((source = 'user' and owner_id = app.current_user_id())
         or (owner_id is null and orphaned_at is null and app.has_role('admin')));--> statement-breakpoint
 ALTER POLICY "uebung_loeschen" ON "exercise" TO api USING (owner_id = app.current_user_id() or (owner_id is null and orphaned_at is null and app.has_role('admin')));--> statement-breakpoint
+-- Sperrreihenfolge für alle (ADR 0019): erst die Kontozeile, dann die
+-- Sync-Sperre des Nutzers, dann Datenzeilen. Die Löschung hält ihre Kontozeile
+-- schon, bevor ein Trigger läuft, darum muss jeder andere auch dort beginnen.
+CREATE FUNCTION app.lock_user(owner uuid) RETURNS boolean
+  LANGUAGE plpgsql SECURITY DEFINER
+  SET search_path = pg_catalog, public
+  AS $$
+DECLARE
+  present boolean;
+BEGIN
+  PERFORM 1 FROM public."user" u WHERE u.id = owner FOR KEY SHARE;
+  present := FOUND;
+  PERFORM pg_advisory_xact_lock(app.sync_lock_key(owner));
+  RETURN present;
+END
+$$;
+--> statement-breakpoint
+REVOKE ALL ON FUNCTION app.lock_user(uuid) FROM PUBLIC;
+--> statement-breakpoint
+GRANT EXECUTE ON FUNCTION app.lock_user(uuid) TO api;
+--> statement-breakpoint
+-- Auch der Sync-Trigger hält die Reihenfolge ein (bisher nur die Sync-Sperre).
+CREATE OR REPLACE FUNCTION app.touch_sync() RETURNS trigger
+  LANGUAGE plpgsql
+  AS $$
+BEGIN
+  PERFORM app.lock_user(NEW.user_id);
+  NEW.server_seq := nextval('app.sync_seq');
+  NEW.updated_at := now();
+  RETURN NEW;
+END
+$$;
+--> statement-breakpoint
 -- Als Trigger, damit jeder Löschweg ihn nimmt (Route, Aufräumen, von Hand) und
 -- alles in derselben Transaktion wie das Löschen passiert.
 CREATE FUNCTION app.detach_before_user_delete() RETURNS trigger
@@ -22,7 +55,21 @@ CREATE FUNCTION app.detach_before_user_delete() RETURNS trigger
   AS $$
 DECLARE
   kept uuid[];
+  affected uuid;
 BEGIN
+  -- Zuerst alle Nutzer, deren Sync-Zeilen die Löschung ändert (Kunden verlieren
+  -- den Verweis auf den Zuweiser), in fester Reihenfolge.
+  FOR affected IN
+    SELECT OLD.id
+    UNION SELECT r.user_id FROM public.routine r WHERE r.assigned_by_trainer_id = OLD.id
+    UNION SELECT r.user_id FROM public.routine r
+      JOIN public.routine source ON source.id = r.source_routine_id
+      WHERE source.user_id = OLD.id
+    ORDER BY 1
+  LOOP
+    PERFORM app.lock_user(affected);
+  END LOOP;
+
   -- Sperrt gegen neue Verweise, bis die Löschung abgeschlossen ist.
   PERFORM 1 FROM public.exercise WHERE owner_id = OLD.id FOR UPDATE;
 
@@ -50,6 +97,11 @@ BEGIN
   WHERE exercise_id = ANY (kept);
   DELETE FROM public.exercise_media WHERE exercise_id = ANY (kept);
   DELETE FROM public.exercise_favorite WHERE exercise_id = ANY (kept);
+
+  -- Einmal-Token der Anmeldung (etwa „Gerät vertrauen“ bei Zwei-Faktor) tragen
+  -- die Kennung und liefen sonst bis zu 30 Tage weiter.
+  DELETE FROM public.verification
+  WHERE position(OLD.id::text IN value) > 0 OR position(OLD.id::text IN identifier) > 0;
 
   -- Ohne Fremdschlüssel, sonst bliebe die Kennung stehen.
   UPDATE public.feature_flag SET updated_by = NULL WHERE updated_by = OLD.id;

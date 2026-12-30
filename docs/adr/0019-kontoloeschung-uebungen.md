@@ -16,6 +16,16 @@ Das eigene Konto muss sich immer löschen lassen (Art. 17 DSGVO, Vorgabe von App
 
 Gelöschte Zeilen (`deleted_at`) zählen für `app.own_exercise_types`, damit sich der Verlauf nach Änderungen speichern lässt. Die Statistik (`canAccessExercise`) zählt nur lebende Zeilen und antwortet sonst mit 404.
 
+## Sperrreihenfolge
+
+Eine Regel für alle, die schreiben: erst die Kontozeile, dann die Sync-Sperre des Nutzers (bei mehreren in aufsteigender Reihenfolge), dann Datenzeilen.
+
+- `app.lock_user` macht beides: `FOR KEY SHARE` auf das Konto, dann die Sync-Sperre. Der Sync-Trigger ruft sie je Zeile auf, die API (`lockSync`) vor jeder Änderung vorhandener Zeilen.
+- Die Löschung hält ihr Konto schon mit `FOR UPDATE`, bevor ein Trigger läuft. Darum beginnt die Regel bei der Kontozeile: Sync, Workout-Start oder Zuweisung der gelöschten Person warten dort, statt sich zu verklemmen.
+- Danach nimmt der Trigger die Sperren der Person und aller Kunden, deren Routinen den Zuweiser verlieren. Bei 200 Kunden mit 500 Übungen dauert die Löschung 40 bis 50 ms, so lange warten deren Syncs. Die Sperren liegen in der gemeinsamen Sperrtabelle (`max_locks_per_transaction` mal Verbindungen, Vorgabe rund 6.400).
+- Preis: Der Sync-Trigger braucht je Zeile rund 20 statt 3 Mikrosekunden.
+- Eine Wiederholung bei 40P01 in der API gibt es nicht: Better Auth führt die Löschung aus und meldet den Datenbankfehler nur als 500, sie ließe sich nur durch Nachbauen der Anfrage wiederholen. Die Person kann erneut auf Löschen tippen, dabei bleibt nichts halb.
+
 ## Konsequenzen
 
 - Die Löschung hängt nicht davon ab, was andere mit den Übungen gemacht haben.
