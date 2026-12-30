@@ -172,13 +172,22 @@ export function ListRow({
 export const keepUnits = (value: string): string =>
   value.replace(/(\d) (?=h\b|min\b|kg\b|Wdh\.)/g, '$1\u00a0');
 
+/** Zeichenbreiten in `dataLarge` (Inter 600, 24 px), im Browser nachgemessen. */
+const glyphWidth = (glyph: string): number => {
+  if (/\d/.test(glyph)) return 15.4;
+  if (/[\s.,il:]/.test(glyph)) return 7;
+  return /[mMW]/.test(glyph) ? 23 : 14;
+};
+
 /**
- * Passt ein Wert in die halbe Zeile? Gerechnet mit rund 12,5 px je Zeichen bei
- * Schriftgröße 1, auf sehr schmalen Geräten vorsichtiger mit 14 px; 108 px gehen
- * für Seitenrand, Abstand und Kachelrand ab.
+ * Passt ein Wert in die halbe Zeile? Sonst bräche er mitten in der Einheit um.
+ * 108 px gehen für Seitenrand, Abstand und Kachelrand ab; auf sehr schmalen
+ * Geräten bleibt ein Zehntel Reserve.
  */
-export const needsFullRow = (value: string, width: number, fontScale: number): boolean =>
-  value.length * (width < 360 ? 14 : 12.5) * fontScale > (width - 108) / 2;
+export const needsFullRow = (value: string, width: number, fontScale: number): boolean => {
+  const text = [...value].reduce((sum, glyph) => sum + glyphWidth(glyph), 0);
+  return text * (width < 360 ? 1.1 : 1) * fontScale > (width - 108) / 2;
+};
 
 /** Zwei Kennzahlen je Zeile. */
 export function StatTiles({ children }: { children: ReactNode }) {
@@ -187,10 +196,13 @@ export function StatTiles({ children }: { children: ReactNode }) {
 
 export function StatTile({
   label,
+  shortLabel,
   value,
   comparison,
 }: {
   label: string;
+  /** Unter 360 px statt `label`, wo dessen Wort mitten umbräche. */
+  shortLabel?: string;
   value: string;
   comparison?: string;
 }) {
@@ -199,7 +211,17 @@ export function StatTile({
   const wide = needsFullRow(value, width, fontScale);
   return (
     <Card style={[styles.tile, wide && styles.tileWide]}>
-      <Text style={styles.overline}>{label}</Text>
+      {shortLabel !== undefined && width < 360 ? (
+        <>
+          {/* Screenreader lesen den ausgeschriebenen Namen. */}
+          <Text aria-hidden style={styles.overline}>
+            {shortLabel}
+          </Text>
+          <Text style={styles.spokenOnly}>{label}</Text>
+        </>
+      ) : (
+        <Text style={styles.overline}>{label}</Text>
+      )}
       <Text style={styles.value}>{keepUnits(value)}</Text>
       {comparison !== undefined && <Text style={styles.comparison}>{comparison}</Text>}
     </Card>
@@ -207,6 +229,7 @@ export function StatTile({
 }
 
 const styles = StyleSheet.create({
+  spokenOnly: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
   card: {
     backgroundColor: color.surface1,
     borderWidth: stroke.thin,
