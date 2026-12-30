@@ -246,13 +246,19 @@ test('Ein alter Satzfehler verdeckt die Meldung zu „Fertig“ nicht', async ({
 });
 
 /** Zwei oder drei Klicks an derselben Stelle, wie bei einem schnellen Doppelklick. */
-async function multiClick(page: Page, target: Locator, count: number, gap: number) {
+async function multiClick(
+  page: Page,
+  target: Locator,
+  count: number,
+  gap: number,
+  pause: (ms: number) => Promise<void> = (ms) => page.waitForTimeout(ms),
+) {
   await target.scrollIntoViewIfNeeded();
   const box = await target.boundingBox();
   if (box === null) throw new Error('Ziel nicht sichtbar');
   for (let index = 1; index <= count; index += 1) {
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { clickCount: index });
-    if (index < count) await page.waitForTimeout(gap);
+    if (index < count) await pause(gap);
   }
 }
 
@@ -353,9 +359,18 @@ test('Mehrfachklick und gehaltene Taste verwerfen das Workout nicht', async ({ p
 test('Mehrfachklick auf „Entfernen“ trifft nichts Nachgerücktes', async ({ page }) => {
   const { workout, content } = await threeExercises(page, 'Rudi Rutsch');
   const deleted = deletions(page);
+  // Der Schutz misst an der Uhr, wann ein Klick verarbeitet wird. Unter Last liegen zwischen zwei
+  // Klicks hier mehr als 500 ms, gewollt sind 50 bis 150. Deshalb stellt der Test die Uhr der App.
+  let now = Date.now();
+  const advance = async (ms: number) => {
+    now += ms;
+    await page.clock.setFixedTime(now);
+  };
   const menu = (name: string) =>
     visible(page.getByRole('button', { name: `Optionen für ${name}` }));
   const askRemove = async (name: string) => {
+    // Ruhe seit dem letzten Klick, dann steht die Uhr, bis der Test sie weiterstellt.
+    await advance(600);
     await menu(name).press('Enter');
     await expect(page.getByRole('dialog')).toBeVisible();
     await visible(page.getByRole('button', { name: 'Übung entfernen' })).press('Enter');
@@ -372,7 +387,7 @@ test('Mehrfachklick auf „Entfernen“ trifft nichts Nachgerücktes', async ({ 
     for (const gap of GAPS) {
       for (const count of [2, 3]) {
         await askRemove('E2E Klick C');
-        await multiClick(page, confirm, count, gap);
+        await multiClick(page, confirm, count, gap, advance);
         await expect(visible(page.getByText('„E2E Klick C“ entfernen?'))).toBeVisible();
         await visible(page.getByRole('button', { name: 'Behalten' })).click();
       }
@@ -384,8 +399,8 @@ test('Mehrfachklick auf „Entfernen“ trifft nichts Nachgerücktes', async ({ 
       ['E2E Klick B', 150, 3],
     ] as const) {
       await askRemove(name);
-      await page.waitForTimeout(600);
-      await multiClick(page, confirm, count, gap);
+      await advance(600);
+      await multiClick(page, confirm, count, gap, advance);
       await expect(menu(name)).toHaveCount(0);
       await expect(discardQuestion(page)).toHaveCount(0);
       await expect(discardButton(page)).toBeVisible();
