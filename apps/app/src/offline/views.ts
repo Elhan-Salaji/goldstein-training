@@ -27,7 +27,7 @@ export type ExerciseInfo = Pick<ExerciseSummary, 'id' | 'name' | 'exerciseType' 
 export type Lookup = (id: string) => ExerciseInfo | undefined;
 
 const info = (lookup: Lookup, id: string) => ({
-  name: lookup(id)?.name ?? 'Übung',
+  name: lookup(id)?.name ?? 'Übung (wird geladen)',
   exerciseType: lookup(id)?.exerciseType ?? ('weight_reps' as const),
   thumbnail: lookup(id)?.thumbnail ?? null,
 });
@@ -122,7 +122,10 @@ export function workoutRecords(
         },
       ];
     });
-    return recordHistory(info(lookup, exerciseId).exerciseType, workouts)
+    // Ohne bekannten Typ keine Rekorde statt geratener.
+    const type = lookup(exerciseId)?.exerciseType;
+    if (type === undefined) return [];
+    return recordHistory(type, workouts)
       .filter((entry) => entry.workoutId === doc.id)
       .map((entry) => ({ exerciseId, type: entry.type, value: entry.value, setId: entry.setId }));
   });

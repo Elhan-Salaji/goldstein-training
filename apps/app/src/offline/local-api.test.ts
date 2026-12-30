@@ -60,6 +60,8 @@ function setup(online = true) {
 describe('Lokale API', () => {
   it('Routine anlegen, daraus starten, loggen, abschließen – ganz ohne Netz', async () => {
     const { store, call, calls, changes } = setup(false);
+    // Aus der Übungsliste gewählt, also schon im Zwischenspeicher.
+    await store.setCached(`exercise:${BANK}`, bankSummary);
     const routine = await call<RoutineDetail>('POST', '/routines', {
       name: 'Push',
       notes: '',

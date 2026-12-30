@@ -72,7 +72,10 @@ describe('Ansichten aus dem lokalen Speicher', () => {
         { exerciseId: 'fremd', supersetGroup: null, restSeconds: null, notes: '', sets: [] },
       ],
     };
-    expect(routineSummary(doc, lookup).exerciseNames).toEqual(['Bankdrücken LH', 'Übung']);
+    expect(routineSummary(doc, lookup).exerciseNames).toEqual([
+      'Bankdrücken LH',
+      'Übung (wird geladen)',
+    ]);
     expect(routineDetail(doc, lookup).exercises[0]).toMatchObject({
       id: 'r:0',
       thumbnail: '/media/x/thumb',

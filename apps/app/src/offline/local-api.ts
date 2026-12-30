@@ -24,6 +24,7 @@ import type {
 import { recordHistory, type LoggedSet } from '@gt/domain';
 import { berlinDay } from '../lib/format.ts';
 import { ApiError } from '../lib/errors.ts';
+import { exerciseIdsOf, loadUnknownExercises, rememberExercises } from './exercise-cache.ts';
 import type { FolderDoc, OfflineStore, RoutineDoc, WorkoutDoc } from './store.ts';
 import {
   activeWorkout,
@@ -54,6 +55,8 @@ export interface LocalApiOptions {
 export const NOT_LOCAL = Symbol('nicht lokal');
 
 const NOT_FOUND = new ApiError(404, 'Nicht gefunden.');
+/** Ohne Typ gäbe es die falschen Eingabefelder, und der Server lehnte die Werte ab. */
+export const EXERCISE_NOT_LOADED = 'Diese Übung wird geladen, sobald du online bist.';
 const offline = (error: unknown) => error instanceof ApiError && error.status === 0;
 
 const workoutChange = (doc: WorkoutDoc): SyncChange => ({
@@ -125,27 +128,23 @@ export function createLocalApi({
       entry.primaryMuscles.some((muscle) => groupOf.get(muscle.id) === Number(group));
   };
 
-  /** Nur die Felder der Liste: Details (Anleitung, Bilder) brauchen offline zu viel Platz. */
-  const remember = async (items: ExerciseSummary[]) => {
-    for (const item of items) {
-      const summary: ExerciseSummary = {
-        id: item.id,
-        name: item.name,
-        exerciseType: item.exerciseType,
-        source: item.source,
-        status: item.status,
-        own: item.own,
-        category: item.category,
-        primaryMuscles: item.primaryMuscles,
-        // Ältere Antworten kennen das Feld noch nicht.
-        secondaryMuscles:
-          (item.secondaryMuscles as ExerciseSummary['secondaryMuscles'] | undefined) ?? [],
-        equipment: item.equipment,
-        thumbnail: item.thumbnail,
-        favorite: item.favorite,
-      };
-      await store.setCached(`exercise:${item.id}`, summary);
+  /** Wie `lookup`, holt vorher, was von diesen Einheiten noch unbekannt ist. */
+  const lookupFor = async (docs: (RoutineDoc | WorkoutDoc)[]) => {
+    try {
+      await loadUnknownExercises(store, network, exerciseIdsOf(docs));
+    } catch {
+      // Ohne Netz bleibt es beim lokalen Bestand.
     }
+    return lookup();
+  };
+
+  /** Vor jeder Ansicht mit Eingabefeldern: lieber nicht öffnen als den Typ raten. */
+  const lookupKnown = async (doc: RoutineDoc | WorkoutDoc) => {
+    const find = await lookupFor([doc]);
+    if (exerciseIdsOf([doc]).some((id) => find(id) === undefined)) {
+      throw new ApiError(0, EXERCISE_NOT_LOADED);
+    }
+    return find;
   };
 
   const saveWorkout = async (doc: WorkoutDoc) => {
@@ -238,8 +237,9 @@ export function createLocalApi({
         })),
       })),
     };
+    const find = await lookupKnown(doc);
     await saveWorkout(doc);
-    return workoutDetail(doc, [...all, doc], await lookup());
+    return workoutDetail(doc, [...all, doc], find);
   }
 
   async function replaceWorkout(id: string, input: WorkoutInput) {
@@ -322,7 +322,7 @@ export function createLocalApi({
         reps: set.metrics['reps'] ?? null,
       })),
     }));
-    const records = recordHistory(exercise?.exerciseType ?? 'weight_reps', history)
+    const records = (exercise === undefined ? [] : recordHistory(exercise.exerciseType, history))
       .filter((entry) => entry.supersededAt === null)
       .map((entry) => ({
         type: entry.type,
@@ -405,15 +405,16 @@ export function createLocalApi({
     if (first === 'routines' && parts.length <= 2) {
       if (second === undefined) {
         if (method === 'GET') {
-          const find = await lookup();
-          return sortRoutines(await store.list('routine')).map((doc) => routineSummary(doc, find));
+          const docs = await store.list('routine');
+          const find = await lookupFor(docs);
+          return sortRoutines(docs).map((doc) => routineSummary(doc, find));
         }
         if (method === 'POST') return saveRoutine(newId(), body as RoutineInput, null);
       } else {
         const doc = await store.get('routine', second);
         if (method === 'GET') {
           if (doc === null) throw NOT_FOUND;
-          return routineDetail(doc, await lookup());
+          return routineDetail(doc, await lookupKnown(doc));
         }
         if (method === 'PUT') {
           if (doc === null) throw NOT_FOUND;
@@ -426,7 +427,8 @@ export function createLocalApi({
     if (first === 'workouts') {
       if (second === undefined) {
         if (method === 'GET') {
-          return listWorkouts(await workouts(), await lookup(), {
+          const all = await workouts();
+          return listWorkouts(all, await lookupFor(all), {
             before: query.get('before') ?? undefined,
             limit: Math.min(50, Number(query.get('limit') ?? 20) || 20),
           });
@@ -439,7 +441,9 @@ export function createLocalApi({
         const active = activeWorkout(await workouts());
         return {
           workout:
-            active === undefined ? null : workoutDetail(active, await workouts(), await lookup()),
+            active === undefined
+              ? null
+              : workoutDetail(active, await workouts(), await lookupFor([active])),
         };
       } else if (second === 'calendar' && method === 'GET') {
         return calendarOf(await workouts(), query.get('month') ?? berlinDay(now()).slice(0, 7));
@@ -454,7 +458,9 @@ export function createLocalApi({
         if (method === 'GET') {
           const doc = await store.get('workout', second);
           if (doc === null) throw NOT_FOUND;
-          return workoutDetail(doc, await workouts(), await lookup());
+          // Ein beendetes Workout wird nur gelesen, ein laufendes ausgefüllt.
+          const find = doc.endedAt === null ? await lookupKnown(doc) : await lookupFor([doc]);
+          return workoutDetail(doc, await workouts(), find);
         }
         if (method === 'PUT') return replaceWorkout(second, body as WorkoutInput);
         if (method === 'DELETE') return remove('workout', second);
@@ -514,6 +520,8 @@ export function createLocalApi({
           const q = (query.get('q') ?? '').toLocaleLowerCase('de');
           const inGroup = await groupFilter(query.get('group'));
           const items = (await store.listCached<ExerciseSummary>('exercise:'))
+            // Nur als Verweis bekannt (Übung des Trainers): weder Liste noch Auswahl.
+            .filter((entry) => entry.status !== 'hidden')
             .filter((entry) => entry.name.toLocaleLowerCase('de').includes(q))
             .filter(inGroup)
             .filter((entry) => query.get('favorites') !== 'true' || entry.favorite === true)
@@ -525,7 +533,7 @@ export function createLocalApi({
             );
           return { items, total: items.length };
         },
-        (value) => remember(value.items),
+        (value) => rememberExercises(store, value.items),
       );
     }
     if (first === 'exercises' && second !== undefined && third === undefined) {
@@ -535,7 +543,7 @@ export function createLocalApi({
         () => {
           throw new ApiError(0, 'Die Übungsdetails sind ohne Netz nicht verfügbar.');
         },
-        (value) => remember([value]),
+        (value) => rememberExercises(store, [value]),
       );
     }
     return NOT_LOCAL;

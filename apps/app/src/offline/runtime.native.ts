@@ -4,15 +4,16 @@
  * synchronisiert beim Start, im Vordergrund, jede Minute und kurz nach
  * jeder Änderung. Im Web passiert hier nichts.
  */
-import type { ExerciseList, MasterData, SyncChange, SyncPull, SyncPushResult } from '@gt/contracts';
+import type { MasterData, SyncChange, SyncPull, SyncPushResult } from '@gt/contracts';
 import { uuidv7 } from '@gt/domain';
 import * as Crypto from 'expo-crypto';
 import { openDatabaseAsync } from 'expo-sqlite';
-import { AppState, type NativeEventSubscription, Platform } from 'react-native';
+import { Alert, AppState, type NativeEventSubscription, Platform } from 'react-native';
 import { network, setLocalHandler } from '../lib/api.ts';
+import { cacheReferencedExercises } from './exercise-cache.ts';
 import { createLocalApi, NOT_LOCAL } from './local-api.ts';
+import { rejectionNotice } from './rejected.ts';
 import { SqliteStore } from './sqlite-store.ts';
-import type { OfflineStore } from './store.ts';
 import { syncOnce, type SyncReport } from './sync.ts';
 
 const SYNC_DELAY_MS = 1500;
@@ -23,6 +24,8 @@ interface Running {
   stop: () => void;
 }
 
+/** Seit dem App-Start schon gemeldete, abgelehnte Einheiten. */
+const reported = new Set<string>();
 let running: Running | null = null;
 let syncing: Promise<SyncReport | null> | null = null;
 const listeners = new Set<(report: SyncReport | null, error: unknown) => void>();
@@ -39,23 +42,6 @@ const transport = {
     network<SyncPull>('GET', `/sync/pull?since=${String(since)}&limit=${String(limit)}`),
 };
 
-/** Namen, Typen und Bilder der Übungen aus Routinen und Workouts für offline vorhalten. */
-async function fetchMissingExercises(store: OfflineStore): Promise<void> {
-  const ids = new Set<string>();
-  for (const doc of [...(await store.list('routine')), ...(await store.list('workout'))]) {
-    for (const entry of doc.exercises) ids.add(entry.exerciseId);
-  }
-  const missing: string[] = [];
-  for (const id of ids) {
-    if ((await store.getCached(`exercise:${id}`)) === null) missing.push(id);
-  }
-  for (let index = 0; index < missing.length; index += 100) {
-    const chunk = missing.slice(index, index + 100);
-    const list = await network<ExerciseList>('GET', `/exercises?ids=${chunk.join(',')}&limit=100`);
-    for (const item of list.items) await store.setCached(`exercise:${item.id}`, item);
-  }
-}
-
 export function syncNow(): Promise<SyncReport | null> {
   const current = running;
   if (current === null) return Promise.resolve(null);
@@ -63,7 +49,9 @@ export function syncNow(): Promise<SyncReport | null> {
   syncing ??= (async () => {
     try {
       const report = await syncOnce(current.store, transport);
-      await fetchMissingExercises(current.store);
+      const notice = await rejectionNotice(current.store, report.rejected, reported);
+      if (notice !== null) Alert.alert('Nicht übertragen', notice);
+      await cacheReferencedExercises(current.store, network);
       // Messgrößen je Übungstyp braucht das Workout-Logging auch ohne Netz.
       await current.store.setCached(
         'master-data',

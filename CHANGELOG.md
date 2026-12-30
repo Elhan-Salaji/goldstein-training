@@ -137,6 +137,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Behoben
 
+- App (iOS, Android): Übungen des Trainers, auch nach Löschen seines Kontos, haben offline Name und Typ; ohne bekannten Typ startet kein Workout; vom Server abgelehnte Einheiten werden gemeldet (#296)
 - App: Nach der Übungswahl bleibt der Fokus bei der neuen Übung, sofort Getipptes geht nicht mehr verloren (#255)
 - App: „Fertig“ schließt das Workout nicht mehr ab, wenn sich die letzten Eingaben nicht speichern ließen (#255)
 - App: Ohne Werte vom letzten Mal steht keine leere Zeile „Letztes Mal:“ mehr (#255)
