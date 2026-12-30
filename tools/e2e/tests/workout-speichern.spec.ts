@@ -164,7 +164,9 @@ test('Geht die Antwort aufs Beenden verloren, öffnet keine Eingabe das Workout 
     await route.abort('connectionreset');
   });
   await visible(page.getByRole('button', { name: 'Fertig', exact: true })).click();
-  await expect(visible(page.getByText(/^Keine Verbindung|nicht erreichbar/))).toBeVisible();
+  await expect(
+    visible(page.getByText(/^(Keine Verbindung|Die API ist nicht erreichbar)/)),
+  ).toBeVisible();
   await field('kg', 1).fill('61');
   await expect(page).toHaveURL(/zusammenfassung$/);
   expect((await server()).endedAt).not.toBeNull();
