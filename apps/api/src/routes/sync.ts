@@ -12,7 +12,7 @@ import {
   parseOr400,
   pgErrorCode,
   PG_FOREIGN_KEY_VIOLATION,
-  PG_INSUFFICIENT_PRIVILEGE,
+  isRowSecurityViolation,
 } from './validation.ts';
 
 const PG_UNIQUE_VIOLATION = '23505';
@@ -52,7 +52,7 @@ export function syncRoutes(app: FastifyInstance, { db }: SyncRouteOptions): void
               status: 'invalid',
               fields: [{ field: 'data', message: 'Verweis ungültig.' }],
             };
-          } else if (code === PG_INSUFFICIENT_PRIVILEGE) {
+          } else if (isRowSecurityViolation(error)) {
             // Sonst scheiterte der ganze Push, und die App schickte ihn immer wieder.
             request.log.error({ err: error }, 'Von der Datenbank abgelehnt');
             outcome = { status: 'invalid', fields: [{ field: 'data', message: 'Nicht erlaubt.' }] };

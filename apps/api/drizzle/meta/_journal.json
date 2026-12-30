@@ -260,6 +260,13 @@
       "when": 1798656905408,
       "tag": "0036_trainer_uebungen",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798658987318,
+      "tag": "0037_trainer_uebung_pruefung",
+      "breakpoints": true
     }
   ]
 }

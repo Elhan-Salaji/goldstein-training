@@ -73,6 +73,17 @@ describe.skipIf(!hasDatabase)('Eigene Übung des Trainers beim Kunden', () => {
       exercises: content(),
     });
 
+  const emptyWorkout = () => ({
+    changes: [
+      {
+        type: 'workout',
+        id: randomUUID(),
+        op: 'put',
+        data: { name: 'w', startedAt: new Date().toISOString(), exercises: [] },
+      },
+    ],
+  });
+
   const link = async (client: Who, trainer: Who): Promise<string> => {
     const asked = await call(client, 'POST', '/trainer-links', {
       trainerEmail: `${trainer}@example.org`,
@@ -267,26 +278,71 @@ describe.skipIf(!hasDatabase)('Eigene Übung des Trainers beim Kunden', () => {
     expect((await startFromRoutine('kunde')).statusCode).toBeLessThan(500);
   });
 
-  it('lehnt die Datenbank ab, ist die Antwort fachlich und kein 500', async () => {
-    await t.admin.query('REVOKE INSERT ON workout FROM api');
+  it('lehnt eine RLS-Regel ab, ist die Antwort fachlich und kein 500', async () => {
+    await t.admin.query(
+      'CREATE POLICY probe ON workout AS RESTRICTIVE FOR INSERT TO api WITH CHECK (false)',
+    );
     try {
       const direct = await call('anderer', 'POST', '/workouts', {});
       expect(direct.statusCode).toBe(403);
       expect(direct.json()).toEqual({ error: 'Dafür fehlt dir die Berechtigung.' });
-      const pushed = await call('anderer', 'POST', '/sync/push', {
-        changes: [
-          {
-            type: 'workout',
-            id: randomUUID(),
-            op: 'put',
-            data: { name: 'w', startedAt: new Date().toISOString(), exercises: [] },
-          },
-        ],
-      });
+      const pushed = await call('anderer', 'POST', '/sync/push', emptyWorkout());
       expect(pushed.statusCode).toBe(200);
       expect(pushed.json<Json>().results).toMatchObject([{ status: 'invalid' }]);
     } finally {
+      await t.admin.query('DROP POLICY probe ON workout');
+    }
+  });
+
+  it('fehlt ein GRANT, bleibt es ein 500', async () => {
+    await t.admin.query('REVOKE INSERT ON workout FROM api');
+    try {
+      expect((await call('anderer', 'POST', '/workouts', {})).statusCode).toBe(500);
+      expect((await call('anderer', 'POST', '/sync/push', emptyWorkout())).statusCode).toBe(500);
+    } finally {
       await t.admin.query('GRANT INSERT ON workout TO api');
     }
+  });
+
+  it('der Trainer setzt auch direkt in der Datenbank keine fremde Übung ein', async () => {
+    const foreign = await t.admin.query<{ id: string }>(
+      `INSERT INTO exercise (owner_id, source, exercise_type) VALUES ($1, 'user', 'weight_reps') RETURNING id`,
+      [ids.fremd],
+    );
+    linkId = await link('kunde', 'trainer');
+    const client = await t.api.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query("SELECT set_config('app.user_id', $1, true)", [ids.trainer]);
+      await expect(
+        client.query(
+          `INSERT INTO routine_exercise (user_id, routine_id, exercise_id, position)
+           VALUES ($1, $2, $3, 9)`,
+          [ids.kunde, routineId, foreign.rows[0]?.id],
+        ),
+      ).rejects.toMatchObject({ code: '42501' });
+    } finally {
+      await client.query('ROLLBACK');
+      client.release();
+    }
+  });
+
+  it('der Trainer kann eine eigene Übung des Kunden aus der Routine entfernen', async () => {
+    const own = await call('kunde', 'POST', '/exercises', {
+      translations: { de: { name: 'Kundenübung' } },
+      exerciseType: 'weight_reps',
+    });
+    const changed = await call('kunde', 'PUT', `/routines/${routineId}`, {
+      name: 'Plan',
+      exercises: [{ exerciseId: own.json<Json>().id }],
+    });
+    expect(changed.statusCode).toBe(200);
+    const replaced = await call(
+      'trainer',
+      'PUT',
+      `/trainer/clients/${ids.kunde}/routines/${routineId}`,
+      { name: 'Neu', exercises: [] },
+    );
+    expect(replaced.statusCode, replaced.body).toBe(200);
   });
 });
