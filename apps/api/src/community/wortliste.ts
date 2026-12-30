@@ -159,7 +159,11 @@ export const STAEMME: readonly string[] = [
 export const HARMLOSE_WOERTER: readonly string[] = ['annal', 'annals'];
 
 /** Werden vor der Suche nach Stämmen überlesen: Dreck-saugen und das Wetter. */
-export const HARMLOSE_TEILE: readonly string[] = ['drecksaug', 'drecksauwetter'];
+export const HARMLOSE_TEILE: readonly string[] = [
+  // saugen, Sauger, Saugroboter, nicht aber „Drecksaugesicht“
+  'drecksaug(?:rob|er|en(?!gel)|kraft|leistung|[et](?!\\p{L}))',
+  'drecksauwetter',
+];
 
 /** Wendungen, die nur als Ganzes harmlos sind und vor der Suche wegfallen. */
 export const HARMLOSE_WENDUNGEN: readonly string[] = [
