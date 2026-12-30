@@ -16,6 +16,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - App: Das App-Icon zeigt nur die Faust mit Hantel, Android hat ein eigenes Vordergrundbild (#270)
 - App: Anmeldung, Registrierung und „Passwort vergessen“ mit größerem Logo und ohne leere Kopfzeile; die Anmeldung verlinkt Datenschutz und Nutzungsbedingungen (#270)
 - App: Einheitlich „Hauptmuskel“, „Hilfsmuskel“ und „Gerät“; verständliche Meldung ohne Netz; „Neue Routine“ und „Neuer Ordner“ gleich hoch; mehr Kennzahlen passen zu zweit in eine Zeile (#270)
+- App: Der Kontoname lässt sich auf der Seite „Konto“ ändern; Registrierung zeigt Fehler zum Namen am Feld; nach Registrierung und „Passwort vergessen“ steht der Hinweis auf in der Regel höchstens drei Mails pro Stunde und den Spam-Ordner (#250)
 - Website: Die Hauptaktion heißt „Erstgespräch anfragen“ und führt zum Formular, der Anruf ist ein eigener Knopf mit Nummer; dazu Sprachfehler korrigiert, Kopfbereiche, Karten, Urkunden und Angebotsfotos überarbeitet, Geburtsdatum in den Urkunden abgedeckt; im Kopf der Startseite liegt kein Text mehr auf dem Gesicht, Urkunden lassen sich groß ansehen (#265)
 - Abhängigkeiten: node-forge 1.5.0 (13 hohe Advisories, nur im Expo-Werkzeug) und nodemailer 10.6.11 (#267)
 - API: Reset- und Bestätigungsmails führen immer in die App; fremde Domains als Ziel werden mit 403 abgewiesen, jedes andere Ziel vom Client ersetzt; neue optionale Variable `WEB_APP_URL` (#247)
