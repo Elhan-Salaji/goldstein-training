@@ -90,6 +90,33 @@ describe('Reihung beim Speichern', () => {
     expect(sent).toEqual(['a', 'b']);
   });
 
+  it('wartet mit settle das laufende Senden ab, auch wenn es scheitert', async () => {
+    const { queue, sent, answer } = setup();
+    queue.set('a');
+    const failed = expect(queue.flush()).rejects.toThrow('offline');
+    let settled = false;
+    const settling = queue.settle().then(() => {
+      settled = true;
+    });
+    expect(settled).toBe(false);
+    await answer('fail');
+    await settling;
+    await failed;
+    expect(sent).toEqual(['a']);
+  });
+
+  it('bleibt nach drop nutzbar', async () => {
+    const { queue, sent, answer, stored } = setup();
+    queue.set('a');
+    queue.drop();
+    expect(stored()).toBeNull();
+    queue.set('b');
+    const next = queue.flush();
+    await answer();
+    await next;
+    expect(sent).toEqual(['b']);
+  });
+
   it('nimmt nach forget nichts mehr mit', async () => {
     const { queue, sent, stored } = setup();
     queue.set('a');

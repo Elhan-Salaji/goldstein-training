@@ -18,6 +18,10 @@ export interface SaveQueue<T> {
   /** Stand, der noch nicht sicher beim Server ist. */
   unsent(): T | null;
   readonly pending: boolean;
+  /** Erfüllt, sobald nichts mehr unterwegs ist. Sendet selbst nichts. */
+  settle(): Promise<void>;
+  /** Wartenden Stand samt Sicherung verwerfen; die Reihung bleibt nutzbar. */
+  drop(): void;
   /** Nichts mehr senden; erfüllt, sobald nichts mehr unterwegs ist. */
   close(): Promise<void>;
   reopen(): void;
@@ -45,7 +49,16 @@ export function createSaveQueue<T>(
     }
   };
 
+  const settle = async () => {
+    await running?.catch(() => undefined);
+  };
+
   return {
+    settle,
+    drop() {
+      next = null;
+      backup.remove();
+    },
     set(value) {
       next = { value };
       backup.write(value);
@@ -64,7 +77,7 @@ export function createSaveQueue<T>(
     },
     async close() {
       closed = true;
-      await running?.catch(() => undefined);
+      await settle();
     },
     reopen() {
       closed = false;
