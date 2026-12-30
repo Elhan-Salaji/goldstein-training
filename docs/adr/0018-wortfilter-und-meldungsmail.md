@@ -13,7 +13,7 @@ Apple (Richtlinie 1.2) verlangt für Nutzerinhalte ein Filtern anstößiger Inha
 - Neue Meldungen gehen per Mail an `CONTACT_TO`, höchstens eine Mail je Stunde, dazwischen gesammelt. Der Zähler liegt im Speicher der API.
 
 - Der Autor erfährt, was ersetzt wird: `filtered` (Titel, Übungs-IDs) in den eigenen Community-Antworten und beim Ändern der Sichtbarkeit, ohne zusätzliche Anfrage und ohne Änderung am Sync (Art. 17 DSA).
-- Zum Meldegrund kommt „Rechtswidriger Inhalt“ und eine freiwillige Begründung in der neuen Spalte `report.details` (Art. 16 DSA). Sie steht getrennt vom Grund, weil die App den Grund als Begründung für die betroffene Person vorschlägt. Der Wortfilter prüft sie nicht, sie steht nie in der Mail. Die Antwort mit `id` und `receivedAt` ist die Eingangsbestätigung.
+- Zum Meldegrund kommt „Rechtswidriger Inhalt“ und eine freiwillige Begründung in der neuen Spalte `report.details` (Art. 16 DSA). Sie steht getrennt vom Grund, weil die App den Grund als Begründung für die betroffene Person vorschlägt. Der Wortfilter prüft sie nicht, sie steht nie in der Mail. Die Antwort mit `id` und `receivedAt` ist die Eingangsbestätigung. Eine zweite Meldung zur offenen ergänzt sie mit Zeitpunkt (angehängt, damit nichts verloren geht); dafür darf die meldende Person `reason` und `details` ihrer offenen Meldung ändern.
 
 ## Konsequenzen
 

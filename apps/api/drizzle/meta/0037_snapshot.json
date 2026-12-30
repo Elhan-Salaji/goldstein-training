@@ -1,5 +1,5 @@
 {
-  "id": "ba2fe42c-dbb7-4305-b478-c39cbd2394c2",
+  "id": "eb9a599c-d772-4e96-b136-a4db968d8da1",
   "prevId": "f90393af-4309-4d92-aee8-f9a3347835e2",
   "version": "7",
   "dialect": "postgresql",
@@ -1778,6 +1778,16 @@
           "to": [
             "api"
           ],
+          "withCheck": "reporter_id = app.current_user_id() and status = 'open'"
+        },
+        "meldung_ergaenzen": {
+          "name": "meldung_ergaenzen",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "api"
+          ],
+          "using": "reporter_id = app.current_user_id() and status = 'open'",
           "withCheck": "reporter_id = app.current_user_id() and status = 'open'"
         },
         "meldung_bearbeiten": {

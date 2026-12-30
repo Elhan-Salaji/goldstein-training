@@ -260,6 +260,13 @@ export const report = pgTable(
       to: 'api',
       withCheck: sql`reporter_id = ${me} and status = 'open'`,
     }),
+    // Ergänzen der eigenen offenen Meldung, Spaltenrechte nur für reason und details.
+    pgPolicy('meldung_ergaenzen', {
+      for: 'update',
+      to: 'api',
+      using: sql`reporter_id = ${me} and status = 'open'`,
+      withCheck: sql`reporter_id = ${me} and status = 'open'`,
+    }),
     pgPolicy('meldung_bearbeiten', {
       for: 'update',
       to: 'api',

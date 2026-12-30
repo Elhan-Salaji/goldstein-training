@@ -350,6 +350,13 @@ export function communityRoutes(
     const result = await asUser(db, me, (tx) => createReport(tx, me, input));
     if ('missing' in result) return reply.code(404).send(NOT_FOUND);
     if ('own' in result) return reply.code(400).send({ error: 'Eigenes lässt sich nicht melden.' });
+    if ('tooLong' in result) {
+      const message =
+        result.tooLong > 0
+          ? `Zur offenen Meldung passen noch höchstens ${String(result.tooLong)} Zeichen.`
+          : 'Zur offenen Meldung passt keine weitere Begründung. Schreib uns an info@goldsteinpt.de.';
+      return fieldErrors(reply, [{ field: 'details', message }]);
+    }
     // Erst nach dem Speichern, die Meldung bleibt auch ohne Mail bestehen.
     if (result.fresh) {
       const { targetType, reason } = input;
@@ -358,6 +365,7 @@ export function communityRoutes(
     const receipt: ReportReceipt = {
       id: result.id,
       receivedAt: result.createdAt.toISOString(),
+      ...(result.supplemented ? { supplemented: true } : {}),
     };
     return reply.code(201).send(receipt);
   });

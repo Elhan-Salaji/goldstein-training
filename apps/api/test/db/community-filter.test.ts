@@ -245,6 +245,61 @@ describe.skipIf(!hasDatabase)('Community: Wortfilter und Meldungen', () => {
     expect((tooLong.json() as Body).fields?.[0]?.field).toBe('details');
   });
 
+  it('zweite Meldung ergänzt die offene, der strengere Grund bleibt', async () => {
+    const comment = await body(
+      call('ben', 'POST', `/workouts/${workout}/comments`, { body: 'Nochmal' }),
+    );
+    // Eigene Instanz, damit die Hinweis-Mail die der anderen Tests nicht verschiebt.
+    const auth = createAuth({ config, db: t.auth.db, mailer, rateLimit: false });
+    const own = await buildApp({
+      config,
+      logger: false,
+      services: { db: t.api.db, auth, mailer: new MemoryMailer(), outbox: inlineOutbox },
+    });
+    const send = (reason: string, details?: string) =>
+      own.inject({
+        method: 'POST',
+        url: '/reports',
+        payload: {
+          targetType: 'comment',
+          targetId: comment.id,
+          reason,
+          ...(details === undefined ? {} : { details }),
+        },
+        headers: { ...ORIGIN, cookie: cookies.anna },
+      });
+    const listed = async () =>
+      (
+        (await call('admin', 'GET', '/admin/reports')).json() as {
+          targetId: string;
+          reason: string;
+          details: string;
+        }[]
+      ).filter((entry) => entry.targetId === comment.id);
+
+    const first = (await send('Spam oder Werbung')).json() as { id: string; receivedAt: string };
+    const second = await send('Rechtswidriger Inhalt', 'Das ist eine Drohung.');
+    expect(second.statusCode).toBe(201);
+    expect(second.json()).toEqual({ ...first, supplemented: true });
+    // Wiederholung und milderer Grund ohne Neues ändern den Grund nicht.
+    expect((await send('Rechtswidriger Inhalt', 'Das ist eine Drohung.')).json()).toEqual(first);
+    await send('Beleidigend', 'Und beleidigend.');
+    const entries = await listed();
+    expect(entries).toHaveLength(1);
+    expect(entries[0]?.reason).toBe('Rechtswidriger Inhalt');
+    expect(entries[0]?.details).toMatch(
+      /^Nachtrag .+, Grund: Rechtswidriger Inhalt \(vorher: Spam oder Werbung\): Das ist eine Drohung\.\n\nNachtrag .+, Grund: Beleidigend: Und beleidigend\.$/,
+    );
+    const tooLong = await send('Beleidigend', 'a'.repeat(1000));
+    expect(tooLong.statusCode).toBe(400);
+    expect((tooLong.json() as Body).fields?.[0]).toMatchObject({ field: 'details' });
+    expect((tooLong.json() as Body).fields?.[0]?.message).toContain('höchstens');
+    expect((await listed())[0]?.details).toBe(entries[0]?.details);
+    expect((await send('Beleidigend', 'a\u0000b')).statusCode).toBe(400);
+    await call('admin', 'POST', `/admin/reports/${first.id}/decision`, { decision: 'dismiss' });
+    await own.close();
+  });
+
   it('genau eine Mail je Meldung, ohne gemeldeten Text und ohne meldende Person', async () => {
     const before = operatorMails().length;
     expect((await report('workout', workout)).statusCode).toBe(201);

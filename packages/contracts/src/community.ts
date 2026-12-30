@@ -116,8 +116,15 @@ export const reportDecisionSchema = z
 
 // --- Antworten ----------------------------------------------------------------
 
-/** Eingangsbestätigung einer Meldung. Bei einer schon offenen Meldung deren Eingang. */
-export const reportReceiptSchema = z.object({ id, receivedAt: timestamp });
+/**
+ * Eingangsbestätigung einer Meldung. Bei einer schon offenen Meldung deren
+ * Eingang, supplemented nur, wenn dabei etwas ergänzt wurde.
+ */
+export const reportReceiptSchema = z.object({
+  id,
+  receivedAt: timestamp,
+  supplemented: z.literal(true).optional(),
+});
 export type ReportReceipt = z.infer<typeof reportReceiptSchema>;
 
 /**
