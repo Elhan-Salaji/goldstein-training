@@ -106,14 +106,18 @@ export function createReportNotifier({
     const extra = omitted;
     pending = [];
     omitted = 0;
-    await outbox.run(() =>
+    // Zurücklegen, der nächste Versuch kommt mit dem Ende des Fensters.
+    const retry = (fields: object) => {
+      collect(batch, extra);
+      onError(fields);
+      schedule();
+    };
+    const accepted = await outbox.run(() =>
       mailer.send(reportMail(to, moderationUrl, batch, extra)).catch((error: unknown) => {
-        // Zurücklegen, der nächste Versuch kommt mit dem Ende des Fensters.
-        collect(batch, extra);
-        onError(smtpErrorFields(error));
-        schedule();
+        retry(smtpErrorFields(error));
       }),
     );
+    if (!accepted) retry({ code: 'QUEUE_FULL' });
   };
 
   function schedule(): void {

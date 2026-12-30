@@ -314,15 +314,15 @@ export function communityRoutes(
     const params = parseOr400(idParamsSchema, request.params, reply);
     const input = params && parseOr400(commentInputSchema, request.body, reply);
     if (params === undefined || input === undefined) return reply;
-    if (isOffensive(input.body)) {
-      // Auch als error: Die App zeigt beim Kommentar nur diese Meldung.
-      return fieldErrors(reply, [{ field: 'body', message: FILTERED.body }], FILTERED.body);
-    }
     const result = await withProfile(request, (tx, me) =>
       addComment(tx, me, params.id, input.body),
     );
     if (result === null) return reply.code(403).send(NEEDS_PROFILE);
     if (result.value === null) return reply.code(404).send(NOT_FOUND);
+    if (result.value === 'rejected') {
+      // Auch als error: Die App zeigt beim Kommentar nur diese Meldung.
+      return fieldErrors(reply, [{ field: 'body', message: FILTERED.body }], FILTERED.body);
+    }
     return reply.code(201).send(result.value);
   });
 

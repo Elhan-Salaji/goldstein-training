@@ -80,6 +80,30 @@ describe('Mail zu neuen Meldungen', () => {
     expect(mailer.sent[0]?.subject).toBe('Neue Meldung in der Community');
   });
 
+  it('behält den Hinweis, wenn die Warteschlange voll ist', async () => {
+    let full = true;
+    const reports = createReportNotifier({
+      mailer,
+      outbox: {
+        run: async (job) => {
+          if (full) return false;
+          await job();
+          return true;
+        },
+        idle: () => Promise.resolve(),
+      },
+      to: 'info@example.org',
+      moderationUrl: 'https://example.org/app/admin/meldungen',
+      onError,
+    });
+    await reports.notify(notice());
+    expect(mailer.sent).toHaveLength(0);
+    expect(onError).toHaveBeenCalledWith({ code: 'QUEUE_FULL' });
+    full = false;
+    await vi.advanceTimersByTimeAsync(HOUR);
+    expect(mailer.sent).toHaveLength(1);
+  });
+
   it('verschickt Gesammeltes beim Herunterfahren', async () => {
     const reports = notifier();
     await reports.notify(notice());

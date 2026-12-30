@@ -9,7 +9,8 @@
  * WOERTER trifft nur das ganze Wort. Beugungen deshalb einzeln eintragen.
  * Nicht eintragen, was in einer der drei Sprachen harmlos ist, auch nicht nach
  * dem Wegfall der Akzente: „Möse“ (Mose), „piç“ (pic), „göt“ (got),
- * „sik“ (sık), „dick“, „Ass“.
+ * „sik“ (sık), „dick“, „Ass“. Ebenso keine Nachnamen und Vereinskürzel:
+ * „Fick“, „Wank“, „Kike“, „Fuk“, „FCK“.
  */
 export const WOERTER: readonly string[] = [
   // --- Deutsch: Beleidigungen
@@ -35,11 +36,11 @@ export const WOERTER: readonly string[] = [
   'nutte',
   'nutten',
   // --- Deutsch: sexualisiert
-  'fick',
   'ficken',
   'fickt',
-  'ficke',
   'fick dich',
+  'fick dir',
+  'fick euch',
   'verfickt',
   'verfickte',
   'verfickter',
@@ -90,13 +91,10 @@ export const WOERTER: readonly string[] = [
   'kys',
   'kill yourself',
   // --- Englisch: sexualisiert
-  'fck',
-  'fuk',
   'cock',
   'cocks',
   'pussy',
   'porn',
-  'wank',
   'blowjob',
   'cumshot',
   // --- Englisch: rassistisch und volksverhetzend
@@ -108,7 +106,6 @@ export const WOERTER: readonly string[] = [
   'faggots',
   'chink',
   'chinks',
-  'kike',
   'kikes',
   'paki',
   'pakis',
@@ -154,4 +151,29 @@ export const STAEMME: readonly string[] = [
   'schwuchtel',
   'fuck',
   'orospu',
+];
+
+/** Harmlose Wörter, die ein Eintrag sonst über die Wiederholungen träfe („anal“). */
+export const HARMLOSE_WOERTER: readonly string[] = ['annal', 'annals'];
+
+/** Nach „white power“ ein Gerät oder eine Übung („White Power Rack“). */
+export const GERAETE: readonly string[] = [
+  'rack',
+  'cage',
+  'bar',
+  'bank',
+  'bench',
+  'band',
+  'sled',
+  'press',
+  'pull',
+  'clean',
+  'snatch',
+  'shrug',
+  'jerk',
+  'squat',
+  'station',
+  'tower',
+  'zirkel',
+  'training',
 ];

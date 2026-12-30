@@ -90,8 +90,8 @@ export function createAuth({
 
   const reserveMail = createMailLimit(db, config.BETTER_AUTH_SECRET);
   // Über dem Limit passiert nichts, die Antwort nach außen bleibt dieselbe.
-  const deliver = (mail: MailMessage, kind?: MailKind): Promise<void> =>
-    outbox.run(async () => {
+  const deliver = async (mail: MailMessage, kind?: MailKind): Promise<void> => {
+    await outbox.run(async () => {
       const release = kind === undefined ? undefined : await reserveMail(kind, mail.to);
       if (release === null) return;
       try {
@@ -107,6 +107,7 @@ export function createAuth({
         throw error;
       }
     });
+  };
   // Das Ziel des Links legt der Server fest, nicht wer die Mail anfordert: Jede
   // Mail führt in die App, und im Link steht kein fremder Text.
   const appUrl = webAppUrl(config);

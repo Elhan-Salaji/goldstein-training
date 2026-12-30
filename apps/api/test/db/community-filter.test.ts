@@ -197,7 +197,9 @@ describe.skipIf(!hasDatabase)('Community: Wortfilter und Meldungen', () => {
     expect(open.find((entry) => entry.targetType === 'user')?.preview).toBe(
       '@anna_public\nAnzeigename: Anna\nProfiltext: du Arschloch',
     );
-    expect(open.find((entry) => entry.targetType === 'workout')?.preview).toBe(TITLE);
+    expect(open.find((entry) => entry.targetType === 'workout')?.preview).toBe(
+      `${TITLE}\nÜbungen: ${EXERCISE}`,
+    );
   });
 
   it('scheitert die Mail, bleibt die Meldung gespeichert', async () => {
@@ -228,6 +230,13 @@ describe.skipIf(!hasDatabase)('Community: Wortfilter und Meldungen', () => {
     await second.close();
   });
 
+  it('Kommentar ohne Profil: erst die Profilpflicht, dann der Filter', async () => {
+    const response = await call('admin', 'POST', `/workouts/${workout}/comments`, {
+      body: 'Arschloch',
+    });
+    expect(response.statusCode).toBe(403);
+  });
+
   it('wer selbst meldet und entscheidet, handelt von Amts wegen', async () => {
     await call('admin', 'PUT', '/profile', profile({ username: 'ada', displayName: 'Ada' }));
     const created = await body(
@@ -242,6 +251,8 @@ describe.skipIf(!hasDatabase)('Community: Wortfilter und Meldungen', () => {
       reason: 'Test',
     });
     expect(decided.statusCode).toBe(204);
-    expect(mailer.lastTo('ben@example.org')?.text).toContain('von Amts wegen');
+    const notice = mailer.lastTo('ben@example.org')?.text;
+    expect(notice).toContain('von Amts wegen');
+    expect(notice).toContain('Beanstandeter Inhalt (Profil): „@ben_public\nAnzeigename: Ben');
   });
 });

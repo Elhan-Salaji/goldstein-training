@@ -24,6 +24,8 @@ export interface DecisionFacts {
   affected: Contact | null;
   /** Text des ausgeblendeten Kommentars. */
   commentBody?: string;
+  /** Bei einer Sperre der beanstandete Inhalt, soweit für Admins sichtbar. */
+  content?: string;
 }
 
 const TERMS_URL = 'https://goldsteinpt.de/nutzungsbedingungen/';
@@ -31,6 +33,12 @@ const TARGET: Record<DecisionFacts['targetType'], string> = {
   workout: 'ein Workout',
   comment: 'einen Kommentar',
   user: 'ein Profil',
+};
+
+const CONTENT: Record<DecisionFacts['targetType'], string> = {
+  workout: 'Workout',
+  comment: 'Kommentar',
+  user: 'Profil',
 };
 
 const day = (date: Date) =>
@@ -59,6 +67,9 @@ function toAffected(facts: DecisionFacts, affected: Contact): MailMessage {
             'mehr anmelden, und andere sehen deine Inhalte nicht mehr. Deine Daten bleiben ' +
             'gespeichert. Auf Wunsch löschen wir sie: Antworte dazu einfach auf diese Mail.',
           '',
+          `Beanstandeter Inhalt (${CONTENT[facts.targetType]}): ${
+            facts.content === undefined ? 'nicht mehr abrufbar' : `„${quote(facts.content)}“`
+          }`,
         ];
   return {
     to: affected.email,

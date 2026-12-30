@@ -50,6 +50,16 @@ describe('Mails nach einer Moderationsentscheidung', () => {
     expect(banned?.text).toContain('Die Sperre gilt, bis wir sie aufheben.');
   });
 
+  it('Sperre nennt Art und Text des beanstandeten Inhalts (Art. 17 DSA)', () => {
+    const [banned] = moderationMails(
+      { ...base, decision: 'ban', targetType: 'workout', content: 'Titel mit Beleidigung' },
+      'x@y.de',
+    );
+    expect(banned?.text).toContain('Beanstandeter Inhalt (Workout): „Titel mit Beleidigung“');
+    const [gone] = moderationMails({ ...base, decision: 'ban' }, 'x@y.de');
+    expect(gone?.text).toContain('Beanstandeter Inhalt (Kommentar): nicht mehr abrufbar');
+  });
+
   it('Abweisen schreibt nur der meldenden Person', () => {
     const mails = moderationMails({ ...base, decision: 'dismiss', reason: '' }, 'x@y.de');
     expect(mails.map((mail) => mail.to)).toEqual(['rita@example.org']);

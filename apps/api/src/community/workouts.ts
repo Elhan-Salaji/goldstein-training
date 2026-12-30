@@ -18,7 +18,7 @@ import {
 import { exerciseLabels } from '../exercises/repository.ts';
 import { getWorkout, summarizeWorkouts } from '../training/workouts.ts';
 import { people, personOf } from './people.ts';
-import { censored } from './wortfilter.ts';
+import { censored, isOffensive } from './wortfilter.ts';
 
 type WorkoutRow = typeof workout.$inferSelect;
 
@@ -291,14 +291,18 @@ export async function comments(
   }));
 }
 
-/** Kommentar schreiben. null, wenn das Workout nicht sichtbar ist. */
+/**
+ * Kommentar schreiben. null, wenn das Workout nicht sichtbar ist, 'rejected',
+ * wenn der Wortfilter anschlägt. Er läuft nach allen billigeren Prüfungen.
+ */
 export async function addComment(
   tx: Transaction,
   me: string,
   workoutId: string,
   body: string,
-): Promise<Comment | null> {
+): Promise<Comment | 'rejected' | null> {
   if ((await visibleWorkout(tx, workoutId)) === null) return null;
+  if (isOffensive(body)) return 'rejected';
   const [created] = await tx
     .insert(workoutComment)
     .values({ workoutId, authorId: me, body })
