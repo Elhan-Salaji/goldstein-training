@@ -5,6 +5,7 @@
  * Alle Tests teilen sich vier Personen, weil die API nur 20 Profile je Stunde und IP erlaubt.
  * Die Moderation steht am Ende: Eine Sperre beendet die Sitzung der gesperrten Person.
  */
+import { randomUUID } from 'node:crypto';
 import {
   type Browser,
   type BrowserContext,
@@ -70,7 +71,7 @@ async function cast(browser: Browser): Promise<{ members: Person[]; pages: Page[
     };
     const page = await open(browser, person);
     const profile = await call<{ userId: string }>(page, 'PUT', '/profile', {
-      username: `u_${String(Math.random()).slice(2, 10)}`,
+      username: `u_${randomUUID().slice(0, 8)}`,
       displayName: name,
       privacy: index === 0 ? 'followers' : 'public',
     });
