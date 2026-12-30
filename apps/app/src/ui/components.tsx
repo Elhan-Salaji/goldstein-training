@@ -9,6 +9,7 @@ import {
   type Ref,
   type RefObject,
   useId,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
@@ -234,6 +235,8 @@ export function Field({
   error,
   required = false,
   raised = false,
+  description,
+  inputRef,
   ...input
 }: TextInputProps & {
   label: string;
@@ -241,14 +244,20 @@ export function Field({
   required?: boolean;
   /** Feld auf surface2, z. B. in einer Überlagerung. */
   raised?: boolean;
+  /** Anleitung über dem Feld, für Screenreader mit ihm verknüpft. */
+  description?: string | undefined;
+  /** Um den Fokus zurück ins Feld zu setzen. */
+  inputRef?: Ref<{ focus: () => void }> | undefined;
 }) {
   const multiline = input.multiline === true;
   const disabled = input.editable === false;
   const invalid = error !== undefined && error !== '';
   const errorId = useId();
+  const descriptionId = useId();
   const [focused, setFocused] = useState(false);
   const [hovered, setHovered] = useState(false);
   const ref = useRef<ComponentRef<typeof TextInput>>(null);
+  useImperativeHandle(inputRef, () => ({ focus: () => ref.current?.focus() }), []);
   useGrowInBrowser(ref, multiline, input.value);
   useRevealTarget(invalid, ref);
   const look = fieldLook({ error: invalid, focused, hovered, disabled, raised });
@@ -256,6 +265,11 @@ export function Field({
   const extra = look.borderWidth - stroke.thin;
   return (
     <View style={styles.field}>
+      {description !== undefined && (
+        <Text nativeID={descriptionId} style={[styles.body, styles.muted]}>
+          {description}
+        </Text>
+      )}
       <View style={styles.labelRow}>
         <Text style={styles.fieldLabel}>{label}</Text>
         {required && <Text style={styles.required}>Pflicht</Text>}
@@ -275,8 +289,15 @@ export function Field({
           placeholderTextColor={color.textMuted}
           // Eine Textarea im Browser ist ohne Angabe zwei Zeilen hoch.
           {...(multiline && Platform.OS === 'web' ? { rows: 1 } : {})}
-          {...ariaForField({ invalid, required, errorId })}
-          accessibilityHint={fieldHint(required, invalid ? error : undefined)}
+          {...ariaForField({
+            invalid,
+            required,
+            describedBy: [
+              description === undefined ? null : descriptionId,
+              invalid ? errorId : null,
+            ],
+          })}
+          accessibilityHint={fieldHint(required, invalid ? error : undefined, description)}
           {...input}
           onFocus={(event) => {
             setFocused(true);
@@ -301,8 +322,14 @@ export function Field({
 }
 
 /** Nativ gehören „Pflicht“ und Fehlertext nur über den Hinweis zum Feld. */
-export function fieldHint(required: boolean, error: string | undefined): string | undefined {
-  const parts = [required ? 'Pflichtfeld' : undefined, error].filter((part) => part !== undefined);
+export function fieldHint(
+  required: boolean,
+  error: string | undefined,
+  description?: string,
+): string | undefined {
+  const parts = [required ? 'Pflichtfeld' : undefined, error, description].filter(
+    (part) => part !== undefined,
+  );
   return parts.length === 0 ? undefined : parts.join('. ');
 }
 
@@ -310,16 +337,17 @@ export function fieldHint(required: boolean, error: string | undefined): string 
 function ariaForField({
   invalid,
   required,
-  errorId,
+  describedBy,
 }: {
   invalid: boolean;
   required: boolean;
-  errorId: string;
+  describedBy: (string | null)[];
 }): object {
+  const ids = describedBy.filter((id) => id !== null).join(' ');
   return {
     'aria-invalid': invalid,
     'aria-required': required,
-    ...(invalid ? { 'aria-describedby': errorId } : {}),
+    ...(ids === '' ? {} : { 'aria-describedby': ids }),
   };
 }
 

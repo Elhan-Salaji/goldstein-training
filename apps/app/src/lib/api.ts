@@ -34,7 +34,7 @@ const AUTH_MESSAGES: Record<string, string> = {
   INVALID_BACKUP_CODE: 'Der Ersatzcode stimmt nicht oder ist schon verbraucht.',
   TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE: 'Zu viele falsche Codes. Bitte melde dich neu an.',
   ACCOUNT_TEMPORARILY_LOCKED:
-    'Zu viele falsche Codes. Die Anmeldung ist für 15 Minuten gesperrt, versuch es danach noch einmal.',
+    'Zu viele falsche Codes. Die Anmeldung ist für bis zu 15 Minuten gesperrt, versuch es danach noch einmal.',
   INVALID_TWO_FACTOR_COOKIE: 'Die Anmeldung ist abgelaufen. Bitte melde dich neu an.',
   TOO_MANY_ATTEMPTS: 'Zu viele Versuche. Bitte warte kurz.',
   SESSION_EXPIRED: 'Bitte melde dich neu an.',
@@ -85,18 +85,23 @@ let challenge: string | null = null;
 const SECOND_STEP = '/api/auth/two-factor/verify-';
 const WEB_ORIGIN = /^https?:\/\/[^/]+/.exec(WEB_APP_URL)?.[0] ?? WEB_APP_URL;
 
+/** Beim Abbrechen des zweiten Schritts: Das Zwischen-Cookie wird nicht mehr gebraucht. */
+export function forgetChallenge(): void {
+  challenge = null;
+}
+
 /** Anfrage direkt an die API, ohne lokale Antwort. */
 export async function network<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const token = await sessionToken();
+  if (path === '/api/auth/sign-out') forgetChallenge();
+  const pending = challenge !== null && path.startsWith(SECOND_STEP) ? challenge : null;
+  // Wer sich gerade anmeldet, schickt nicht das Token eines anderen Kontos mit.
+  const token = pending === null ? await sessionToken() : null;
   const init = buildRequest({
     method,
     body,
     token,
     native: usesToken,
-    challenge:
-      challenge !== null && path.startsWith(SECOND_STEP)
-        ? { cookie: challenge, origin: WEB_ORIGIN }
-        : null,
+    challenge: pending === null ? null : { cookie: pending, origin: WEB_ORIGIN },
   });
   let response: Response;
   try {
@@ -109,15 +114,18 @@ export async function network<T>(method: string, path: string, body?: unknown): 
   } else if (response.ok && path.startsWith(SECOND_STEP)) challenge = null;
   const issued = issuedToken(response.headers);
   if (issued !== null) await saveSessionToken(issued);
-  // Abgelaufenes oder widerrufenes Token nicht weiter mitschicken.
-  if (response.status === 401 && token !== null) await clearSessionToken();
-  if (response.status === 204) return undefined as T;
-  const data = (await response.json().catch(() => null)) as {
+  const data = (response.status === 204 ? null : await response.json().catch(() => null)) as {
     error?: string;
     code?: string;
     message?: string;
     fields?: FieldError[];
   } | null;
+  // Abgelaufenes oder widerrufenes Token nicht weiter mitschicken. Ein falscher
+  // Code beim Einrichten von Zwei-Faktor kommt auch als 401, die Sitzung gilt weiter.
+  if (response.status === 401 && token !== null && data?.code !== 'INVALID_CODE') {
+    await clearSessionToken();
+  }
+  if (response.status === 204) return undefined as T;
   if (!response.ok) {
     const message =
       data?.error ??

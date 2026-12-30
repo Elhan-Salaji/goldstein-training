@@ -18,6 +18,7 @@ describe('Anfragen an die API', () => {
       method: 'GET',
       headers: { authorization: 'Bearer abc.sig' },
       credentials: 'omit',
+      redirect: 'error',
     });
     expect(buildRequest({ method: 'GET', token: null, native: true }).headers).toEqual({});
   });

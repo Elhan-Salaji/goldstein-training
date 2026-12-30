@@ -2,14 +2,15 @@
  * Zweiter Schritt der Anmeldung: Code aus der Authenticator-App oder einer der
  * Ersatzcodes. Gleich in Web und App.
  */
-import { useState } from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { Link } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, Text } from 'react-native';
 import { api, ApiError, errorText } from '../lib/api.ts';
 import { Card } from '../ui/Card.tsx';
-import { Body, Button, Field } from '../ui/components.tsx';
+import { Button, Field } from '../ui/components.tsx';
 import { LoadError } from '../ui/feedback.tsx';
 import { useRequestReveal } from '../ui/reveal.ts';
-import { space } from '../ui/theme.ts';
+import { color, space, type } from '../ui/theme.ts';
 import {
   backupCode,
   type CodeKind,
@@ -18,6 +19,10 @@ import {
   VERIFY_PATHS,
   verifyFailure,
 } from './two-factor.ts';
+
+const BACKUP_HELP =
+  'Gib einen der Ersatzcodes ein, die du beim Einrichten bekommen hast. Jeder gilt einmal. ' +
+  'Er hat zehn Zeichen in zwei Fünfergruppen mit Bindestrich, Groß- und Kleinschreibung zählen.';
 
 export function TwoFactorStep({
   onDone,
@@ -33,6 +38,12 @@ export function TwoFactorStep({
   const [fieldError, setFieldError] = useState('');
   const [error, setError] = useState('');
   const reveal = useRequestReveal();
+  const input = useRef<{ focus: () => void }>(null);
+
+  // Nach einer Meldung ohne Feld (offline, Server, Sperre) zurück ins Feld.
+  useEffect(() => {
+    if (error !== '') input.current?.focus();
+  }, [error]);
 
   const atField = (message: string) => {
     setFieldError(message);
@@ -56,8 +67,11 @@ export function TwoFactorStep({
           caught instanceof ApiError ? caught : { message: errorText(caught) },
         );
         if (failure.where === 'restart') onRestart(failure.message);
-        else if (failure.where === 'field') atField(failure.message);
-        else setError(failure.message);
+        else if (failure.where === 'field') {
+          // Ein falscher Code hilft nicht weiter, der nächste braucht ein leeres Feld.
+          setValue('');
+          atField(failure.message);
+        } else setError(failure.message);
       })
       .finally(() => {
         setBusy(false);
@@ -76,9 +90,10 @@ export function TwoFactorStep({
       <Card style={styles.form}>
         {kind === 'totp' ? (
           <>
-            <Body muted>Gib den sechsstelligen Code aus deiner Authenticator-App ein.</Body>
             <Field
               key="totp"
+              inputRef={input}
+              description="Gib den sechsstelligen Code aus deiner Authenticator-App ein."
               label="Code"
               required
               value={value}
@@ -97,19 +112,17 @@ export function TwoFactorStep({
           </>
         ) : (
           <>
-            <Body muted>
-              Gib einen der Ersatzcodes ein, die du beim Einrichten bekommen hast. Jeder gilt
-              einmal.
-            </Body>
             <Field
               key="backup"
+              inputRef={input}
+              description={BACKUP_HELP}
               label="Ersatzcode"
               required
               value={value}
               onChangeText={setValue}
               autoCapitalize="none"
               autoCorrect={false}
-              autoComplete={Platform.OS === 'web' ? 'off' : undefined}
+              autoComplete="off"
               spellCheck={false}
               onSubmitEditing={submit}
               submitBehavior="submit"
@@ -129,11 +142,17 @@ export function TwoFactorStep({
             change(kind === 'totp' ? 'backup' : 'totp');
           }}
         />
+        <Text style={styles.help}>
+          Kein Zugriff auf App und Ersatzcodes? Schreib an{' '}
+          <Link href="mailto:info@goldsteinpt.de" style={styles.mail}>
+            info@goldsteinpt.de
+          </Link>
+          . Wir prüfen zuerst, ob das Konto dir gehört.
+        </Text>
       </Card>
       <Button
         label="Zurück zur Anmeldung"
         variant="quiet"
-        role="link"
         onPress={() => {
           onRestart('');
         }}
@@ -144,4 +163,6 @@ export function TwoFactorStep({
 
 const styles = StyleSheet.create({
   form: { gap: space[4] },
+  help: { ...type.bodySmall, color: color.textSecondary },
+  mail: { color: color.accent, textDecorationLine: 'underline' },
 });

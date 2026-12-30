@@ -40,6 +40,8 @@ export function buildRequest({
     // Web: Sitzungs-Cookie mitschicken. Nativ: Cookies gar nicht anfassen, sonst
     // landete die Sitzung zusätzlich im Cookie-Speicher des Systems (nicht im Keychain).
     credentials: native ? 'omit' : 'include',
+    // Die API leitet nie um. Ohne Browser gingen Token und Cookie sonst mit ans Ziel.
+    ...(native ? { redirect: 'error' as const } : {}),
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   };
 }

@@ -3,7 +3,7 @@
  * API. Der letzte Test geht den Weg von iOS und Android ohne Browser-Cookies nach.
  */
 import { type IncomingHttpHeaders, request as httpRequest } from 'node:http';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import {
   type Account,
   API,
@@ -93,6 +93,7 @@ test('Code aus der App: kurze und falsche Eingabe am Feld, dann angemeldet', asy
   await submit(page, 'verify-totp');
   await expect(visible(page.getByText('Der Code stimmt nicht.'))).toBeVisible();
   await expect(codeField(page)).toBeFocused();
+  await expect(codeField(page)).toHaveValue('');
 
   // Eingefügt mit Leerzeichen, wie es Passwort-Apps kopieren.
   const code = totp(secret);
@@ -106,7 +107,7 @@ test('Ersatzcode gilt einmal; zurück führt zum ersten Schritt', async ({ page 
   const { account, backupCodes } = await member(page);
   const spare = backupCodes[0] ?? '';
   await toSecondStep(page, account);
-  await visible(page.getByRole('link', { name: 'Zurück zur Anmeldung' })).click();
+  await visible(page.getByRole('button', { name: 'Zurück zur Anmeldung' })).click();
   await expect(visible(page.getByLabel('E-Mail', { exact: true }))).toBeFocused();
 
   await toSecondStep(page, account);
@@ -129,6 +130,41 @@ test('Ersatzcode gilt einmal; zurück führt zum ersten Schritt', async ({ page 
   ).toBeVisible();
 });
 
+test('Zweiter Schritt nur mit der Tastatur: umschalten und zurück', async ({ page }) => {
+  test.setTimeout(120_000);
+  const { account } = await member(page);
+  await toSecondStep(page, account);
+  await expect(codeField(page)).toBeFocused();
+
+  /** Mit Tab bis zum Ziel, wie ohne Maus. */
+  const tabTo = async (target: Locator) => {
+    for (let i = 0; i < 12; i += 1) {
+      await page.keyboard.press('Tab');
+      if (await target.evaluate((node) => node === node.ownerDocument.activeElement)) return;
+    }
+    await expect(target).toBeFocused();
+  };
+  const button = (name: string) => visible(page.getByRole('button', { name, exact: true }));
+
+  await tabTo(button('Ersatzcode verwenden'));
+  await page.keyboard.press('Enter');
+  await expect(backupField(page)).toBeFocused();
+  await tabTo(button('Code aus der App verwenden'));
+  await page.keyboard.press('Space');
+  await expect(codeField(page)).toBeFocused();
+  await expect(visible(page.getByRole('link', { name: 'info@goldsteinpt.de' }))).toHaveAttribute(
+    'href',
+    'mailto:info@goldsteinpt.de',
+  );
+
+  for (const key of ['Enter', 'Space']) {
+    await tabTo(button('Zurück zur Anmeldung'));
+    await page.keyboard.press(key);
+    await expect(visible(page.getByLabel('E-Mail', { exact: true }))).toBeFocused();
+    if (key === 'Enter') await toSecondStep(page, account);
+  }
+});
+
 test('Zu viele Versuche, offline und abgelaufener Vorgang', async ({ page }) => {
   test.setTimeout(180_000);
   const { account, secret } = await member(page);
@@ -139,11 +175,14 @@ test('Zu viele Versuche, offline und abgelaufener Vorgang', async ({ page }) => 
   await page.context().setOffline(true);
   await confirm(page).click();
   await expect(visible(page.getByText(/^Keine Verbindung/))).toBeVisible();
+  await expect(codeField(page)).toBeFocused();
+  await expect(codeField(page)).toHaveValue(wrong(secret));
   await page.context().setOffline(false);
 
   // Rate-Limit: drei Versuche je zehn Sekunden.
   const limited = visible(page.getByText(/^Zu viele Versuche\. Bitte warte zehn Sekunden/));
   for (let attempt = 0; attempt < 5 && !(await limited.isVisible()); attempt += 1) {
+    await codeField(page).fill(wrong(secret));
     await confirm(page).click();
     await expect(confirm(page)).not.toHaveAttribute('aria-busy', 'true');
     await page.waitForTimeout(300);
@@ -153,6 +192,7 @@ test('Zu viele Versuche, offline und abgelaufener Vorgang', async ({ page }) => 
   // Der Vorgang ist weg (Cookie abgelaufen): zurück zum ersten Schritt mit Hinweis.
   await page.context().clearCookies();
   await page.waitForTimeout(10_500);
+  await codeField(page).fill(wrong(secret));
   await submit(page, 'verify-totp');
   await expect(
     visible(page.getByText('Die Anmeldung ist abgelaufen. Bitte melde dich neu an.')),

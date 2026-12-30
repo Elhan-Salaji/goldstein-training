@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { TwoFactorStep } from '../account/TwoFactorStep.tsx';
 import { appUrl, currentLocation, fieldOfProblem, type FormField } from '../account/forms.ts';
-import { api, ApiError, errorText } from '../lib/api.ts';
+import { api, ApiError, errorText, forgetChallenge } from '../lib/api.ts';
 import { LEGAL_URLS } from '../lib/legal.ts';
 import { useSession } from '../lib/session.tsx';
 import { Card } from '../ui/Card.tsx';
@@ -25,7 +25,8 @@ const BACKUP_USED =
 const focusOnMount = (node: unknown) => {
   if (node === null) return;
   moveFocus(node);
-  announce(BACKUP_USED);
+  // iOS und Android sagt der Hinweis selbst an.
+  if (Platform.OS === 'web') announce(BACKUP_USED);
 };
 
 export default function SignIn() {
@@ -79,6 +80,7 @@ export default function SignIn() {
   };
 
   const restart = (why: string) => {
+    forgetChallenge();
     setPassword('');
     setNotice(why);
     setReturned(true);
@@ -94,6 +96,7 @@ export default function SignIn() {
         <Stack.Screen options={{ title: 'Anmelden' }} />
         <Card style={styles.form}>
           <Notice kind="success">{BACKUP_USED}</Notice>
+          <LoadError message={error} />
           <Button ref={focusOnMount} label="Weiter" stretch onPress={() => run(done)} busy={busy} />
         </Card>
       </AuthScreen>

@@ -92,8 +92,8 @@ export function TwoFactorSetup({ area, next }: { area: string; next: Href }) {
             {secretOf(setup.totpURI)}
           </Text>
           <Body muted>
-            Bewahre die Ersatzcodes getrennt vom Telefon auf. Jeder Code gilt einmal, falls du
-            keinen Zugriff auf die Authenticator-App hast.
+            Bewahre die Ersatzcodes getrennt vom Telefon auf. Falls du keinen Zugriff auf die
+            Authenticator-App hast, meldest du dich mit einem davon an. Jeder Code gilt einmal.
           </Body>
           <View style={styles.codes}>
             {setup.backupCodes.map((backup) => (
