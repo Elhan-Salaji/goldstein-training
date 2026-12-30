@@ -125,6 +125,7 @@ export default function RoutineListScreen() {
         <Button
           label="Neue Routine"
           stretch
+          compact
           onPress={() => {
             router.push('/routinen/neu');
           }}

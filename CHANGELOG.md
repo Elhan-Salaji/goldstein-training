@@ -13,6 +13,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- App: Das App-Icon zeigt nur die Faust mit Hantel, Android hat ein eigenes Vordergrundbild (#270)
+- App: Anmeldung, Registrierung und „Passwort vergessen“ mit größerem Logo und ohne leere Kopfzeile; die Anmeldung verlinkt Datenschutz und Nutzungsbedingungen (#270)
+- App: Einheitlich „Hauptmuskel“, „Hilfsmuskel“ und „Gerät“; verständliche Meldung ohne Netz; „Neue Routine“ und „Neuer Ordner“ gleich hoch; mehr Kennzahlen passen zu zweit in eine Zeile (#270)
+- Server: Journal höchstens rund 7 Tage; Hinweis bei halb angelegter Datenbank nach gescheitertem ersten Deploy; Abziehen und Entschlüsseln des Abzugs hinterlassen bei Fehler oder Abbruch keinen Klartext; Protokollstufe der Firewall festgelegt (#248)
+- Website und App: Tippfehler in der Unterzeile des Logos korrigiert, sie lautet jetzt „personal training“
+- API: Kunden können Routinen mit eigenen Übungen ihres Trainers starten, speichern und kopieren, auch nach Ende der Betreuung (bisher Fehler 500); von der Datenbank abgelehnte Zugriffe enden mit 403 statt 500, im Sync als `invalid` (#284)
 - API: Community-Profil und Kommentare mit anstößigen Wörtern werden mit Meldung am Feld abgelehnt; Workout-Titel und Übungsnamen erscheinen in der Community dann als `***`. Neue Meldungen gehen per Mail an `CONTACT_TO` (höchstens eine je Stunde), Admins sehen bei Profilmeldungen Anzeigename und Profiltext, Mails zu Sperre und Ausblenden nennen Anlass und Dauer, zur Sperre auch den beanstandeten Inhalt; die Übungsstatistik zeigt fremde eigene Übungen nicht mehr (#274)
 - App: Der Kontoname lässt sich auf der Seite „Konto“ ändern; Registrierung zeigt Fehler zum Namen am Feld; nach Registrierung und „Passwort vergessen“ steht der Hinweis auf in der Regel höchstens drei Mails pro Stunde und den Spam-Ordner (#250)
 - Website: Die Hauptaktion heißt „Erstgespräch anfragen“ und führt zum Formular, der Anruf ist ein eigener Knopf mit Nummer; dazu Sprachfehler korrigiert, Kopfbereiche, Karten, Urkunden und Angebotsfotos überarbeitet, Geburtsdatum in den Urkunden abgedeckt; im Kopf der Startseite liegt kein Text mehr auf dem Gesicht, Urkunden lassen sich groß ansehen (#265)
@@ -138,6 +144,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - App: „Workout minimieren“ bleibt bei Speicherfehler auf der Seite; im Web übersteht Ungespeichertes das Neuladen und wird nachgesendet (#275)
 - App: Nach einem gescheiterten Speichern prüft die App den Serverstand: Ein beendetes oder anderswo geändertes Workout wird nicht überschrieben, „Verwerfen“ löscht kein beendetes, und eine Meldung sagt, was nicht übernommen wurde (#275)
 - App: Der Entwurf im Browser gehört zum Konto, verfällt nach 7 Tagen und enthält keine Werte vom letzten Mal; vor dem Abmelden wird gespeichert, sonst fragt die App nach (#275)
+- App: Die Diagrammachse nennt Tage, wenn alle Werte nah beieinander liegen; kein Vormonatsvergleich ohne Vorwert; Zahl und Einheit sowie „nur ich“ bleiben zusammen (#270)
+- App: Ladefehler in den Reitern und bei der Übung lassen sich erneut versuchen (#270)
+- App: Auch Statistik und Routinenauswahl der Übung, Kalender, Monatsüberblick und „Ältere laden“ lassen sich erneut versuchen; neben der Fehlermeldung dreht sich kein Spinner mehr (#270)
+- App: Die Diagrammachse zeigt keine doppelten Beschriftungen; große Werte und „Meiste Wiederholungen“ brechen nicht mehr mitten durch; das Android-Icon bleibt in der sicheren Zone; „Hauptmuskel“ auch in der Hilfsmuskel-Auswahl; die Rechtstext-Links der Anmeldung stehen leiser in einer Zeile (#270)
+- App: Der Hinweis zu den Ersatzcodes verspricht nicht mehr, dass man sich damit anmelden kann (#270)
 - App: Nach der Übungswahl bleibt der Fokus bei der neuen Übung, sofort Getipptes geht nicht mehr verloren (#255)
 - App: „Fertig“ schließt das Workout nicht mehr ab, wenn sich die letzten Eingaben nicht speichern ließen (#255)
 - App: Ohne Werte vom letzten Mal steht keine leere Zeile „Letztes Mal:“ mehr (#255)

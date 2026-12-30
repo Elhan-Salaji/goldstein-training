@@ -6,11 +6,14 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Line, Polyline, Text as SvgText } from 'react-native-svg';
+import { axisLabels } from './axis-labels.ts';
 import { color, font } from './theme.ts';
 
 export interface Point {
   /** Beschriftung unter der x-Achse, z. B. „Nov.“. */
   label: string;
+  /** Genauere Beschriftung, falls `label` an der Achse doppelt stünde, z. B. „12. Dez.“. */
+  detail?: string;
   value: number;
 }
 
@@ -44,7 +47,6 @@ export function LineChart({
     LEFT + (points.length === 1 ? plotWidth / 2 : (index / (points.length - 1)) * plotWidth);
   const y = (value: number) => TOP + (1 - (value - low) / (high - low)) * plotHeight;
   const grid = [high, (high + low) / 2, low];
-  const labelIndexes = [...new Set([0, Math.floor((points.length - 1) / 2), points.length - 1])];
   const last = points.at(-1);
 
   return (
@@ -92,7 +94,7 @@ export function LineChart({
           {last !== undefined && (
             <Circle cx={x(points.length - 1)} cy={y(last.value)} r={5} fill={color.accent} />
           )}
-          {labelIndexes.map((index) => (
+          {axisLabels(points, plotWidth).map(({ index, text, anchor }) => (
             <SvgText
               key={`x${String(index)}`}
               x={x(index)}
@@ -100,9 +102,9 @@ export function LineChart({
               fill={color.textMuted}
               fontSize={11}
               {...FONT}
-              textAnchor={index === 0 ? 'start' : index === points.length - 1 ? 'end' : 'middle'}
+              textAnchor={anchor}
             >
-              {points[index]?.label ?? ''}
+              {text}
             </SvgText>
           ))}
         </Svg>

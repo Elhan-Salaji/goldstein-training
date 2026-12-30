@@ -1,7 +1,7 @@
 /** Fehler der API, ohne Abhängigkeit von React Native (auch in Tests nutzbar). */
 
 /** Meldung, wenn die Anfrage den Server gar nicht erreicht (offline). */
-export const UNREACHABLE = 'Die API ist nicht erreichbar.';
+export const UNREACHABLE = 'Keine Verbindung. Prüf dein Internet und versuch es noch einmal.';
 
 export interface FieldError {
   field: string;

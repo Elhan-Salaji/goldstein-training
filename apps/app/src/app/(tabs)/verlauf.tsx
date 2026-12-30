@@ -8,7 +8,7 @@ import { berlinDay } from '../../lib/format.ts';
 import { MonthReport } from '../../stats/MonthReport.tsx';
 import { Card, CardList } from '../../ui/Card.tsx';
 import { Button, Heading, Loading, Screen, Section } from '../../ui/components.tsx';
-import { EmptyState, Notice } from '../../ui/feedback.tsx';
+import { EmptyState, LoadError } from '../../ui/feedback.tsx';
 import { WorkoutRow } from '../../workout/WorkoutRow.tsx';
 
 const PAGE = 20;
@@ -17,6 +17,7 @@ export default function HistoryTab() {
   const [list, setList] = useState<WorkoutSummary[] | null>(null);
   const [more, setMore] = useState(false);
   const [error, setError] = useState('');
+  const [olderError, setOlderError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
   const [month, setMonth] = useState(() => berlinDay(new Date()).slice(0, 7));
 
@@ -28,14 +29,24 @@ export default function HistoryTab() {
     setMore(page.length === PAGE);
   }, []);
 
-  useFocusEffect(
-    useCallback(() => {
-      setRefreshKey((key) => key + 1);
-      load(null).catch((caught: unknown) => {
-        setError(errorText(caught));
-      });
-    }, [load]),
-  );
+  const reload = useCallback(() => {
+    setError('');
+    setOlderError('');
+    setRefreshKey((key) => key + 1);
+    load(null).catch((caught: unknown) => {
+      setError(errorText(caught));
+    });
+  }, [load]);
+  useFocusEffect(reload);
+
+  const loadOlder = () => {
+    const last = list?.at(-1);
+    if (last === undefined) return;
+    setOlderError('');
+    load(last.startedAt).catch((caught: unknown) => {
+      setOlderError(errorText(caught));
+    });
+  };
 
   return (
     <Screen>
@@ -45,7 +56,7 @@ export default function HistoryTab() {
       </Card>
       <MonthReport month={month} refreshKey={refreshKey} />
       <Section title="Workouts">
-        {error !== '' && <Notice kind="error">{error}</Notice>}
+        <LoadError message={error} onRetry={reload} />
         {list === null ? (
           error === '' && <Loading />
         ) : list.length === 0 ? (
@@ -61,18 +72,9 @@ export default function HistoryTab() {
           </CardList>
         )}
       </Section>
+      <LoadError message={olderError} onRetry={loadOlder} />
       {more && list !== null && (
-        <Button
-          label="Ältere laden"
-          variant="secondary"
-          onPress={() => {
-            const last = list.at(-1);
-            if (last === undefined) return;
-            load(last.startedAt).catch((caught: unknown) => {
-              setError(errorText(caught));
-            });
-          }}
-        />
+        <Button label="Ältere laden" variant="secondary" onPress={loadOlder} />
       )}
     </Screen>
   );
