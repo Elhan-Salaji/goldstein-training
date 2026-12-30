@@ -123,6 +123,8 @@ test('Community: Profil anlegen, suchen, folgen, Feed, Like, Kommentar, Sichtbar
   await visible(benPage.getByRole('button', { name: 'Behalten' })).click();
   await expect(removeComment).toBeFocused();
   expect(deleted).toEqual([]);
+  // Direkt nach „Behalten“ nimmt die Liste kurz nichts an.
+  await benPage.waitForTimeout(600);
   await removeComment.click();
   await confirmClick(confirmComment);
   await expect(benPage.getByText('Starke Klimmzüge!')).toHaveCount(0);
@@ -151,6 +153,7 @@ test('Community: Profil anlegen, suchen, folgen, Feed, Like, Kommentar, Sichtbar
   await visible(annaPage.getByRole('button', { name: 'Behalten' })).click();
   await expect(removeFollower).toBeFocused();
   expect(await call<unknown[]>(annaPage, 'GET', '/followers')).toHaveLength(1);
+  await annaPage.waitForTimeout(600);
   await removeFollower.click();
   await confirmClick(confirmFollower);
   await expect(visible(annaPage.getByText('Dir folgt noch niemand.'))).toBeVisible();

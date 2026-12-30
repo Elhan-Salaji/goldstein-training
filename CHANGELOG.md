@@ -136,6 +136,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - App: Nach der Übungswahl bleibt der Fokus bei der neuen Übung, sofort Getipptes geht nicht mehr verloren (#255)
 - App: „Fertig“ schließt das Workout nicht mehr ab, wenn sich die letzten Eingaben nicht speichern ließen (#255)
 - App: Ohne Werte vom letzten Mal steht keine leere Zeile „Letztes Mal:“ mehr (#255)
+- App: Folge-Anfrage ablehnen, Meldung abweisen und Entfolgen eines nicht öffentlichen Profils fragen nach (#255)
+- App: Ein Mehrfachtipp trifft in Anfragen, Followern, Blockierten, Meldungen, Sperren und Kommentaren keine zweite Zeile; nach Abbrechen kehrt der Fokus zum Auslöser zurück (#255)
 - App: Follower entfernen, Kommentar löschen und Blockieren fragen nach; Sperren und Ausblenden in der Moderation nutzen dieselbe geschützte Rückfrage (#255)
 - App: „Letzten Satz entfernen“ lässt sich rückgängig machen (#255)
 - App, Bedienhilfen: Ansagen kommen auch im Web an; eine früh gedrückte Leertaste bestätigt beim Loslassen nicht mehr (#255)

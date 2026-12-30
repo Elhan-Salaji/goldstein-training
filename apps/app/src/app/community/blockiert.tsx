@@ -6,6 +6,7 @@ import { PersonRow } from '../../community/PersonRow.tsx';
 import { errorText, network } from '../../lib/api.ts';
 import { CardList } from '../../ui/Card.tsx';
 import { Body, Button, Loading, Screen } from '../../ui/components.tsx';
+import { SettledRows } from '../../ui/SettledRows.tsx';
 import { EmptyState, LoadError } from '../../ui/feedback.tsx';
 
 export default function BlockedScreen() {
@@ -39,31 +40,33 @@ export default function BlockedScreen() {
             : undefined
         }
       />
-      {list === null ? (
-        error === '' && <Loading />
-      ) : list.length === 0 ? (
-        <EmptyState icon="community">Du hast niemanden blockiert.</EmptyState>
-      ) : (
-        <CardList>
-          {list.map((person) => (
-            <PersonRow key={person.userId} person={person} link={false}>
-              <Button
-                label="Aufheben"
-                variant="secondary"
-                accessibilityLabel={`Blockierung von ${person.displayName} aufheben`}
-                onPress={() => {
-                  setError('');
-                  network('DELETE', `/profiles/${person.userId}/block`)
-                    .then(load)
-                    .catch((caught: unknown) => {
-                      setError(errorText(caught));
-                    });
-                }}
-              />
-            </PersonRow>
-          ))}
-        </CardList>
-      )}
+      <SettledRows count={list?.length}>
+        {list === null ? (
+          error === '' && <Loading />
+        ) : list.length === 0 ? (
+          <EmptyState icon="community">Du hast niemanden blockiert.</EmptyState>
+        ) : (
+          <CardList>
+            {list.map((person) => (
+              <PersonRow key={person.userId} person={person} link={false}>
+                <Button
+                  label="Aufheben"
+                  variant="secondary"
+                  accessibilityLabel={`Blockierung von ${person.displayName} aufheben`}
+                  onPress={() => {
+                    setError('');
+                    network('DELETE', `/profiles/${person.userId}/block`)
+                      .then(load)
+                      .catch((caught: unknown) => {
+                        setError(errorText(caught));
+                      });
+                  }}
+                />
+              </PersonRow>
+            ))}
+          </CardList>
+        )}
+      </SettledRows>
     </Screen>
   );
 }

@@ -24,6 +24,7 @@ import { useSession } from '../../../lib/session.tsx';
 import { ActionSheet, type SheetAction } from '../../../ui/ActionSheet.tsx';
 import { Card, CardList, ListRow, StatTile, StatTiles } from '../../../ui/Card.tsx';
 import { Button, Field, Loading, Screen, Section } from '../../../ui/components.tsx';
+import { SettledRows } from '../../../ui/SettledRows.tsx';
 import { IconButton } from '../../../ui/controls.tsx';
 import { moveFocus } from '../../../ui/a11y.ts';
 import { ConfirmPanel, EmptyState, LoadError, Notice } from '../../../ui/feedback.tsx';
@@ -298,52 +299,54 @@ export default function CommunityWorkoutScreen() {
           />
         )}
         <View ref={commentList} {...({ tabIndex: -1 } as object)} />
-        {comments.length > 0 && (
-          <CardList>
-            {comments.map((comment) => (
-              <View key={comment.id} style={styles.comment}>
-                <Avatar name={comment.author.displayName} size={30} />
-                <View style={styles.commentText}>
-                  <Text style={styles.meta}>
-                    <Text style={styles.strong}>{comment.author.displayName}</Text> ·{' '}
-                    {formatWhen(comment.createdAt, now)}
-                  </Text>
-                  <Text style={styles.body}>{comment.body}</Text>
-                  {comment.hidden && (
-                    <Text style={styles.meta}>Ausgeblendet. Nur du siehst diesen Kommentar.</Text>
-                  )}
-                  <View style={styles.commentActions}>
-                    {comment.canDelete && (
-                      <Button
-                        {...(confirm.isAsked(comment.id) ? { ref: confirm.trigger } : {})}
-                        label="Löschen"
-                        variant="quiet"
-                        accessibilityLabel={`Kommentar von ${comment.author.displayName} löschen`}
-                        onPress={() => {
-                          confirm.ask(comment);
-                        }}
-                      />
+        <SettledRows count={comments.length}>
+          {comments.length > 0 && (
+            <CardList>
+              {comments.map((comment) => (
+                <View key={comment.id} style={styles.comment}>
+                  <Avatar name={comment.author.displayName} size={30} />
+                  <View style={styles.commentText}>
+                    <Text style={styles.meta}>
+                      <Text style={styles.strong}>{comment.author.displayName}</Text> ·{' '}
+                      {formatWhen(comment.createdAt, now)}
+                    </Text>
+                    <Text style={styles.body}>{comment.body}</Text>
+                    {comment.hidden && (
+                      <Text style={styles.meta}>Ausgeblendet. Nur du siehst diesen Kommentar.</Text>
                     )}
-                    {comment.author.userId !== me?.id && (
-                      <Button
-                        label="Melden"
-                        variant="quiet"
-                        accessibilityLabel={`Kommentar von ${comment.author.displayName} melden`}
-                        onPress={() => {
-                          setSheet({
-                            kind: 'report',
-                            targetType: 'comment',
-                            targetId: comment.id,
-                          });
-                        }}
-                      />
-                    )}
+                    <View style={styles.commentActions}>
+                      {comment.canDelete && (
+                        <Button
+                          {...(confirm.isAsked(comment.id) ? { ref: confirm.trigger } : {})}
+                          label="Löschen"
+                          variant="quiet"
+                          accessibilityLabel={`Kommentar von ${comment.author.displayName} löschen`}
+                          onPress={() => {
+                            confirm.ask(comment);
+                          }}
+                        />
+                      )}
+                      {comment.author.userId !== me?.id && (
+                        <Button
+                          label="Melden"
+                          variant="quiet"
+                          accessibilityLabel={`Kommentar von ${comment.author.displayName} melden`}
+                          onPress={() => {
+                            setSheet({
+                              kind: 'report',
+                              targetType: 'comment',
+                              targetId: comment.id,
+                            });
+                          }}
+                        />
+                      )}
+                    </View>
                   </View>
                 </View>
-              </View>
-            ))}
-          </CardList>
-        )}
+              ))}
+            </CardList>
+          )}
+        </SettledRows>
         <Card style={styles.reply}>
           <Field
             label="Kommentar"

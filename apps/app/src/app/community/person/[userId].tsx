@@ -17,6 +17,7 @@ import {
   formatNumber,
   formatWhen,
 } from '../../../lib/format.ts';
+import { useReturnFocus } from '../../../ui/a11y.ts';
 import { ActionSheet, type SheetAction } from '../../../ui/ActionSheet.tsx';
 import { Card, CardList, ListRow } from '../../../ui/Card.tsx';
 import { Body, Button, Heading, Label, Loading, Screen, Section } from '../../../ui/components.tsx';
@@ -32,6 +33,9 @@ export default function PersonScreen() {
   const [workouts, setWorkouts] = useState<FeedItem[]>([]);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [confirmBlock, setConfirmBlock] = useState(false);
+  const menuButton = useReturnFocus(confirmBlock);
+  const [confirmUnfollow, setConfirmUnfollow] = useState(false);
+  const followButton = useReturnFocus(confirmUnfollow);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -154,6 +158,7 @@ export default function PersonScreen() {
             : {
                 headerRight: () => (
                   <IconButton
+                    ref={menuButton}
                     icon="more"
                     label="Weitere Aktionen: Melden, Blockieren"
                     onPress={() => {
@@ -191,11 +196,17 @@ export default function PersonScreen() {
       ) : (
         <>
           <Button
+            ref={followButton}
             label={followLabel}
             variant={relation.following === 'none' ? 'primary' : 'secondary'}
             stretch
             busy={busy}
             onPress={() => {
+              // Wieder folgen geht dann nur mit neuer Zustimmung.
+              if (relation.following === 'accepted' && profile.privacy !== 'public') {
+                setConfirmUnfollow(true);
+                return;
+              }
               run(() =>
                 network(
                   relation.following === 'none' ? 'POST' : 'DELETE',
@@ -212,6 +223,20 @@ export default function PersonScreen() {
                 : `${profile.displayName} bestätigt Anfragen selbst. Danach siehst du auch Workouts für Follower.`}
           </Body>
         </>
+      )}
+      {confirmUnfollow && (
+        <ConfirmPanel
+          text={`${profile.displayName} nicht mehr folgen? Um wieder zu folgen, braucht es eine neue Anfrage, die ${profile.displayName} bestätigt.`}
+          confirmLabel="Nicht mehr folgen"
+          cancelLabel="Behalten"
+          onConfirm={() => {
+            setConfirmUnfollow(false);
+            run(() => network('DELETE', `/profiles/${profile.userId}/follow`));
+          }}
+          onCancel={() => {
+            setConfirmUnfollow(false);
+          }}
+        />
       )}
       {confirmBlock && (
         <ConfirmPanel

@@ -107,6 +107,8 @@ test('Moderation: Kommentar ausblenden, Konto sperren und Sperre aufheben', asyn
   await visible(adaPage.getByRole('button', { name: 'Sperren', exact: true })).click();
   await expect(adaPage).toHaveURL(/\/admin\/sperren$/);
   await expect(visible(adaPage.getByText('Wiederholt Spam', { exact: false }))).toBeVisible();
+  // Kurz nach dem Verschwinden einer Zeile nehmen Listen nichts an.
+  await adaPage.waitForTimeout(600);
   await visible(
     adaPage.getByRole('button', { name: `Sperre von @sam_${suffix} aufheben` }),
   ).click();

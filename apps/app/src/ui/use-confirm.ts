@@ -1,6 +1,7 @@
 /** Zustand einer Rückfrage zu einem Eintrag aus einer Liste. */
 import { useState } from 'react';
 import { useReturnFocus } from './a11y.ts';
+import { noteConfirm } from './press-guard.ts';
 
 export function useConfirm<T>(idOf: (item: T) => string) {
   const [target, setTarget] = useState<T | null>(null);
@@ -16,11 +17,13 @@ export function useConfirm<T>(idOf: (item: T) => string) {
     /** Ob der Auslöser dieses Eintrags nach „Abbrechen“ den Fokus bekommt. */
     isAsked: (id: string) => id === asked,
     ask: (item: T) => {
+      noteConfirm();
       setAsked(idOf(item));
       setTarget(item);
       setRound((current) => current + 1);
     },
     cancel: () => {
+      noteConfirm();
       setTarget(null);
     },
     /** Nach dem Bestätigen: Der Auslöser verschwindet, der Aufrufer setzt den Fokus. */
