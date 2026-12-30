@@ -98,7 +98,9 @@ test('Moderation: Kommentar ausblenden, Konto sperren und Sperre aufheben', asyn
     reason: 'Wiederholt Spam',
   });
   await adaPage.reload();
-  await visible(adaPage.getByRole('button', { name: `@sam_${suffix} sperren` })).click();
+  await visible(
+    adaPage.getByRole('button', { name: new RegExp(`^@sam_${suffix} sperren `) }),
+  ).click();
   await confirmClick(visible(adaPage.getByRole('button', { name: 'Konto sperren' })));
   await expect(visible(adaPage.getByText('Keine Meldungen.'))).toBeVisible();
   expect((await samPage.request.get(`${API}/me`)).status()).toBe(401);

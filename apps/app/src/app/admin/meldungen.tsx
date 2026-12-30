@@ -7,7 +7,7 @@ import type { Report } from '@gt/contracts';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, type TextInstance } from 'react-native';
-import { reportSubject, TARGET_LABELS, who } from '../../admin/report-subject.ts';
+import { excerpt, reportSubject, TARGET_LABELS, who } from '../../admin/report-subject.ts';
 import { errorText, network } from '../../lib/api.ts';
 import { berlinDay, formatShortDay } from '../../lib/format.ts';
 import { Card } from '../../ui/Card.tsx';
@@ -122,13 +122,13 @@ export default function ReportsScreen() {
       {confirm.target !== null && (
         <ConfirmPanel
           key={confirm.round}
-          text={
+          text={`${
             confirm.target.decision === 'dismiss'
               ? `Meldung zu ${reportSubject(confirm.target.report)} abweisen? Sie lässt sich nicht wieder öffnen, die meldende Person bekommt eine E-Mail.`
               : confirm.target.decision === 'ban'
                 ? `${who(confirm.target.report.targetUser)} sperren? Alle Sitzungen enden sofort, eine neue Anmeldung ist nicht möglich. Die Sperre lässt sich unter „Sperren“ wieder aufheben.`
                 : 'Kommentar ausblenden? Andere sehen ihn danach nicht mehr, nur die Person, die ihn geschrieben hat.'
-          }
+          } Gemeldet: „${excerpt(confirm.target.report.preview)}“`}
           confirmLabel={
             {
               dismiss: 'Meldung abweisen',
@@ -213,7 +213,7 @@ export default function ReportsScreen() {
                     <Button
                       label="Sperren"
                       variant="danger"
-                      accessibilityLabel={`${who(report.targetUser)} sperren`}
+                      accessibilityLabel={`${who(report.targetUser)} sperren (${reportSubject(report)})`}
                       {...(confirm.isAsked(`${report.id}:ban`) ? { ref: confirm.trigger } : {})}
                       onPress={() => {
                         setReason(report.reason);

@@ -322,7 +322,7 @@ test('Moderation: Mehrfachtipp entscheidet nie zwei Meldungen und hebt nie zwei 
 
   // „Sperren“: Weder der Mehrfachtipp auf den Auslöser noch ein sofortiger auf „Konto sperren“
   // sperrt ein zweites Konto.
-  const ban = admin.getByRole('button', { name: /^@.+ sperren$/ }).first();
+  const ban = admin.getByRole('button', { name: /^@.+ sperren \(/ }).first();
   await admin.waitForTimeout(600);
   sent.length = 0;
   await fiveTaps(ban);
