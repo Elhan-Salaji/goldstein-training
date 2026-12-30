@@ -63,6 +63,16 @@ pruefe 'Umgebung fehlt' 1 'fehlt' 'HTTP 404' "$main" "$urteil"
 pruefe 'Umgebung nicht lesbar' 1 'ließen sich nicht lesen' 'HTTP 403' "$main" "$urteil"
 pruefe 'Branches nicht lesbar' 1 'ließen sich nicht lesen' "$gut" 'HTTP 403' "$urteil"
 
+# Ein "if:" am Schritt überspränge die Prüfung, und der Job gälte als bestanden.
+if awk '/^  [A-Za-z0-9_-]+:$/ { im_job = ($1 == "schutz:") }
+  im_job && /^      (-[[:space:]]+|  )["\047]?if["\047]?[[:space:]]*:/ { gefunden = 1 }
+  END { exit !gefunden }' "$workflow"; then
+  echo 'FEHLER  Prüfschritt im Job "schutz" hat eine Bedingung'
+  fehler=1
+else
+  echo 'ok      Prüfschritt läuft ohne Bedingung'
+fi
+
 # Ohne diese Abhängigkeit liefe der Upload an der Prüfung vorbei.
 if grep -qF 'needs: [schutz, bauen]' "$workflow"; then
   echo 'ok      Upload wartet auf die Prüfung'
