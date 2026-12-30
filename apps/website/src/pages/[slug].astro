@@ -1,7 +1,9 @@
 ---
 /** Blogbeitrag unter seiner WordPress-URL (ohne Präfix): Bild, Titel, Text. */
 import { render } from 'astro:content';
+import Button from '../components/Button.astro';
 import { getPosts, type Post } from '../data/posts.ts';
+import { site } from '../data/site.ts';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 export async function getStaticPaths() {
@@ -36,11 +38,18 @@ const { Content } = await render(post);
       <div class="post__content">
         <Content />
       </div>
+      <Button href={site.requestHref} class="post__action">
+        {site.requestLabel}
+      </Button>
     </div>
   </article>
 </BaseLayout>
 
 <style>
+  .post__inner :global(.post__action) {
+    margin-top: var(--gt-theme-space-5);
+  }
+
   .post {
     padding-inline: var(--gt-theme-layout-gutter-mobile);
   }
