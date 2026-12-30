@@ -128,6 +128,7 @@ describe.skipIf(!hasDatabase)('Trainer-API', () => {
       consentVersion: '2026-12-04',
     });
     expect(old.statusCode).toBe(400);
+    expect((old.json() as Json).fields?.[0]?.message).toContain('App-Version ist veraltet');
   });
 
   it('Anfrage mit Freigabe, beide sehen das Gegenüber', async () => {

@@ -10,6 +10,9 @@ describe('Freigabe für den Trainer', () => {
       'Statistiken',
       'Körpermaße',
       'sobald er zugesagt hat',
+      'Ich willige ausdrücklich ein, dass er dabei auch Gesundheitsdaten sieht',
+      'Angaben zu meiner Gesundheit in Notizen',
+      'Zugewiesene Routinen und sein Feedback bleiben bei mir',
     ]) {
       expect(TRAINER_SHARING_CONSENT.text).toContain(part);
     }
@@ -17,7 +20,10 @@ describe('Freigabe für den Trainer', () => {
 
   it('der alten Version lässt sich nicht mehr zustimmen', () => {
     const request = { trainerEmail: 'trainer@example.org', consentVersion: '2026-12-04' };
-    expect(trainerRequestSchema.safeParse(request).success).toBe(false);
+    const old = trainerRequestSchema.safeParse(request);
+    expect(old.error?.issues[0]?.message).toBe(
+      'Diese App-Version ist veraltet. Bitte aktualisiere die App und stimme der Freigabe erneut zu.',
+    );
     const current = { ...request, consentVersion: TRAINER_SHARING_CONSENT.version };
     expect(trainerRequestSchema.safeParse(current).success).toBe(true);
   });
