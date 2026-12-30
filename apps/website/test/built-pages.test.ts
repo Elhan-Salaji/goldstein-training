@@ -201,10 +201,10 @@ describe('Rechtstexte nach dem Umzug', () => {
 
   it('nennen die Löschfrist für Protokolle mit IP-Adresse', () => {
     expect(privacy()).toContain(
-      'Diese Einträge löschen wir nach rund sieben, spätestens acht Tagen',
+      'Fehlgeschlagene Anmeldeversuche und abgewiesene Verbindungen löschen wir nach rund sieben, spätestens acht Tagen.',
     );
     expect(read('datenschutzerklarung/index.html')).toContain(
-      '<td>Anmeldeversuche am Server selbst, abgewiesene Verbindungen (mit IP-Adresse)</td><td>rund sieben, höchstens acht Tage, bei einem Sicherheitsvorfall bis zu seiner Klärung</td>',
+      '<td>Fehlgeschlagene Anmeldeversuche am Server selbst, abgewiesene Verbindungen (mit IP-Adresse)</td><td>rund sieben, höchstens acht Tage, bei einem Sicherheitsvorfall bis zu seiner Klärung</td>',
     );
   });
 
@@ -228,7 +228,8 @@ describe.each([
       'Gesperrte Konten löschen:',
       'Der Entwurf ist an dein Konto gebunden.',
       'Nutzen andere deine eigenen Übungen',
-      'Gelöscht sind sie spätestens nach 31 Tagen.',
+      'mit sudo ausführen, löschen wir spätestens nach 31 Tagen.',
+      'sichern wir gesondert und verschlüsselt, bis er geklärt ist.',
       'Automatisch arbeiten nur der Wortfilter und der Abgleich neuer Registrierungen mit gelöschten gesperrten Konten (Abschnitt 4.7).',
       'War dein Konto gesperrt, bleibt außerdem der Abdruck deiner E-Mail-Adresse (Abschnitt 4.7).',
       'bis wir die Sperre aufheben, höchstens ein Jahr nach der Löschung',
