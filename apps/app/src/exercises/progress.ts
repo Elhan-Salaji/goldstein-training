@@ -38,18 +38,27 @@ const dayMonth = new Intl.DateTimeFormat('de-DE', {
 export const formatDayMonth = (day: string): string =>
   dayMonth.format(new Date(`${day}T12:00:00Z`));
 
+/** Liegen alle Werte so nah beieinander, stünde an der Achse mehrmals derselbe Monat. */
+const DAY_LABEL_SPAN_DAYS = 62;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /** Ein Punkt pro Workout mit Wert. Beschriftung: Monat, bei kurzen Zeiträumen Tag. */
 export function chartPoints(
   series: ExerciseStats['series'],
   metric: ChartMetric,
   byDay: boolean,
 ): Point[] {
-  return series.flatMap((entry) => {
+  const entries = series.flatMap((entry) => {
     const value = entry[metric.key];
-    if (value === null) return [];
-    const date = new Date(`${entry.date}T12:00:00Z`);
-    return [{ label: byDay ? formatDayMonth(entry.date) : month.format(date), value }];
+    return value === null ? [] : [{ date: new Date(`${entry.date}T12:00:00Z`), value }];
   });
+  const times = entries.map((entry) => entry.date.getTime());
+  const days = byDay || Math.max(...times) - Math.min(...times) <= DAY_LABEL_SPAN_DAYS * DAY_MS;
+  return entries.map(({ date, value }) => ({
+    label: (days ? dayMonth : month).format(date),
+    detail: dayMonth.format(date),
+    value,
+  }));
 }
 
 export interface RecordTile {

@@ -19,7 +19,8 @@ export function AuthScreen({
 }) {
   return (
     <Screen {...(reveal === undefined ? {} : { reveal })}>
-      <Stack.Screen options={NO_HEADER_TITLE} />
+      {/* Ohne Titel und ohne Linie: sonst steht über dem Logo eine leere Kopfzeile. */}
+      <Stack.Screen options={{ ...NO_HEADER_TITLE, headerShadowVisible: false }} />
       <View style={styles.head}>
         <Image source={LOGO} style={styles.logo} resizeMode="contain" alt="" aria-hidden />
         <Heading>{title}</Heading>
@@ -30,6 +31,6 @@ export function AuthScreen({
 }
 
 const styles = StyleSheet.create({
-  head: { alignItems: 'center', gap: space[3] },
-  logo: { width: 96, height: 72 },
+  head: { alignItems: 'center', gap: space[5] },
+  logo: { width: 218, height: 48 },
 });
