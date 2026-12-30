@@ -4,9 +4,17 @@
  */
 import { smtpErrorFields } from './log.ts';
 
+export interface SendOptions {
+  /**
+   * Vorrang, etwa beim Zurücksetzen des Passworts: eigene Warteschlange, die
+   * keine Flut anderer Mails füllt, und sie kommt zuerst dran.
+   */
+  priority?: boolean;
+}
+
 export interface Outbox {
   /** false, wenn die Schlange voll ist und die Sendung nie startet. */
-  run(job: () => Promise<void>): Promise<boolean>;
+  run(job: () => Promise<void>, options?: SendOptions): Promise<boolean>;
   /** Wartet beim Herunterfahren auf offene Sendungen, höchstens so lange. */
   idle(timeoutMs: number): Promise<void>;
 }
@@ -14,8 +22,12 @@ export interface Outbox {
 export interface OutboxLimits {
   /** Sendungen gleichzeitig, also offene Verbindungen zum Mailserver. */
   concurrency?: number;
-  /** Wartende Sendungen. Was darüber hinausgeht, wird verworfen. */
+  /** Zusätzliche Verbindungen nur für Vorrang, damit er nie auf andere wartet. */
+  reserved?: number;
+  /** Wartende Sendungen ohne Vorrang. Was darüber hinausgeht, wird verworfen. */
   capacity?: number;
+  /** Wartende Sendungen mit Vorrang. */
+  priorityCapacity?: number;
 }
 
 /** Nur Kennungen: Meldungen können Adresse, Name oder Link wiederholen. */
@@ -23,8 +35,23 @@ function report(msg: string, fields: object = {}): void {
   process.stderr.write(`${JSON.stringify({ level: 50, time: Date.now(), msg, ...fields })}\n`);
 }
 
-export function createOutbox({ concurrency = 4, capacity = 200 }: OutboxLimits = {}): Outbox {
-  const waiting: (() => Promise<void>)[] = [];
+export function createOutbox({
+  concurrency = 4,
+  reserved = 1,
+  capacity = 200,
+  priorityCapacity = 100,
+}: OutboxLimits = {}): Outbox {
+  const queue = (name: 'normal' | 'vorrang', slots: number, size: number) => ({
+    name,
+    /** So viele Sendungen dürfen laufen, damit hier eine neue starten darf. */
+    slots,
+    size,
+    waiting: [] as (() => Promise<void>)[],
+    /** Seit dem Start verworfen, für den Alarm. */
+    dropped: 0,
+  });
+  const normal = queue('normal', concurrency, capacity);
+  const priority = queue('vorrang', concurrency + reserved, priorityCapacity);
   const drained: (() => void)[] = [];
   let active = 0;
 
@@ -36,19 +63,28 @@ export function createOutbox({ concurrency = 4, capacity = 200 }: OutboxLimits =
       })
       .finally(() => {
         active -= 1;
-        const next = waiting.shift();
+        const from = [priority, normal].find(
+          (entry) => entry.waiting.length > 0 && active < entry.slots,
+        );
+        const next = from?.waiting.shift();
         if (next !== undefined) start(next);
         else if (active === 0) for (const done of drained.splice(0)) done();
       });
   };
 
   return {
-    run(job) {
-      if (active < concurrency) start(job);
-      else if (waiting.length < capacity) waiting.push(job);
+    run(job, options) {
+      const target = options?.priority === true ? priority : normal;
+      if (active < target.slots) start(job);
+      else if (target.waiting.length < target.size) target.waiting.push(job);
       else {
         // Vor dem Start verworfen, also auch nicht gegen das Mail-Limit gezählt.
-        report('Mail verworfen, Warteschlange voll');
+        // Auf diesen Text hört der Alarm, er bleibt gleich.
+        target.dropped += 1;
+        report('Mail verworfen, Warteschlange voll', {
+          warteschlange: target.name,
+          verworfen: target.dropped,
+        });
         return Promise.resolve(false);
       }
       return Promise.resolve(true);

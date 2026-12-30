@@ -91,7 +91,7 @@ export function createAuth({
   const reserveMail = createMailLimit(db, config.BETTER_AUTH_SECRET);
   // Über dem Limit passiert nichts, die Antwort nach außen bleibt dieselbe.
   const deliver = async (mail: MailMessage, kind?: MailKind): Promise<void> => {
-    await outbox.run(async () => {
+    const send = async () => {
       const release = kind === undefined ? undefined : await reserveMail(kind, mail.to);
       if (release === null) return;
       try {
@@ -106,7 +106,9 @@ export function createAuth({
         }
         throw error;
       }
-    });
+    };
+    // Eine Flut von Registrierungen darf das Zurücksetzen nicht verdrängen.
+    await outbox.run(send, { priority: kind === 'passwort' });
   };
   // Das Ziel des Links legt der Server fest, nicht wer die Mail anfordert: Jede
   // Mail führt in die App, und im Link steht kein fremder Text.
@@ -233,7 +235,10 @@ export function createAuth({
       // Registrierung nichts an und antwortete sonst anders als bei neuer.
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path !== '/sign-up/email' && ctx.path !== '/update-user') return;
-        const body = ctx.body as { name?: unknown } | undefined;
+        const body = ctx.body as { name?: unknown; image?: unknown } | undefined;
+        // Ein Bild nimmt die Registrierung nicht an. Am Objekt selbst entfernen:
+        // Better Auth mischt einen zurückgegebenen Body nur über den alten.
+        if (ctx.path === '/sign-up/email') delete body?.image;
         // Über die API lässt sich nur der Name ändern, nicht etwa image.
         if (ctx.path === '/update-user' && Object.keys(body ?? {}).some((key) => key !== 'name')) {
           throw new APIError('BAD_REQUEST', {

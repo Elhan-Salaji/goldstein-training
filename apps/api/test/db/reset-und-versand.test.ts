@@ -258,6 +258,15 @@ describe.skipIf(!hasDatabase)('Links und Versand der Mails', () => {
       return result;
     };
 
+    it('antwortet über dem Limit auf Deutsch', async () => {
+      const { post } = await start(inlineOutbox, true, config);
+      let last = await post('/sign-up/email', {}, '192.0.2.11');
+      for (let i = 0; i < 6; i += 1) last = await post('/sign-up/email', {}, '192.0.2.11');
+      expect(last.statusCode).toBe(429);
+      expect(last.json()).toEqual({ message: 'Zu viele Anfragen. Bitte warte kurz.' });
+      expect(Number(last.headers['x-retry-after'])).toBeGreaterThan(0);
+    });
+
     it('erlaubt 5 je Minute', async () => {
       expect(await codes(config, '192.0.2.9')).toEqual([200, 200, 200, 200, 200, 429, 429]);
     });
@@ -265,6 +274,41 @@ describe.skipIf(!hasDatabase)('Links und Versand der Mails', () => {
     it('nimmt den Wert aus der Konfiguration', async () => {
       const settings = testConfig({ SIGN_UP_LIMIT_PER_MINUTE: '6' });
       expect(await codes(settings, '192.0.2.10')).toEqual([200, 200, 200, 200, 200, 200, 429]);
+    });
+  });
+
+  describe('Flut von Registrierungen', () => {
+    it('verdrängt das Zurücksetzen des Passworts nicht', async () => {
+      const outbox = createOutbox({ concurrency: 2, capacity: 3 });
+      const { mailer, signUp, reset, to } = await start(outbox);
+      const email = 'flut@example.org';
+      await signUp(email);
+      await outbox.idle(5000);
+      vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+      mailer.delay = SMTP_DELAY_MS;
+      for (let i = 0; i < 8; i += 1) await signUp(`flut-${String(i)}@example.org`);
+      expect((await reset(email)).statusCode).toBe(200);
+      await outbox.idle(5000);
+      expect(to(email).map((mail) => mail.subject)).toContain('Passwort zurücksetzen');
+      // Die Flut selbst wurde begrenzt, die Schlange war also wirklich voll.
+      expect(to('flut-7@example.org')).toHaveLength(0);
+    });
+  });
+
+  describe('Registrierung mit Bild', () => {
+    it('verwirft image, statt es zu speichern oder zurückzugeben', async () => {
+      const { signUp } = await start(inlineOutbox);
+      const image = 'https://boese.example/x.png';
+      for (let i = 0; i < 2; i += 1) {
+        const response = await signUp('mitbild@example.org', { image });
+        expect(response.statusCode).toBe(200);
+        expect(response.body).not.toContain('boese.example');
+      }
+      const { rows } = await t.admin.query<{ image: string | null }>(
+        'SELECT image FROM "user" WHERE email = $1',
+        ['mitbild@example.org'],
+      );
+      expect(rows).toEqual([{ image: null }]);
     });
   });
 

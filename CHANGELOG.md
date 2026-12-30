@@ -13,6 +13,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- API: Eine Flut von Registrierungen verdrängt Mails zum Zurücksetzen des Passworts nicht mehr (eigene Warteschlange und Verbindung); verworfene Mails werden je Warteschlange gezählt (#294)
+- API: `image` wird bei der Registrierung verworfen, „zu viele Anfragen“ der Anmeldung kommt auf Deutsch, das stündliche Aufräumen hat ein eigenes Zeitlimit von 5 Minuten (#294)
 - Website und App: Tippfehler in der Unterzeile des Logos korrigiert, sie lautet jetzt „personal training“
 - API: Kunden können Routinen mit eigenen Übungen ihres Trainers starten, speichern und kopieren, auch nach Ende der Betreuung (bisher Fehler 500); von der Datenbank abgelehnte Zugriffe enden mit 403 statt 500, im Sync als `invalid` (#284)
 - API: Community-Profil und Kommentare mit anstößigen Wörtern werden mit Meldung am Feld abgelehnt; Workout-Titel und Übungsnamen erscheinen in der Community dann als `***`. Neue Meldungen gehen per Mail an `CONTACT_TO` (höchstens eine je Stunde), Admins sehen bei Profilmeldungen Anzeigename und Profiltext, Mails zu Sperre und Ausblenden nennen Anlass und Dauer, zur Sperre auch den beanstandeten Inhalt; die Übungsstatistik zeigt fremde eigene Übungen nicht mehr (#274)
