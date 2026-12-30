@@ -367,7 +367,7 @@ export function Chip({
   label: string;
   selected: boolean;
   onPress: () => void;
-  /** „muted“ kennzeichnet die zweitrangige Wahl, z. B. den sekundären Muskel. */
+  /** „muted“ kennzeichnet die zweitrangige Wahl, z. B. den Hilfsmuskel. */
   tone?: 'accent' | 'muted';
   /** Einfachauswahl (radio) statt Mehrfachauswahl (checkbox). */
   single?: boolean;
@@ -380,7 +380,7 @@ export function Chip({
 }) {
   const primary = selected && tone === 'accent';
   const secondary = selected && tone === 'muted';
-  const text = secondary ? `${label} (sekundär)` : label;
+  const text = secondary ? `${label} (Hilfsmuskel)` : label;
   return (
     <Pressable
       {...spaceKey(disabled ? () => undefined : onPress)}

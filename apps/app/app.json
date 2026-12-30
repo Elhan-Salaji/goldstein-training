@@ -38,7 +38,7 @@
     "android": {
       "package": "de.goldsteinpt.training",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/icon.png",
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#141618"
       },
       "versionCode": 1,

@@ -37,7 +37,7 @@ import {
   TextLink,
 } from '../../ui/components.tsx';
 import { IconButton } from '../../ui/controls.tsx';
-import { EmptyState } from '../../ui/feedback.tsx';
+import { EmptyState, LoadError } from '../../ui/feedback.tsx';
 import { Icon } from '../../ui/icons.tsx';
 import { color, radius, size, space, stroke, type } from '../../ui/theme.ts';
 import { startWorkout } from '../../workout/start.ts';
@@ -85,20 +85,19 @@ export default function StartScreen() {
   const todayDay = berlinDay(new Date());
   const [data, setData] = useState<StartData | null>(null);
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
   const [busy, setBusy] = useState<'routine' | 'empty' | null>(null);
 
-  useFocusEffect(
-    useCallback(() => {
-      loadStart(berlinDay(new Date()))
-        .then((loaded) => {
-          setData(loaded);
-          setError('');
-        })
-        .catch((caught: unknown) => {
-          setError(errorText(caught));
-        });
-    }, []),
-  );
+  const load = useCallback(() => {
+    setError('');
+    setLoadError('');
+    loadStart(berlinDay(new Date()))
+      .then(setData)
+      .catch((caught: unknown) => {
+        setLoadError(errorText(caught));
+      });
+  }, []);
+  useFocusEffect(load);
 
   const start = (routineId: string | null) => {
     setBusy(routineId === null ? 'empty' : 'routine');
@@ -126,9 +125,10 @@ export default function StartScreen() {
           Hallo {firstName}
         </Text>
       </View>
+      <LoadError message={loadError} onRetry={load} />
       <ErrorText>{error}</ErrorText>
       {data === null ? (
-        error === '' && <Loading />
+        loadError === '' && <Loading />
       ) : (
         <>
           <TodayBlock data={data} todayDay={todayDay} busy={busy} onStart={start} />
