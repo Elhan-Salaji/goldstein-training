@@ -57,6 +57,7 @@ export function ClampedText({
       {long === true && (
         <Button
           label={label}
+          expanded={open}
           accessibilityLabel={`${label}: ${subject}`}
           variant="quiet"
           onPress={() => {

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { PersonRow } from '../../community/PersonRow.tsx';
 import { errorText, network } from '../../lib/api.ts';
 import { CardList } from '../../ui/Card.tsx';
-import { Body, Field, Screen } from '../../ui/components.tsx';
+import { Field, Screen } from '../../ui/components.tsx';
 import { EmptyState, LoadError } from '../../ui/feedback.tsx';
 
 export default function SearchScreen() {
@@ -17,6 +17,7 @@ export default function SearchScreen() {
     const q = query.trim();
     if (q.length < 2) {
       setFound(null);
+      setError('');
       return undefined;
     }
     // Erst suchen, wenn das Tippen kurz pausiert. Antworten älterer Suchen verwerfen (#165).
@@ -48,8 +49,8 @@ export default function SearchScreen() {
         autoCapitalize="none"
         autoCorrect={false}
         autoFocus
+        hint={query.trim().length < 2 ? 'Gib mindestens zwei Zeichen ein.' : undefined}
       />
-      {query.trim().length < 2 && <Body muted>Gib mindestens zwei Zeichen ein.</Body>}
       <LoadError message={error} />
       {found !== null &&
         (found.length === 0 ? (
