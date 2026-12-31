@@ -66,6 +66,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- Server: Alarm per Mail, wenn der Protokoll-Lauf ausbleibt, das Aufräumen der API scheitert oder Mails verworfen werden; `sudo.log` wird auch ohne logrotate gedreht (#314)
 - API: Betreiber-Skript `zwei-faktor-ruecksetzen` für Konten ohne Authenticator und Ersatzcodes, mit Runbook (#309)
 - Server: Caddy kann Website, Staging und die Web-App unter `/app` ausliefern, mit den Regeln der `.htaccess`; `deploy.sh` sperrt parallele Läufe, läuft nach einem Verbindungsabbruch weiter, prüft das Caddyfile vor den Migrationen und aktiviert Änderungen (ADR 0017, #224)
 - App: dritter Teil des geschärften Designs: Trainer- und Admin-Bereich, Teilen-Bild mit den Schriften der App und App-Icon sind umgestellt; nach einer fehlgeschlagenen Prüfung springt die App zum ersten fehlerhaften Feld (#209)
