@@ -13,12 +13,25 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- API: Konten lassen sich auch dann löschen, wenn andere eigene Übungen der Person benutzen, etwa Kunden die eines Trainers (bisher Fehler 500); Name und Typ bleiben für diese erhalten, die CSV nennt sie (#288)
+- App: Vor der Anfrage an einen Trainer steht, dass Name und E-Mail-Adresse ab dann gegenseitig sichtbar sind, mit Link zur Datenschutzerklärung; der Trainer liest vor dem Annehmen, was er sieht (#311)
+- App: Konten mit Zwei-Faktor-Anmeldung kommen auch auf iOS und Android hinein; ein zweiter Schritt nimmt den Code aus der Authenticator-App oder einen Ersatzcode an (#286)
+- API: Ein beendetes Workout wird durch verspätetes Speichern nicht wieder geöffnet (409, im Sync `conflict`); Korrekturen mit Ende gehen weiter (#291)
+- Die Freigabe für den Trainer nennt jetzt Notizen, die Einwilligung in Gesundheitsdaten und was nach dem Beenden bleibt; neue Version, Anfragen mit der alten lehnt die API ab (#302)
+- App: Vom Kommentar führt ein Weg zum Profil des Autors; Fehler beim Senden stehen am Feld, Meldebestätigungen beim Gemeldeten; Annehmen, Entblocken und Entsperren senden je Anfrage nur einmal; Meldungen haben kurze Namen und aufklappbare Texte; im Konto stehen Rechtliches und Kontakt als Zeilen, der Hinweis zum Kontonamen nennt, wer Name und E-Mail-Adresse sieht (#278)
+- Server: erfolgreiche Anmeldungen und `sudo`-Aufrufe bleiben höchstens 31 Tage (nur für root), Journal und fehlgeschlagene Anmeldungen höchstens 8; die Grundeinrichtung braucht dafür zusätzlich `protokolle.sh`; der Befehl zum Sichern bei einem Vorfall läuft jetzt auch in zsh (#297)
+- Website: Das Logo liegt unter `/bilder/`, damit niemand die alte Fassung aus dem Browser-Cache sieht; die bisherige Adresse liefert weiter das korrigierte Bild
+- App: Das App-Icon zeigt nur die Faust mit Hantel, Android hat ein eigenes Vordergrundbild (#270)
+- App: Anmeldung, Registrierung und „Passwort vergessen“ mit größerem Logo und ohne leere Kopfzeile; die Anmeldung verlinkt Datenschutz und Nutzungsbedingungen (#270)
+- App: Einheitlich „Hauptmuskel“, „Hilfsmuskel“ und „Gerät“; verständliche Meldung ohne Netz; „Neue Routine“ und „Neuer Ordner“ gleich hoch; mehr Kennzahlen passen zu zweit in eine Zeile (#270)
+- Server: Journal höchstens rund 7 Tage; Hinweis bei halb angelegter Datenbank nach gescheitertem ersten Deploy; Abziehen und Entschlüsseln des Abzugs hinterlassen bei Fehler oder Abbruch keinen Klartext; Protokollstufe der Firewall festgelegt (#248)
 - Website und App: Tippfehler in der Unterzeile des Logos korrigiert, sie lautet jetzt „personal training“
 - API: Kunden können Routinen mit eigenen Übungen ihres Trainers starten, speichern und kopieren, auch nach Ende der Betreuung (bisher Fehler 500); von der Datenbank abgelehnte Zugriffe enden mit 403 statt 500, im Sync als `invalid` (#284)
 - API: Community-Profil und Kommentare mit anstößigen Wörtern werden mit Meldung am Feld abgelehnt; Workout-Titel und Übungsnamen erscheinen in der Community dann als `***`. Neue Meldungen gehen per Mail an `CONTACT_TO` (höchstens eine je Stunde), Admins sehen bei Profilmeldungen Anzeigename und Profiltext, Mails zu Sperre und Ausblenden nennen Anlass und Dauer, zur Sperre auch den beanstandeten Inhalt; die Übungsstatistik zeigt fremde eigene Übungen nicht mehr (#274)
-- API: Autoren erfahren, wenn ihr Workout-Titel oder ein Übungsname in der Community als `***` erscheint (Feld `filtered`); Meldungen kennen „Rechtswidriger Inhalt“ und eine freiwillige Begründung und antworten mit dem Eingangszeitpunkt, eine zweite Meldung ergänzt die offene; ein NUL-Zeichen in Workouts, Routinen und anderen Texten ergibt 400 bzw. im Sync `invalid` statt 500; die Mitteilung zur Sperre zitiert den Inhalt ungekürzt; „fick deine“ wird erkannt, „Drecksauger“ und ähnliche nicht mehr abgelehnt. Migration `0037`: Spalte `report.details` (#283)
+- API: Autoren erfahren, wenn ihr Workout-Titel oder ein Übungsname in der Community als `***` erscheint (Feld `filtered`); Meldungen kennen „Rechtswidriger Inhalt“ und eine freiwillige Begründung und antworten mit dem Eingangszeitpunkt, eine zweite Meldung ergänzt die offene; ein NUL-Zeichen in Workouts, Routinen und anderen Texten ergibt 400 bzw. im Sync `invalid` statt 500; die Mitteilung zur Sperre zitiert den Inhalt ungekürzt; „fick deine“ wird erkannt, „Drecksauger“ und ähnliche nicht mehr abgelehnt. Migration `0039`: Spalte `report.details` (#283)
 - App: Der Kontoname lässt sich auf der Seite „Konto“ ändern; Registrierung zeigt Fehler zum Namen am Feld; nach Registrierung und „Passwort vergessen“ steht der Hinweis auf in der Regel höchstens drei Mails pro Stunde und den Spam-Ordner (#250)
 - Website: Die Hauptaktion heißt „Erstgespräch anfragen“ und führt zum Formular, der Anruf ist ein eigener Knopf mit Nummer; dazu Sprachfehler korrigiert, Kopfbereiche, Karten, Urkunden und Angebotsfotos überarbeitet, Geburtsdatum in den Urkunden abgedeckt; im Kopf der Startseite liegt kein Text mehr auf dem Gesicht, Urkunden lassen sich groß ansehen (#265)
+- Abhängigkeiten: ws 8.23.4 und 7.5.16 (GHSA-rx28-c24h-x234) und js-yaml 4.3.3 (GHSA-2xrw-5p2q-h55j), beide nur in Entwicklungs- und Bauwerkzeugen, nicht in der API (#305)
 - Abhängigkeiten: node-forge 1.5.0 (13 hohe Advisories, nur im Expo-Werkzeug) und nodemailer 10.6.11 (#267)
 - API: Reset- und Bestätigungsmails führen immer in die App; fremde Domains als Ziel werden mit 403 abgewiesen, jedes andere Ziel vom Client ersetzt; neue optionale Variable `WEB_APP_URL` (#247)
 - API: Mails gehen neben der Anfrage raus, die Antwortzeit verrät weder Konten noch das Mail-Limit; sicher nicht zugestellte Mails zählen nicht, `+Zusätze` einer Adresse teilen sich einen eigenen Zähler; höchstens 4 Sendungen gleichzeitig und 200 wartende (#247)
@@ -137,6 +150,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Behoben
 
+- App: Ein beendetes Workout wird durch verspätetes Speichern nicht mehr geöffnet; während „Fertig“ sind Eingaben gesperrt (#275)
+- App: „Workout minimieren“ bleibt bei Speicherfehler auf der Seite; im Web übersteht Ungespeichertes das Neuladen und wird nachgesendet (#275)
+- App: Nach einem gescheiterten Speichern prüft die App den Serverstand: Ein beendetes oder anderswo geändertes Workout wird nicht überschrieben, „Verwerfen“ löscht kein beendetes, und eine Meldung sagt, was nicht übernommen wurde (#275)
+- App: Der Entwurf im Browser gehört zum Konto, verfällt nach 7 Tagen und enthält keine Werte vom letzten Mal; vor dem Abmelden wird gespeichert, sonst fragt die App nach (#275)
+- App: Die Diagrammachse nennt Tage, wenn alle Werte nah beieinander liegen; kein Vormonatsvergleich ohne Vorwert; Zahl und Einheit sowie „nur ich“ bleiben zusammen (#270)
+- App: Ladefehler in den Reitern und bei der Übung lassen sich erneut versuchen (#270)
+- App: Auch Statistik und Routinenauswahl der Übung, Kalender, Monatsüberblick und „Ältere laden“ lassen sich erneut versuchen; neben der Fehlermeldung dreht sich kein Spinner mehr (#270)
+- App: Die Diagrammachse zeigt keine doppelten Beschriftungen; große Werte und „Meiste Wiederholungen“ brechen nicht mehr mitten durch; das Android-Icon bleibt in der sicheren Zone; „Hauptmuskel“ auch in der Hilfsmuskel-Auswahl; die Rechtstext-Links der Anmeldung stehen leiser in einer Zeile (#270)
+- App: Der Hinweis zu den Ersatzcodes verspricht nicht mehr, dass man sich damit anmelden kann (#270)
 - App: Nach der Übungswahl bleibt der Fokus bei der neuen Übung, sofort Getipptes geht nicht mehr verloren (#255)
 - App: „Fertig“ schließt das Workout nicht mehr ab, wenn sich die letzten Eingaben nicht speichern ließen (#255)
 - App: Ohne Werte vom letzten Mal steht keine leere Zeile „Letztes Mal:“ mehr (#255)

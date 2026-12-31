@@ -117,7 +117,7 @@ describe('Auswahl und Zustände', () => {
     const out = html(
       createElement(Chip, { label: 'Waden', tone: 'muted', selected: true, onPress: nothing }),
     );
-    expect(out).toContain('Waden (sekundär)');
+    expect(out).toContain('Waden (Hilfsmuskel)');
     expect(out).not.toContain('data-icon="check"');
   });
 
@@ -246,6 +246,12 @@ describe('Kennzahlen', () => {
     expect(needsFullRow('480 kg', 320, 1)).toBe(false);
     expect(needsFullRow('22.225 kg', 412, 1)).toBe(false);
     expect(needsFullRow('480 kg', 320, 1.3)).toBe(true);
+    // 390 px: Die Dauer passt in die halbe Zeile, ein sehr langer Wert nicht.
+    expect(needsFullRow('12 h 24 min', 390, 1)).toBe(false);
+    expect(needsFullRow('1.046.856 kg', 390, 1)).toBe(true);
+    // 412 px: Hier brach die Einheit zwischen „k“ und „g“.
+    expect(needsFullRow('1.046.856 kg', 412, 1)).toBe(true);
+    expect(needsFullRow('100 Wdh.', 320, 1)).toBe(true);
   });
 
   it('Zahl und Einheit bleiben zusammen', () => {

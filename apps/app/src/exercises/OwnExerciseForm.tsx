@@ -1,6 +1,6 @@
 /**
  * Eigene Übung anlegen oder bearbeiten (#143), angelehnt an „Übung erstellen“
- * bei Hevy: Name, Equipment, primärer Muskel, weitere Muskeln, Übungstyp.
+ * bei Hevy: Name, Gerät, Haupt- und Hilfsmuskeln, Übungstyp.
  * Die Muskeln stehen nach Gruppen geordnet (#142).
  */
 import { EXERCISE_TYPES, type ExerciseDetail, type MasterData } from '@gt/contracts';
@@ -79,7 +79,7 @@ export function OwnExerciseForm({
           label: muscle.name,
           section: section.title,
         };
-        if (primaryNote && form.primaryMuscles.includes(muscle.id)) choice.note = 'primär';
+        if (primaryNote && form.primaryMuscles.includes(muscle.id)) choice.note = 'Hauptmuskel';
         return choice;
       }),
     );
@@ -126,7 +126,7 @@ export function OwnExerciseForm({
         error={errorFor('translations')}
       />
       <SelectRow
-        label="Equipment"
+        label="Gerät"
         value={names(form.equipment, equipmentName) || undefined}
         placeholder="Wählen (optional)"
         onPress={() => {
@@ -134,7 +134,7 @@ export function OwnExerciseForm({
         }}
       />
       <SelectRow
-        label="Primärer Muskel"
+        label="Hauptmuskel"
         required
         value={names(form.primaryMuscles, muscleName) || undefined}
         error={errorFor('primaryMuscles')}
@@ -143,7 +143,7 @@ export function OwnExerciseForm({
         }}
       />
       <SelectRow
-        label="Weitere Muskeln"
+        label="Hilfsmuskeln"
         value={names(form.secondaryMuscles, muscleName) || undefined}
         placeholder="Wählen (optional)"
         error={errorFor('secondaryMuscles')}
@@ -180,7 +180,7 @@ export function OwnExerciseForm({
       </View>
 
       <ChoiceSheet
-        title="Equipment"
+        title="Gerät"
         visible={sheet === 'equipment'}
         multiple
         choices={master.equipment.map((item) => ({ value: item.id, label: item.name }))}
@@ -193,7 +193,7 @@ export function OwnExerciseForm({
         }}
       />
       <ChoiceSheet
-        title="Primärer Muskel"
+        title="Hauptmuskel"
         visible={sheet === 'primary'}
         choices={muscleChoices(false)}
         selected={form.primaryMuscles}
@@ -205,7 +205,7 @@ export function OwnExerciseForm({
         }}
       />
       <ChoiceSheet
-        title="Weitere Muskeln"
+        title="Hilfsmuskeln"
         visible={sheet === 'secondary'}
         multiple
         choices={muscleChoices(true)}

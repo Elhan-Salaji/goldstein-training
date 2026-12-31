@@ -8,7 +8,8 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 
 export const API = process.env['E2E_API_URL'] ?? 'http://localhost:3000';
 const MAILPIT = process.env['E2E_MAILPIT_URL'] ?? 'http://localhost:8025';
-const APP_ORIGIN = new URL(process.env['E2E_BASE_URL'] ?? 'http://localhost:8081/app/').origin;
+export const APP_ORIGIN = new URL(process.env['E2E_BASE_URL'] ?? 'http://localhost:8081/app/')
+  .origin;
 
 export interface Account {
   name: string;

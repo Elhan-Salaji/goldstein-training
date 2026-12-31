@@ -20,8 +20,9 @@ import { createOutbox, type Outbox } from './outbox.ts';
 import { createReportNotifier } from './community/report-mail.ts';
 import type { MediaStorage } from './media/storage.ts';
 import {
+  isMissingGrant,
+  isRowSecurityViolation,
   PG_CHARACTER_NOT_IN_REPERTOIRE,
-  PG_INSUFFICIENT_PRIVILEGE,
   pgErrorCode,
   UNSTORABLE_TEXT,
 } from './routes/validation.ts';
@@ -176,7 +177,7 @@ export async function buildApp({ config, logger, services }: AppOptions): Promis
   app.setErrorHandler<FastifyError>((error, request, reply) => {
     // Eine Regel der Datenbank hat abgelehnt: fachliche Antwort statt 500. Ins Log
     // gehört es trotzdem, denn die API soll so etwas vorher selbst erkennen.
-    if (pgErrorCode(error) === PG_INSUFFICIENT_PRIVILEGE) {
+    if (isRowSecurityViolation(error)) {
       request.log.error({ err: error }, 'Von der Datenbank abgelehnt');
       void reply.code(403).send({ error: 'Dafür fehlt dir die Berechtigung.' });
       return;
@@ -187,7 +188,10 @@ export async function buildApp({ config, logger, services }: AppOptions): Promis
     }
     const status = error.statusCode ?? 500;
     if (status >= 500) {
-      request.log.error({ err: error }, 'Unerwarteter Fehler');
+      const message = isMissingGrant(error)
+        ? 'Datenbankrecht fehlt (GRANT), Migration oder Rollen prüfen'
+        : 'Unerwarteter Fehler';
+      request.log.error({ err: error }, message);
       void reply.code(500).send({ error: 'Interner Fehler' });
       return;
     }

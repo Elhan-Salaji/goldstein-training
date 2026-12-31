@@ -57,13 +57,13 @@ Runbook: [app-release.md](app-release.md), Texte: [docs/store/eintraege.md](../s
 - Körpermaße bleiben aus, bis F entscheidet. Einschalten im Admin-Bereich unter „Funktionen“, vorher Datenschutzerklärung 4.4 und die Store-Angaben (Gesundheitsdaten) anpassen.
 - Vier Wochen nach dem Livegang der Website: altes WordPress mit den Formular-Anfragen löschen (mit Furkans OK, [website-live.md](website-live.md)).
 - Vor Ende des Hostinger-Vertrags 2027: Umzug von Mail und Domain ([umzug-hostinger.md](umzug-hostinger.md), #119).
-- Täglich: offene Meldungen im Admin-Bereich prüfen, Reaktion binnen 24 Stunden (Abschnitt G).
+- Täglich: offene Meldungen im Admin-Bereich prüfen, Ziel 24 Stunden (Abschnitt G).
 - Monatlich: Mail der Wiederherstellungsprobe prüfen.
 - Jährlich: Apple-Mitgliedschaft verlängern, Rechtstexte gegen den Stand der App prüfen.
 
 ## G. Meldungen und Moderation
 
-Apple (Richtlinie 1.2) und Google verlangen, dass auf gemeldete Inhalte zeitnah reagiert wird. Wir sagen **24 Stunden** zu, auch am Wochenende und im Urlaub. Vor dem Einreichen müssen beide Namen eingetragen sein, jede der beiden Personen braucht ein Admin-Konto mit Zwei-Faktor-Anmeldung.
+Apple (Richtlinie 1.2) und Google verlangen, dass auf gemeldete Inhalte zeitnah reagiert wird. Internes Ziel sind 24 Stunden. Ob das auch am Wochenende und im Urlaub gilt, ist offen; nach außen sagen wir keine Stundenzahl zu. Vor dem Einreichen müssen beide Namen eingetragen sein, jede der beiden Personen braucht ein Admin-Konto mit Zwei-Faktor-Anmeldung.
 
 | Rolle                               | Name                        | Erreichbar über                             |
 | ----------------------------------- | --------------------------- | ------------------------------------------- |

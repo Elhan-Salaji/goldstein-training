@@ -63,6 +63,26 @@ pruefe 'Umgebung fehlt' 1 'fehlt' 'HTTP 404' "$main" "$urteil"
 pruefe 'Umgebung nicht lesbar' 1 'ließen sich nicht lesen' 'HTTP 403' "$main" "$urteil"
 pruefe 'Branches nicht lesbar' 1 'ließen sich nicht lesen' "$gut" 'HTTP 403' "$urteil"
 
+# Der Schritt darf nur "name", "env" und "run" tragen. "if:" überspränge ihn,
+# "shell:" führte das Skript womöglich gar nicht aus, "continue-on-error"
+# verschluckte den Fehlschlag, auch in Flow-Schreibweise ("- {if: false, ...}").
+# Deshalb wird nicht nach Verbotenem gesucht, sondern alles andere abgewiesen.
+# "defaults:" änderte die Shell von außerhalb des Schritts.
+# Ein "if:" am Job selbst bleibt erlaubt: Wird "schutz" übersprungen, überspringt
+# GitHub auch "hochladen" (needs), weil dort keine Statusfunktion stehen darf.
+if awk '/^  [A-Za-z0-9_-]+:$/ { im_job = ($1 == "schutz:"); schritte = 0; next }
+  /^ *["\047]?defaults["\047]?[[:space:]]*:/ { gefunden = 1 }
+  !im_job || /^[[:space:]]*(#|$)/ { next }
+  /^    steps:$/ { schritte = 1; next }
+  /^    ["\047]?steps/ { gefunden = 1 }
+  schritte && !/^          / && !/^      - name: [^{]*$/ && !/^        (env:|run: [|])$/ { gefunden = 1 }
+  END { exit !gefunden }' "$workflow"; then
+  echo 'FEHLER  Prüfschritt im Job "schutz" hat mehr als name, env und run, oder der Workflow hat "defaults"'
+  fehler=1
+else
+  echo 'ok      Prüfschritt hat nur name, env und run'
+fi
+
 # Ohne diese Abhängigkeit liefe der Upload an der Prüfung vorbei.
 if grep -qF 'needs: [schutz, bauen]' "$workflow"; then
   echo 'ok      Upload wartet auf die Prüfung'
@@ -71,21 +91,37 @@ else
   fehler=1
 fi
 
-# Mit always() oder !cancelled() liefe ein Job trotz gescheiterter Prüfung. Das
-# darf keiner, der "production" oder Secrets nutzt.
+# Eine Statusfunktion in der Bedingung eines Jobs (always, failure, cancelled,
+# auch in "success() || failure()") hebt das eingebaute success() auf: Der Job
+# liefe trotz gescheiterter Prüfung. Das darf keiner, der "production" oder
+# Secrets nutzt. GitHub liest die Namen ohne Rücksicht auf Groß und klein.
 offen="$(awk '
-  function pruefen() { if (geschuetzt && offen) print job }
+  function pruefen() {
+    if (geschuetzt && offen) print job " Bedingung"
+    if (umgebung && !wartet) print job " ohne needs: schutz"
+  }
   /^jobs:$/ { jobs = 1; next }
-  jobs && /^  [A-Za-z0-9_-]+:$/ { pruefen(); job = $1; geschuetzt = 0; offen = 0; bedingung = 0 }
-  /environment:|secrets\./ { geschuetzt = 1 }
-  /^    [^ ]/ { bedingung = /^    if:/ }
-  bedingung && /always\(\)|!cancelled\(\)/ { offen = 1 }
+  jobs && /^  [A-Za-z0-9_-]+:$/ { pruefen(); job = $1; geschuetzt = 0; offen = 0; bedingung = 0; umgebung = 0; wartet = 0 }
+  /environment:|secrets\.|secrets:[[:space:]]*inherit/ { geschuetzt = 1 }
+  /^    environment:/ { umgebung = 1 }
+  /^    needs:.*schutz/ { wartet = 1 }
+  # auch "if": und if :
+  /^    [^ ]/ { bedingung = /^    ["\047]?if["\047]?[[:space:]]*:/ }
+  bedingung && tolower($0) ~ /(always|failure|cancelled|success)[[:space:]]*\(/ { offen = 1 }
   END { pruefen() }' "$workflow")"
 if [[ -z "$offen" ]]; then
   echo 'ok      kein geschützter Job läuft an einem Fehlschlag vorbei'
 else
   echo "FEHLER  Job läuft trotz gescheiterter Prüfung: $offen"
   fehler=1
+fi
+
+# Damit gälte eine gescheiterte Prüfung als bestanden.
+if grep -q 'continue-on-error' "$workflow"; then
+  echo 'FEHLER  continue-on-error im Workflow'
+  fehler=1
+else
+  echo 'ok      kein continue-on-error'
 fi
 
 exit "$fehler"

@@ -9,7 +9,7 @@ import type {
   WorkoutSummary,
 } from '@gt/contracts';
 import { describe, expect, it } from 'vitest';
-import { ApiError } from '../lib/errors.ts';
+import { ApiError, UNREACHABLE } from '../lib/errors.ts';
 import { createLocalApi, type Network, NOT_LOCAL } from './local-api.ts';
 import { MemoryStore } from './store.ts';
 
@@ -35,7 +35,7 @@ function setup(online = true) {
   const state = { online };
   const network: Network = <T>(method: string, path: string) => {
     calls.push(`${method} ${path}`);
-    if (!state.online) return Promise.reject(new ApiError(0, 'Die API ist nicht erreichbar.'));
+    if (!state.online) return Promise.reject(new ApiError(0, UNREACHABLE));
     if (path.startsWith('/exercises')) {
       return Promise.resolve({ items: [bankSummary], total: 1 } as T);
     }

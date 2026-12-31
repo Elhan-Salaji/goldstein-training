@@ -103,7 +103,7 @@ export function ownExerciseProblems(form: ExerciseForm): FieldError[] {
     problems.push({ field: 'translations.de.name', message: 'Bitte gib der Übung einen Namen.' });
   }
   if (form.primaryMuscles.length === 0) {
-    problems.push({ field: 'primaryMuscles', message: 'Bitte wähle den primären Muskel.' });
+    problems.push({ field: 'primaryMuscles', message: 'Bitte wähle den Hauptmuskel.' });
   }
   return problems;
 }

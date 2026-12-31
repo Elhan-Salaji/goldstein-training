@@ -45,7 +45,7 @@ Vom Mac aus im Repo, `<IP>` ist die IPv4:
 
 ```sh
 ssh-add --apple-use-keychain ~/.ssh/goldstein_server
-scp infra/server/grundeinrichtung.sh ~/.ssh/goldstein_server.pub ~/.ssh/goldstein_server_deploy.pub root@<IP>:
+scp infra/server/grundeinrichtung.sh infra/server/protokolle.sh ~/.ssh/goldstein_server.pub ~/.ssh/goldstein_server_deploy.pub root@<IP>:
 ssh root@<IP> bash grundeinrichtung.sh goldstein_server.pub goldstein_server_deploy.pub
 ```
 
@@ -190,7 +190,12 @@ cd /srv/goldstein && ./deploy.sh --status
    Bei `0` die Zeile im Editor prüfen: Sonderzeichen in Name und Passwort prozentkodiert (`@` als `%40`, `:` als `%3A`, `/` als `%2F`, `?` als `%3F`, `#` als `%23`), nichts hinter einem `?`, und statt des Platzhalters `PASSWORT` steht das echte Passwort. Sonst startet die API nicht oder verschickt keine Mails. Den Grund nennt `docker compose logs api` ohne den Wert.
 3. Einmal die Datenbank sichern und außerhalb des Servers ablegen, vom Mac aus in einem Ordner außerhalb des Repos. Der Abzug enthält alle Nutzerdaten und die Passwort-Hashes. `<IP>` zweimal durch die IPv4 ersetzen. Vorher im Passwort-Manager eine lange Zufallspassphrase anlegen (mindestens 30 Zeichen) und erst eingeben, wenn `openssl` danach fragt, nie in der Befehlszeile. Den Block am Stück einfügen: Er sichert, liest den ganzen Abzug zur Kontrolle, verschlüsselt und löscht erst dann den Klartext.
    ```sh
-   (umask 077 &&
+   (umask 077
+     for f in goldstein-vor-deploy.dump goldstein-vor-deploy.dump.enc goldstein-vor-deploy.dump.enc.teil; do
+       [ ! -e "$f" ] || { echo "$f gibt es schon, nichts getan: erst umbenennen oder wegsichern"; exit 1; }
+     done
+     trap 'rm -f goldstein-vor-deploy.dump goldstein-vor-deploy.dump.enc.teil' EXIT
+     trap 'exit 130' INT HUP TERM
      ssh -i ~/.ssh/goldstein_server_deploy "deploy@<IP>" \
        'cd /srv/goldstein && docker compose exec -T postgres pg_dump -U postgres -d goldstein --format=custom' \
        > goldstein-vor-deploy.dump &&
@@ -198,15 +203,25 @@ cd /srv/goldstein && ./deploy.sh --status
        'cd /srv/goldstein && docker compose exec -T postgres pg_restore -f /dev/null' \
        < goldstein-vor-deploy.dump &&
      openssl enc -aes-256-cbc -md sha256 -pbkdf2 -iter 600000 -salt \
-       -in goldstein-vor-deploy.dump -out goldstein-vor-deploy.dump.enc &&
+       -in goldstein-vor-deploy.dump -out goldstein-vor-deploy.dump.enc.teil &&
+     mv goldstein-vor-deploy.dump.enc.teil goldstein-vor-deploy.dump.enc &&
      rm goldstein-vor-deploy.dump &&
      echo 'Abzug geprueft und verschluesselt')
    ```
-   Fehlt die letzte Zeile der Ausgabe, ist etwas gescheitert. Dann liegt eventuell noch der Klartext da: Ursache beheben und den Block erneut ausführen, oder `goldstein-vor-deploy.dump` löschen. Entschlüsseln:
+   Fehlt die letzte Zeile der Ausgabe, ist etwas gescheitert. Der Block löscht dann den Klartext selbst, auch nach Strg-C oder beim Schließen des Fensters: Ursache beheben und den Block erneut ausführen. `goldstein-vor-deploy.dump.enc` entsteht erst, wenn die Verschlüsselung ganz durchgelaufen ist. Gibt es die Datei von einem früheren Lauf, bricht der Block vor dem Abziehen ab und lässt sie unverändert: die alte Datei umbenennen oder wegsichern. Nur wenn der Prozess hart beendet wird (`kill -9`, Absturz), bleiben `goldstein-vor-deploy.dump` (Klartext) oder `goldstein-vor-deploy.dump.enc.teil` liegen und sind von Hand zu löschen. Entschlüsseln, ebenfalls am Stück und mit ersetztem `<IP>`. Die Datei `goldstein-vor-deploy.dump` entsteht nur, wenn die Passphrase stimmt und der Abzug sich ganz lesen lässt, sonst bleibt nichts liegen. Gibt es die Datei schon, bricht der Block ab:
    ```sh
-   (umask 077 &&
+   (umask 077
+     [ ! -e goldstein-vor-deploy.dump ] ||
+       { echo 'goldstein-vor-deploy.dump gibt es schon, nichts getan'; exit 1; }
+     trap 'rm -f goldstein-vor-deploy.dump.teil' EXIT
+     trap 'exit 130' INT HUP TERM
      openssl enc -d -aes-256-cbc -md sha256 -pbkdf2 -iter 600000 \
-       -in goldstein-vor-deploy.dump.enc -out goldstein-vor-deploy.dump)
+       -in goldstein-vor-deploy.dump.enc -out goldstein-vor-deploy.dump.teil &&
+     ssh -i ~/.ssh/goldstein_server_deploy "deploy@<IP>" \
+       'cd /srv/goldstein && docker compose exec -T postgres pg_restore -f /dev/null' \
+       < goldstein-vor-deploy.dump.teil &&
+     mv goldstein-vor-deploy.dump.teil goldstein-vor-deploy.dump &&
+     echo 'Abzug entschluesselt und geprueft')
    ```
    Auch die verschlüsselte Datei wird gelöscht, sobald der neue Stand läuft und die nächtliche Sicherung eingerichtet ist.
 4. `docker ps -a --no-trunc` festhalten.
@@ -244,6 +259,155 @@ docker ps -a --format 'table {{.Names}}\t{{.CreatedAt}}\t{{.Status}}'
 ```
 
 Jeder Container muss nach dem Zeitpunkt des Deploys erstellt sein. Steht ein älterer da, ihn samt Protokoll erst nach ausdrücklicher Freigabe von Hand löschen: `docker rm <Name>`. Einen laufenden Dienst vorher nicht löschen, sondern mit `docker compose up -d --force-recreate <Dienst>` neu erstellen.
+
+### Fehlerbilder
+
+**Erster Deploy: „Das Volume kann halb angelegt sein“.** Bricht `postgres` beim allerersten Start ab, etwa wegen eines Tippfehlers im `command`, ist das Datenverzeichnis schon angelegt, die Datenbank `goldstein` aber nicht. Spätere Starts überspringen das Anlegen, die Migrationen scheitern dann mit `database "goldstein" does not exist`. Die Meldung erscheint auch, wenn PostgreSQL nur kurz nicht antwortet. Deshalb erst prüfen:
+
+1. Die Ursache in `docker compose logs postgres` bestätigen und in `compose.yaml` beheben.
+2. Startet PostgreSQL, muss `goldstein` in der Liste wirklich fehlen:
+   ```sh
+   cd /srv/goldstein
+   docker compose up -d --wait postgres
+   docker compose exec -T postgres psql -U postgres -l
+   ```
+   Steht `goldstein` da, **nichts löschen**, sondern den Workflow „API deploy“ erneut starten.
+
+Nur wenn die Datenbank fehlt, das leere Volume entfernen. **Das ist eine Löschung:** nur beim allerersten Deploy, wenn nie Daten darin waren, und nur mit Freigabe des Auftraggebers. `deploy.sh` löscht nichts selbst.
+
+```sh
+cd /srv/goldstein
+docker compose rm -sf postgres
+docker volume rm goldstein_postgres-data
+```
+
+Danach den Workflow „API deploy“ erneut starten.
+
+## Protokolle und Aufbewahrung
+
+Alle Fristen stehen hier.
+
+| Was                                                                                     | Wie lange                                                                           | Wo                                                                  | Wer liest                                                   |
+| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Journal: SSH samt Fehlversuchen und `sudo`, Konsole, Firewall (mit IP-Adresse), Dienste | rund 7, höchstens 8 Tage                                                            | systemd-Journal                                                     | `elhan` mit `sudo`, `deploy` (Gruppe `systemd-journal`)     |
+| Fehlgeschlagene Anmeldungen                                                             | höchstens 7 Tage                                                                    | `/var/log/btmp*`                                                    | `root`, Gruppe `utmp`                                       |
+| Erfolgreiche Anmeldungen (mit IP-Adresse)                                               | höchstens 30 Tage                                                                   | `/var/log/goldstein/anmeldungen/`                                   | Dateirechte: nur `root`                                     |
+| `sudo`-Aufrufe (mit Befehlszeile)                                                       | höchstens 30 Tage                                                                   | `/var/log/goldstein/sudo/`                                          | Dateirechte: nur `root`                                     |
+| Erfolgreiche Anmeldungen in den Systemdateien                                           | höchstens 30 Tage                                                                   | `/var/log/wtmp*`, `/var/log/wtmp.db*`                               | Dateirechte: nur `root`                                     |
+| Letzte Anmeldung je Konto                                                               | höchstens 30 Tage                                                                   | `/var/lib/lastlog/lastlog2.db`                                      | Dateirechte: nur `root`                                     |
+| Paketverwaltung: `apt`, `dpkg`, `alternatives` (ohne IP-Adresse, ggf. mit Benutzername) | 12 monatlich gedrehte Stände, rund 12 Monate, ohne neue Einträge länger             | `/var/log/apt/`, `/var/log/dpkg.log*`, `/var/log/alternatives.log*` | lokale Benutzer, `term.log` nur `root` und Gruppe `adm`     |
+| Container: API, Caddy, PostgreSQL (ohne IP-Adressen)                                    | je Container höchstens 5 Dateien zu 10 MB                                           | Docker-Logtreiber `local`                                           | `deploy` und `root` (`docker compose logs`)                 |
+| Sitzungen, Zähler und Anmeldeprotokoll der App                                          | [Verarbeitungsverzeichnis](../datenschutz/verarbeitungsverzeichnis.md), Tätigkeit 3 | Datenbank                                                           | wer Zugriff auf die Datenbank hat                           |
+| Sicherung der Datenbank (noch nicht eingerichtet)                                       | 7 Tage, 4 Wochen, 3 Monate                                                          | Storage Box, verschlüsselt                                          | wer `RESTIC_PASSWORD` und den Schlüssel zur Storage Box hat |
+| Export bei einem Vorfall                                                                | bis zur Klärung                                                                     | eigener Rechner, verschlüsselt                                      | wer die Passphrase hat                                      |
+
+„Nur `root`“ beschreibt die Dateirechte. `deploy` ist über die Gruppe `docker` faktisch `root` und kommt an alle Dateien.
+
+Die Obergrenzen erzwingen zwei Timer, sie gelten also, solange der Server läuft; ein verpasster Lauf wird nach dem Start nachgeholt (`Persistent=true`). `goldstein-protokolle.timer` (stündlich) liest neue Anmeldungen aus, löscht abgelaufene Tagesdateien und alles, was nicht in die Ablage gehört, schließt einmal am Tag die Journal-Datei ab, löscht daraus Älteres als 7 Tage und räumt `lastlog2`. Scheitert das Auslesen, laufen die Löschungen trotzdem. `logrotate.timer` (täglich) dreht `btmp`, `wtmp`, `wtmp.db` und `sudo.log`.
+
+`grundeinrichtung.sh` richtet das über `protokolle.sh` ein. Anmeldungen kommen aus dem Journal, und nur solche, die ein Prozess von `root` gemeldet hat. `sudo` schreibt selbst in seine Datei (`/etc/sudoers.d/91-goldstein-protokoll`), weil sich seine Meldungen im Journal nicht sicher von Fälschungen anderer Benutzer unterscheiden lassen; `journalctl -t sudo` ist deshalb kein Beleg. Befehle in einer Root-Shell (`sudo -i`, Konsole) hält die Datei nicht fest, nur den Aufruf von `sudo`. Nichts davon verlässt den Server; Abbilder des ganzen Servers beim Anbieter enthalten die Dateien aber so lange, wie das Abbild besteht. Argumente eines `sudo`-Aufrufs stehen mit darin, deshalb nie Passwörter, Schlüssel oder Daten von Nutzern (Name, E-Mail-Adresse) in die Befehlszeile schreiben; wo nötig, die interne Konto-ID verwenden. Scheitert der Lauf, meldet `systemctl --failed` ihn; per Mail erst, wenn die Sicherung eingerichtet ist (Schritt 9).
+
+Ohne `sudo` zeigt `journalctl` `elhan` die Einträge zu SSH, `sudo` und Firewall nicht und wirkt leer. `deploy` liest sie über die Gruppe `systemd-journal`. Die Container schreiben nicht ins Journal.
+
+### Bei einem Sicherheitsvorfall
+
+Vor Ablauf der Frist nur die betroffenen Einträge exportieren. Journal, jeweils mit `--since <Beginn> --until <Ende>`: Dienst `sudo journalctl -u <Dienst>`, Firewall `sudo journalctl -k -b all`. Erfolgreiche Anmeldungen und `sudo` der letzten 30 Tage: `sudo sh -c "cat /var/log/goldstein/anmeldungen/*.log /var/log/goldstein/sudo/sudo.log*"`. Sitzungen an Konsole und Terminal: `sudo sh -c "for f in /var/log/wtmp.db*; do wtmpdb last -f \$f; done"`.
+
+Furkan entscheidet auf Vorschlag von Elhan, ob und welche Einträge gesichert werden. Festhalten: Anlass, Zeitraum, Datum, Ablageort, Zugriff. Furkan prüft alle 30 Tage, ob der Export noch nötig ist. Geklärt ist der Vorfall, wenn die Ursache behoben ist und kein Verfahren und keine Ansprüche mehr offen sind. Dann löscht Elhan alle Kopien binnen sieben Tagen und vermerkt das Datum. Die Vorfalldokumentation (Art. 33 Abs. 5 DSGVO) bleibt, ohne IP-Adressen.
+
+Die Ablage liegt außerhalb des Servers, verschlüsselt auf dem eigenen Rechner und außerhalb des Repos. Vom Mac aus, je Befehl in eine neue Datei:
+
+```sh
+bash -c 'set -o pipefail; umask 077
+  [ ! -e "$2" ] || { echo "$2 gibt es schon, nichts getan"; exit 1; }
+  ssh -i ~/.ssh/goldstein_server "elhan@<IP>" "$1" |
+    openssl enc -aes-256-cbc -md sha256 -pbkdf2 -iter 600000 -salt -out "$2"' - '<Befehl>' <neue-Datei>.enc
+```
+
+Das `bash -c` ist nötig: In zsh bricht `openssl` sonst mit `bad password read` ab, sobald `ssh` während der Eingabe fertig wird.
+
+Ansehen ohne Klartextdatei, der Text geht nur in den Pager:
+
+```sh
+bash -c 'openssl enc -d -aes-256-cbc -md sha256 -pbkdf2 -iter 600000 -in "$1" |
+  { IFS= read -r zeile && { printf "%s\n" "$zeile"; cat; } | LESSSECURE=1 LESSHISTFILE=- less; }' - <Datei>.enc
+```
+
+`less` startet erst nach der Passphrase und speichert weder Datei noch Suchbegriffe. Die Ausgabe nicht mit `>` umleiten und nicht in die Zwischenablage kopieren. Nach `q` das Terminalfenster schließen: Rückscroll und die Fensterwiederherstellung von macOS können Angezeigtes behalten. Im Befehlsverlauf steht nur der Befehl, nicht die Passphrase.
+
+### Auf einem schon eingerichteten Server nachholen
+
+**1. Vorher ansehen**, auf dem Server:
+
+```sh
+sudo journalctl | head -n 3; sudo journalctl --list-boots
+sudo journalctl -u ssh -g Accepted
+sudo journalctl -t sudo
+```
+
+Die erste Zeile zeigt, wie weit das Journal zurückreicht. Erwartet sind Anmeldungen mit Schlüssel für `elhan`, `deploy` (Deploys aus GitHub Actions, deshalb wechselnde Adressen) und später `web`, dazu `root` nur am Tag der Grundeinrichtung, und `sudo`-Aufrufe nur von `elhan`. Bei einem unbekannten Eintrag **nichts löschen**, sondern den Auftraggeber informieren.
+
+**2. Nachholen**, vom Mac aus im Repo, `<IP>` ersetzen. **Dabei werden Journal-Einträge gelöscht, die älter als 7 Tage sind, und letzte Anmeldungen in `lastlog2`, die älter als 30 Tage sind. Das ist eine Löschung und braucht vorher die Freigabe des Auftraggebers.** Erfolgreiche Anmeldungen der letzten 30 Tage kopiert das Skript vorher in den Auszug. `sudo`-Aufrufe von früher stehen nur im Journal und verschwinden mit ihm; `sudo.log` beginnt mit dem Einrichten. Ein zweiter Lauf schadet nicht. Fehlt `logrotate`, bricht es ab, bevor sich etwas ändert.
+
+```sh
+scp -i ~/.ssh/goldstein_server infra/server/protokolle.sh "elhan@<IP>:"
+ssh -i ~/.ssh/goldstein_server "elhan@<IP>" 'sudo bash protokolle.sh'
+```
+
+Danach zeigen `sudo journalctl | head -n 3` und `sudo journalctl --list-boots` nichts Älteres als 8 Tage. Dann folgt „Nachweis nach der Einrichtung“.
+
+Was schon in `btmp`, `wtmp` und `wtmp.db` steht, verschwindet erst mit dem Drehen, auch wenn es älter ist als die Frist. **Vor dem Livegang deshalb diese Dateien leeren oder 31 Tage nach dem Einrichten abwarten.** Zum Leeren gehört: Schritt 1 ohne Auffälligkeit, Freigabe von Furkan und Aufsichtsrat (es ist eine Löschung) und ein Beleg ohne Inhalte, also Datum und Dateigrößen. Auf dem Server:
+
+```sh
+sudo sh -c 'for f in /var/log/btmp /var/log/wtmp /var/log/wtmp.db; do [ ! -e "$f" ] || truncate -s 0 "$f"; done; rm -f /var/log/btmp.* /var/log/wtmp.[0-9]* /var/log/wtmp.db.*'
+```
+
+**3. Weitere Kopien mit IP-Adressen ansehen**, auf dem Server:
+
+```sh
+sudo ufw status verbose
+dpkg -s rsyslog; systemctl is-active rsyslog
+sudo ls -l /var/log /var/lib/wtmpdb
+```
+
+- Die Firewall protokolliert auf Stufe `low` (`Logging: on (low)`), `grundeinrichtung.sh` legt das fest. Sonst `sudo ufw logging low`.
+- `rsyslog` installiert die Grundeinrichtung nicht. Läuft es trotzdem, liegen unter `/var/log` Textdateien (`auth.log`, `ufw.log`, `syslog`) mit eigener Aufbewahrung, die die Journal-Frist nicht erfasst.
+- `btmp`, `wtmp` und `wtmp.db` stehen nach Schritt 2 auf den Fristen der Tabelle: `sudo logrotate -d /etc/logrotate.conf` zeigt, wie sie gedreht werden.
+
+### Nachweis nach der Einrichtung
+
+Auf dem Server, nach `grundeinrichtung.sh` wie nach dem Nachholen:
+
+```sh
+systemctl --failed
+systemctl list-timers goldstein-protokolle.timer logrotate.timer
+sudo journalctl --list-boots
+sudo sh -c 'stat -c "%a %U %n" /var/log/goldstein/* /var/log/goldstein/*/* /var/log/wtmp* /var/lib/lastlog/lastlog2.db'
+sudo logrotate -d /etc/logrotate.conf
+```
+
+Erwartet: keine fehlgeschlagene Unit, beide Timer mit nächstem Lauf, Ordner `700 root`, Dateien `600 root`, und `btmp`, `wtmp`, `wtmp.db` und `sudo.log` mit täglicher Drehung.
+
+Nach 8 und nach 31 Tagen das jeweils Älteste prüfen. Nach 8 Tagen reicht das Journal nicht weiter als 8 Tage zurück, nach 31 Tagen nennt keine der anderen Ausgaben ein älteres Datum:
+
+```sh
+sudo journalctl | head -n 3
+sudo ls /var/log/goldstein/anmeldungen
+sudo sh -c 'head -q -n 1 /var/log/goldstein/sudo/sudo.log*'
+sudo sh -c 'for f in /var/log/wtmp.db*; do wtmpdb last -f "$f" | tail -n 3; done'
+sudo lastlog2
+```
+
+### Falls `sudo` nach der Einrichtung streikt
+
+Im SCP (bei Hetzner in der Cloud-Konsole) die Konsole öffnen, als `root` mit dem Passwort aus dem Passwort-Manager anmelden und die Ergänzung entfernen:
+
+```sh
+rm /etc/sudoers.d/91-goldstein-protokoll
+visudo -c
+```
+
+Danach fehlt die eigene Datei für `sudo`-Aufrufe. Ursache klären und `protokolle.sh` erneut ausführen.
 
 ## Website, Staging und TLS
 

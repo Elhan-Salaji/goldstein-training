@@ -10,16 +10,19 @@ const timestamp = z.iso.datetime({ offset: true });
 
 /**
  * Text der Freigabe für den Trainer. Ändert sich der Text, steigt die
- * Version. Körpermaße sind ausdrücklich genannt (Gesundheitsdaten, Art. 9
- * DSGVO). Endfassung prüft ein Anwalt.
+ * Version. Die Einwilligung in Gesundheitsdaten steht ausdrücklich da, auch
+ * für Angaben in Notizen (Art. 9 Abs. 2 lit. a DSGVO). Endfassung prüft ein
+ * Anwalt.
  */
 export const TRAINER_SHARING_CONSENT = {
-  version: '2026-12-04',
+  version: '2026-12-30',
   text:
-    'Ich gebe dem gewählten Trainer Einblick in meine Workouts, Routinen, Rekorde und Statistiken. ' +
-    'Habe ich Körpermaße erfasst (Gesundheitsdaten), sieht er auch diese. Der Trainer kann mir ' +
-    'Routinen zuweisen und Feedback zu Workouts geben. Ich kann die Freigabe jederzeit beenden. ' +
-    'Danach sieht der Trainer nichts mehr von mir.',
+    'Ich gebe dem gewählten Trainer Einblick in meine Workouts samt Notizen, Routinen, Rekorde und ' +
+    'Statistiken, sobald er zugesagt hat. Ich willige ausdrücklich ein, dass er dabei auch ' +
+    'Gesundheitsdaten sieht: Angaben zu meiner Gesundheit in Notizen und, falls erfasst, meine ' +
+    'Körpermaße. Der Trainer kann mir Routinen zuweisen und Feedback zu Workouts geben. Ich kann ' +
+    'die Freigabe jederzeit unter „Mein Trainer“ beenden. Danach sieht der Trainer nichts mehr ' +
+    'von mir. Zugewiesene Routinen und sein Feedback bleiben bei mir.',
 } as const;
 
 export const LINK_STATUS = ['requested', 'active', 'declined', 'ended'] as const;
@@ -28,7 +31,10 @@ export type LinkStatus = (typeof LINK_STATUS)[number];
 export const trainerRequestSchema = z.strictObject({
   trainerEmail: z.email('Bitte gib eine gültige E-Mail-Adresse ein.').max(254),
   /** Muss die aktuelle Version sein, damit niemand einem alten Text zustimmt. */
-  consentVersion: z.literal(TRAINER_SHARING_CONSENT.version),
+  consentVersion: z.literal(
+    TRAINER_SHARING_CONSENT.version,
+    'Diese App-Version ist veraltet. Bitte aktualisiere die App und stimme der Freigabe erneut zu.',
+  ),
 });
 export type TrainerRequest = z.infer<typeof trainerRequestSchema>;
 

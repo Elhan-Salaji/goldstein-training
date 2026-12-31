@@ -43,7 +43,7 @@ describe.skipIf(!hasDatabase)('Sync-API', () => {
 
   const call = (
     who: keyof typeof cookies | null,
-    method: 'GET' | 'POST' | 'PUT',
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     url: string,
     payload?: object,
   ) =>
@@ -110,7 +110,7 @@ describe.skipIf(!hasDatabase)('Sync-API', () => {
     await importExercises(t.migrator.db, [item]);
     const { rows } = await t.admin.query<{ id: string }>(`SELECT id FROM exercise`);
     bench = rows[0]?.id ?? '';
-    const config = testConfig();
+    const config = testConfig({ RATE_LIMIT_PER_MINUTE: '1000' });
     const auth = createAuth({
       config,
       db: t.auth.db,
@@ -224,6 +224,53 @@ describe.skipIf(!hasDatabase)('Sync-API', () => {
     const changes = await pull('anna', before);
     expect(changes.deleted).toContainEqual({ type: 'routine', id: ids.routine });
     expect(changes.routines).toEqual([]);
+  });
+
+  it('Beendet bleibt beendet: veralteter Stand ist ein Konflikt, der Rest läuft durch', async () => {
+    const id = randomUUID();
+    const folderId = randomUUID();
+    const done = { ...workoutData(hoursAgo(1)) };
+    await push('anna', [{ type: 'workout', op: 'put', id, data: done }]);
+    const results = await push('anna', [
+      { type: 'workout', op: 'put', id, data: { ...done, name: 'Alt', endedAt: null } },
+      { type: 'folder', op: 'put', id: folderId, data: { name: 'Danach' } },
+    ]);
+    expect(results[0]).toMatchObject({
+      status: 'conflict',
+      error: 'Dieses Workout ist schon beendet.',
+    });
+    expect(results[1]?.status).toBe('ok');
+    const server = (await call('anna', 'GET', `/workouts/${id}`)).json() as Record<string, unknown>;
+    expect(server).toMatchObject({ name: 'Push', endedAt: done.endedAt });
+    // Eine Korrektur mit Ende geht weiter.
+    const [fixed] = await push('anna', [
+      { type: 'workout', op: 'put', id, data: { ...done, name: 'Korrigiert' } },
+    ]);
+    expect(fixed?.status).toBe('ok');
+    await push('anna', [
+      { type: 'workout', op: 'delete', id },
+      { type: 'folder', op: 'delete', id: folderId },
+    ]);
+  });
+
+  it('Beenden und veralteter Push gleichzeitig: beendet, ohne Deadlock', async () => {
+    // Wenige Runden: /sync/push erlaubt 30 Aufrufe je Minute.
+    for (let round = 0; round < 6; round += 1) {
+      const started = await call('anna', 'POST', '/workouts', { startedAt: hoursAgo(2) });
+      expect(started.statusCode).toBe(201);
+      const { id } = started.json() as { id: string };
+      const stale = { ...workoutData(null), name: 'Alt' };
+      await push('anna', [{ type: 'workout', op: 'put', id, data: stale }]);
+      const [finished, [late]] = await Promise.all([
+        call('anna', 'POST', `/workouts/${id}/finish`, {}),
+        push('anna', [{ type: 'workout', op: 'put', id, data: stale }]),
+      ]);
+      expect(finished.statusCode).toBe(200);
+      expect(['ok', 'conflict']).toContain(late?.status);
+      const server = (await call('anna', 'GET', `/workouts/${id}`)).json() as { endedAt: unknown };
+      expect(server.endedAt).not.toBeNull();
+      await call('anna', 'DELETE', `/workouts/${id}`);
+    }
   });
 
   it('blättert mit limit und next', async () => {

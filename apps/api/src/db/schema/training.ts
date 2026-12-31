@@ -83,13 +83,13 @@ const trainerReads = (name: string) =>
   });
 
 /** Trainer bearbeiten Routinen, die sie dem Kunden zugewiesen haben. */
-const trainerEdits = (name: string, assigned: SQL) => {
+const trainerEdits = (name: string, assigned: SQL, extraCheck?: SQL) => {
   const allowed = sql`app.is_active_trainer_of(user_id) and ${assigned}`;
   return pgPolicy(`${name}_trainer_bearbeiten`, {
     for: 'all',
     to: 'api',
     using: allowed,
-    withCheck: allowed,
+    withCheck: extraCheck === undefined ? allowed : sql`${allowed} and (${extraCheck})`,
   });
 };
 
@@ -211,7 +211,13 @@ export const routineExercise = pgTable(
     check('pause_sinnvoll', sql`rest_seconds is null or rest_seconds between 0 and 3600`),
     ownerOnly('routine_uebung', usableExercise),
     trainerReads('routine_uebung'),
-    trainerEdits('routine_uebung', routineAssignedByMe),
+    // Auch der Trainer setzt nur Übungen ein, die er verwenden darf. Löschmarken
+    // bleiben frei, sonst könnte er Übungen des Kunden nicht mehr entfernen.
+    trainerEdits(
+      'routine_uebung',
+      routineAssignedByMe,
+      sql`deleted_at is not null or ${usableExercise}`,
+    ),
   ],
 ).enableRLS();
 

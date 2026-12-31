@@ -13,7 +13,7 @@ import {
   PG_CHARACTER_NOT_IN_REPERTOIRE,
   pgErrorCode,
   PG_FOREIGN_KEY_VIOLATION,
-  PG_INSUFFICIENT_PRIVILEGE,
+  isRowSecurityViolation,
   UNSTORABLE_TEXT,
 } from './validation.ts';
 
@@ -56,7 +56,7 @@ export function syncRoutes(app: FastifyInstance, { db }: SyncRouteOptions): void
             };
           } else if (code === PG_CHARACTER_NOT_IN_REPERTOIRE) {
             outcome = { status: 'invalid', fields: [{ field: 'data', message: UNSTORABLE_TEXT }] };
-          } else if (code === PG_INSUFFICIENT_PRIVILEGE) {
+          } else if (isRowSecurityViolation(error)) {
             // Sonst scheiterte der ganze Push, und die App schickte ihn immer wieder.
             request.log.error({ err: error }, 'Von der Datenbank abgelehnt');
             outcome = { status: 'invalid', fields: [{ field: 'data', message: 'Nicht erlaubt.' }] };

@@ -17,6 +17,7 @@ export default function SearchScreen() {
     const q = query.trim();
     if (q.length < 2) {
       setFound(null);
+      setError('');
       return undefined;
     }
     // Erst suchen, wenn das Tippen kurz pausiert. Antworten älterer Suchen verwerfen (#165).
@@ -48,6 +49,7 @@ export default function SearchScreen() {
         autoCapitalize="none"
         autoCorrect={false}
         autoFocus
+        hint={query.trim().length < 2 ? 'Gib mindestens zwei Zeichen ein.' : undefined}
       />
       <LoadError message={error} />
       {found !== null &&

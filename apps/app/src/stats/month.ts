@@ -2,12 +2,16 @@
 import type { MonthStats } from '@gt/contracts';
 import { berlinDay } from '../lib/format.ts';
 
-/** „+2 zum Vormonat“, „−1 h 10 min zum Vormonat“ oder „wie im Vormonat“. */
+/**
+ * „+2 zum Vormonat“, „−1 h 10 min zum Vormonat“ oder „wie im Vormonat“.
+ * Ohne Vorwert gibt es nichts zu vergleichen.
+ */
 export function deltaText(
   current: number,
   previous: number,
   format: (value: number) => string,
-): string {
+): string | undefined {
+  if (previous === 0) return undefined;
   const diff = Math.round((current - previous) * 10) / 10;
   if (diff === 0) return 'wie im Vormonat';
   return `${diff > 0 ? '+' : '−'}${format(Math.abs(diff))} zum Vormonat`;
