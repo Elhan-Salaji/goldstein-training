@@ -9,6 +9,7 @@ import {
   type Ref,
   type RefObject,
   useId,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
@@ -17,6 +18,7 @@ import {
   ActivityIndicator,
   Platform,
   Pressable,
+  type PressableStateCallbackType,
   ScrollView,
   StyleSheet,
   Text,
@@ -49,6 +51,8 @@ export function Screen({
     <ScrollView
       ref={scope.scroll}
       keyboardShouldPersistTaps="handled"
+      // iOS: Die Tastatur verdeckt sonst den Knopf unter dem Feld.
+      automaticallyAdjustKeyboardInsets
       style={styles.screen}
       contentContainerStyle={styles.screenContent}
     >
@@ -127,18 +131,20 @@ export function ErrorText({ children, id }: { children: ReactNode; id?: string }
 export function Button({
   label,
   onPress,
+  href,
   busy = false,
   disabled = false,
   variant = 'primary',
   stretch = false,
   compact = false,
   icon,
-  role = 'button',
   accessibilityLabel,
+  expanded,
   ref,
 }: {
   label: string;
-  onPress: () => void;
+  /** Aufklappen: Der Zustand gehört auch zum Button, nicht nur in seinen Namen. */
+  expanded?: boolean;
   /** Z. B. damit eine Rückfrage den Fokus zurückgeben kann. */
   ref?: Ref<ViewInstance>;
   busy?: boolean;
@@ -149,66 +155,89 @@ export function Button({
   /** 44 statt 52 hoch, auch wenn der Button die volle Breite hat. */
   compact?: boolean;
   icon?: IconName;
-  role?: 'button' | 'link';
   accessibilityLabel?: string;
-}) {
+} & (
+  | { onPress: () => void; href?: undefined }
+  /** Führt zu einer anderen Seite: im Browser ein echter Link. */
+  | { href: Href; onPress?: undefined }
+)) {
   const name = accessibilityLabel ?? label;
   const locked = busy || disabled;
   // Stille Buttons sind unterstrichen, außer ein Symbol oder „+“ kennzeichnet sie.
   const underline = variant === 'quiet' && icon === undefined && !label.startsWith('+');
   const tall = stretch && !compact && variant !== 'quiet';
+  const content = (state: PressableStateCallbackType) => {
+    const look = buttonLook(variant, { ...pressState(state), disabled });
+    return (
+      <>
+        <View style={[styles.buttonContent, busy && styles.hidden]}>
+          {icon !== undefined && <Icon name={icon} color={look.text} size={20} />}
+          <Text
+            style={[
+              variant === 'quiet' ? styles.buttonTextQuiet : styles.buttonText,
+              { color: look.text },
+              underline && styles.underline,
+            ]}
+          >
+            {label}
+          </Text>
+        </View>
+        {busy && (
+          <View style={styles.spinner}>
+            <ActivityIndicator color={spinnerColor[variant]} />
+          </View>
+        )}
+      </>
+    );
+  };
+  const appearance = (state: PressableStateCallbackType) => {
+    const look = buttonLook(variant, { ...pressState(state), disabled });
+    return [
+      styles.button,
+      tall && styles.buttonTall,
+      stretch && styles.buttonStretch,
+      { backgroundColor: look.background, borderColor: look.border },
+      look.shrink && styles.shrink,
+    ];
+  };
+  if (href !== undefined && !locked) {
+    return (
+      <Link href={href} push asChild>
+        {/* Link reicht keine Stilfunktion durch, deshalb liegt das Aussehen innen. */}
+        <Pressable
+          aria-label={name}
+          testID={`button:${name}`}
+          // Slot nimmt kein Style-Array.
+          style={StyleSheet.flatten([styles.buttonLink, stretch && styles.buttonStretch])}
+        >
+          {(state) => (
+            <View style={[appearance(state), styles.buttonLinkFill]}>{content(state)}</View>
+          )}
+        </Pressable>
+      </Link>
+    );
+  }
   return (
     <Pressable
       {...(ref === undefined ? {} : { ref })}
-      role={role}
+      role="button"
       aria-label={name}
       aria-disabled={locked}
       aria-busy={busy}
+      aria-expanded={expanded}
       // Feste Kennung für UI-Tests (Maestro), auch wenn eine Überschrift gleich lautet.
       testID={`button:${name}`}
       disabled={locked}
       onPress={
         variant === 'danger'
           ? () => {
-              if (pressAllowed()) onPress();
+              if (pressAllowed()) onPress?.();
             }
           : onPress
       }
-      style={(state) => {
-        const look = buttonLook(variant, { ...pressState(state), disabled });
-        return [
-          styles.button,
-          tall && styles.buttonTall,
-          stretch && styles.buttonStretch,
-          { backgroundColor: look.background, borderColor: look.border },
-          look.shrink && styles.shrink,
-        ];
-      }}
+      style={appearance}
     >
-      {(state) => {
-        const look = buttonLook(variant, { ...pressState(state), disabled });
-        return (
-          <>
-            <View style={[styles.buttonContent, busy && styles.hidden]}>
-              {icon !== undefined && <Icon name={icon} color={look.text} size={20} />}
-              <Text
-                style={[
-                  variant === 'quiet' ? styles.buttonTextQuiet : styles.buttonText,
-                  { color: look.text },
-                  underline && styles.underline,
-                ]}
-              >
-                {label}
-              </Text>
-            </View>
-            {busy && (
-              <View style={styles.spinner}>
-                <ActivityIndicator color={spinnerColor[variant]} />
-              </View>
-            )}
-          </>
-        );
-      }}
+      {content}
     </Pressable>
   );
 }
@@ -232,28 +261,52 @@ export function Field({
   error,
   required = false,
   raised = false,
+  description,
+  hint,
+  focusRef,
   ...input
 }: TextInputProps & {
   label: string;
   error?: string | undefined;
+  /** Erklärung unter dem Feld, mit ihm verknüpft. */
+  hint?: string | undefined;
+  /** Um nach einer Aktion in das Feld zurückzukehren. */
+  focusRef?: Ref<{ focus: () => void }> | undefined;
   required?: boolean;
   /** Feld auf surface2, z. B. in einer Überlagerung. */
   raised?: boolean;
+  /** Anleitung über dem Feld, für Screenreader mit ihm verknüpft. */
+  description?: string | undefined;
 }) {
   const multiline = input.multiline === true;
   const disabled = input.editable === false;
   const invalid = error !== undefined && error !== '';
   const errorId = useId();
+  const descriptionId = useId();
   const [focused, setFocused] = useState(false);
   const [hovered, setHovered] = useState(false);
   const ref = useRef<ComponentRef<typeof TextInput>>(null);
   useGrowInBrowser(ref, multiline, input.value);
   useRevealTarget(invalid, ref);
+  useImperativeHandle(focusRef, () => ({ focus: () => ref.current?.focus() }), []);
+  const hintId = useId();
+  const describedBy = [
+    description === undefined ? '' : descriptionId,
+    invalid ? errorId : '',
+    hint === undefined ? '' : hintId,
+  ]
+    .filter((id) => id !== '')
+    .join(' ');
   const look = fieldLook({ error: invalid, focused, hovered, disabled, raised });
   // Der breitere Rahmen darf den Text nicht verschieben.
   const extra = look.borderWidth - stroke.thin;
   return (
     <View style={styles.field}>
+      {description !== undefined && (
+        <Text nativeID={descriptionId} style={[styles.body, styles.muted]}>
+          {description}
+        </Text>
+      )}
       <View style={styles.labelRow}>
         <Text style={styles.fieldLabel}>{label}</Text>
         {required && <Text style={styles.required}>Pflicht</Text>}
@@ -273,8 +326,8 @@ export function Field({
           placeholderTextColor={color.textMuted}
           // Eine Textarea im Browser ist ohne Angabe zwei Zeilen hoch.
           {...(multiline && Platform.OS === 'web' ? { rows: 1 } : {})}
-          {...ariaForField({ invalid, required, errorId })}
-          accessibilityHint={fieldHint(required, invalid ? error : undefined)}
+          {...ariaForField({ invalid, required, describedBy })}
+          accessibilityHint={fieldHint(required, invalid ? error : undefined, description, hint)}
           {...input}
           onFocus={(event) => {
             setFocused(true);
@@ -294,13 +347,24 @@ export function Field({
         />
       </View>
       <ErrorText id={errorId}>{error}</ErrorText>
+      {hint !== undefined && (
+        <Text nativeID={hintId} style={[styles.body, styles.muted]}>
+          {hint}
+        </Text>
+      )}
     </View>
   );
 }
 
 /** Nativ gehören „Pflicht“ und Fehlertext nur über den Hinweis zum Feld. */
-export function fieldHint(required: boolean, error: string | undefined): string | undefined {
-  const parts = [required ? 'Pflichtfeld' : undefined, error].filter((part) => part !== undefined);
+export function fieldHint(
+  required: boolean,
+  error: string | undefined,
+  ...texts: (string | undefined)[]
+): string | undefined {
+  const parts = [required ? 'Pflichtfeld' : undefined, error, ...texts].filter(
+    (part) => part !== undefined,
+  );
   return parts.length === 0 ? undefined : parts.join('. ');
 }
 
@@ -308,16 +372,16 @@ export function fieldHint(required: boolean, error: string | undefined): string 
 function ariaForField({
   invalid,
   required,
-  errorId,
+  describedBy,
 }: {
   invalid: boolean;
   required: boolean;
-  errorId: string;
+  describedBy: string;
 }): object {
   return {
     'aria-invalid': invalid,
     'aria-required': required,
-    ...(invalid ? { 'aria-describedby': errorId } : {}),
+    ...(describedBy === '' ? {} : { 'aria-describedby': describedBy }),
   };
 }
 
@@ -499,6 +563,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignSelf: 'flex-start',
   },
+  buttonLink: { alignSelf: 'flex-start', borderRadius: radius.md },
+  // Der Link außen bestimmt den Platz, die Fläche innen füllt ihn.
+  buttonLinkFill: { alignSelf: 'stretch', flexGrow: 1 },
   buttonTall: { minHeight: size.button },
   buttonStretch: { alignSelf: 'stretch', flexGrow: 1 },
   buttonContent: { flexDirection: 'row', alignItems: 'center', gap: space[2] },

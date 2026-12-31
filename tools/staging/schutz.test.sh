@@ -63,14 +63,24 @@ pruefe 'Umgebung fehlt' 1 'fehlt' 'HTTP 404' "$main" "$urteil"
 pruefe 'Umgebung nicht lesbar' 1 'ließen sich nicht lesen' 'HTTP 403' "$main" "$urteil"
 pruefe 'Branches nicht lesbar' 1 'ließen sich nicht lesen' "$gut" 'HTTP 403' "$urteil"
 
-# Ein "if:" am Schritt überspränge die Prüfung, und der Job gälte als bestanden.
-if awk '/^  [A-Za-z0-9_-]+:$/ { im_job = ($1 == "schutz:") }
-  im_job && /^      (-[[:space:]]+|  )["\047]?if["\047]?[[:space:]]*:/ { gefunden = 1 }
+# Der Schritt darf nur "name", "env" und "run" tragen. "if:" überspränge ihn,
+# "shell:" führte das Skript womöglich gar nicht aus, "continue-on-error"
+# verschluckte den Fehlschlag, auch in Flow-Schreibweise ("- {if: false, ...}").
+# Deshalb wird nicht nach Verbotenem gesucht, sondern alles andere abgewiesen.
+# "defaults:" änderte die Shell von außerhalb des Schritts.
+# Ein "if:" am Job selbst bleibt erlaubt: Wird "schutz" übersprungen, überspringt
+# GitHub auch "hochladen" (needs), weil dort keine Statusfunktion stehen darf.
+if awk '/^  [A-Za-z0-9_-]+:$/ { im_job = ($1 == "schutz:"); schritte = 0; next }
+  /^ *["\047]?defaults["\047]?[[:space:]]*:/ { gefunden = 1 }
+  !im_job || /^[[:space:]]*(#|$)/ { next }
+  /^    steps:$/ { schritte = 1; next }
+  /^    ["\047]?steps/ { gefunden = 1 }
+  schritte && !/^          / && !/^      - name: [^{]*$/ && !/^        (env:|run: [|])$/ { gefunden = 1 }
   END { exit !gefunden }' "$workflow"; then
-  echo 'FEHLER  Prüfschritt im Job "schutz" hat eine Bedingung'
+  echo 'FEHLER  Prüfschritt im Job "schutz" hat mehr als name, env und run, oder der Workflow hat "defaults"'
   fehler=1
 else
-  echo 'ok      Prüfschritt läuft ohne Bedingung'
+  echo 'ok      Prüfschritt hat nur name, env und run'
 fi
 
 # Ohne diese Abhängigkeit liefe der Upload an der Prüfung vorbei.

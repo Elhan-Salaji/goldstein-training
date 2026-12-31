@@ -16,7 +16,8 @@
     "wger:images": "node --env-file-if-exists=.env scripts/wger-images.ts",
     "konto-loeschen": "node --env-file-if-exists=.env scripts/konto-loeschen.ts",
     "konto-export": "node --env-file-if-exists=.env scripts/konto-export.ts",
-    "sperrabdruck-loeschen": "node --env-file-if-exists=.env scripts/sperrabdruck-loeschen.ts"
+    "sperrabdruck-loeschen": "node --env-file-if-exists=.env scripts/sperrabdruck-loeschen.ts",
+    "zwei-faktor-ruecksetzen": "node --env-file-if-exists=.env scripts/zwei-faktor-ruecksetzen.ts"
   },
   "dependencies": {
     "@fastify/cors": "11.4.3",

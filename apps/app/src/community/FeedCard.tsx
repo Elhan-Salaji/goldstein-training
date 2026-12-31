@@ -9,6 +9,7 @@ import { formatKg, formatMinutes, formatNumber, formatWhen } from '../lib/format
 import { Card, Divider } from '../ui/Card.tsx';
 import { Label } from '../ui/components.tsx';
 import { Icon } from '../ui/icons.tsx';
+import { LinkArea } from '../ui/LinkArea.tsx';
 import { pressState } from '../ui/states.ts';
 import { color, radius, size, space, type } from '../ui/theme.ts';
 import { Avatar } from './Avatar.tsx';
@@ -49,22 +50,13 @@ export function FeedCard({
     .filter((part) => part !== null)
     .join(', ');
 
-  const open = () => {
-    router.push(`/community/workout/${item.id}`);
-  };
+  const target = `/community/workout/${item.id}` as const;
   return (
     <Card variant="list">
-      <Pressable
-        role="link"
-        aria-label={[`Profil von ${item.author.displayName}`, ...posted].join(', ')}
-        onPress={() => {
-          router.push(`/community/person/${item.author.userId}`);
-        }}
-        {...({ dataSet: { focus: 'inner' } } as object)}
-        style={(state) => {
-          const { pressed, hovered } = pressState(state);
-          return [styles.author, (pressed || hovered === true) && styles.pressed];
-        }}
+      <LinkArea
+        href={`/community/person/${item.author.userId}`}
+        label={[`Profil von ${item.author.displayName}`, ...posted].join(', ')}
+        contentStyle={styles.author}
       >
         <Avatar name={item.author.displayName} />
         <View style={styles.flex}>
@@ -72,19 +64,10 @@ export function FeedCard({
           <Text style={styles.meta}>{posted.join(' · ')}</Text>
         </View>
         <Icon name="forward" color={color.textMuted} size={20} />
-      </Pressable>
+      </LinkArea>
       <Divider />
 
-      <Pressable
-        role="link"
-        aria-label={summary}
-        onPress={open}
-        {...({ dataSet: { focus: 'inner' } } as object)}
-        style={(state) => {
-          const { pressed, hovered } = pressState(state);
-          return [styles.workout, (pressed || hovered === true) && styles.pressed];
-        }}
-      >
+      <LinkArea href={target} label={summary} contentStyle={styles.workout}>
         <View style={styles.titleRow}>
           <Text role="heading" aria-level={2} style={styles.title}>
             {item.name}
@@ -103,7 +86,7 @@ export function FeedCard({
           </View>
         )}
         {exercises !== null && <Text style={styles.meta}>{exercises}</Text>}
-      </Pressable>
+      </LinkArea>
       <Divider />
 
       <View style={styles.actions}>
@@ -116,7 +99,9 @@ export function FeedCard({
         <Pressable
           role="button"
           aria-label={`Kommentare, ${String(item.comments)}`}
-          onPress={open}
+          onPress={() => {
+            router.push(target);
+          }}
           {...({ dataSet: { focus: 'inner' } } as object)}
           style={(state) => {
             const { pressed, hovered } = pressState(state);

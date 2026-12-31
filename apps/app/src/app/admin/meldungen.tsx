@@ -7,15 +7,18 @@ import type { Report } from '@gt/contracts';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, type TextInstance } from 'react-native';
+import { excerpt, reportSubject, TARGET_LABELS, who } from '../../admin/report-subject.ts';
 import { errorText, network } from '../../lib/api.ts';
 import { berlinDay, formatShortDay } from '../../lib/format.ts';
 import { Card } from '../../ui/Card.tsx';
+import { ClampedText } from '../../ui/ClampedText.tsx';
 import { Body, Button, Chip, Field, Heading, Loading, Row, Screen } from '../../ui/components.tsx';
 import { SettledRows } from '../../ui/SettledRows.tsx';
 import { moveFocus } from '../../ui/a11y.ts';
 import { Badge, ConfirmPanel, EmptyState, LoadError } from '../../ui/feedback.tsx';
 import { useConfirm } from '../../ui/use-confirm.ts';
 import { color, space, type } from '../../ui/theme.ts';
+import { longTextProps, longTextStyle } from '../../ui/long-text.ts';
 
 const STATUS = [
   ['open', 'Offen'],
@@ -23,19 +26,6 @@ const STATUS = [
   ['dismissed', 'Abgewiesen'],
 ] as const;
 type Status = (typeof STATUS)[number][0];
-
-const TARGET_LABELS: Record<Report['targetType'], string> = {
-  comment: 'Kommentar',
-  workout: 'Workout',
-  user: 'Profil',
-};
-
-const who = (person: Report['reporter']) =>
-  person === null
-    ? 'unbekannt'
-    : person.username === ''
-      ? person.displayName
-      : `@${person.username}`;
 
 export default function ReportsScreen() {
   const [status, setStatus] = useState<Status>('open');
@@ -132,13 +122,13 @@ export default function ReportsScreen() {
       {confirm.target !== null && (
         <ConfirmPanel
           key={confirm.round}
-          text={
+          text={`${
             confirm.target.decision === 'dismiss'
-              ? `Meldung zu „${confirm.target.report.preview}“ abweisen? Sie lässt sich nicht wieder öffnen, die meldende Person bekommt eine E-Mail.`
+              ? `Meldung zu ${reportSubject(confirm.target.report)} abweisen? Sie lässt sich nicht wieder öffnen, die meldende Person bekommt eine E-Mail.`
               : confirm.target.decision === 'ban'
                 ? `${who(confirm.target.report.targetUser)} sperren? Alle Sitzungen enden sofort, eine neue Anmeldung ist nicht möglich. Die Sperre lässt sich unter „Sperren“ wieder aufheben.`
                 : 'Kommentar ausblenden? Andere sehen ihn danach nicht mehr, nur die Person, die ihn geschrieben hat.'
-          }
+          } Gemeldet: „${excerpt(confirm.target.report.preview)}“`}
           confirmLabel={
             {
               dismiss: 'Meldung abweisen',
@@ -187,14 +177,21 @@ export default function ReportsScreen() {
                 {formatShortDay(berlinDay(new Date(report.createdAt)))} · gemeldet von{' '}
                 {who(report.reporter)} · betrifft {who(report.targetUser)}
               </Text>
-              <Text style={styles.preview}>{report.preview}</Text>
-              <Text style={styles.meta}>Grund: {report.reason}</Text>
+              {/* Bei Profilen und Workouts mehrzeilig: Name, Anzeigename, Text, Übungen. */}
+              <ClampedText
+                text={report.preview}
+                subject={reportSubject(report)}
+                style={styles.preview}
+              />
+              <Text {...longTextProps} style={[styles.meta, longTextStyle]}>
+                Grund: {report.reason}
+              </Text>
               {report.status === 'open' && (
                 <Row>
                   <Button
                     label="Abweisen"
                     variant="secondary"
-                    accessibilityLabel={`Meldung zu „${report.preview}“ abweisen`}
+                    accessibilityLabel={`Meldung zu ${reportSubject(report)} abweisen`}
                     {...(confirm.isAsked(`${report.id}:dismiss`) ? { ref: confirm.trigger } : {})}
                     onPress={() => {
                       confirm.ask({ report, decision: 'dismiss' });
@@ -204,7 +201,7 @@ export default function ReportsScreen() {
                     <Button
                       label="Ausblenden"
                       variant="secondary"
-                      accessibilityLabel={`Kommentar „${report.preview}“ ausblenden`}
+                      accessibilityLabel={`${reportSubject(report)} ausblenden`}
                       {...(confirm.isAsked(`${report.id}:hide`) ? { ref: confirm.trigger } : {})}
                       onPress={() => {
                         setReason(report.reason);
@@ -216,7 +213,7 @@ export default function ReportsScreen() {
                     <Button
                       label="Sperren"
                       variant="danger"
-                      accessibilityLabel={`${who(report.targetUser)} sperren`}
+                      accessibilityLabel={`${who(report.targetUser)} sperren (${reportSubject(report)})`}
                       {...(confirm.isAsked(`${report.id}:ban`) ? { ref: confirm.trigger } : {})}
                       onPress={() => {
                         setReason(report.reason);

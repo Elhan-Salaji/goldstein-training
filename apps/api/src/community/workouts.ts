@@ -16,6 +16,7 @@ import {
   workoutSet,
 } from '../db/schema/index.ts';
 import { exerciseLabels } from '../exercises/repository.ts';
+import { lockSync } from '../training/sync-lock.ts';
 import { getWorkout, summarizeWorkouts } from '../training/workouts.ts';
 import { people, personOf } from './people.ts';
 import { censored, isOffensive } from './wortfilter.ts';
@@ -234,6 +235,7 @@ export async function setVisibility(
   id: string,
   visibility: Visibility,
 ): Promise<boolean> {
+  await lockSync(tx, me);
   const updated = await tx
     .update(workout)
     .set({ visibility })

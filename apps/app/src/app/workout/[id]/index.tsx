@@ -16,6 +16,9 @@ import type { Bests } from '@gt/domain';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  AppState,
+  Keyboard,
+  Platform,
   ScrollView,
   type ScrollViewInstance,
   StyleSheet,
@@ -25,9 +28,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExercisePicker } from '../../../exercises/ExercisePicker.tsx';
-import { api, errorText } from '../../../lib/api.ts';
+import { api, ApiError, errorText } from '../../../lib/api.ts';
 import { formatClock, formatKg, formatNumber } from '../../../lib/format.ts';
 import { metricsByType } from '../../../lib/master-data.ts';
+import { useSession } from '../../../lib/session.tsx';
 import { Button, Loading } from '../../../ui/components.tsx';
 import {
   ConfirmPanel,
@@ -56,7 +60,7 @@ import {
   removeSet,
   setLabel,
   setProblem,
-  toInput,
+  newKey,
   updateExercise,
   updateSet,
   withPreviousSets,
@@ -73,9 +77,19 @@ import {
 import { ExerciseBlock } from '../../../workout/ExerciseBlock.tsx';
 import { rememberFinish } from '../../../workout/finished.ts';
 import { ExactRestHint, type Rest, RestTimer } from '../../../workout/RestTimer.tsx';
+import { AlreadyFinished, ChangedElsewhere, saverFor } from '../../../workout/saving.ts';
 import { useNow } from '../../../workout/useNow.ts';
 
 const SAVE_DELAY_MS = 700;
+
+const FINISHED =
+  'Dieses Workout wurde schon beendet. Deine letzten Änderungen wurden nicht übernommen.';
+const NOT_DISCARDED = 'Dieses Workout wurde schon beendet. Es wurde nicht verworfen.';
+const CHANGED =
+  'Dieses Workout wurde inzwischen anderswo geändert. Deine nicht gespeicherten Änderungen wurden nicht übernommen.';
+
+/** `gone`: Der Entwurf zählt nicht mehr (beendet oder überholt), nichts weiter tun. */
+type SaveOutcome = { state: 'saved' | 'failed' | 'gone' } | { state: 'invalid'; reason: string };
 
 type SaveState = 'saved' | 'pending' | 'saving' | 'error';
 
@@ -119,24 +133,74 @@ export default function WorkoutScreen() {
 
   const latest = useRef<Draft | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Während des Beendens und Verwerfens ändert sich nichts mehr.
+  const locked = useRef(false);
+  const release = useRef(() => {});
+  // Anderswo beendet: Statt des Workouts steht nur noch diese Meldung da.
+  const [ended, setEnded] = useState<string | null>(null);
+  // Meldung, die ein späteres Speichern nicht wegräumen darf.
+  const [notice, setNotice] = useState('');
+  const [reloads, setReloads] = useState(0);
+  const { me } = useSession();
+  // Entwürfe gehören zu einem Konto: erst laden, wenn feststeht, wer angemeldet ist.
+  const userId = me === undefined ? undefined : (me?.id ?? null);
+  const saver = saverFor(id);
 
   // Laden: Workout, Messgrößen und die bisherigen Bestwerte je Übung.
   useEffect(() => {
-    Promise.all([api<WorkoutDetail>('GET', `/workouts/${id}`), metricsByType()])
+    if (userId === undefined) return;
+    const queued = saverFor(id);
+    // Erst abwarten, was noch läuft: ein Beenden vom vorigen Bildschirm, dann Speicherungen.
+    // Gesendet wird hier nichts, bevor der Serverstand da ist.
+    queued.finishing
+      .then(() => queued.settle())
+      .then(() => Promise.all([api<WorkoutDetail>('GET', `/workouts/${id}`), metricsByType()]))
       .then(([detail, types]) => {
+        const unsent = queued.unsent();
+        const verdict = unsent === null ? null : queued.check(unsent, detail, types);
         if (detail.endedAt !== null) {
-          router.replace(`/workout/${id}/zusammenfassung`);
+          if (verdict === 'finished') {
+            locked.current = true;
+            void queued.close();
+            setEnded(FINISHED);
+          } else {
+            queued.forget();
+            router.replace(`/workout/${id}/zusammenfassung`);
+          }
           return;
         }
-        const loaded = fromDetail(detail, types);
+        let loaded = fromDetail(detail, types);
+        queued.accept(detail);
+        if (verdict === 'apply' && unsent !== null) {
+          // Neue Schlüssel: Die alten zählen nach einem Neuladen wieder von vorn.
+          let restored: Draft = {
+            ...unsent,
+            exercises: unsent.exercises.map((exercise) => ({
+              ...exercise,
+              key: newKey(),
+              sets: exercise.sets.map((set) => ({ ...set, key: newKey() })),
+            })),
+          };
+          for (const exercise of loaded.exercises) {
+            restored = withPreviousSets(restored, exercise.exerciseId, exercise.previousSets);
+          }
+          loaded = restored;
+          queued.set(loaded);
+          setSaveState('pending');
+        } else if (verdict !== null) {
+          queued.drop();
+          setSaveState('saved');
+          if (verdict === 'changed') setNotice(CHANGED);
+        }
         latest.current = loaded;
         setByType(types);
         setDraft(loaded);
       })
       .catch((caught: unknown) => {
+        // Der Entwurf bleibt, auch bei 401 und 404: Er läuft von selbst ab.
         setError(errorText(caught));
       });
-  }, [id]);
+  }, [id, userId, reloads]);
 
   const exerciseIds = draft?.exercises.map((exercise) => exercise.exerciseId).join(',') ?? '';
   useEffect(() => {
@@ -158,25 +222,71 @@ export default function WorkoutScreen() {
       });
   }, [exerciseIds, bests]);
 
-  // false: Die Eingaben sind nicht beim Server.
-  const save = useCallback(async (): Promise<boolean> => {
+  const save = useCallback(async (): Promise<SaveOutcome> => {
     if (timer.current !== null) clearTimeout(timer.current);
     timer.current = null;
-    const current = latest.current;
-    if (current === null || byType === null) return true;
+    if (!saver.pending) return { state: 'saved' };
     setSaveState('saving');
     try {
-      await api<WorkoutDetail>('PUT', `/workouts/${id}`, toInput(current, byType));
+      await saver.flush();
       // Während des Speicherns kann schon die nächste Änderung gekommen sein.
-      setSaveState(latest.current === current ? 'saved' : 'pending');
+      setSaveState(saver.pending ? 'pending' : 'saved');
       setError('');
-      return true;
+      return { state: 'saved' };
     } catch (caught) {
+      if (caught instanceof AlreadyFinished) {
+        if (caught.lost) {
+          // Die Sicherung bleibt, bis die Meldung weggetippt ist: auch über ein Neuladen.
+          locked.current = true;
+          void saver.close();
+          setEnded(FINISHED);
+        } else {
+          saver.forget();
+          router.replace(`/workout/${id}/zusammenfassung`);
+        }
+        return { state: 'gone' };
+      }
+      if (caught instanceof ChangedElsewhere) {
+        saver.drop();
+        setSaveState('saved');
+        setNotice(CHANGED);
+        setDraft(null);
+        setReloads((count) => count + 1);
+        return { state: 'gone' };
+      }
       setSaveState('error');
+      // Abgelehnte Werte sind kein Verbindungsproblem.
+      if (caught instanceof ApiError && caught.status === 400) {
+        const reason = caught.fields[0]?.message ?? caught.message;
+        setError(`Nicht gespeichert: ${reason}`);
+        return { state: 'invalid', reason };
+      }
       setError(`Nicht gespeichert: ${errorText(caught)}`);
-      return false;
+      return { state: 'failed' };
     }
-  }, [byType, id]);
+  }, [saver, id]);
+
+  // Zurück im Browser, Geste, Seitenwechsel: sofort senden, was noch wartet.
+  useEffect(
+    () => () => {
+      void saver.flush().catch(() => undefined);
+    },
+    [saver],
+  );
+
+  // Nach einem Fehler erneut versuchen, wenn die App wiederkommt oder das Netz da ist;
+  // geht sie in den Hintergrund, nicht auf den Zeitgeber warten.
+  useEffect(() => {
+    const retry = () => {
+      if (saver.pending && !locked.current) void save();
+    };
+    const subscription = AppState.addEventListener('change', retry);
+    if (Platform.OS === 'web') window.addEventListener('online', retry);
+    return () => {
+      subscription.remove();
+      if (Platform.OS === 'web') window.removeEventListener('online', retry);
+    };
+  }, [save, saver]);
 
   // Nach dem Tippen kurz warten, dann speichern.
   useEffect(() => {
@@ -231,11 +341,35 @@ export default function WorkoutScreen() {
   }, [restOver]);
 
   const change = (next: Draft) => {
+    if (locked.current) return;
+    saver.set(next);
+    setNotice('');
     latest.current = next;
     setDraft(next);
     setSaveState('pending');
     if (openSets(next) === 0) setConfirmFinish(false);
   };
+
+  if (ended !== null) {
+    return (
+      <View style={[styles.screen, { paddingTop: insets.top }]}>
+        <Stack.Screen options={{ headerShown: false }} />
+        <View style={styles.main}>
+          <View style={styles.column}>
+            <Notice kind="error">{ended}</Notice>
+            <Button
+              label="Zur Zusammenfassung"
+              stretch
+              onPress={() => {
+                saver.forget();
+                router.replace(`/workout/${id}/zusammenfassung`);
+              }}
+            />
+          </View>
+        </View>
+      </View>
+    );
+  }
 
   if (draft === null || byType === null) {
     return (
@@ -265,6 +399,7 @@ export default function WorkoutScreen() {
       : draft.exercises.slice(position.exercise + 1).find((exercise) => exercise.sets.length > 0);
 
   const toggle = (exerciseIndex: number, setIndex: number, fromFooter = false) => {
+    if (locked.current) return;
     const exercise = draft.exercises[exerciseIndex];
     const original = exercise?.sets[setIndex];
     if (exercise === undefined || original === undefined) return;
@@ -317,39 +452,102 @@ export default function WorkoutScreen() {
     await complete();
   };
 
+  const unlock = () => {
+    release.current();
+    locked.current = false;
+    setFinishing(false);
+  };
+
   const complete = async () => {
     setConfirmFinish(false);
     setFinishing(true);
-    if (!(await save())) {
+    locked.current = true;
+    release.current = saver.beginFinish();
+    Keyboard.dismiss();
+    // Auch ohne offene Änderung: Beendet wird nur, wenn der Stand beim Server ankommt.
+    if (latest.current !== null) saver.set(latest.current);
+    const outcome = await save();
+    if (outcome.state === 'gone') {
+      // Anderswo geändert: Der neu geladene Stand lässt sich wieder bearbeiten.
+      unlock();
+      return;
+    }
+    if (outcome.state !== 'saved') {
       // Offen lassen: Die Eingaben stehen nur hier. „Fertig“ versucht es erneut.
       const message =
-        'Noch nicht beendet: Deine Eingaben ließen sich nicht speichern. Prüf die Verbindung und tippe erneut auf „Fertig“.';
+        outcome.state === 'invalid'
+          ? `Noch nicht beendet: ${outcome.reason} Korrigiere den Wert und tippe erneut auf „Fertig“.`
+          : 'Noch nicht beendet: Deine Eingaben ließen sich nicht speichern. Prüf die Verbindung und tippe erneut auf „Fertig“.';
       if (error === message) announce(message);
       setError(message);
-      setFinishing(false);
+      unlock();
       return;
     }
     try {
       const result = await api<WorkoutFinishResult>('POST', `/workouts/${id}/finish`, {});
+      saver.forget();
+      release.current();
       rememberFinish(result);
       router.replace(`/workout/${id}/zusammenfassung`);
     } catch (caught) {
+      // Ohne klare Ablehnung kann die API trotzdem beendet haben.
+      if (!(caught instanceof ApiError) || caught.status === 0 || caught.status >= 500) {
+        saver.doubtful = true;
+      }
       setError(errorText(caught));
-      setFinishing(false);
+      unlock();
     }
   };
 
+  const minimize = async () => {
+    if (locked.current) return;
+    const outcome = await save();
+    if (outcome.state === 'saved') {
+      router.replace('/');
+      return;
+    }
+    if (outcome.state === 'gone') return;
+    const message =
+      outcome.state === 'invalid'
+        ? `Nicht minimiert: ${outcome.reason} Korrigiere den Wert und versuch es noch einmal.`
+        : 'Nicht minimiert: Deine Eingaben ließen sich nicht speichern. Prüf die Verbindung und versuch es noch einmal.';
+    if (error === message) announce(message);
+    setError(message);
+  };
+
   const discard = async () => {
+    locked.current = true;
+    setNotice('');
+    if (timer.current !== null) clearTimeout(timer.current);
+    // Kein PUT darf das Löschen überholen.
+    await saver.close();
     try {
-      if (timer.current !== null) clearTimeout(timer.current);
+      // Ein veralteter Tab darf kein inzwischen beendetes Workout löschen.
+      const detail = await api<WorkoutDetail>('GET', `/workouts/${id}`);
+      if (detail.endedAt !== null) {
+        setEnded(NOT_DISCARDED);
+        return;
+      }
       await api('DELETE', `/workouts/${id}`);
+      saver.forget();
       router.replace('/');
     } catch (caught) {
-      setError(errorText(caught));
+      // Schon anderswo verworfen: Dann ist das Ziel erreicht.
+      if (caught instanceof ApiError && caught.status === 404) {
+        saver.forget();
+        router.replace('/');
+        return;
+      }
+      saver.reopen();
+      locked.current = false;
+      // Direkt speichern: Der Zeitgeber ist gelöscht und startet nicht von selbst neu.
+      void save();
+      setNotice(`Nicht verworfen: ${errorText(caught)}`);
     }
   };
 
   const dropSet = (exerciseIndex: number, setIndex: number) => {
+    if (locked.current) return;
     const exercise = draft.exercises[exerciseIndex];
     const set = exercise?.sets[setIndex];
     if (exercise === undefined || set === undefined) return;
@@ -359,7 +557,7 @@ export default function WorkoutScreen() {
   };
 
   const restoreSet = () => {
-    if (removedSet === null) return;
+    if (removedSet === null || locked.current) return;
     const exerciseIndex = draft.exercises.findIndex((entry) => entry.key === removedSet.exercise);
     const exercise = draft.exercises[exerciseIndex];
     if (exercise === undefined) return;
@@ -400,7 +598,8 @@ export default function WorkoutScreen() {
   };
 
   const restLabel = formatClock(currentExercise?.restSeconds ?? DEFAULT_REST_SECONDS);
-  const footerText = (footerProblem === null ? undefined : problems[footerProblem]) ?? error;
+  const footerText =
+    (footerProblem === null ? undefined : problems[footerProblem]) ?? (notice || error);
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -410,9 +609,7 @@ export default function WorkoutScreen() {
         backIcon="down"
         backLabel="Workout minimieren"
         onBack={() => {
-          void save().then(() => {
-            router.replace('/');
-          });
+          void minimize();
         }}
         action={
           <Button
@@ -454,7 +651,7 @@ export default function WorkoutScreen() {
           if (confirmDiscard) scroll.current?.scrollToEnd();
         }}
         keyboardShouldPersistTaps="handled"
-        style={{ flex: 1 }}
+        style={[{ flex: 1 }, finishing && styles.locked]}
         contentContainerStyle={styles.main}
       >
         <View style={styles.column}>
@@ -561,7 +758,13 @@ export default function WorkoutScreen() {
       </ScrollView>
 
       {(position !== null || footerText !== '') && (
-        <View style={[styles.footer, { paddingBottom: space[4] + insets.bottom }]}>
+        <View
+          style={[
+            styles.footer,
+            { paddingBottom: space[4] + insets.bottom },
+            finishing && styles.locked,
+          ]}
+        >
           <View style={[styles.column, styles.footerColumn]}>
             {footerText !== '' && <Notice kind="error">{footerText}</Notice>}
             {confirmFinish && open > 0 ? (
@@ -623,6 +826,7 @@ export default function WorkoutScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.background },
+  locked: { pointerEvents: 'none', opacity: 0.5 },
   meta: { ...type.bodySmall, color: color.textMuted, fontVariant: ['tabular-nums'] },
   main: { padding: space[4], alignItems: 'center' },
   column: { width: '100%', maxWidth: layout.appColumnForm, gap: space[4] },

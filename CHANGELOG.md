@@ -13,7 +13,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- API: Admins bekommen bei der Anmeldung nur ihre eigenen Rollen; Übungssuche, Detail, Favorit und Statistik geben keine eigenen Übungen anderer mehr aus (#326)
 - API: Konten lassen sich auch dann löschen, wenn andere eigene Übungen der Person benutzen, etwa Kunden die eines Trainers (bisher Fehler 500); Name und Typ bleiben für diese erhalten, die CSV nennt sie (#288)
+- App: Vor der Anfrage an einen Trainer steht, dass Name und E-Mail-Adresse ab dann gegenseitig sichtbar sind, mit Link zur Datenschutzerklärung; der Trainer liest vor dem Annehmen, was er sieht (#311)
+- App: Konten mit Zwei-Faktor-Anmeldung kommen auch auf iOS und Android hinein; ein zweiter Schritt nimmt den Code aus der Authenticator-App oder einen Ersatzcode an (#286)
+- API: Ein beendetes Workout wird durch verspätetes Speichern nicht wieder geöffnet (409, im Sync `conflict`); Korrekturen mit Ende gehen weiter (#291)
+- Die Freigabe für den Trainer nennt jetzt Notizen, die Einwilligung in Gesundheitsdaten und was nach dem Beenden bleibt; neue Version, Anfragen mit der alten lehnt die API ab (#302)
+- App: Vom Kommentar führt ein Weg zum Profil des Autors; Fehler beim Senden stehen am Feld, Meldebestätigungen beim Gemeldeten; Annehmen, Entblocken und Entsperren senden je Anfrage nur einmal; Meldungen haben kurze Namen und aufklappbare Texte; im Konto stehen Rechtliches und Kontakt als Zeilen, der Hinweis zum Kontonamen nennt, wer Name und E-Mail-Adresse sieht (#278)
+- Server: erfolgreiche Anmeldungen und `sudo`-Aufrufe bleiben höchstens 31 Tage (nur für root), Journal und fehlgeschlagene Anmeldungen höchstens 8; die Grundeinrichtung braucht dafür zusätzlich `protokolle.sh`; der Befehl zum Sichern bei einem Vorfall läuft jetzt auch in zsh (#297)
 - Website: Das Logo liegt unter `/bilder/`, damit niemand die alte Fassung aus dem Browser-Cache sieht; die bisherige Adresse liefert weiter das korrigierte Bild
 - App: Das App-Icon zeigt nur die Faust mit Hantel, Android hat ein eigenes Vordergrundbild (#270)
 - App: Anmeldung, Registrierung und „Passwort vergessen“ mit größerem Logo und ohne leere Kopfzeile; die Anmeldung verlinkt Datenschutz und Nutzungsbedingungen (#270)
@@ -60,6 +67,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 ### Hinzugefügt
 
 - API: Gesperrte Konten lassen sich mit Adresse und Passwort selbst löschen; danach bleibt höchstens ein Jahr ein HMAC der Adresse, mit dem eine neue Registrierung ins Leere läuft. Die Antwort auf eine schon vergebene Adresse ist nicht mehr an der Form der ID zu erkennen (#295)
+- API: Betreiber-Skript `zwei-faktor-ruecksetzen` für Konten ohne Authenticator und Ersatzcodes, mit Runbook (#309)
 - Server: Caddy kann Website, Staging und die Web-App unter `/app` ausliefern, mit den Regeln der `.htaccess`; `deploy.sh` sperrt parallele Läufe, läuft nach einem Verbindungsabbruch weiter, prüft das Caddyfile vor den Migrationen und aktiviert Änderungen (ADR 0017, #224)
 - App: dritter Teil des geschärften Designs: Trainer- und Admin-Bereich, Teilen-Bild mit den Schriften der App und App-Icon sind umgestellt; nach einer fehlgeschlagenen Prüfung springt die App zum ersten fehlerhaften Feld (#209)
 - App: zweiter Teil des geschärften Designs: Übungen, Routinen, Statistik, Community, Profil, Konto, Anmeldung, Körpermaße und Meilensteine sind umgestellt; Ladefehler ohne Netz erscheinen als Hinweis mit „Erneut versuchen“, Pflichtfelder und Fehler stehen am Feld (#209)
@@ -144,6 +152,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Behoben
 
+- Web-App: Zeilen, Feed-Karten und Personen, die zu einer anderen Seite führen, sind jetzt echte Links: per Tastatur bedienbar (WCAG 2.1.1) und in neuem Tab zu öffnen (#308)
+- App: Ein beendetes Workout wird durch verspätetes Speichern nicht mehr geöffnet; während „Fertig“ sind Eingaben gesperrt (#275)
+- App: „Workout minimieren“ bleibt bei Speicherfehler auf der Seite; im Web übersteht Ungespeichertes das Neuladen und wird nachgesendet (#275)
+- App: Nach einem gescheiterten Speichern prüft die App den Serverstand: Ein beendetes oder anderswo geändertes Workout wird nicht überschrieben, „Verwerfen“ löscht kein beendetes, und eine Meldung sagt, was nicht übernommen wurde (#275)
+- App: Der Entwurf im Browser gehört zum Konto, verfällt nach 7 Tagen und enthält keine Werte vom letzten Mal; vor dem Abmelden wird gespeichert, sonst fragt die App nach (#275)
 - App: Die Diagrammachse nennt Tage, wenn alle Werte nah beieinander liegen; kein Vormonatsvergleich ohne Vorwert; Zahl und Einheit sowie „nur ich“ bleiben zusammen (#270)
 - App: Ladefehler in den Reitern und bei der Übung lassen sich erneut versuchen (#270)
 - App: Auch Statistik und Routinenauswahl der Übung, Kalender, Monatsüberblick und „Ältere laden“ lassen sich erneut versuchen; neben der Fehlermeldung dreht sich kein Spinner mehr (#270)

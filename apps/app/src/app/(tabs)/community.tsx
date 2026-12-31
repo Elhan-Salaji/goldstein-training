@@ -121,12 +121,9 @@ export default function CommunityTab() {
       {requests.length > 0 && (
         <CardList>
           <ListRow
-            role="link"
             title={countLabel(requests.length, 'Folge-Anfrage', 'Folge-Anfragen')}
             trailing={<Text style={styles.bannerLink}>Ansehen</Text>}
-            onPress={() => {
-              router.push('/community/anfragen');
-            }}
+            href="/community/anfragen"
           />
         </CardList>
       )}

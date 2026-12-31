@@ -3,7 +3,7 @@
 # einem frischen Debian 13, bei netcup wie bei Hetzner, und lässt sich
 # gefahrlos wiederholen. Vom Mac aus im Repo:
 #
-#   scp infra/server/grundeinrichtung.sh ~/.ssh/goldstein_server.pub \
+#   scp infra/server/{grundeinrichtung,protokolle}.sh ~/.ssh/goldstein_server.pub \
 #     ~/.ssh/goldstein_server_deploy.pub root@<IP>:
 #   ssh root@<IP> bash grundeinrichtung.sh goldstein_server.pub goldstein_server_deploy.pub
 #
@@ -12,8 +12,10 @@
 #
 #   ssh root@<IP> bash grundeinrichtung.sh elhan.pub deploy.pub web-live.pub web-staging.pub
 #
-# Das Journal hält rund 7 Tage. Auf einem schon eingerichteten Server löscht ein
-# erneuter Lauf deshalb ältere Einträge (docs/runbooks/server.md, „Journal“).
+# Das Journal hält rund 7 Tage, erfolgreiche Anmeldungen und sudo stehen 30 Tage daneben
+# (protokolle.sh). Auf einem schon eingerichteten Server löscht ein erneuter Lauf
+# Journal-Einträge, die älter als 7 Tage sind (docs/runbooks/server.md,
+# „Protokolle“).
 #
 # Ergebnis: Updates laufen automatisch (mit Neustart um 04:30), SSH nur mit
 # Schlüssel und nur für elhan (sudo) und deploy (Docker), root kommt per SSH
@@ -51,6 +53,11 @@ if [[ "$schluessel_elhan" == "$schluessel_deploy" ]]; then
   exit 1
 fi
 
+protokoll_skript="$(dirname "$0")/protokolle.sh"
+if [[ ! -f "$protokoll_skript" ]]; then
+  echo "$protokoll_skript fehlt." >&2
+  exit 1
+fi
 upload_skript="$(dirname "$0")/upload-benutzer.sh"
 if (($# != 2 && $# != 4)); then
   echo 'Aufruf: grundeinrichtung.sh <elhan.pub> <deploy.pub> [<web-live.pub> <web-staging.pub>]' >&2
@@ -69,7 +76,7 @@ apt_get() {
 echo '== Pakete'
 apt_get update
 apt_get full-upgrade
-apt_get install ca-certificates curl gnupg openssl python3 rsync sudo ufw unattended-upgrades
+apt_get install ca-certificates curl gnupg logrotate openssl python3 rsync sudo ufw unattended-upgrades
 # Genaue Uhrzeit für TLS und die Codes der Zwei-Faktor-Anmeldung
 if ! systemctl is-active --quiet systemd-timesyncd chrony ntpsec; then
   apt_get install systemd-timesyncd
@@ -143,16 +150,8 @@ Unattended-Upgrade::Automatic-Reboot "true";
 Unattended-Upgrade::Automatic-Reboot-Time "04:30";
 EOF
 
-echo '== Journal höchstens rund 7 Tage'
-# Es enthält IP-Adressen (SSH-Anmeldungen, Meldungen der Firewall). Gelöscht wird
-# dateiweise, ohne tägliche Rotation bliebe eine Datei bis zu einen Monat liegen.
-install -d -m 0755 /etc/systemd/journald.conf.d
-cat > /etc/systemd/journald.conf.d/50-goldstein.conf <<'EOF'
-[Journal]
-MaxRetentionSec=7day
-MaxFileSec=1day
-EOF
-systemctl restart systemd-journald
+echo '== Protokolle: Journal und Fehlversuche 7 Tage, Anmeldungen und sudo 30 Tage'
+bash "$protokoll_skript"
 
 echo '== Docker'
 install -d -m 0755 /etc/docker
