@@ -138,10 +138,13 @@ export function Button({
   icon,
   role = 'button',
   accessibilityLabel,
+  expanded,
   ref,
 }: {
   label: string;
   onPress: () => void;
+  /** Aufklappen: Der Zustand gehört auch zum Button, nicht nur in seinen Namen. */
+  expanded?: boolean;
   /** Z. B. damit eine Rückfrage den Fokus zurückgeben kann. */
   ref?: Ref<ViewInstance>;
   busy?: boolean;
@@ -167,6 +170,7 @@ export function Button({
       aria-label={name}
       aria-disabled={locked}
       aria-busy={busy}
+      aria-expanded={expanded}
       // Feste Kennung für UI-Tests (Maestro), auch wenn eine Überschrift gleich lautet.
       testID={`button:${name}`}
       disabled={locked}
@@ -236,18 +240,21 @@ export function Field({
   required = false,
   raised = false,
   description,
-  inputRef,
+  hint,
+  focusRef,
   ...input
 }: TextInputProps & {
   label: string;
   error?: string | undefined;
+  /** Erklärung unter dem Feld, mit ihm verknüpft. */
+  hint?: string | undefined;
+  /** Um nach einer Aktion in das Feld zurückzukehren. */
+  focusRef?: Ref<{ focus: () => void }> | undefined;
   required?: boolean;
   /** Feld auf surface2, z. B. in einer Überlagerung. */
   raised?: boolean;
   /** Anleitung über dem Feld, für Screenreader mit ihm verknüpft. */
   description?: string | undefined;
-  /** Um den Fokus zurück ins Feld zu setzen. */
-  inputRef?: Ref<{ focus: () => void }> | undefined;
 }) {
   const multiline = input.multiline === true;
   const disabled = input.editable === false;
@@ -257,9 +264,17 @@ export function Field({
   const [focused, setFocused] = useState(false);
   const [hovered, setHovered] = useState(false);
   const ref = useRef<ComponentRef<typeof TextInput>>(null);
-  useImperativeHandle(inputRef, () => ({ focus: () => ref.current?.focus() }), []);
   useGrowInBrowser(ref, multiline, input.value);
   useRevealTarget(invalid, ref);
+  useImperativeHandle(focusRef, () => ({ focus: () => ref.current?.focus() }), []);
+  const hintId = useId();
+  const describedBy = [
+    description === undefined ? '' : descriptionId,
+    invalid ? errorId : '',
+    hint === undefined ? '' : hintId,
+  ]
+    .filter((id) => id !== '')
+    .join(' ');
   const look = fieldLook({ error: invalid, focused, hovered, disabled, raised });
   // Der breitere Rahmen darf den Text nicht verschieben.
   const extra = look.borderWidth - stroke.thin;
@@ -289,15 +304,8 @@ export function Field({
           placeholderTextColor={color.textMuted}
           // Eine Textarea im Browser ist ohne Angabe zwei Zeilen hoch.
           {...(multiline && Platform.OS === 'web' ? { rows: 1 } : {})}
-          {...ariaForField({
-            invalid,
-            required,
-            describedBy: [
-              description === undefined ? null : descriptionId,
-              invalid ? errorId : null,
-            ],
-          })}
-          accessibilityHint={fieldHint(required, invalid ? error : undefined, description)}
+          {...ariaForField({ invalid, required, describedBy })}
+          accessibilityHint={fieldHint(required, invalid ? error : undefined, description, hint)}
           {...input}
           onFocus={(event) => {
             setFocused(true);
@@ -317,6 +325,11 @@ export function Field({
         />
       </View>
       <ErrorText id={errorId}>{error}</ErrorText>
+      {hint !== undefined && (
+        <Text nativeID={hintId} style={[styles.body, styles.muted]}>
+          {hint}
+        </Text>
+      )}
     </View>
   );
 }
@@ -325,9 +338,9 @@ export function Field({
 export function fieldHint(
   required: boolean,
   error: string | undefined,
-  description?: string,
+  ...texts: (string | undefined)[]
 ): string | undefined {
-  const parts = [required ? 'Pflichtfeld' : undefined, error, description].filter(
+  const parts = [required ? 'Pflichtfeld' : undefined, error, ...texts].filter(
     (part) => part !== undefined,
   );
   return parts.length === 0 ? undefined : parts.join('. ');
@@ -341,13 +354,12 @@ function ariaForField({
 }: {
   invalid: boolean;
   required: boolean;
-  describedBy: (string | null)[];
+  describedBy: string;
 }): object {
-  const ids = describedBy.filter((id) => id !== null).join(' ');
   return {
     'aria-invalid': invalid,
     'aria-required': required,
-    ...(ids === '' ? {} : { 'aria-describedby': ids }),
+    ...(describedBy === '' ? {} : { 'aria-describedby': describedBy }),
   };
 }
 

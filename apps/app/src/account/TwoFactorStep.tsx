@@ -92,7 +92,7 @@ export function TwoFactorStep({
           <>
             <Field
               key="totp"
-              inputRef={input}
+              focusRef={input}
               description="Gib den sechsstelligen Code aus deiner Authenticator-App ein."
               label="Code"
               required
@@ -114,7 +114,7 @@ export function TwoFactorStep({
           <>
             <Field
               key="backup"
-              inputRef={input}
+              focusRef={input}
               description={BACKUP_HELP}
               label="Ersatzcode"
               required
