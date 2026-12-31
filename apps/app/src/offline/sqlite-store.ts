@@ -53,6 +53,19 @@ export class SqliteStore implements OfflineStore {
     return store;
   }
 
+  /** Adresse des Eigentümers, damit „Konto löschen“ ohne Sitzung nichts Fremdes trifft. */
+  async setOwnerEmail(email: string): Promise<void> {
+    await this.setMeta('email', email.toLowerCase());
+  }
+
+  /** Nach einer Löschung ohne Sitzung: leeren, außer die Daten gehören einer anderen Adresse. */
+  static async clearFor(db: SqlDatabase, email: string): Promise<void> {
+    await db.execAsync(SCHEMA);
+    const store = new SqliteStore(db);
+    const owner = await store.meta('email');
+    if (owner === null || owner === email.toLowerCase()) await store.clear();
+  }
+
   /** Alles löschen, z. B. beim Abmelden. */
   async clear(): Promise<void> {
     await this.db.execAsync(

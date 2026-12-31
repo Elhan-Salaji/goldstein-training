@@ -1,6 +1,7 @@
 import { type Href, Link, router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BannedAccount } from '../account/BannedAccount.tsx';
 import { TwoFactorStep } from '../account/TwoFactorStep.tsx';
 import { appUrl, currentLocation, fieldOfProblem, type FormField } from '../account/forms.ts';
 import { api, ApiError, errorText, forgetChallenge } from '../lib/api.ts';
@@ -41,12 +42,17 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const reveal = useReveal();
+  // Die Adresse, deren Anmeldung an der Sperre scheiterte: Für sie gibt es „Konto löschen“.
+  const [banned, setBanned] = useState('');
+  const [deleted, setDeleted] = useState<{ localDataRemoved: boolean } | null>(null);
 
   const run = (action: () => Promise<void>) => {
     setBusy(true);
     setError('');
     setUnverified(false);
     setNotice('');
+    setBanned('');
+    setDeleted(null);
     action()
       .catch((caught: unknown) => {
         setError(errorText(caught));
@@ -68,11 +74,15 @@ export default function SignIn() {
 
   const signIn = () => {
     run(async () => {
+      const address = email.trim();
       const result = await api<SignInResponse>('POST', '/api/auth/sign-in/email', {
-        email: email.trim(),
+        email: address,
         password,
         // Ziel des neuen Bestätigungslinks, falls die Adresse noch nicht bestätigt ist.
         callbackURL: appUrl('/e-mail-bestaetigt', currentLocation()),
+      }).catch((caught: unknown) => {
+        if (caught instanceof ApiError && caught.code === 'BANNED_USER') setBanned(address);
+        throw caught;
       });
       if (result.twoFactorRedirect === true) setStep('code');
       else await done();
@@ -117,6 +127,7 @@ export default function SignIn() {
       ) : (
         <>
           <LoadError message={notice} />
+          {deleted !== null && <DeletedNotice localDataRemoved={deleted.localDataRemoved} />}
           <Card style={styles.form}>
             <Field
               label="E-Mail"
@@ -146,6 +157,19 @@ export default function SignIn() {
             )}
             <Button label="Anmelden" stretch onPress={signIn} busy={busy} />
           </Card>
+          {banned !== '' && (
+            // Unter der Karte: So rückt nichts unter den Finger, der gerade „Anmelden“ traf.
+            <BannedAccount
+              key={banned}
+              email={banned}
+              onDeleted={(localDataRemoved) => {
+                setBanned('');
+                setError('');
+                setPassword('');
+                setDeleted({ localDataRemoved });
+              }}
+            />
+          )}
           <TextLink href="/passwort-vergessen">Passwort vergessen?</TextLink>
           <TextLink href="/registrieren">Neu hier? Konto anlegen</TextLink>
           <View style={styles.legal}>
@@ -155,6 +179,19 @@ export default function SignIn() {
         </>
       )}
     </AuthScreen>
+  );
+}
+
+/** Der Auslöser ist mit der Löschung verschwunden: Fokus auf die Bestätigung. */
+function DeletedNotice({ localDataRemoved }: { localDataRemoved: boolean }) {
+  return (
+    <View ref={moveFocus} {...({ tabIndex: -1 } as object)}>
+      <Notice kind="success">
+        {localDataRemoved
+          ? 'Dein Konto wurde gelöscht.'
+          : 'Dein Konto wurde gelöscht. Daten auf diesem Gerät ließen sich nicht entfernen, lösche dafür die App.'}
+      </Notice>
+    </View>
   );
 }
 

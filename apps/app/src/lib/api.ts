@@ -46,6 +46,7 @@ const AUTH_MESSAGES: Record<string, string> = {
   CREDENTIAL_ACCOUNT_NOT_FOUND: 'Für dieses Konto gibt es kein Passwort.',
   FAILED_TO_DELETE_USER: 'Das Konto konnte nicht gelöscht werden. Bitte versuch es erneut.',
   BANNED_USER: 'Dieses Konto ist gesperrt.',
+  NOT_BANNED: 'Dieses Konto ist nicht gesperrt. Melde dich an, um es zu löschen.',
 };
 
 const FALLBACK: Record<number, string> = {

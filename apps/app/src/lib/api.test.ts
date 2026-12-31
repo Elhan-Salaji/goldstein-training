@@ -43,6 +43,23 @@ describe('Meldungen von Better Auth', () => {
   });
 });
 
+describe('Löschen eines gesperrten Kontos', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('sagt deutsch, dass ein nicht gesperrtes Konto sich anmelden soll', async () => {
+    vi.stubGlobal('__DEV__', false);
+    vi.stubGlobal('fetch', () =>
+      Promise.resolve(new Response(JSON.stringify({ code: 'NOT_BANNED' }), { status: 403 })),
+    );
+    const { network } = await import('./api.ts');
+    await expect(network('POST', '/api/auth/delete-banned-user', {})).rejects.toThrow(
+      'Dieses Konto ist nicht gesperrt. Melde dich an, um es zu löschen.',
+    );
+  });
+});
+
 describe('Zwei-Faktor-Anmeldung auf iOS und Android', () => {
   const calls: { url: string; headers: Record<string, string> }[] = [];
   const answers: Response[] = [];
