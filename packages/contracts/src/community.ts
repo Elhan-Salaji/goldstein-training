@@ -244,6 +244,30 @@ export const reportSchema = z.object({
 });
 export type Report = z.infer<typeof reportSchema>;
 
+/** Wer eine Mail zur Entscheidung bekommt: die betroffene oder die meldende Person. */
+export const MAIL_RECIPIENTS = ['affected', 'reporter'] as const;
+export type MailRecipient = (typeof MAIL_RECIPIENTS)[number];
+
+export const decisionMailParamsSchema = z.strictObject({
+  id,
+  recipient: z.enum(MAIL_RECIPIENTS),
+});
+
+/** Eine noch nicht verschickte Mail zu einer Entscheidung (nur für Admins). */
+export const decisionMailSchema = z.object({
+  reportId: id,
+  recipient: z.enum(MAIL_RECIPIENTS),
+  /** sending: ein Versuch läuft gerade. failed: erneut sendbar. */
+  state: z.enum(['sending', 'failed']),
+  targetType: z.enum(REPORT_TARGETS),
+  decidedAt: timestamp,
+});
+export type DecisionMail = z.infer<typeof decisionMailSchema>;
+
+/** Antwort auf erneutes Senden. */
+export const decisionMailResultSchema = z.object({ state: z.enum(['sent', 'failed']) });
+export type DecisionMailResult = z.infer<typeof decisionMailResultSchema>;
+
 export const banSchema = z.object({
   user: personSchema,
   reason: z.string(),

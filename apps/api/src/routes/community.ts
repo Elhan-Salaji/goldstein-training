@@ -20,6 +20,8 @@
 import {
   commentIdParamsSchema,
   commentInputSchema,
+  decisionMailParamsSchema,
+  type DecisionMailResult,
   exerciseIdParamsSchema as idParamsSchema,
   feedQuerySchema,
   profileInputSchema,
@@ -69,7 +71,13 @@ import {
   unlike,
   workoutsOf,
 } from '../community/workouts.ts';
-import { moderationMails } from '../community/notices.ts';
+import {
+  claimDecisionMail,
+  finishDecisionMail,
+  storeDecisionMails,
+  unsentDecisionMails,
+  type PendingMail,
+} from '../community/decision-mail.ts';
 import type { ReportNotifier } from '../community/report-mail.ts';
 import { isOffensive } from '../community/wortfilter.ts';
 import { smtpErrorFields } from '../log.ts';
@@ -374,6 +382,23 @@ export function communityRoutes(
 
   // --- Moderation (Admin) ---------------------------------------------------------
 
+  /** Sendet und hält den Stand fest. Ins Log nur Kennungen, nie Adressen. */
+  const deliver = async (request: FastifyRequest, me: string, mail: PendingMail) => {
+    const sent = await mailer.send(mail.message).then(
+      () => true,
+      (error: unknown) => {
+        const { reportId, recipient } = mail;
+        request.log.error(
+          { ...smtpErrorFields(error), reportId, recipient },
+          'Mail zur Moderation nicht zugestellt',
+        );
+        return false;
+      },
+    );
+    await asUser(db, me, (tx) => finishDecisionMail(tx, mail, sent));
+    return sent;
+  };
+
   app.get('/admin/reports', admin, async (request, reply) => {
     const query = parseOr400(reportListQuerySchema, request.query, reply);
     if (query === undefined) return reply;
@@ -386,18 +411,37 @@ export function communityRoutes(
     const input = params && parseOr400(reportDecisionSchema, request.body, reply);
     if (params === undefined || input === undefined) return reply;
     const me = userId(request);
-    const result = await asUser(db, me, (tx) =>
-      decideReport(tx, me, params.id, input.decision, input.reason ?? ''),
-    );
+    const result = await asUser(db, me, async (tx) => {
+      const decided = await decideReport(tx, me, params.id, input.decision, input.reason ?? '');
+      if (!('done' in decided)) return decided;
+      // Entscheidung und Mails zusammen speichern, sonst ginge eine Mail spurlos verloren.
+      return { mails: await storeDecisionMails(tx, params.id, decided.facts, replyTo) };
+    });
     if ('missing' in result) return reply.code(404).send(NOT_FOUND);
     if ('notAllowed' in result) return reply.code(409).send({ error: result.notAllowed });
     // Erst nach dem Speichern. Scheitert eine Mail, bleibt die Entscheidung bestehen.
-    for (const mail of moderationMails(result.facts, replyTo)) {
-      await mailer.send(mail).catch((error: unknown) => {
-        request.log.error(smtpErrorFields(error), 'Mail zur Moderation nicht zugestellt');
-      });
-    }
+    for (const mail of result.mails) await deliver(request, me, mail);
     return reply.code(204).send();
+  });
+
+  app.get('/admin/decision-mails', admin, async (request) => {
+    const me = userId(request);
+    return asUser(db, me, (tx) => unsentDecisionMails(tx));
+  });
+
+  app.post('/admin/reports/:id/mails/:recipient/resend', admin, async (request, reply) => {
+    const params = parseOr400(decisionMailParamsSchema, request.params, reply);
+    if (params === undefined) return reply;
+    const me = userId(request);
+    const result = await asUser(db, me, (tx) =>
+      claimDecisionMail(tx, me, params.id, params.recipient, replyTo),
+    );
+    if ('missing' in result) return reply.code(404).send(NOT_FOUND);
+    if ('notAllowed' in result) return reply.code(409).send({ error: result.notAllowed });
+    const answer: DecisionMailResult = {
+      state: (await deliver(request, me, result.mail)) ? 'sent' : 'failed',
+    };
+    return answer;
   });
 
   app.get('/admin/bans', admin, async (request) => {

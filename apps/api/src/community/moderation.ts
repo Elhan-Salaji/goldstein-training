@@ -26,7 +26,7 @@ import { exerciseLabels } from '../exercises/repository.ts';
 import type { Contact, DecisionFacts } from './notices.ts';
 import { people, personOf } from './people.ts';
 
-const audit = (
+export const audit = (
   tx: Transaction,
   actorId: string,
   action: string,
