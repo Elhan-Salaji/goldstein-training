@@ -165,9 +165,25 @@ describe('Versand neben der Anfrage', () => {
     expect(
       dropped.map(({ msg, warteschlange, verworfen }) => [msg, warteschlange, verworfen]),
     ).toEqual([
-      ['Mail verworfen, Warteschlange voll', 'normal', 1],
-      ['Mail verworfen, Warteschlange voll', 'normal', 2],
+      ['Mail verworfen, Warteschlange voll', 'sonstige', 1],
+      ['Mail verworfen, Warteschlange voll', 'sonstige', 2],
       ['Mail verworfen, Warteschlange voll', 'vorrang', 1],
     ]);
+  });
+
+  it('nennt bei gescheiterten Mails die Warteschlange, ohne Adressen', async () => {
+    const lines = quiet();
+    const outbox = createOutbox({ concurrency: 1, reserved: 0 });
+    const fail = () => Promise.reject(new Error('abgelehnt: person@example.org'));
+    // Die zweite wartet erst und behält ihre Warteschlange.
+    await outbox.run(fail);
+    await outbox.run(fail, { priority: true });
+    await outbox.idle(1000);
+    const failed = lines.map((line) => JSON.parse(line) as Record<string, unknown>);
+    expect(failed.map(({ msg, warteschlange }) => [msg, warteschlange])).toEqual([
+      ['Mail nicht versendet', 'sonstige'],
+      ['Mail nicht versendet', 'vorrang'],
+    ]);
+    expect(lines.join('')).not.toContain('example.org');
   });
 });

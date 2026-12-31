@@ -41,25 +41,28 @@ export function createOutbox({
   capacity = 200,
   priorityCapacity = 200,
 }: OutboxLimits = {}): Outbox {
-  const queue = (name: 'normal' | 'vorrang', slots: number, size: number) => ({
+  const queue = (name: 'sonstige' | 'vorrang', slots: number, size: number) => ({
     name,
     /** So viele Sendungen dürfen laufen, damit hier eine neue starten darf. */
     slots,
     size,
-    waiting: [] as (() => Promise<void>)[],
+    waiting: [] as Waiting[],
     /** Seit dem Start verworfen, für den Alarm. */
     dropped: 0,
   });
-  const normal = queue('normal', concurrency, capacity);
+  const normal = queue('sonstige', concurrency, capacity);
   const priority = queue('vorrang', concurrency + reserved, priorityCapacity);
   const drained: (() => void)[] = [];
   let active = 0;
 
-  const start = (job: () => Promise<void>): void => {
+  type Waiting = { job: () => Promise<void>; warteschlange: string };
+
+  const start = ({ job, warteschlange }: Waiting): void => {
     active += 1;
     void job()
       .catch((error: unknown) => {
-        report('Mail nicht versendet', smtpErrorFields(error));
+        // warteschlange liest der Wächter aus dem Log (#324).
+        report('Mail nicht versendet', { ...smtpErrorFields(error), warteschlange });
       })
       .finally(() => {
         active -= 1;
@@ -75,8 +78,9 @@ export function createOutbox({
   return {
     run(job, options) {
       const target = options?.priority === true ? priority : normal;
-      if (active < target.slots) start(job);
-      else if (target.waiting.length < target.size) target.waiting.push(job);
+      const entry = { job, warteschlange: target.name };
+      if (active < target.slots) start(entry);
+      else if (target.waiting.length < target.size) target.waiting.push(entry);
       else {
         // Vor dem Start verworfen, also auch nicht gegen das Mail-Limit gezählt.
         // Auf diesen Text hört der Alarm, er bleibt gleich.
