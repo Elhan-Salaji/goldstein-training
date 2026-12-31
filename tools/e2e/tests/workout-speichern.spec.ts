@@ -4,7 +4,17 @@
  * zweites Gerät und das Abmelden mit Ungespeichertem.
  */
 import { expect, type Page, type Route, test } from '@playwright/test';
-import { API, call, confirmClick, confirmedAccount, signIn, visible } from './helpers.ts';
+import {
+  API,
+  call,
+  collectErrors,
+  confirmClick,
+  confirmedAccount,
+  enableTwoFactor,
+  grantRole,
+  signIn,
+  visible,
+} from './helpers.ts';
 
 interface Workout {
   name: string;
@@ -21,7 +31,10 @@ const PREFIX = 'gt.workout-entwurf.';
 const FINISHED =
   'Dieses Workout wurde schon beendet. Deine letzten Änderungen wurden nicht übernommen.';
 const CHANGED = /^Dieses Workout wurde inzwischen anderswo geändert\./;
-const UNSAVED = 'Dein laufendes Workout ist noch nicht gespeichert. Trotzdem abmelden?';
+const DISCARDED =
+  'Dieses Workout wurde anderswo verworfen. Deine letzten Änderungen wurden nicht übernommen.';
+const UNSAVED =
+  'Dein laufendes Workout ist noch nicht gespeichert. Beim Abmelden gehen diese Eingaben verloren. Trotzdem abmelden?';
 
 const draftKeys = (page: Page) =>
   page.evaluate(
@@ -482,10 +495,23 @@ test('Ein kaputter oder abgelaufener Entwurf wird verworfen', async ({ page }) =
   const entry = await storedDraft(page);
   await page.unroute(`**/workouts/${id}`);
   const eightDays = 8 * 24 * 60 * 60 * 1000;
+  const valid = JSON.parse(entry ?? '{}') as { draft: { exercises: object[] } };
+  const manipulated = {
+    ...valid,
+    draft: {
+      ...valid.draft,
+      exercises: valid.draft.exercises.map((exercise) => ({
+        ...exercise,
+        exerciseType: 'constructor',
+      })),
+    },
+  };
   for (const broken of [
     '{}',
     'kein JSON',
-    JSON.stringify({ ...JSON.parse(entry ?? '{}'), savedAt: Date.now() - eightDays }),
+    JSON.stringify({ ...valid, savedAt: Date.now() - eightDays }),
+    JSON.stringify({ ...valid, savedAt: Date.now() + eightDays }),
+    JSON.stringify(manipulated),
   ]) {
     // Erst weg vom Bildschirm, sonst schreibt er den Eintrag beim Verlassen neu.
     await page.goto('konto');
@@ -536,7 +562,139 @@ test('Ein abgelehnter Wert wird nicht als Verbindungsproblem gemeldet', async ({
   await field('kg', 1).fill('100000');
   await visible(page.getByRole('button', { name: 'Workout minimieren' })).click();
   const message = visible(page.getByText(/^Nicht minimiert:/));
-  await expect(message).toContainText('Korrigiere den Wert');
+  await expect(message).toContainText('E2E Rudern, Satz 1, Gewicht: Erlaubt sind 0 bis 1000.');
   await expect(message).not.toContainText('Verbindung');
   await expect(page).toHaveURL(new RegExp(`/workout/${id}$`));
 });
+
+const discardedWays: { way: string; act: (page: Page) => Promise<unknown> }[] = [
+  { way: 'beim Tippen', act: () => Promise.resolve() },
+  {
+    way: 'bei „Fertig“',
+    act: (page) => visible(page.getByRole('button', { name: 'Fertig', exact: true })).click(),
+  },
+  {
+    way: 'beim Minimieren',
+    act: (page) => visible(page.getByRole('button', { name: 'Workout minimieren' })).click(),
+  },
+];
+
+for (const { way, act } of discardedWays) {
+  test(`Anderswo verworfen (${way}): klare Meldung und zurück zur Übersicht`, async ({ page }) => {
+    const { id, field, done } = await startWorkout(page);
+    await done(1).click();
+    await expect(visible(page.getByText('Gespeichert'))).toBeVisible();
+    await call(page, 'DELETE', `/workouts/${id}`);
+    await field('kg', 1).fill('99');
+    await act(page);
+    await expect(visible(page.getByText(DISCARDED))).toBeVisible();
+    await expect.poll(() => draftKeys(page)).toEqual([]);
+    await visible(page.getByRole('button', { name: 'Zur Übersicht' })).click();
+    await expect(page).toHaveURL(/\/app\/$/);
+  });
+}
+
+test('Anderswo verworfen, hier neu geladen: Die Eingaben werden nicht still verworfen', async ({
+  page,
+}) => {
+  const { id, field } = await startWorkout(page);
+  await onSave(page, id, offline);
+  await field('kg', 1).fill('99');
+  await expect(visible(page.getByText(/^Nicht gespeichert:/))).toBeVisible();
+  await call(page, 'DELETE', `/workouts/${id}`);
+  await page.unroute(`**/workouts/${id}`);
+  await page.reload();
+  await expect(visible(page.getByText(DISCARDED))).toBeVisible();
+  await expect.poll(() => draftKeys(page)).toEqual([]);
+});
+
+/** Ungespeichertes anlegen und auf die Konto-Seite wechseln. */
+async function pendingOnAccountPage(page: Page) {
+  const workout = await startWorkout(page);
+  // Mit abgehaktem Satz lässt sich das Workout anderswo beenden.
+  await workout.done(1).click();
+  await expect(visible(page.getByText('Gespeichert'))).toBeVisible();
+  await onSave(page, workout.id, offline);
+  await workout.field('kg', 1).fill('77');
+  await expect(visible(page.getByText(/^Nicht gespeichert:/))).toBeVisible();
+  await page.goto('konto');
+  const signOut = visible(page.getByRole('button', { name: 'Abmelden', exact: true }));
+  await expect(signOut).toBeVisible();
+  return { ...workout, signOut };
+}
+
+for (const cause of ['die Sitzung abgelaufen ist', 'das Workout anderswo beendet wurde']) {
+  test(`Abmelden fragt nach, wenn ${cause}`, async ({ page }) => {
+    const { id, signOut } = await pendingOnAccountPage(page);
+    if (cause.startsWith('die Sitzung')) {
+      await page.unroute(`**/workouts/${id}`);
+      await page.context().clearCookies();
+    } else {
+      await call(page, 'POST', `/workouts/${id}/finish`, {});
+      await page.unroute(`**/workouts/${id}`);
+    }
+    await signOut.click();
+    await expect(visible(page.getByText(UNSAVED))).toBeVisible();
+    await visible(page.getByRole('button', { name: 'Angemeldet bleiben' })).click();
+    expect(await draftKeys(page)).toHaveLength(1);
+    await signOut.click();
+    await confirmClick(visible(page.getByRole('button', { name: 'Trotzdem abmelden' })));
+    await expect(page).toHaveURL(/anmelden$/);
+    expect(await draftKeys(page)).toEqual([]);
+  });
+}
+
+test('Ein zweiter Tab legt nach dem Abmelden keinen Entwurf mehr ab', async ({ page }) => {
+  const { id, field } = await startWorkout(page);
+  const other = await page.context().newPage();
+  await other.goto('konto');
+  await visible(other.getByRole('button', { name: 'Abmelden', exact: true })).click();
+  await expect(other).toHaveURL(/anmelden$/);
+  await onSave(page, id, offline);
+  await field('kg', 1).fill('99');
+  await expect(visible(page.getByText(/^Nicht gespeichert:/))).toBeVisible();
+  expect(await draftKeys(page)).toEqual([]);
+});
+
+test('Ein zweiter Tab wechselt das Konto ohne Abmelden: nicht als verworfen melden', async ({
+  page,
+}) => {
+  const { id, field } = await startWorkout(page);
+  // Die Sitzung ist weg, der erste Tab weiß davon nichts.
+  await page.context().clearCookies();
+  const other = await page.context().newPage();
+  await signIn(other, await confirmedAccount('Bea Andere'));
+  await expect(other).toHaveURL(/\/app\/$/);
+  // Das Workout gehört dem ersten Konto, unter dem zweiten gibt es es nicht. Die eigene Übung
+  // dieses Tests lehnte die API schon vorher ab, deshalb kommt die 404 hier gestellt.
+  await onSave(page, id, (route) =>
+    route.fulfill({ status: 404, json: { error: 'Nicht gefunden.' } }),
+  );
+  const answer = page.waitForResponse((response) => response.status() === 404);
+  await field('kg', 1).fill('99');
+  await answer;
+  await expect(visible(page.getByText(/^Nicht gespeichert:/))).toBeVisible();
+  await expect(page.getByText(DISCARDED)).toHaveCount(0);
+  await expect(field('kg', 1)).toHaveValue('99');
+});
+
+for (const role of ['admin', 'trainer'] as const) {
+  test(`Abbrechen der Rückfrage im Bereich ${role} wirft keinen Fehler`, async ({ page }) => {
+    const { account, id, field } = await startWorkout(page);
+    grantRole(account.email, role);
+    await onSave(page, id, offline);
+    await field('kg', 1).fill('77');
+    await expect(visible(page.getByText(/^Nicht gespeichert:/))).toBeVisible();
+    await page.goto(role);
+    await enableTwoFactor(page, account.password);
+    const signOut = visible(page.getByRole('button', { name: 'Abmelden', exact: true }));
+    await expect(signOut).toBeVisible();
+    const errors = collectErrors(page);
+    await signOut.click();
+    await visible(page.getByRole('button', { name: 'Angemeldet bleiben' })).click();
+    await expect(page.getByText(UNSAVED)).toHaveCount(0);
+    await page.waitForTimeout(500);
+    // Die abgebrochenen Speicherversuche meldet der Browser selbst.
+    expect(errors.filter((error) => !error.includes('ERR_INTERNET_DISCONNECTED'))).toEqual([]);
+  });
+}

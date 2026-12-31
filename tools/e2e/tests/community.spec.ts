@@ -71,12 +71,20 @@ test('Community: Profil anlegen, suchen, folgen, Feed, Like, Kommentar, Sichtbar
   await benPage.goto('community');
   await expect(visible(benPage.getByRole('heading', { name: 'Rücken' }))).toBeVisible();
   await expect(benPage.getByText('Schulter zwickt')).toHaveCount(0);
+  // Das Herz schaltet sofort um. Wo danach der Serverstand zählt, auf die Antwort dieser Anfrage
+  // warten, und auf keine andere: Unter Last kommt die vorige erst später an.
+  const liked = (method: 'PUT' | 'DELETE') =>
+    benPage.waitForResponse(
+      (response) => response.url().endsWith('/like') && response.request().method() === method,
+    );
   const like = visible(benPage.getByRole('button', { name: 'Gefällt mir, 0' }));
+  const first = liked('PUT');
   await like.click();
   await expect(visible(benPage.getByRole('button', { name: 'Gefällt mir, 1' }))).toHaveAttribute(
     'aria-pressed',
     'true',
   );
+  await first;
   await visible(benPage.getByRole('link', { name: 'Workout Rücken öffnen' })).click();
   await expect(benPage).toHaveURL(/\/community\/workout\/[0-9a-f-]{36}$/);
 
@@ -88,15 +96,17 @@ test('Community: Profil anlegen, suchen, folgen, Feed, Like, Kommentar, Sichtbar
     await route.continue();
   });
   const likeUrl = `/community/workouts/${started.id}`;
-  const answered = benPage.waitForResponse((response) => response.url().endsWith('/like'));
+  const answered = liked('DELETE');
   await visible(benPage.getByRole('button', { name: /^Gefällt mir, / })).dblclick();
   await answered;
   expect(sent.filter((method) => method !== 'OPTIONS')).toEqual(['DELETE']);
   await expect(visible(benPage.getByRole('button', { name: 'Gefällt mir, 0' }))).toBeVisible();
   expect((await call<{ likes: number }>(benPage, 'GET', likeUrl)).likes).toBe(0);
   await benPage.unroute('**/like');
+  const again = liked('PUT');
   await visible(benPage.getByRole('button', { name: 'Gefällt mir, 0' })).click();
   await expect(visible(benPage.getByRole('button', { name: 'Gefällt mir, 1' }))).toBeVisible();
+  await again;
   await visible(benPage.getByLabel('Kommentar', { exact: true })).fill('Starke Klimmzüge!');
   await visible(benPage.getByRole('button', { name: 'Senden' })).click();
   await expect(visible(benPage.getByText('Starke Klimmzüge!'))).toBeVisible();

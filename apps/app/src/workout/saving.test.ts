@@ -120,6 +120,7 @@ async function load(user: string | null = 'anna') {
   return saving;
 }
 
+const drafts = () => Object.keys(storage).filter((key) => key.startsWith('gt.workout-entwurf.'));
 const puts = () => api.mock.calls.filter(([method]) => method === 'PUT').length;
 const sentWeight = () =>
   (api.mock.calls.findLast(([method]) => method === 'PUT')?.[2] as WorkoutInput | undefined)
@@ -160,16 +161,52 @@ afterEach(() => {
 });
 
 describe('Entwurf im Speicher', () => {
+  it('entsteht nicht mehr, nachdem ein anderer Tab abgemeldet hat', async () => {
+    const first = await load();
+    const saver = first.saverFor('w1');
+    saver.accept(remote.detail());
+    // Zweiter Tab: eigenes Modul, derselbe Speicher.
+    const second = await load();
+    second.clearDrafts();
+    saver.set(draft(99));
+    expect(drafts()).toEqual([]);
+  });
+
+  it('entsteht nicht mehr, nachdem ein anderer Tab das Konto gewechselt hat', async () => {
+    const first = await load();
+    const saver = first.saverFor('w1');
+    await load('bea');
+    saver.set(draft(99));
+    expect(drafts()).toEqual([]);
+  });
+
+  it.each([
+    ['exerciseType', 'constructor'],
+    ['savedAt', 'Zukunft'],
+  ])('verwirft einen manipulierten Entwurf (%s)', async (field) => {
+    await typeOffline(99);
+    const key = 'gt.workout-entwurf.anna.w1';
+    const entry = JSON.parse(storage[key] ?? '') as {
+      savedAt: number;
+      draft: { exercises: { exerciseType: string }[] };
+    };
+    if (field === 'savedAt') entry.savedAt = Date.now() + 60 * 60 * 1000;
+    else for (const exercise of entry.draft.exercises) exercise.exerciseType = 'constructor';
+    storage.setItem(key, JSON.stringify(entry));
+    const saving = await load();
+    expect(saving.saverFor('w1').unsent()).toBeNull();
+  });
+
   it('gehört zum Konto und enthält keine Werte vom letzten Mal', async () => {
     await typeOffline(99);
-    expect(Object.keys(storage)).toEqual(['gt.workout-entwurf.anna.w1']);
+    expect(drafts()).toEqual(['gt.workout-entwurf.anna.w1']);
     expect(JSON.stringify(storage)).not.toContain('previousSets');
   });
 
   it('wird bei der Anmeldung eines anderen Kontos gelöscht, ohne etwas zu senden', async () => {
     const { saving } = await typeOffline(99);
     saving.claimDrafts('bea');
-    expect(Object.keys(storage)).toEqual([]);
+    expect(drafts()).toEqual([]);
     expect(await saving.sendDrafts()).toBe('sent');
     expect(puts()).toBe(0);
   });
@@ -191,20 +228,20 @@ describe('Entwurf im Speicher', () => {
     vi.setSystemTime(Date.now() + 24 * 60 * 60 * 1000);
     const saving = await load(null);
     saving.dropExpiredDrafts();
-    expect(Object.keys(storage)).toEqual([]);
+    expect(drafts()).toEqual([]);
   });
 
   it.each([
     '{}',
     'null',
     'kein JSON',
-    '{"savedAt":1e15,"base":null,"sent":null,"draft":{}}',
-    '{"savedAt":1e15,"base":null,"sent":null,"draft":{"name":"a","notes":"","startedAt":"b","exercises":[{}]}}',
+    '{"savedAt":NOW,"base":null,"sent":null,"draft":{}}',
+    '{"savedAt":NOW,"base":null,"sent":null,"draft":{"name":"a","notes":"","startedAt":"b","exercises":[{}]}}',
   ])('verwirft einen kaputten Entwurf: %s', async (text) => {
     const saving = await load();
-    storage.setItem('gt.workout-entwurf.anna.w1', text);
+    storage.setItem('gt.workout-entwurf.anna.w1', text.replace('NOW', String(Date.now())));
     expect(saving.saverFor('w1').unsent()).toBeNull();
-    expect(Object.keys(storage)).toEqual([]);
+    expect(drafts()).toEqual([]);
   });
 });
 
@@ -271,7 +308,7 @@ describe('Vor dem Abmelden', () => {
     const saving = await load();
     expect(await saving.sendDrafts()).toBe('sent');
     expect(sentWeight()).toBe(99);
-    expect(Object.keys(storage)).toEqual([]);
+    expect(drafts()).toEqual([]);
   });
 
   it('meldet, was sich nicht speichern lässt, und behält es', async () => {
@@ -279,9 +316,9 @@ describe('Vor dem Abmelden', () => {
     const saving = await load();
     online = false;
     expect(await saving.sendDrafts()).toBe('unsent');
-    expect(Object.keys(storage)).toHaveLength(1);
+    expect(drafts()).toHaveLength(1);
     saving.clearDrafts();
-    expect(Object.keys(storage)).toEqual([]);
+    expect(drafts()).toEqual([]);
   });
 
   it('behält den Entwurf, wenn die Sitzung abgelaufen ist', async () => {
@@ -289,15 +326,34 @@ describe('Vor dem Abmelden', () => {
     const saving = await load();
     api.mockRejectedValue(new ApiError(401, 'Nicht angemeldet'));
     expect(await saving.sendDrafts()).toBe('signed-out');
-    expect(Object.keys(storage)).toHaveLength(1);
+    expect(drafts()).toHaveLength(1);
   });
 
-  it('verwirft, was zu einem beendeten Workout gehört', async () => {
+  it('fragt, bevor verloren geht, was zu einem beendeten Workout gehört', async () => {
     await typeOffline(99);
     const saving = await load();
     remote.state.endedAt = '2026-01-01T11:00:00.000Z';
-    expect(await saving.sendDrafts()).toBe('sent');
+    expect(await saving.sendDrafts()).toBe('unsent');
     expect(puts()).toBe(0);
-    expect(Object.keys(storage)).toEqual([]);
+    expect(drafts()).toHaveLength(1);
+  });
+
+  it('fragt nicht, wenn der beendete Stand beim Server schon stimmt', async () => {
+    await typeOffline(60);
+    const saving = await load();
+    remote.state.endedAt = '2026-01-01T11:00:00.000Z';
+    expect(await saving.sendDrafts()).toBe('sent');
+    expect(drafts()).toEqual([]);
+  });
+
+  it.each([
+    ['anderswo geändert', () => remote.save(150)],
+    ['verworfen', () => api.mockRejectedValue(new ApiError(404, 'Nicht gefunden'))],
+  ])('fragt, wenn das Workout %s ist', async (_name, elsewhere) => {
+    await typeOffline(99);
+    const saving = await load();
+    elsewhere();
+    expect(await saving.sendDrafts()).toBe('unsent');
+    expect(drafts()).toHaveLength(1);
   });
 });

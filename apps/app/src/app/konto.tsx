@@ -139,8 +139,7 @@ export default function Account() {
         busy={busy === 'signout'}
         onPress={() => {
           run('signout', async () => {
-            await signOut();
-            router.replace('/anmelden');
+            if (await signOut()) router.replace('/anmelden');
           });
         }}
       />

@@ -31,7 +31,8 @@ interface Session {
   me: Me | null | undefined;
   /** Lädt den Nutzer neu und gibt ihn zurück (null = abgemeldet). */
   refresh: () => Promise<Me | null>;
-  signOut: () => Promise<void>;
+  /** false: In der Rückfrage abgebrochen, weiter angemeldet. */
+  signOut: () => Promise<boolean>;
 }
 
 const SessionContext = createContext<Session | null>(null);
@@ -74,16 +75,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const signOut = useCallback(async () => {
+  const signOut = useCallback(async (): Promise<boolean> => {
     // Zuerst das laufende Workout: Was sich nicht speichern lässt, geht nur mit Zustimmung.
     const drafts = await sendDrafts();
-    if (drafts === 'unsent') {
+    // Auch bei abgelaufener Sitzung: Das Abmelden löscht den Entwurf, also erst fragen.
+    if (drafts !== 'sent') {
       const confirmed = await new Promise<boolean>((resolve) => {
         setAnswer(() => resolve);
       });
       setAnswer(null);
-      // Wie bei offenen Offline-Änderungen: signOut scheitert, wenn nicht abgemeldet wurde.
-      if (!confirmed) throw new ApiError(0, 'Du bist noch angemeldet.');
+      if (!confirmed) return false;
     }
     // Offline eingetragene Workouts erst übertragen, sonst gingen sie beim Abmelden verloren.
     await syncNow();
@@ -94,8 +95,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if ((await sessionToken()) === null) {
         pauseOffline();
         await clearLastUser();
+        clearDrafts();
         setMe(null);
-        return;
+        return true;
       }
       throw new ApiError(
         0,
@@ -107,12 +109,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } finally {
       // Auch ohne Netz: Das Gerät vergisst die Sitzung sofort.
       await stopOffline();
-      // Abgelaufene Sitzung: Der Entwurf wartet auf die nächste Anmeldung desselben Kontos.
-      if (drafts !== 'signed-out') clearDrafts();
+      clearDrafts();
       await clearSessionToken();
       await clearLastUser();
       setMe(null);
     }
+    return true;
   }, []);
 
   useEffect(() => {
@@ -135,7 +137,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           <View style={styles.backdrop}>
             <View style={styles.dialog}>
               <ConfirmPanel
-                text="Dein laufendes Workout ist noch nicht gespeichert. Trotzdem abmelden?"
+                text="Dein laufendes Workout ist noch nicht gespeichert. Beim Abmelden gehen diese Eingaben verloren. Trotzdem abmelden?"
                 confirmLabel="Trotzdem abmelden"
                 cancelLabel="Angemeldet bleiben"
                 onConfirm={() => {

@@ -42,6 +42,7 @@ import {
 } from '../../../ui/feedback.tsx';
 import { ScreenHeader } from '../../../ui/ScreenHeader.tsx';
 import { color, layout, space, stroke, type } from '../../../ui/theme.ts';
+import { ownsDrafts } from '../../../workout/stored-draft.ts';
 import {
   addSet,
   appendExercise,
@@ -65,6 +66,7 @@ import {
   updateSet,
   withPreviousSets,
 } from '../../../workout/draft.ts';
+import { rejectedValue } from '../../../workout/rejected-value.ts';
 import {
   allowExactRest,
   hideExactRestHint,
@@ -85,6 +87,8 @@ const SAVE_DELAY_MS = 700;
 const FINISHED =
   'Dieses Workout wurde schon beendet. Deine letzten Änderungen wurden nicht übernommen.';
 const NOT_DISCARDED = 'Dieses Workout wurde schon beendet. Es wurde nicht verworfen.';
+const DISCARDED =
+  'Dieses Workout wurde anderswo verworfen. Deine letzten Änderungen wurden nicht übernommen.';
 const CHANGED =
   'Dieses Workout wurde inzwischen anderswo geändert. Deine nicht gespeicherten Änderungen wurden nicht übernommen.';
 
@@ -136,7 +140,7 @@ export default function WorkoutScreen() {
   // Während des Beendens und Verwerfens ändert sich nichts mehr.
   const locked = useRef(false);
   const release = useRef(() => {});
-  // Anderswo beendet: Statt des Workouts steht nur noch diese Meldung da.
+  // Anderswo beendet oder verworfen: Statt des Workouts steht nur noch diese Meldung da.
   const [ended, setEnded] = useState<string | null>(null);
   // Meldung, die ein späteres Speichern nicht wegräumen darf.
   const [notice, setNotice] = useState('');
@@ -145,6 +149,16 @@ export default function WorkoutScreen() {
   // Entwürfe gehören zu einem Konto: erst laden, wenn feststeht, wer angemeldet ist.
   const userId = me === undefined ? undefined : (me?.id ?? null);
   const saver = saverFor(id);
+
+  // Verworfen ist endgültig: Der Entwurf hat kein Ziel mehr und geht sofort. Unter einem anderen
+  // Konto (zweiter Tab) heißt 404 das nicht, dann bleibt alles stehen und die Antwort false.
+  const showDiscarded = useCallback((): boolean => {
+    if (!ownsDrafts()) return false;
+    locked.current = true;
+    saverFor(id).forget();
+    setEnded(DISCARDED);
+    return true;
+  }, [id]);
 
   // Laden: Workout, Messgrößen und die bisherigen Bestwerte je Übung.
   useEffect(() => {
@@ -197,10 +211,14 @@ export default function WorkoutScreen() {
         setDraft(loaded);
       })
       .catch((caught: unknown) => {
-        // Der Entwurf bleibt, auch bei 401 und 404: Er läuft von selbst ab.
+        // 404 mit Entwurf: Hier wurde daran gearbeitet, inzwischen ist es verworfen.
+        if (caught instanceof ApiError && caught.status === 404 && queued.unsent() !== null) {
+          if (showDiscarded()) return;
+        }
+        // Sonst bleibt der Entwurf, auch bei 401: Er läuft von selbst ab.
         setError(errorText(caught));
       });
-  }, [id, userId, reloads]);
+  }, [id, userId, reloads, showDiscarded]);
 
   const exerciseIds = draft?.exercises.map((exercise) => exercise.exerciseId).join(',') ?? '';
   useEffect(() => {
@@ -254,17 +272,20 @@ export default function WorkoutScreen() {
         setReloads((count) => count + 1);
         return { state: 'gone' };
       }
+      if (caught instanceof ApiError && caught.status === 404 && showDiscarded()) {
+        return { state: 'gone' };
+      }
       setSaveState('error');
       // Abgelehnte Werte sind kein Verbindungsproblem.
       if (caught instanceof ApiError && caught.status === 400) {
-        const reason = caught.fields[0]?.message ?? caught.message;
+        const reason = rejectedValue(latest.current, caught);
         setError(`Nicht gespeichert: ${reason}`);
         return { state: 'invalid', reason };
       }
       setError(`Nicht gespeichert: ${errorText(caught)}`);
       return { state: 'failed' };
     }
-  }, [saver, id]);
+  }, [saver, id, showDiscarded]);
 
   // Zurück im Browser, Geste, Seitenwechsel: sofort senden, was noch wartet.
   useEffect(
@@ -358,11 +379,11 @@ export default function WorkoutScreen() {
           <View style={styles.column}>
             <Notice kind="error">{ended}</Notice>
             <Button
-              label="Zur Zusammenfassung"
+              label={ended === DISCARDED ? 'Zur Übersicht' : 'Zur Zusammenfassung'}
               stretch
               onPress={() => {
                 saver.forget();
-                router.replace(`/workout/${id}/zusammenfassung`);
+                router.replace(ended === DISCARDED ? '/' : `/workout/${id}/zusammenfassung`);
               }}
             />
           </View>
@@ -490,6 +511,10 @@ export default function WorkoutScreen() {
       rememberFinish(result);
       router.replace(`/workout/${id}/zusammenfassung`);
     } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 404 && showDiscarded()) {
+        release.current();
+        return;
+      }
       // Ohne klare Ablehnung kann die API trotzdem beendet haben.
       if (!(caught instanceof ApiError) || caught.status === 0 || caught.status >= 500) {
         saver.doubtful = true;
