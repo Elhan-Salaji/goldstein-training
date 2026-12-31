@@ -107,6 +107,19 @@ describe.skipIf(!hasDatabase)('Gesperrtes Konto löschen', () => {
     );
   });
 
+  it('behält keinen Abdruck, wenn das Löschen der Nutzerzeile scheitert', async () => {
+    await clearTraces();
+    const { email, id } = await person();
+    await t.admin.query('REVOKE DELETE ON "user" FROM auth');
+    try {
+      expect((await remove(email)).statusCode).toBe(500);
+    } finally {
+      await t.admin.query('GRANT DELETE ON "user" TO auth');
+    }
+    expect(await exists(id)).toBe(true);
+    expect(await traces()).toEqual([]);
+  });
+
   it.each([
     ['falsches Passwort', (email: string) => remove(email, 'ein-falsches-passwort-123')],
     ['unbekannte Adresse', () => remove('niemand@example.org')],
