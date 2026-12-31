@@ -1,12 +1,12 @@
 /**
  * Lädt zu Übungs-IDs den Übungstyp und dessen erlaubte Messgrößen. Nur
- * sichtbare, nicht gelöschte Übungen (RLS): Eine fremde eigene Übung gibt es
- * für den Nutzer nicht.
+ * gemeinsame und eigene, nicht gelöschte Übungen: Eine fremde eigene Übung gibt
+ * es für den Nutzer nicht. Ausnahme ist, was schon in seinen Daten steckt.
  */
 import type { MetricRule } from '@gt/domain';
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { Transaction } from '../db/client.ts';
-import { ownExerciseTypes } from '../exercises/repository.ts';
+import { ownExerciseTypes, ownOrGlobal } from '../exercises/repository.ts';
 import { exercise, exerciseTypeMetric, metricDefinition } from '../db/schema/index.ts';
 
 export interface ExerciseRules {
@@ -25,7 +25,14 @@ export async function loadMetricRules(
   const exercises = await tx
     .select({ id: exercise.id, exerciseType: exercise.exerciseType })
     .from(exercise)
-    .where(and(inArray(exercise.id, unique), isNull(exercise.deletedAt)));
+    .where(
+      and(
+        inArray(exercise.id, unique),
+        isNull(exercise.deletedAt),
+        // Der Handelnde, nicht der Kunde: Trainer planen mit ihren eigenen Übungen.
+        ownOrGlobal(sql`app.current_user_id()`),
+      ),
+    );
   const found = new Set(exercises.map((row) => row.id));
   exercises.push(
     ...(await ownExerciseTypes(

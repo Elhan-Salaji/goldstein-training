@@ -259,6 +259,17 @@ describe.skipIf(!hasDatabase)('Eigene Übung des Trainers beim Kunden', () => {
     expect(seen.body).toContain('Trainerzug');
   });
 
+  it('der Trainer ändert die Kundenroutine mit seiner Übung', async () => {
+    const changed = await call(
+      'trainer',
+      'PUT',
+      `/trainer/clients/${ids.kunde}/routines/${routineId}`,
+      routine(),
+    );
+    expect(changed.statusCode).toBe(200);
+    expect(changed.json<Json>().exercises).toMatchObject([{ name: 'Trainerzug' }]);
+  });
+
   it('nach Ende der Betreuung bleiben Verlauf und Routine nutzbar', async () => {
     const ended = await call('kunde', 'POST', `/trainer-links/${linkId}/end`, {});
     expect(ended.statusCode).toBeLessThan(300);

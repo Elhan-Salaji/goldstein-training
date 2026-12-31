@@ -213,6 +213,37 @@ describe.skipIf(!hasDatabase)('Trainer-API', () => {
     ).toBe(403);
   });
 
+  it('in der Community sieht der Trainer nicht mehr als andere', async () => {
+    const profile = (who: 'kunde' | 'trainer') =>
+      call(who, 'PUT', '/profile', { username: who, displayName: who, privacy: 'public' });
+    // Das Workout entstand ohne Profil und ist damit privat.
+    expect((await profile('kunde')).statusCode).toBeLessThan(300);
+    await profile('trainer');
+    await call('trainer', 'POST', `/profiles/${ids.kunde}/follow`);
+
+    const url = `/community/workouts/${workoutId}`;
+    expect((await call('trainer', 'GET', url)).statusCode).toBe(404);
+    expect((await call('trainer', 'GET', '/feed')).body).not.toContain(workoutId);
+    const own = `/profiles/${ids.kunde}/workouts`;
+    expect((await call('trainer', 'GET', own)).body).not.toContain(workoutId);
+    expect((await call('trainer', 'GET', `/profiles/${ids.kunde}`)).json()).toMatchObject({
+      workouts: 0,
+    });
+    expect((await call('trainer', 'PUT', `/workouts/${workoutId}/like`)).statusCode).toBe(404);
+    expect((await call('trainer', 'GET', `/workouts/${workoutId}/comments`)).statusCode).toBe(404);
+    const comment = { body: 'Stark' };
+    expect(
+      (await call('trainer', 'POST', `/workouts/${workoutId}/comments`, comment)).statusCode,
+    ).toBe(404);
+    // Der Kunde selbst sieht es, der Trainer weiter über seine Route.
+    expect((await call('kunde', 'GET', url)).statusCode).toBe(200);
+    expect((await call('kunde', 'GET', '/feed')).body).toContain(workoutId);
+    expect(
+      (await call('trainer', 'GET', `/trainer/clients/${ids.kunde}/workouts/${workoutId}`))
+        .statusCode,
+    ).toBe(200);
+  });
+
   let routineId: string;
 
   it('Trainer weist eine Routine zu und ändert sie, der Kunde sieht sie', async () => {

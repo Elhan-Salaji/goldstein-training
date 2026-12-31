@@ -9,6 +9,16 @@ import { and, count, eq, ilike, inArray, isNotNull, isNull, or, sql } from 'driz
 import type { Transaction } from '../db/client.ts';
 import { block, follow, profile, workout } from '../db/schema/index.ts';
 
+/**
+ * Eigene und in der Community sichtbare Workouts. Die RLS zeigt Trainern auch
+ * private ihrer Kunden, die gehören nur in die Trainer-Routen.
+ */
+export const inCommunity = (me: string) =>
+  or(
+    eq(workout.userId, me),
+    sql`app.can_see_workout(${workout.userId}, ${workout.visibility}::text)`,
+  );
+
 /** Ohne sichtbares Profil (gelöscht, blockiert) bleibt nur die ID. */
 export const unknownPerson = (userId: string): Person => ({
   userId,
@@ -67,11 +77,18 @@ export async function getProfile(
     );
   const state = (from: string, to: string) =>
     follows.find((entry) => entry.followerId === from && entry.followeeId === to)?.status ?? 'none';
-  // Nur, was der Betrachter sehen darf (RLS).
+  // Nur, was der Betrachter in der Community sieht.
   const [visible] = await tx
     .select({ n: count() })
     .from(workout)
-    .where(and(eq(workout.userId, userId), isNotNull(workout.endedAt), isNull(workout.deletedAt)));
+    .where(
+      and(
+        eq(workout.userId, userId),
+        inCommunity(me),
+        isNotNull(workout.endedAt),
+        isNull(workout.deletedAt),
+      ),
+    );
   const [blocked] = await tx
     .select({ id: block.blockedId })
     .from(block)
