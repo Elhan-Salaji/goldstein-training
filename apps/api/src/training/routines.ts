@@ -15,6 +15,7 @@ import { routine, routineExercise, routineFolder, routineSet } from '../db/schem
 import { exerciseLabels } from '../exercises/repository.ts';
 import type { FieldError } from '../routes/validation.ts';
 import { loadMetricRules } from './metric-rules.ts';
+import { lockSync } from './sync-lock.ts';
 
 const now = sql`now()`;
 
@@ -56,6 +57,7 @@ export async function updateFolder(
   id: string,
   input: { name?: string | undefined; position?: number | undefined },
 ): Promise<Folder | null> {
+  await lockSync(tx, userId);
   const [row] = await tx
     .update(routineFolder)
     .set({
@@ -73,6 +75,7 @@ export async function updateFolder(
 
 /** Die Routinen im Ordner bleiben erhalten und landen ohne Ordner. */
 export async function deleteFolder(tx: Transaction, userId: string, id: string): Promise<boolean> {
+  await lockSync(tx, userId);
   const rows = await tx
     .update(routineFolder)
     .set({ deletedAt: now })
@@ -320,7 +323,16 @@ export async function assignRoutine(
   trainerId: string,
   clientId: string,
   input: RoutineInput,
-): Promise<string> {
+): Promise<string | null> {
+  // Beide Sperren in der Reihenfolge der Kontolöschung (ADR 0019). Wurde das
+  // Konto des Trainers inzwischen gelöscht, ist auch die Betreuung weg.
+  await tx.execute(sql`select pg_advisory_xact_lock(key) from (
+    select app.sync_lock_key(id) as key from unnest(array[${trainerId}, ${clientId}]::uuid[]) as id
+    order by 1) as ordered`);
+  const link = await tx.execute<{ active: boolean }>(
+    sql`select app.is_active_trainer_of(${clientId}::uuid) as active`,
+  );
+  if (link.rows[0]?.active !== true) return null;
   const [row] = await tx
     .insert(routine)
     .values({
@@ -342,6 +354,7 @@ export async function replaceRoutine(
   id: string,
   input: RoutineInput,
 ): Promise<boolean> {
+  await lockSync(tx, userId);
   const rows = await tx
     .update(routine)
     .set({ name: input.name, notes: input.notes, folderId: input.folderId })
@@ -359,6 +372,7 @@ export async function moveRoutine(
   id: string,
   folderId: string | null,
 ): Promise<boolean> {
+  await lockSync(tx, userId);
   const rows = await tx
     .update(routine)
     .set({ folderId })
@@ -368,6 +382,7 @@ export async function moveRoutine(
 }
 
 export async function deleteRoutine(tx: Transaction, userId: string, id: string): Promise<boolean> {
+  await lockSync(tx, userId);
   const rows = await tx
     .update(routine)
     .set({ deletedAt: now })

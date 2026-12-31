@@ -524,6 +524,10 @@ export async function exerciseLabels(
  * Typ fremder Übungen, die in eigenen Routinen oder Workouts stecken (Übung des
  * Trainers, ausgeblendete Katalog-Übung). Die Zeilen selbst bleiben für die RLS
  * unsichtbar: nicht in der Übungsliste, nicht änderbar.
+ *
+ * Auch gelöschte Zeilen zählen (app.own_exercise_types), damit sich der Verlauf
+ * nach einer Änderung weiter speichern lässt. canAccessExercise zählt dagegen nur
+ * lebende Zeilen: Steckt die Übung in nichts mehr, endet ihre Statistik mit 404.
  */
 export async function ownExerciseTypes(
   tx: Transaction,

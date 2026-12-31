@@ -65,6 +65,18 @@ export async function exportJson(tx: Transaction, userId: string): Promise<objec
     where e.owner_id = ${userId} and e.deleted_at is null`);
   data['exercise_translation'] = translations.rows.map((entry) => entry.row);
 
+  // Name und Typ fremder Übungen in eigenen Routinen und Workouts (Trainer,
+  // gelöschtes Konto, Katalog), sonst stünden dort nur Kennungen.
+  const referenced = await tx.execute<{ row: Record<string, unknown> }>(sql`
+    select jsonb_build_object('exercise_id', l.id, 'name', l.name,
+                              'exercise_type', l.exercise_type) as row
+    from app.shared_exercise_labels(array(
+      select exercise_id from workout_exercise where user_id = ${userId}
+      union select exercise_id from routine_exercise where user_id = ${userId}
+    )) l
+    where not exists (select 1 from exercise e where e.id = l.id and e.owner_id = ${userId})`);
+  data['referenced_exercise'] = referenced.rows.map((entry) => entry.row);
+
   return {
     format: 'goldstein-training-export',
     version: 1,
@@ -108,7 +120,7 @@ export function csvField(value: unknown): string {
 export async function exportWorkoutsCsv(tx: Transaction, userId: string): Promise<string> {
   const rows = await tx.execute<Record<(typeof CSV_COLUMNS)[number], unknown>>(sql`
     select w.id as workout_id, w.name as workout_name, w.started_at, w.ended_at,
-           coalesce(tr.name, '') as exercise, we.position + 1 as exercise_position,
+           coalesce(tr.name, shared.name, '') as exercise, we.position + 1 as exercise_position,
            s.position + 1 as set_position, s.set_type, (s.completed_at is not null) as completed,
            s.weight_kg, s.reps, s.duration_s, s.distance_m,
            we.notes as exercise_notes, w.notes as workout_notes
@@ -116,6 +128,10 @@ export async function exportWorkoutsCsv(tx: Transaction, userId: string): Promis
     join workout_exercise we on we.workout_id = w.id and we.deleted_at is null
     join workout_set s on s.workout_exercise_id = we.id and s.deleted_at is null
     left join exercise_translation tr on tr.exercise_id = we.exercise_id and tr.locale = 'de'
+    -- Namen unsichtbarer Übungen (Trainer, gelöschtes Konto), einmal für alle geholt.
+    left join app.shared_exercise_labels(array(
+      select distinct x.exercise_id from workout_exercise x where x.user_id = ${userId}
+    )) shared on shared.id = we.exercise_id
     where w.user_id = ${userId} and w.deleted_at is null and w.ended_at is not null
     order by w.started_at, we.position, s.position`);
   const lines = [CSV_COLUMNS.join(',')];
