@@ -2,7 +2,15 @@
  * Gesperrte Konten löschen sich selbst, die Sperre wirkt weiter (#295).
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  fstatSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -309,11 +317,17 @@ describe.skipIf(!hasDatabase)('Gesperrtes Konto löschen', () => {
     const run = await operator('konto-export', [email, email, file]);
 
     expect(run.status).toBe(0);
-    expect(statSync(file).mode & 0o777).toBe(0o600);
-    expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({
-      format: 'goldstein-training-export',
-      account: { id, email },
-    });
+    // Rechte und Inhalt über denselben Deskriptor, sonst könnte sich die Datei dazwischen ändern.
+    const handle = openSync(file, 'r');
+    try {
+      expect(fstatSync(handle).mode & 0o777).toBe(0o600);
+      expect(JSON.parse(readFileSync(handle, 'utf8'))).toMatchObject({
+        format: 'goldstein-training-export',
+        account: { id, email },
+      });
+    } finally {
+      closeSync(handle);
+    }
     expect(await logged('konto.export_durch_betreiber')).toEqual([{ target_id: id, meta: {} }]);
   }, 120_000);
 
