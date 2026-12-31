@@ -95,6 +95,7 @@ export async function startOffline(userId: string): Promise<void> {
     network,
     newId: () => uuidv7((length) => Crypto.getRandomBytes(length)),
     onChange: later,
+    firstSync: syncNow,
   });
   setLocalHandler(local, NOT_LOCAL);
   const interval = setInterval(() => void syncNow(), SYNC_INTERVAL_MS);

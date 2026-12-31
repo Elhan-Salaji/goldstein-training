@@ -6,6 +6,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Entfernt
 
+- iOS und Android: Direkt nach der Anmeldung zeigt der Start nicht mehr „keine Routine“, obwohl Daten da sind; die App wartet den ersten Abgleich ab (#322)
 - Website und Web-App: `kontakt.php` samt Test und beide `.htaccess`; Weiterleitungen und Header stehen nur noch im Caddyfile (#232)
 - Website: Cookie-Hinweis samt Speicherwert `gt-consent` und Footer-Link „Cookie-Einstellungen“, weil nichts von einer Zustimmung abhängt (ADR 0015 ersetzt, #222)
 - Kontaktformulare: Einwilligungs-Checkbox entfällt in Browser, `kontakt.php` und Vertrag; Rechtsgrundlage ist die Anbahnung eines Vertrags, über dem Button steht ein Hinweis mit Link zur Datenschutzerklärung (#222)

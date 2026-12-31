@@ -1,7 +1,7 @@
 import type { SyncChange, SyncPull, SyncPushResult, SyncType } from '@gt/contracts';
 import { describe, expect, it } from 'vitest';
 import { MemoryStore, type WorkoutDoc } from './store.ts';
-import { syncOnce, type SyncTransport } from './sync.ts';
+import { hasSynced, syncOnce, type SyncTransport } from './sync.ts';
 
 /** Server im Kleinen mit den Regeln der echten Sync-API: idempotent, Löschen gewinnt. */
 class FakeServer {
@@ -210,5 +210,37 @@ describe('Offline-Sync', () => {
     expect(report.received).toBe(250);
     expect(await reader.getCursor()).toBe(250);
     expect((await syncOnce(reader, transport)).received).toBe(0);
+  });
+});
+
+describe('Erster Abgleich', () => {
+  it('gilt erst, wenn alle Seiten da sind', async () => {
+    const server = new FakeServer();
+    server.push(Array.from({ length: 150 }, (_, index) => put(workout(`w${String(index)}`))));
+    const store = new MemoryStore();
+    const { transport } = connect(server);
+    let pages = 0;
+    await expect(
+      syncOnce(store, {
+        ...transport,
+        pull: (since, limit) =>
+          (pages += 1) > 1 ? Promise.reject(new Error('offline')) : transport.pull(since, limit),
+      }),
+    ).rejects.toThrow('offline');
+    expect(await store.getCursor()).toBeGreaterThan(0);
+    expect(await hasSynced(store)).toBe(false);
+    await syncOnce(store, transport);
+    expect(await hasSynced(store)).toBe(true);
+  });
+
+  it('gilt auch für ein Konto ohne Daten und für Speicher aus früheren Fassungen', async () => {
+    const empty = new MemoryStore();
+    expect(await hasSynced(empty)).toBe(false);
+    await syncOnce(empty, connect(new FakeServer()).transport);
+    expect(await hasSynced(empty)).toBe(true);
+
+    const old = new MemoryStore();
+    await old.setCursor(7);
+    expect(await hasSynced(old)).toBe(true);
   });
 });
