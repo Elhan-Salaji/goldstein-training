@@ -5,7 +5,7 @@
 import { PLAIN_HEADER_TITLE } from '../../../ui/header-title.tsx';
 import type { FeedItem, Profile } from '@gt/contracts';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Avatar } from '../../../community/Avatar.tsx';
 import { REPORT_REASONS } from '../../../community/format.ts';
@@ -17,7 +17,7 @@ import {
   formatNumber,
   formatWhen,
 } from '../../../lib/format.ts';
-import { useReturnFocus } from '../../../ui/a11y.ts';
+import { announce, focusPageHeading, moveFocus, useReturnFocus } from '../../../ui/a11y.ts';
 import { ActionSheet, type SheetAction } from '../../../ui/ActionSheet.tsx';
 import { Card, CardList, ListRow } from '../../../ui/Card.tsx';
 import { Body, Button, Heading, Label, Loading, Screen, Section } from '../../../ui/components.tsx';
@@ -37,6 +37,13 @@ export default function PersonScreen() {
   const [confirmUnfollow, setConfirmUnfollow] = useState(false);
   const followButton = useReturnFocus(confirmUnfollow);
   const [busy, setBusy] = useState(false);
+  // Beim Ändern ist der Button gesperrt, im Browser fällt der Fokus dabei auf die Seite.
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (busy || !refocus.current) return;
+    refocus.current = false;
+    moveFocus(followButton.current);
+  }, [busy, followButton]);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [now] = useState(() => new Date());
@@ -207,6 +214,7 @@ export default function PersonScreen() {
                 setConfirmUnfollow(true);
                 return;
               }
+              refocus.current = true;
               run(() =>
                 network(
                   relation.following === 'none' ? 'POST' : 'DELETE',
@@ -231,6 +239,7 @@ export default function PersonScreen() {
           cancelLabel="Behalten"
           onConfirm={() => {
             setConfirmUnfollow(false);
+            refocus.current = true;
             run(() => network('DELETE', `/profiles/${profile.userId}/follow`));
           }}
           onCancel={() => {
@@ -251,6 +260,8 @@ export default function PersonScreen() {
                 // Direkt aufgerufen gibt es kein Zurück, die Seite bliebe im Laden hängen.
                 if (router.canGoBack()) router.back();
                 else router.replace('/community');
+                announce(`${profile.displayName} ist blockiert.`);
+                focusPageHeading();
               })
               .catch((caught: unknown) => {
                 setError(errorText(caught));
