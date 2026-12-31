@@ -1,17 +1,9 @@
-# Monatsvergleich in der Statistik (#144): Kacheln oder der Hinweis auf einen
-# leeren Monat, dann einen Monat zurückblättern.
+# Verlauf (#144): Kalender mit Summen und Einheiten des Monats, einen Monat zurück.
 appId: de.goldsteinpt.training
 ---
 - runFlow: teile/start.yaml
-- tapOn: 'Profil(, tab.*)?'
-- tapOn: 'Statistiken.*'
-- scrollUntilVisible:
-    element: '(?i)monatsüberblick'
-    direction: DOWN
-- scrollUntilVisible:
-    element: 'Vorheriger Monat'
-    direction: DOWN
+- tapOn: 'Verlauf(, tab.*)?'
 - tapOn: 'Vorheriger Monat'
 - scrollUntilVisible:
-    element: '(?i)(sätze|in diesem monat gibt es noch keine abgeschlossenen workouts\.)'
+    element: '(?i)(zur statistik.*)'
     direction: DOWN

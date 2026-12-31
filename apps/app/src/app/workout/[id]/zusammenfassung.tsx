@@ -9,12 +9,13 @@ import type { CommunityWorkout, Feedback, Visibility, WorkoutDetail } from '@gt/
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, errorText, network } from '../../../lib/api.ts';
 import { metricsByType } from '../../../lib/master-data.ts';
 import { CardList, ListRow } from '../../../ui/Card.tsx';
 import { Button, Loading, Screen, Section } from '../../../ui/components.tsx';
 import { ConfirmPanel, Notice } from '../../../ui/feedback.tsx';
-import { color, size, space, stroke, type } from '../../../ui/theme.ts';
+import { color, layout, size, space, stroke, type } from '../../../ui/theme.ts';
 import type { MetricsByType } from '../../../workout/draft.ts';
 import { ShareSheet } from '../../../share/ShareSheet.tsx';
 import { FeedbackList } from '../../../trainer/FeedbackList.tsx';
@@ -36,6 +37,7 @@ export default function SummaryScreen() {
   // undefined: lädt noch, null: keine Zeile.
   const [visibility, setVisibility] = useState<Visibility | null | undefined>(undefined);
   const [choosing, setChoosing] = useState(false);
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     const cached = finishedResult(id);
@@ -72,15 +74,25 @@ export default function SummaryScreen() {
     return <Screen>{error === '' ? <Loading /> : <Notice kind="error">{error}</Notice>}</Screen>;
   }
 
-  return (
+  // Eben beendet: unten ein fester Abschluss und kein Weg zurück ins Workout.
+  const fresh = finishedResult(id) !== undefined;
+  const home = () => {
+    router.replace('/');
+  };
+
+  const page = (
     <Screen>
       <Stack.Screen
-        options={{ title: 'Zusammenfassung', ...(workout === null ? {} : PLAIN_HEADER_TITLE) }}
+        options={{
+          title: 'Zusammenfassung',
+          ...PLAIN_HEADER_TITLE,
+          ...(fresh ? { headerBackVisible: false, gestureEnabled: false } : {}),
+        }}
       />
       <WorkoutReport
         workout={workout}
         byType={byType}
-        label={finishedResult(id) === undefined ? 'Workout' : 'Workout geschafft'}
+        label={fresh ? 'Workout geschafft' : 'Workout'}
         milestones={milestones}
       />
       {feedback.length > 0 && (
@@ -130,13 +142,7 @@ export default function SummaryScreen() {
           setSharing(true);
         }}
       />
-      <Button
-        label="Zur Startseite"
-        stretch
-        onPress={() => {
-          router.replace('/');
-        }}
-      />
+      {!fresh && <Button label="Zur Startseite" stretch onPress={home} />}
       <ShareSheet
         workout={workout}
         byType={byType}
@@ -180,9 +186,24 @@ export default function SummaryScreen() {
       {error !== '' && <Notice kind="error">{error}</Notice>}
     </Screen>
   );
+
+  if (!fresh) return page;
+  return (
+    <View style={styles.fill}>
+      {page}
+      <View style={[styles.footer, { paddingBottom: space[4] + insets.bottom }]}>
+        <View style={styles.footerColumn}>
+          <Button label="Fertig" stretch onPress={home} />
+        </View>
+      </View>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1, backgroundColor: color.background },
+  footer: { paddingTop: space[4], paddingHorizontal: space[4], alignItems: 'center' },
+  footerColumn: { width: '100%', maxWidth: layout.appColumnForm },
   change: { ...type.bodySmallStrong, color: color.accent, textDecorationLine: 'underline' },
   meta: { ...type.caption, color: color.textMuted },
   delete: { marginTop: space[4] },

@@ -183,14 +183,10 @@ test('Store-Screenshots', async ({ browser }, info) => {
   await expect(visible(page.getByText('Beine', { exact: false }))).toBeVisible();
   await shot(page, '7-routinen');
 
-  // Monatsvergleich in der Statistik (#144).
+  // Monatskalender mit Summen und Einheiten.
   // Der volle Vormonat statt des laufenden, der am Monatsanfang fast leer ist.
-  await page.goto('statistik');
+  await page.goto('verlauf');
   await visible(page.getByRole('button', { name: 'Vorheriger Monat' })).click();
-  const overview = visible(page.getByText('Monatsüberblick', { exact: true }));
-  await expect(overview).toBeVisible();
-  await overview.evaluate((element) => {
-    element.scrollIntoView({ block: 'start' });
-  });
+  await expect(visible(page.getByRole('link', { name: 'Zur Statistik' }))).toBeVisible();
   await shot(page, '8-monatsueberblick');
 });

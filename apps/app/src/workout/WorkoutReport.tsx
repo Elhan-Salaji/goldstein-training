@@ -5,12 +5,13 @@
  */
 import type { WorkoutDetail } from '@gt/contracts';
 import { StyleSheet, Text, View } from 'react-native';
-import { berlinDay, countLabel, formatKg, formatLongDay, formatMinutes } from '../lib/format.ts';
+import { berlinDay, countLabel, formatKg, formatLongDay } from '../lib/format.ts';
+import { formatHours } from '../stats/overview.ts';
 import { formatRecordValue, RECORD_LABELS } from '../lib/records.ts';
 import { Card, CardList, ListRow, StatTile, StatTiles, keepUnits } from '../ui/Card.tsx';
 import { Label, Section } from '../ui/components.tsx';
 import { Icon } from '../ui/icons.tsx';
-import { color, radius, space, type } from '../ui/theme.ts';
+import { color, space, type } from '../ui/theme.ts';
 import { longTextProps, longTextStyle } from '../ui/long-text.ts';
 import { formatPrevious, fromDetail, liveVolume, type MetricsByType } from './draft.ts';
 
@@ -19,6 +20,12 @@ export interface Milestone {
   name: string;
   description: string;
 }
+
+/** „5 h 41 min“, ohne Ende ein Strich. */
+const duration = (workout: WorkoutDetail): string =>
+  workout.endedAt === null
+    ? '–'
+    : formatHours((Date.parse(workout.endedAt) - Date.parse(workout.startedAt)) / 1000);
 
 export function WorkoutReport({
   workout,
@@ -53,7 +60,7 @@ export function WorkoutReport({
       </View>
 
       <StatTiles>
-        <StatTile label="Dauer" value={formatMinutes(workout.startedAt, workout.endedAt) || '–'} />
+        <StatTile label="Dauer" value={duration(workout)} />
         <StatTile label="Volumen" value={formatKg(volume)} />
         <StatTile label="Sätze" value={String(completed)} />
         <StatTile label="Rekorde" value={String(workout.records.length)} />
@@ -80,15 +87,20 @@ export function WorkoutReport({
       {workout.records.length > 0 && (
         <Section title="Neue Rekorde">
           <Card>
-            {workout.records.map((record) => (
-              <View key={`${record.exerciseId}-${record.type}`} style={styles.record}>
+            {/* Je Übung der Name einmal, darunter ihre Rekorde. */}
+            {[...new Set(workout.records.map((record) => record.exerciseId))].map((exerciseId) => (
+              <View key={exerciseId} style={styles.record}>
                 <Icon name="trophy" color={color.accent} size={24} strokeWidth={1.6} />
                 <View style={styles.recordText}>
-                  <Text style={styles.strong}>{names.get(record.exerciseId) ?? ''}</Text>
-                  <Text style={styles.body}>
-                    {RECORD_LABELS[record.type]}:{' '}
-                    {keepUnits(formatRecordValue(record.type, record.value))}
-                  </Text>
+                  <Text style={styles.strong}>{names.get(exerciseId) ?? ''}</Text>
+                  {workout.records
+                    .filter((record) => record.exerciseId === exerciseId)
+                    .map((record) => (
+                      <Text key={record.type} style={styles.body}>
+                        {RECORD_LABELS[record.type]} ·{' '}
+                        {keepUnits(formatRecordValue(record.type, record.value))}
+                      </Text>
+                    ))}
                 </View>
               </View>
             ))}
@@ -133,13 +145,6 @@ const styles = StyleSheet.create({
   meta: { ...type.bodySmall, color: color.textMuted },
   body: { ...type.bodySmall, color: color.textSecondary },
   strong: { ...type.bodyStrong, color: color.textPrimary },
-  record: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-    padding: space[3],
-    backgroundColor: color.accentSurface,
-    borderRadius: radius.sm,
-  },
+  record: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
   recordText: { flex: 1, gap: space[1] },
 });

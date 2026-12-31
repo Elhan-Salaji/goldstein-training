@@ -93,7 +93,8 @@ export function ExerciseBlock(props: ExerciseBlockProps) {
   const shown = metrics.filter((metric) => metric.required);
   const best = bests === undefined ? undefined : headline(bests);
   // Schmal steht „Letztes Mal“ unter der Zeile, sonst werden die Zahlenfelder zu eng.
-  const narrow = useWindowDimensions().width < layout.narrow;
+  const { width, fontScale } = useWindowDimensions();
+  const narrow = width < layout.narrow;
   const legend = setLegend(exercise.sets);
 
   const sheet = (
@@ -191,7 +192,11 @@ export function ExerciseBlock(props: ExerciseBlockProps) {
 
       <View style={[styles.row, narrow && styles.rowNarrow, styles.columns]}>
         <Text style={[styles.colSet, styles.columnLabel]}>Satz</Text>
-        {!narrow && <Text style={[styles.colPrevious, styles.columnLabel]}>Letztes Mal</Text>}
+        {!narrow && (
+          <Text style={[styles.colPrevious, styles.columnLabel]}>
+            {fontScale >= 1.3 ? 'Zuletzt' : 'Letztes Mal'}
+          </Text>
+        )}
         {shown.map((metric) => (
           <Text key={metric.key} style={[styles.colInput, styles.columnLabel, styles.center]}>
             {metricLabel(metric)}

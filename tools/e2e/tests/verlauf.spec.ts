@@ -8,7 +8,7 @@ const berlinMonth = (date: Date) =>
     month: '2-digit',
   }).format(date);
 
-test('Monatsüberblick bleibt beim gewählten Monat, auch wenn eine alte Antwort spät kommt (#165)', async ({
+test('Verlauf bleibt beim gewählten Monat, auch wenn eine alte Antwort spät kommt (#165)', async ({
   page,
 }) => {
   const errors = collectErrors(page);
@@ -58,25 +58,16 @@ test('Monatsüberblick bleibt beim gewählten Monat, auch wenn eine alte Antwort
   const late = page.waitForResponse((response) =>
     response.url().includes(`/stats/month?month=${current}`),
   );
-  await page.goto('statistik');
+  // Im Verlauf: eine Zeile Summen und darunter nur die Einheiten des gewählten Monats.
+  await page.goto('verlauf');
   await visible(page.getByRole('button', { name: 'Vorheriger Monat' })).click();
-  // Zeitraum-Summe und Monatsvergleich zeigen beide die 600 kg.
-  const volume = page.getByText('600 kg', { exact: true }).locator('visible=true');
-  await expect(volume).toHaveCount(2);
+  const line = visible(page.getByText(/1 Workout · .*600.kg · 1 Satz/));
+  await expect(line).toBeVisible();
 
   // Jetzt kommt die späte Antwort. Sie darf den Vormonat nicht mehr ersetzen.
   await late;
   await page.waitForTimeout(500);
-  await expect(volume).toHaveCount(2);
-  await expect(
-    visible(page.getByText('In diesem Monat gibt es noch keine abgeschlossenen Workouts.')),
-  ).toHaveCount(0);
-
-  // Im Verlauf: eine Zeile Summen und darunter nur die Einheiten des gewählten Monats.
-  await page.goto('verlauf');
-  await expect(visible(page.getByText(/In diesem Monat gibt es noch keine/))).toBeVisible();
-  await visible(page.getByRole('button', { name: 'Vorheriger Monat' })).click();
-  await expect(visible(page.getByText(/1 Workout · .*600.kg · 1 Satz/))).toBeVisible();
+  await expect(line).toBeVisible();
   await expect(visible(page.getByRole('link', { name: /Rücken/ }))).toBeVisible();
   await visible(page.getByRole('link', { name: 'Zur Statistik' })).click();
   await expect(page).toHaveURL(/statistik$/);

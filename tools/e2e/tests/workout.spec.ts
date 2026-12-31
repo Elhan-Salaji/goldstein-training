@@ -51,7 +51,7 @@ test('Workout loggen: leer starten, Übung hinzufügen, Sätze abhaken, abschlie
 
   // Die Zeile zur Sichtbarkeit lädt nach und schiebt die Buttons darunter nach unten.
   await expect(visible(page.getByRole('button', { name: 'Sichtbarkeit ändern' }))).toBeVisible();
-  await visible(page.getByRole('button', { name: 'Zur Startseite' })).click();
+  await visible(page.getByRole('button', { name: 'Fertig' })).click();
   await expect(visible(page.getByText('Neuer Rekord', { exact: false }))).toBeVisible();
   expect(errors).toEqual([]);
 });

@@ -23,6 +23,7 @@ import {
   type ScrollViewInstance,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
   type ViewInstance,
 } from 'react-native';
@@ -80,6 +81,9 @@ import { AlreadyFinished, ChangedElsewhere, saverFor } from '../../../workout/sa
 import { useNow } from '../../../workout/useNow.ts';
 
 const SAVE_DELAY_MS = 700;
+// Bis dahin gelten Höhen nach einem Haken oder beim Öffnen als noch nicht fest.
+const SETTLE_MS = 600;
+const TIGHT_FOOTER_SCALE = 1.6;
 
 const FINISHED =
   'Dieses Workout wurde schon beendet. Deine letzten Änderungen wurden nicht übernommen.';
@@ -115,6 +119,9 @@ export default function WorkoutScreen() {
   // Zählt die abgehakten Sätze dieser Ansicht; danach rollt der nächste ins Bild.
   const [advance, setAdvance] = useState(0);
   const reducedMotion = useReducedMotion();
+  const { fontScale } = useWindowDimensions();
+  // Große Schrift: Die Fußleiste spart Höhe für die aktive Zeile.
+  const tight = fontScale >= TIGHT_FOOTER_SCALE;
   const trigger = useReturnFocus(confirmDiscard);
   const [finishing, setFinishing] = useState(false);
   const [confirmFinish, setConfirmFinish] = useState(false);
@@ -292,21 +299,32 @@ export default function WorkoutScreen() {
     };
   }, [save, saver]);
 
-  useEffect(() => {
-    // Nicht im Browser: Dort rutschte sonst das per Tastatur abgehakte Kästchen aus dem Bild.
-    if (advance === 0 || Platform.OS === 'web') return;
-    // Erst nach dem Rendern steht die neue aktive Zeile fest.
-    const frame = requestAnimationFrame(() => {
-      const view = column.current;
-      if (view === null) return;
-      currentRow.current?.measureLayout(view, (_x, y) => {
-        scroll.current?.scrollTo({ y: Math.max(0, y - space[7]), animated: !reducedMotion });
-      });
+  // Die aktive Satzzeile ins Bild: nach jedem Haken, beim Öffnen und bei anderer Schriftgröße.
+  // Nicht im Browser: Dort rutschte sonst das per Tastatur abgehakte Kästchen aus dem Bild.
+  const settling = useRef(false);
+  const showCurrent = useCallback(() => {
+    const view = column.current;
+    if (!settling.current || view === null) return;
+    currentRow.current?.measureLayout(view, (_x, y) => {
+      // y zählt ab der Spalte, davor liegt der Innenabstand space[4] der Liste.
+      scroll.current?.scrollTo({ y: Math.max(0, y), animated: !reducedMotion });
     });
+  }, [reducedMotion]);
+  const loaded = draft !== null;
+  useEffect(() => {
+    if (!loaded || Platform.OS === 'web') return;
+    // Kurz offen halten: Pausenleiste, Fußzeile und Schrift ändern die Höhen noch.
+    settling.current = true;
+    const first = setTimeout(showCurrent, 50);
+    const last = setTimeout(() => {
+      showCurrent();
+      settling.current = false;
+    }, SETTLE_MS);
     return () => {
-      cancelAnimationFrame(frame);
+      clearTimeout(first);
+      clearTimeout(last);
     };
-  }, [advance, reducedMotion]);
+  }, [advance, fontScale, loaded, showCurrent]);
 
   // Nach dem Tippen kurz warten, dann speichern.
   useEffect(() => {
@@ -650,7 +668,8 @@ export default function WorkoutScreen() {
             formatClock(elapsed),
             volume > 0 ? formatKg(volume) : '',
             total > 0
-              ? `Übung ${String(Math.min(total, (position?.exercise ?? total - 1) + 1))} von ${String(total)}`
+              ? // Geschützt, damit „2 von 3“ nicht umbricht.
+                `Übung ${String(Math.min(total, (position?.exercise ?? total - 1) + 1))}\u00a0von\u00a0${String(total)}`
               : '',
           ]
             .filter((part) => part !== '')
@@ -671,6 +690,12 @@ export default function WorkoutScreen() {
         // Die Rückfrage steht am Listenende: ganz ins Bild rollen.
         onContentSizeChange={() => {
           if (confirmDiscard) scroll.current?.scrollToEnd();
+          else showCurrent();
+        }}
+        onLayout={showCurrent}
+        // Wer selbst rollt, wird nicht zurückgeholt.
+        onScrollBeginDrag={() => {
+          settling.current = false;
         }}
         keyboardShouldPersistTaps="handled"
         style={[{ flex: 1 }, finishing && styles.locked]}
@@ -807,7 +832,7 @@ export default function WorkoutScreen() {
               currentExercise !== undefined && (
                 <>
                   <Button
-                    label={`Satz ${setLabel(currentExercise.sets, position.set)} abhaken · Pause ${restLabel}`}
+                    label={`Satz ${setLabel(currentExercise.sets, position.set)} abhaken${tight ? '\n' : ' · '}Pause ${restLabel}`}
                     accessibilityLabel={`Satz ${setLabel(currentExercise.sets, position.set)} abhaken · Pause ${restLabel}, ${currentExercise.name}`}
                     stretch
                     // Nicht abhaken, während das Entfernen dieser Übung abgefragt wird.
@@ -816,19 +841,21 @@ export default function WorkoutScreen() {
                       toggle(position.exercise, position.set, true);
                     }}
                   />
-                  <Text style={[styles.meta, styles.next]}>
-                    {nextExercise === undefined
-                      ? `${currentExercise.name}: noch ${formatNumber(
-                          currentExercise.sets.filter((set) => !set.completed).length,
-                          0,
-                        )} offen`
-                      : `Als Nächstes: ${nextExercise.name}${
-                          nextExercise.supersetGroup !== null &&
-                          nextExercise.supersetGroup === currentExercise.supersetGroup
-                            ? ' (Supersatz)'
-                            : ''
-                        }`}
-                  </Text>
+                  {!tight && (
+                    <Text style={[styles.meta, styles.next]}>
+                      {nextExercise === undefined
+                        ? `${currentExercise.name}: noch ${formatNumber(
+                            currentExercise.sets.filter((set) => !set.completed).length,
+                            0,
+                          )} offen`
+                        : `Als Nächstes: ${nextExercise.name}${
+                            nextExercise.supersetGroup !== null &&
+                            nextExercise.supersetGroup === currentExercise.supersetGroup
+                              ? ' (Supersatz)'
+                              : ''
+                          }`}
+                    </Text>
+                  )}
                 </>
               )
             )}

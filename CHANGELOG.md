@@ -15,7 +15,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 - App: Kopfzeilen überall gleich, zurück führt ein Pfeil; der Start zeigt den zugeordneten Trainer und bei widersprüchlichen Daten eine Meldung statt leerer Blöcke (#322)
 - App: Im Workout wählt ein Chip die Satzart, der Fortschritt zählt Sätze, und nach jedem Haken rückt der nächste Satz ins Bild (#322)
-- App: Der Verlauf zeigt Kalender, Summen und Einheiten des gewählten Monats; der Monatsvergleich steht jetzt in der Statistik (#322)
+- App: Der Verlauf zeigt Kalender, Summen und Einheiten des gewählten Monats; den Vergleich zum Vormonat sehen nur noch Trainer bei ihren Kunden (#322)
 - App: Vor der Anfrage an einen Trainer steht, dass Name und E-Mail-Adresse ab dann gegenseitig sichtbar sind, mit Link zur Datenschutzerklärung; der Trainer liest vor dem Annehmen, was er sieht (#311)
 - App: Konten mit Zwei-Faktor-Anmeldung kommen auch auf iOS und Android hinein; ein zweiter Schritt nimmt den Code aus der Authenticator-App oder einen Ersatzcode an (#286)
 - API: Ein beendetes Workout wird durch verspätetes Speichern nicht wieder geöffnet (409, im Sync `conflict`); Korrekturen mit Ende gehen weiter (#291)
