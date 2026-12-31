@@ -150,6 +150,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Behoben
 
+- Web-App: Zeilen, Feed-Karten und Personen, die zu einer anderen Seite führen, sind jetzt echte Links: per Tastatur bedienbar (WCAG 2.1.1) und in neuem Tab zu öffnen (#308)
 - App: Ein beendetes Workout wird durch verspätetes Speichern nicht mehr geöffnet; während „Fertig“ sind Eingaben gesperrt (#275)
 - App: „Workout minimieren“ bleibt bei Speicherfehler auf der Seite; im Web übersteht Ungespeichertes das Neuladen und wird nachgesendet (#275)
 - App: Nach einem gescheiterten Speichern prüft die App den Serverstand: Ein beendetes oder anderswo geändertes Workout wird nicht überschrieben, „Verwerfen“ löscht kein beendetes, und eine Meldung sagt, was nicht übernommen wurde (#275)
