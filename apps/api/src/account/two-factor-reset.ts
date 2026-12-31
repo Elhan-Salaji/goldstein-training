@@ -4,7 +4,7 @@
  * (scripts/zwei-faktor-ruecksetzen.ts), die API bindet das nicht ein. Braucht
  * die Verbindung als Rolle migrator.
  */
-import { and, count, eq, ne, sql } from 'drizzle-orm';
+import { and, count, eq, isNotNull, ne, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import {
   account,
@@ -18,6 +18,14 @@ import {
 import { greeting, type MailMessage } from '../mail.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const isAccountId = (value: string): boolean => UUID.test(value);
+
+/**
+ * So lange laufen Anmeldung und Passwortänderung höchstens noch nach, auch mit
+ * der Abfrage bei Have I Been Pwned.
+ */
+export const SETTLE_MS = 5000;
 
 export interface AccountState {
   id: string;
@@ -77,13 +85,14 @@ export async function findAccount(
  * Alles oder nichts. Das Passwort fällt mit weg: Better Auth lehnt ein Konto
  * ohne Hash wie ein falsches Passwort ab, und „Passwort vergessen“ setzt ein
  * neues. Wer das alte Passwort kennt, kommt so nicht an die neue Einrichtung.
+ * Gibt die entzogenen Rollen zurück.
  */
 export async function resetTwoFactor(
   db: Database,
   userId: string,
   record: ResetRecord,
-): Promise<void> {
-  await db.transaction(async (tx) => {
+): Promise<string[]> {
+  return db.transaction(async (tx) => {
     // Sync-Sperre des Nutzers vor allen Zeilen (ADR 0008).
     await tx.execute(sql`select pg_advisory_xact_lock(app.sync_lock_key(${userId}::uuid))`);
     const revoked = await tx
@@ -119,14 +128,50 @@ export async function resetTwoFactor(
         entzogen: revoked.map((row) => row.role).sort(),
       },
     });
+    return revoked.map((row) => row.role).sort();
   });
 }
 
-export function resetNotice(state: AccountState, replyTo: string): MailMessage {
+/**
+ * Eine Anfrage, die beim Zurücksetzen schon lief, kann danach noch eine Sitzung
+ * oder ein Passwort schreiben. Nach SETTLE_MS aufrufen, entfernt beides.
+ */
+export async function removeLateWrites(
+  db: Database,
+  userId: string,
+): Promise<{ sessions: number; password: boolean }> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(app.sync_lock_key(${userId}::uuid))`);
+    const sessions = await tx
+      .delete(session)
+      .where(eq(session.userId, userId))
+      .returning({ id: session.id });
+    const passwords = await tx
+      .update(account)
+      .set({ password: null, updatedAt: sql`now()` })
+      .where(
+        and(
+          eq(account.userId, userId),
+          eq(account.providerId, 'credential'),
+          isNotNull(account.password),
+        ),
+      )
+      .returning({ id: account.id });
+    return { sessions: sessions.length, password: passwords.length > 0 };
+  });
+}
+
+export function resetNotice(
+  state: AccountState,
+  replyTo: string,
+  revoked: readonly string[],
+): MailMessage {
+  const roles =
+    revoked.length === 0 ? '' : ' Trainer- und Adminrechte bekommst du erst danach zurück.';
   return {
     to: state.email,
     replyTo,
     subject: 'Deine Anmeldung wurde zurückgesetzt',
-    text: `${greeting(state.emailVerified ? state.name : '')}\n\ndie Anmeldung zu deinem Konto bei Goldstein Training wurde zurückgesetzt. Setze vor der nächsten Anmeldung über „Passwort vergessen“ ein neues Passwort.\n\nWarst du das nicht, antworte sofort auf diese E-Mail.\n\nGoldstein Personal Training`,
+    text: `${greeting(state.emailVerified ? state.name : '')}\n\ndie Zwei-Faktor-Anmeldung deines Kontos bei Goldstein Training wurde zurückgesetzt. Dein bisheriges Passwort gilt nicht mehr. Setze über „Passwort vergessen“ ein neues und richte Zwei-Faktor danach neu ein.${roles}\n\nWarst du das nicht, antworte sofort auf diese E-Mail.\n\nGoldstein Personal Training`,
   };
 }

@@ -3,7 +3,12 @@ import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { findAccount, resetTwoFactor } from '../../src/account/two-factor-reset.ts';
+import {
+  findAccount,
+  removeLateWrites,
+  resetNotice,
+  resetTwoFactor,
+} from '../../src/account/two-factor-reset.ts';
 import { buildApp } from '../../src/app.ts';
 import { createAuth } from '../../src/auth/auth.ts';
 import { MemoryMailer } from '../../src/mail.ts';
@@ -25,7 +30,8 @@ describe.skipIf(!hasDatabase)('Zwei-Faktor zurücksetzen (#309)', () => {
 
   beforeAll(async () => {
     t = await createTestDatabase();
-    const config = testConfig();
+    // Die Tests zusammen brauchen mehr Anfragen, als eine Minute sonst erlaubt.
+    const config = testConfig({ RATE_LIMIT_PER_MINUTE: '1000' });
     const auth = createAuth({
       config,
       db: t.auth.db,
@@ -91,16 +97,26 @@ describe.skipIf(!hasDatabase)('Zwei-Faktor zurücksetzen (#309)', () => {
     return rows[0];
   };
 
-  const script = async (args: string[], env: Record<string, string> = {}) => {
+  const script = async (
+    args: string[],
+    env: Record<string, string> = {},
+    afterReset?: () => Promise<unknown>,
+  ) => {
     const child = spawn(process.execPath, ['scripts/zwei-faktor-ruecksetzen.ts', ...args], {
       cwd: fileURLToPath(new URL('../..', import.meta.url)),
       env: { DATABASE_ADMIN_URL: adminUrl, MIGRATOR_PASSWORD: 'im-test-ohne-bedeutung', ...env },
       timeout: 30_000,
     });
     let output = '';
-    child.stdout.on('data', (chunk: Buffer) => (output += chunk.toString()));
+    let during: Promise<unknown> | undefined;
+    child.stdout.on('data', (chunk: Buffer) => {
+      output += chunk.toString();
+      // Während das Skript auf Nachzügler wartet.
+      if (output.includes('Zurückgesetzt.')) during ??= afterReset?.();
+    });
     child.stderr.on('data', (chunk: Buffer) => (output += chunk.toString()));
     const [status] = (await once(child, 'close')) as [number];
+    await during;
     return { status, output };
   };
   const mailEnv = (url: string) => ({
@@ -211,7 +227,7 @@ describe.skipIf(!hasDatabase)('Zwei-Faktor zurücksetzen (#309)', () => {
   it('wartet auf die Sync-Sperre, bevor es Zeilen sperrt', async () => {
     const { id } = await person();
     const holder = await t.admin.connect();
-    let running: Promise<void> | undefined;
+    let running: Promise<string[]> | undefined;
     try {
       await holder.query('BEGIN');
       await holder.query('SELECT pg_advisory_xact_lock(app.sync_lock_key($1))', [id]);
@@ -279,6 +295,7 @@ describe.skipIf(!hasDatabase)('Zwei-Faktor zurücksetzen (#309)', () => {
       2,
     ],
     ['fehlender Prüfweg', (id: string) => run(id).slice(0, -2), 2],
+    ['Adresse beim Ausführen', (id: string) => ['a@example.org', ...run(id).slice(1)], 2],
   ])(
     'bricht ab, ohne etwas zu ändern: %s',
     async (_name, args, expected) => {
@@ -327,5 +344,124 @@ describe.skipIf(!hasDatabase)('Zwei-Faktor zurücksetzen (#309)', () => {
       await smtp.close();
     }
     expect(await state(id)).toMatchObject({ secrets: '0', logged: '1' });
+  }, 40_000);
+
+  /** Was eine Anfrage schreibt, die beim Zurücksetzen schon lief. */
+  const writeLate = async (id: string) => {
+    await t.admin.query(
+      `INSERT INTO session (user_id, token, expires_at)
+       VALUES ($1::uuid, 'spaet-' || $1::uuid::text, now() + interval '1 day')`,
+      [id],
+    );
+    await t.admin.query(`UPDATE account SET password = 'spaet' WHERE user_id = $1`, [id]);
+  };
+
+  it('entfernt, was eine laufende Anfrage noch geschrieben hat', async () => {
+    const { id } = await person();
+    await resetTwoFactor(t.migrator.db, id, RECORD);
+    expect(await removeLateWrites(t.migrator.db, id)).toEqual({ sessions: 0, password: false });
+    await writeLate(id);
+    expect(await removeLateWrites(t.migrator.db, id)).toEqual({ sessions: 1, password: true });
+    expect(await state(id)).toMatchObject({ sessions: '0', password: false });
+  });
+
+  it('wartet nach dem Ausführen auf Nachzügler und meldet sie', async () => {
+    const { id } = await person();
+    const smtp = await startSmtp('accept');
+    try {
+      const { status, output } = await script(run(id), mailEnv(smtp.url), () => writeLate(id));
+      expect(output).toContain('wieder entfernt: Sitzungen 1, Passwort ja');
+      expect(status).toBe(0);
+    } finally {
+      await smtp.close();
+    }
+    expect(await state(id)).toMatchObject({ sessions: '0', password: false });
+  }, 60_000);
+
+  it('verschickt die Mail auch, wenn die Nachprüfung scheitert, und sagt es', async () => {
+    const { id } = await person();
+    const smtp = await startSmtp('accept');
+    try {
+      const { status, output } = await script(run(id), mailEnv(smtp.url), () =>
+        t.admin.query(`
+          CREATE FUNCTION spaeter() RETURNS trigger LANGUAGE plpgsql AS
+            $$ BEGIN RAISE 'geheim@example.org'; END $$;
+          CREATE TRIGGER spaeter BEFORE DELETE ON session
+            FOR EACH STATEMENT EXECUTE FUNCTION spaeter();
+        `),
+      );
+      expect(output).toContain('noch einmal ausführen');
+      expect(output).toContain('Mail an den Nutzer verschickt');
+      expect(output).not.toContain('geheim');
+      expect(status).toBe(1);
+    } finally {
+      await smtp.close();
+      await t.admin.query('DROP TRIGGER spaeter ON session; DROP FUNCTION spaeter()');
+    }
+  }, 60_000);
+
+  it('nennt die Rechte in der Mail nur, wenn Rollen entzogen wurden', async () => {
+    const { id } = await person({ roles: ['trainer'] });
+    const found = await findAccount(t.migrator.db, id);
+    if (found === undefined) throw new Error('Konto fehlt');
+    const revoked = await resetTwoFactor(t.migrator.db, id, RECORD);
+    expect(revoked).toEqual(['trainer']);
+    const first =
+      'die Zwei-Faktor-Anmeldung deines Kontos bei Goldstein Training wurde zurückgesetzt. Dein bisheriges Passwort gilt nicht mehr. Setze über „Passwort vergessen“ ein neues und richte Zwei-Faktor danach neu ein.';
+    const rights = ' Trainer- und Adminrechte bekommst du erst danach zurück.';
+    expect(resetNotice(found, 'info@example.org', revoked).text).toContain(`${first}${rights}\n`);
+    expect(resetNotice(found, 'info@example.org', []).text).toContain(`${first}\n`);
+  });
+
+  it.each([
+    [
+      'ungültige Datenbank-Adresse',
+      { DATABASE_ADMIN_URL: 'postgres://x:geheim@[kaputt' },
+      'Code ERR_INVALID_URL',
+    ],
+    [
+      'Datenbank-Adresse ohne Host',
+      { DATABASE_ADMIN_URL: 'kaputt:geheim' },
+      'DATABASE_ADMIN_URL ist keine postgres-Adresse',
+    ],
+    ['ungültige SMTP-Adresse', { SMTP_URL: 'kaputt geheim' }, 'Code ERR_INVALID_URL'],
+    [
+      'Datenbank nicht erreichbar',
+      { DATABASE_ADMIN_URL: 'postgres://x:geheim@127.0.0.1:1/x' },
+      'Code ECONNREFUSED',
+    ],
+  ])(
+    'meldet nur Code oder kurzen Text: %s',
+    async (_name, env, message) => {
+      const { id } = await person();
+      const { status, output } = await script(run(id), {
+        ...mailEnv('smtp://127.0.0.1:1'),
+        ...env,
+      });
+      expect(status).toBe(1);
+      expect(output).toContain(message);
+      expect(output).not.toMatch(/geheim|\bat |input/);
+      expect(await state(id)).toMatchObject({ logged: '0' });
+    },
+    40_000,
+  );
+
+  it('gibt bei einem Fehler der Datenbank weder Werte noch Abfrage aus', async () => {
+    const { id } = await person();
+    await t.admin.query(`
+      CREATE FUNCTION stopp() RETURNS trigger LANGUAGE plpgsql AS
+        $$ BEGIN RAISE 'geheim@example.org'; END $$;
+      CREATE TRIGGER stopp BEFORE INSERT ON audit_log FOR EACH ROW EXECUTE FUNCTION stopp();
+    `);
+    try {
+      const { status, output } = await script(run(id), mailEnv('smtp://127.0.0.1:1'));
+      expect(status).toBe(1);
+      expect(output).toContain('Code P0001');
+      // Die Vorschau nennt das „Geheimnis“, deshalb auf den Wert aus der Meldung prüfen.
+      expect(output).not.toMatch(/geheim@example\.org|insert into|params/i);
+    } finally {
+      await t.admin.query('DROP TRIGGER stopp ON audit_log; DROP FUNCTION stopp()');
+    }
+    expect(await state(id)).toMatchObject({ logged: '0' });
   }, 40_000);
 });
