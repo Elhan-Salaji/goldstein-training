@@ -1,4 +1,5 @@
 /** Jeder Link der App muss sich mit der Tastatur bedienen lassen (WCAG 2.1.1). */
+import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { call, confirmedAccount, enableTwoFactor, grantRole, signIn, visible } from './helpers.ts';
@@ -179,11 +180,26 @@ test('Links per Tastatur: Bestätigungsseite', async ({ page }) => {
   await open(page, 'e-mail-bestaetigt', 'Zur Anmeldung', '/anmelden');
 });
 
+/** Alle Specs teilen sich die Datenbank; die Moderationstests erwarten keine übrige Trainerrolle. */
+let trainerEmail: string | undefined;
+test.afterEach(() => {
+  if (trainerEmail === undefined) return;
+  execFileSync(
+    'pnpm',
+    ['--silent', '--filter', '@gt/api', 'role', 'revoke', trainerEmail, 'trainer'],
+    {
+      stdio: 'pipe',
+    },
+  );
+  trainerEmail = undefined;
+});
+
 test('Links per Tastatur: Routine eines Kunden', async ({ browser }) => {
   test.setTimeout(150_000);
   const client = await confirmedAccount('Kim Kunde');
   const trainer = await confirmedAccount('Tara Trainerin');
   grantRole(trainer.email, 'trainer');
+  trainerEmail = trainer.email;
   const trainerPage = await (await browser.newContext()).newPage();
   await signIn(trainerPage, trainer);
   await expect(trainerPage).toHaveURL(/\/trainer\/zwei-faktor$/);
