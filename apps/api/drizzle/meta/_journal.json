@@ -281,6 +281,13 @@
       "when": 1798698901540,
       "tag": "0039_meldung_begruendung",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798703776442,
+      "tag": "0040_sperrabdruck",
+      "breakpoints": true
     }
   ]
 }
