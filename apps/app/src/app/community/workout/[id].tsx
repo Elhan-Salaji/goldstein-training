@@ -5,12 +5,13 @@
  */
 import { PLAIN_HEADER_TITLE } from '../../../ui/header-title.tsx';
 import type { Comment, CommunityWorkout, Visibility } from '@gt/contracts';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Link, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View, type ViewInstance } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View, type ViewInstance } from 'react-native';
 import { Avatar } from '../../../community/Avatar.tsx';
 import { REPORT_REASONS, VISIBILITY_OPTIONS, VISIBILITY_SHORT } from '../../../community/format.ts';
 import { LikeButton } from '../../../community/LikeButton.tsx';
+import { ReportNotice } from '../../../community/ReportNotice.tsx';
 import { ApiError, errorText, network } from '../../../lib/api.ts';
 import {
   countLabel,
@@ -26,11 +27,12 @@ import { Card, CardList, ListRow, StatTile, StatTiles } from '../../../ui/Card.t
 import { Button, Field, Loading, Screen, Section } from '../../../ui/components.tsx';
 import { SettledRows } from '../../../ui/SettledRows.tsx';
 import { IconButton } from '../../../ui/controls.tsx';
-import { moveFocus } from '../../../ui/a11y.ts';
-import { ConfirmPanel, EmptyState, LoadError, Notice } from '../../../ui/feedback.tsx';
+import { announce, moveFocus } from '../../../ui/a11y.ts';
+import { ConfirmPanel, EmptyState, LoadError } from '../../../ui/feedback.tsx';
 import { useConfirm } from '../../../ui/use-confirm.ts';
 import { Icon } from '../../../ui/icons.tsx';
-import { color, space, type } from '../../../ui/theme.ts';
+import { useReveal } from '../../../ui/reveal.ts';
+import { color, size, space, type } from '../../../ui/theme.ts';
 import { longTextProps, longTextStyle } from '../../../ui/long-text.ts';
 import { formatPrevious, type MetricsByType } from '../../../workout/draft.ts';
 
@@ -59,7 +61,22 @@ export default function CommunityWorkoutScreen() {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [allExercises, setAllExercises] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState('');
+  // Antwort auf eine Meldung, an der Stelle des Gemeldeten.
+  const [reported, setReported] = useState<{
+    targetId: string;
+    kind: 'success' | 'error';
+    text: string;
+  } | null>(null);
+  const [commentError, setCommentError] = useState('');
+  const reveal = useReveal();
+  const field = useRef<{ focus: () => void }>(null);
+  // Beim Senden ist der Button gesperrt, im Browser fällt der Fokus dabei auf die Seite.
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (busy || !refocus.current) return;
+    refocus.current = false;
+    if (Platform.OS === 'web') field.current?.focus();
+  }, [busy]);
   const [error, setError] = useState('');
   const [now] = useState(() => new Date());
   const confirm = useConfirm((comment: Comment) => comment.id);
@@ -69,21 +86,24 @@ export default function CommunityWorkoutScreen() {
     setComments(await network<Comment[]>('GET', `/workouts/${id}/comments`));
   }, [id]);
 
-  useEffect(() => {
-    Promise.all([
-      network<CommunityWorkout>('GET', `/community/workouts/${id}`),
-      metricsByType(),
-      loadComments(),
-    ])
-      .then(([found, types]) => {
-        setWorkout(found);
-        setByType(types);
-      })
-      .catch((caught: unknown) => {
-        if (caught instanceof ApiError && caught.status === 404) setWorkout(null);
-        else setError(errorText(caught));
-      });
-  }, [id, loadComments]);
+  // Bei jedem Fokus: Nach dem Blockieren im Profil darf nichts davon stehen bleiben.
+  useFocusEffect(
+    useCallback(() => {
+      Promise.all([
+        network<CommunityWorkout>('GET', `/community/workouts/${id}`),
+        metricsByType(),
+        loadComments(),
+      ])
+        .then(([found, types]) => {
+          setWorkout(found);
+          setByType(types);
+        })
+        .catch((caught: unknown) => {
+          if (caught instanceof ApiError && caught.status === 404) setWorkout(null);
+          else setError(errorText(caught));
+        });
+    }, [id, loadComments]),
+  );
 
   if (workout === undefined) {
     return <Screen>{error === '' ? <Loading /> : <LoadError message={error} />}</Screen>;
@@ -92,7 +112,7 @@ export default function CommunityWorkoutScreen() {
     return (
       <Screen>
         <Stack.Screen options={{ title: 'Workout' }} />
-        <EmptyState icon="community">Dieses Workout ist nicht (mehr) sichtbar.</EmptyState>
+        <GoneNotice />
       </Screen>
     );
   }
@@ -106,14 +126,22 @@ export default function CommunityWorkoutScreen() {
   const send = () => {
     if (draft.trim() === '') return;
     setBusy(true);
-    setError('');
+    setCommentError('');
     network<Comment>('POST', `/workouts/${id}/comments`, { body: draft })
       .then(async () => {
         setDraft('');
         await loadComments();
+        refocus.current = true;
+        announce('Kommentar gesendet.');
       })
       .catch((caught: unknown) => {
-        setError(errorText(caught));
+        // Die Meldung der API zum Feld, z. B. zu unzulässigen Wörtern.
+        const field =
+          caught instanceof ApiError
+            ? caught.fields.find((entry) => entry.field === 'body')
+            : undefined;
+        setCommentError(field?.message ?? errorText(caught));
+        reveal.request();
       })
       .finally(() => {
         setBusy(false);
@@ -121,13 +149,17 @@ export default function CommunityWorkoutScreen() {
   };
 
   const report = (targetType: 'workout' | 'comment', targetId: string, reason: string) => {
-    setError('');
+    setReported(null);
     network('POST', '/reports', { targetType, targetId, reason })
       .then(() => {
-        setNotice('Danke. Ein Admin sieht sich die Meldung an.');
+        setReported({
+          targetId,
+          kind: 'success',
+          text: 'Danke. Ein Admin sieht sich die Meldung an.',
+        });
       })
       .catch((caught: unknown) => {
-        setError(errorText(caught));
+        setReported({ targetId, kind: 'error', text: errorText(caught) });
       });
   };
 
@@ -190,7 +222,7 @@ export default function CommunityWorkoutScreen() {
           : 'Warum meldest du?';
 
   return (
-    <Screen>
+    <Screen reveal={reveal}>
       <Stack.Screen
         options={{
           title: 'Workout',
@@ -208,16 +240,16 @@ export default function CommunityWorkoutScreen() {
       />
       <CardList>
         <ListRow
-          role="link"
           accessibilityLabel={`Profil von ${workout.author.displayName}`}
           title={workout.author.displayName}
           meta={`${formatWhen(workout.startedAt, now)} · ${VISIBILITY_SHORT[workout.visibility]}`}
           leading={<Avatar name={workout.author.displayName} size={36} />}
-          onPress={() => {
-            router.push(`/community/person/${workout.author.userId}`);
-          }}
+          href={`/community/person/${workout.author.userId}`}
         />
       </CardList>
+      {reported?.targetId === workout.id && (
+        <ReportNotice kind={reported.kind} text={reported.text} />
+      )}
       <Text role="heading" aria-level={1} {...longTextProps} style={[styles.title, longTextStyle]}>
         {workout.name}
       </Text>
@@ -306,10 +338,25 @@ export default function CommunityWorkoutScreen() {
                 <View key={comment.id} style={styles.comment}>
                   <Avatar name={comment.author.displayName} size={30} />
                   <View style={styles.commentText}>
-                    <Text style={styles.meta}>
-                      <Text style={styles.strong}>{comment.author.displayName}</Text> ·{' '}
-                      {formatWhen(comment.createdAt, now)}
-                    </Text>
+                    <View style={styles.commentHead}>
+                      {comment.author.userId === me?.id ? (
+                        <Text style={styles.strong}>{comment.author.displayName}</Text>
+                      ) : (
+                        // Im Profil lässt sich die Person melden und blockieren.
+                        // Echter Link: im Browser auch mit der Tastatur bedienbar.
+                        <Link href={`/community/person/${comment.author.userId}`} asChild>
+                          <Pressable
+                            aria-label={`Profil von ${comment.author.displayName}`}
+                            style={styles.authorLink}
+                          >
+                            <Text style={[styles.strong, styles.underline]}>
+                              {comment.author.displayName}
+                            </Text>
+                          </Pressable>
+                        </Link>
+                      )}
+                      <Text style={styles.meta}>· {formatWhen(comment.createdAt, now)}</Text>
+                    </View>
                     <Text style={styles.body}>{comment.body}</Text>
                     {comment.hidden && (
                       <Text style={styles.meta}>Ausgeblendet. Nur du siehst diesen Kommentar.</Text>
@@ -341,6 +388,9 @@ export default function CommunityWorkoutScreen() {
                         />
                       )}
                     </View>
+                    {reported?.targetId === comment.id && (
+                      <ReportNotice kind={reported.kind} text={reported.text} />
+                    )}
                   </View>
                 </View>
               ))}
@@ -349,9 +399,14 @@ export default function CommunityWorkoutScreen() {
         </SettledRows>
         <Card style={styles.reply}>
           <Field
+            focusRef={field}
             label="Kommentar"
             value={draft}
-            onChangeText={setDraft}
+            onChangeText={(text) => {
+              setDraft(text);
+              setCommentError('');
+            }}
+            error={commentError === '' ? undefined : commentError}
             placeholder="Kommentar schreiben"
             maxLength={2000}
             multiline
@@ -360,7 +415,6 @@ export default function CommunityWorkoutScreen() {
         </Card>
       </Section>
       <LoadError message={error} />
-      {notice !== '' && <Notice kind="success">{notice}</Notice>}
       <ActionSheet
         title={sheetTitle}
         actions={sheetActions()}
@@ -369,6 +423,25 @@ export default function CommunityWorkoutScreen() {
         }}
       />
     </Screen>
+  );
+}
+
+/** Fokusziel, wenn man nach dem Blockieren hierher zurückkommt und nichts mehr da ist. */
+function GoneNotice() {
+  const box = useRef<ViewInstance>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return undefined;
+    const timer = setTimeout(() => {
+      moveFocus(box.current);
+    }, 100);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, []);
+  return (
+    <View ref={box} {...({ tabIndex: -1 } as object)}>
+      <EmptyState icon="community">Dieses Workout ist nicht (mehr) sichtbar.</EmptyState>
+    </View>
   );
 }
 
@@ -385,7 +458,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[4],
   },
   commentText: { flex: 1, gap: space[1] },
-  commentActions: { flexDirection: 'row', gap: space[2] },
+  commentActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  commentHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[1] },
+  authorLink: { minHeight: size.target, justifyContent: 'center' },
+  underline: { textDecorationLine: 'underline' },
   reply: { gap: space[3] },
   strong: { ...type.bodySmallStrong, color: color.textPrimary },
   meta: { ...type.bodySmall, color: color.textMuted },
