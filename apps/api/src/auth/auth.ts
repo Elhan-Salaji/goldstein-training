@@ -5,7 +5,7 @@
  * Nur diese Rolle sieht Sessions, Passwort-Hashes und 2FA-Geheimnisse.
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { createHmac } from 'node:crypto';
+import { createHmac, randomUUIDv7 } from 'node:crypto';
 import { NAME_MESSAGE, userNameSchema } from '@gt/contracts';
 import { betterAuth } from 'better-auth';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
@@ -16,6 +16,7 @@ import { twoFactor as twoFactorPlugin } from 'better-auth/plugins/two-factor';
 import { type Config, webAppUrl } from '../config.ts';
 import type { Database, Transaction } from '../db/client.ts';
 import { authLog, logError } from '../log.ts';
+import { isBlockedEmail, keepIfBanned } from '../account/banned-email.ts';
 import { createOutbox, type Outbox } from '../outbox.ts';
 import {
   account,
@@ -27,6 +28,7 @@ import {
   verification,
 } from '../db/schema/index.ts';
 import { greeting, MailError, type Mailer, type MailMessage } from '../mail.ts';
+import { bannedDeletion } from './banned-deletion.ts';
 import { createMailLimit, type MailKind } from './mail-limit.ts';
 import { hashPassword, verifyPassword } from './password.ts';
 
@@ -142,6 +144,25 @@ export function createAuth({
 
   const tracked = trackTransactions(db);
 
+  const isBanned = async (userId: string): Promise<boolean> => {
+    const result = await db.execute<{ banned: boolean }>(
+      sql`select app.is_banned(${userId}::uuid) as banned`,
+    );
+    return result.rows[0]?.banned === true;
+  };
+  const beforeDeletion = async (userId: string): Promise<void> => {
+    await accountCleanup?.before(userId);
+  };
+  const afterDeletion = async (u: { id: string; email: string; name: string }): Promise<void> => {
+    await accountCleanup?.after(u.id);
+    await audit('konto_geloescht', u.id);
+    await deliver({
+      to: u.email,
+      subject: 'Dein Konto wurde gelöscht',
+      text: `${greeting(u.name)}\n\ndein Konto bei Goldstein Training und alle Trainingsdaten wurden gelöscht. Wenn du das nicht warst, melde dich bitte unter info@goldsteinpt.de.\n\nGoldstein Personal Training`,
+    });
+  };
+
   return betterAuth({
     appName: 'Goldstein Training',
     baseURL: config.PUBLIC_API_URL,
@@ -186,6 +207,15 @@ export function createAuth({
           'passwort',
         ),
       onPasswordReset: ({ user: u }) => audit('passwort_zurueckgesetzt', u.id),
+      // Die erfundene ID bei vergebener Adresse sieht aus wie eine echte aus der
+      // Datenbank, sonst verrät ihre Form, dass nichts angelegt wurde.
+      customSyntheticUser: ({ coreFields, additionalFields }) => ({
+        ...coreFields,
+        // Feld des Zwei-Faktor-Plugins, ein neues Konto hat es auch.
+        twoFactorEnabled: false,
+        ...additionalFields,
+        id: randomUUIDv7(),
+      }),
       // Registrierung mit bekannter Adresse: gleiche Antwort wie bei neuer Adresse,
       // der Inhaber bekommt einen Hinweis statt einer zweiten Bestätigung.
       onExistingUserSignUp: ({ user: u }) =>
@@ -220,18 +250,8 @@ export function createAuth({
       // Nutzerdaten über ON DELETE CASCADE mit.
       deleteUser: {
         enabled: true,
-        beforeDelete: async (u) => {
-          await accountCleanup?.before(u.id);
-        },
-        afterDelete: async (u) => {
-          await accountCleanup?.after(u.id);
-          await audit('konto_geloescht', u.id);
-          await deliver({
-            to: u.email,
-            subject: 'Dein Konto wurde gelöscht',
-            text: `${greeting(u.name)}\n\ndein Konto bei Goldstein Training und alle Trainingsdaten wurden gelöscht. Wenn du das nicht warst, melde dich bitte unter info@goldsteinpt.de.\n\nGoldstein Personal Training`,
-          });
-        },
+        beforeDelete: (u) => beforeDeletion(u.id),
+        afterDelete: (u) => afterDeletion(u),
       },
     },
     session: {
@@ -248,6 +268,8 @@ export function createAuth({
       // Jede Registrierung schickt eine Mail an eine fremde oder eigene Adresse.
       customRules: {
         '/sign-up/email': { window: MINUTE, max: config.SIGN_UP_LIMIT_PER_MINUTE },
+        // Prüft ein Passwort ohne Sitzung, so streng wie die Registrierung.
+        '/delete-banned-user': { window: MINUTE, max: 5 },
       },
     },
     hooks: {
@@ -278,7 +300,19 @@ export function createAuth({
     },
     databaseHooks: {
       user: {
-        create: { after: (u) => audit('registrierung', u.id) },
+        create: {
+          // Adressen gelöschter gesperrter Konten (#295). Better Auth macht aus
+          // FORBIDDEN dieselbe Antwort wie bei einer schon vergebenen Adresse.
+          before: async (u) => {
+            // In der Transaktion der Registrierung: Eine zweite Verbindung aus dem
+            // Pool würde bei gleichzeitigen Registrierungen alle blockieren.
+            const connection = tracked.transaction() ?? db;
+            if (await isBlockedEmail(connection, config.BETTER_AUTH_SECRET, u.email)) {
+              throw new APIError('FORBIDDEN');
+            }
+          },
+          after: (u) => audit('registrierung', u.id),
+        },
         delete: {
           // Läuft in der Löschtransaktion, bevor Better Auth die erste Zeile
           // anfasst: erst die Sperren, dann die Zeilen (ADR 0019).
@@ -286,6 +320,7 @@ export function createAuth({
             const tx = tracked.transaction();
             if (tx === undefined) throw new Error('Kontolöschung ohne Transaktion');
             await tx.execute(sql`select app.lock_for_account_deletion(${u.id}::uuid)`);
+            await keepIfBanned(tx, config.BETTER_AUTH_SECRET, u);
           },
         },
       },
@@ -293,10 +328,7 @@ export function createAuth({
         create: {
           // Gesperrte Konten (#96) bekommen keine Sitzung. Laufende beendet die Sperre selbst.
           before: async (s) => {
-            const result = await db.execute<{ banned: boolean }>(
-              sql`select app.is_banned(${s.userId}::uuid) as banned`,
-            );
-            if (result.rows[0]?.banned === true) {
+            if (await isBanned(s.userId)) {
               throw APIError.from('FORBIDDEN', {
                 message: 'Dieses Konto ist gesperrt.',
                 code: 'BANNED_USER',
@@ -309,6 +341,7 @@ export function createAuth({
     },
     plugins: [
       twoFactorPlugin({ issuer: 'Goldstein Training' }),
+      bannedDeletion({ isBanned, before: beforeDeletion, after: afterDeletion }),
       // iOS und Android: Sitzungs-Token im Keychain/Keystore statt Cookie (ADR 0006).
       // Nur signierte Tokens, so wie sie die Anmeldung in set-auth-token liefert.
       bearer({ requireSignature: true }),

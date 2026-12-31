@@ -147,6 +147,15 @@ journalctl -u goldstein-sicherung -u goldstein-pruefung -n 50
 | Wiederherstellung probieren | `sicherung/pruefen.sh`                                                     |
 | Letzte Sicherungen          | `source sicherung/gemeinsam.sh && restic snapshots`                        |
 
+Ein gesperrtes Konto auf Anfrage löschen: Zusätzlich braucht das Skript den Schlüssel für den Abdruck der Adresse, sonst bricht es ab, ohne etwas zu löschen (bash, der Wert steht weder im Befehl noch in der Historie):
+
+```sh
+docker compose run --rm --env-from-file <(grep -E '^BETTER_AUTH_SECRET=' api.env) werkzeug \
+  node scripts/konto-loeschen.ts <Adresse> <Adresse>
+```
+
+Der Abdruck gilt ein Jahr. Nach einem Wechsel von `BETTER_AUTH_SECRET` passen vorhandene Abdrücke nicht mehr.
+
 Updates von Debian und Docker spielt der Server selbst ein und startet bei Bedarf um 04:30 neu. Die Container starten danach von allein. Sicherung um 03:15, Probe der Wiederherstellung am ersten Sonntag im Monat um 05:00. Schlägt eins davon fehl, kommt eine Mail an `ALARM_AN`.
 
 Ändert ein Deploy die Netze in `compose.yaml`, baut Compose das Netz neu und verbindet die Container ohne ihre Dienstnamen. Caddy findet `api` dann nicht mehr und antwortet mit 502. Abhilfe in `/srv/goldstein`: `docker compose up -d --force-recreate`.
