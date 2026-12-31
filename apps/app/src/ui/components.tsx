@@ -205,7 +205,8 @@ export function Button({
         <Pressable
           aria-label={name}
           testID={`button:${name}`}
-          style={[styles.buttonLink, stretch && styles.buttonStretch]}
+          // Slot nimmt kein Style-Array.
+          style={StyleSheet.flatten([styles.buttonLink, stretch && styles.buttonStretch])}
         >
           {(state) => (
             <View style={[appearance(state), styles.buttonLinkFill]}>{content(state)}</View>

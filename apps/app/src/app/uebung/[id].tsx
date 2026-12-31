@@ -472,8 +472,12 @@ function GuideTab({ exercise }: { exercise: ExerciseDetail }) {
             </Text>
           )}
           {licenseUrl !== null && (
-            <Link href={licenseUrl as Href} target="_blank" rel="noopener noreferrer" asChild>
-              <Pressable style={styles.linkTarget}>
+            <Link href={licenseUrl as Href} asChild>
+              {/* Bei asChild reicht Link `target` nicht an das <a> weiter, RNW nimmt `hrefAttrs`. */}
+              <Pressable
+                style={styles.linkTarget}
+                {...({ hrefAttrs: { target: '_blank', rel: 'noopener noreferrer' } } as object)}
+              >
                 <Text style={styles.link}>Lizenz ansehen</Text>
               </Pressable>
             </Link>

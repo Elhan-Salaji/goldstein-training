@@ -123,22 +123,6 @@ test('Links per Tastatur: Start, Profil, Verlauf, Community, Routinen', async ({
   await expect(link(page, /^Workout Zug von Kai öffnen/)).toBeVisible();
   await expect(page.locator('a a, a button, a [role="button"], [role="button"] a')).toHaveCount(0);
 
-  // Strg bzw. Cmd öffnet einen neuen Tab und lässt die Seite stehen.
-  for (const [start, name, path] of [
-    ['profil', /^Routinen/, '/routinen'],
-    ['community', /^Workout Zug von Kai öffnen/, `/community/workout/${theirWorkout}`],
-  ] as const) {
-    await page.goto(start);
-    const before = page.url();
-    const [tab] = await Promise.all([
-      page.context().waitForEvent('page', { timeout: 5000 }),
-      link(page, name).click({ modifiers: ['ControlOrMeta'] }),
-    ]);
-    await expect(tab).toHaveURL(new RegExp(`/app${path}$`));
-    await tab.close();
-    expect(page.url()).toBe(before);
-  }
-
   // Lizenz-Link: führt nach außen, in einen eigenen Tab. Eigene Übungen haben keine Lizenz.
   const license = 'https://creativecommons.org/licenses/by-sa/4.0/';
   await page
@@ -160,12 +144,35 @@ test('Links per Tastatur: Start, Profil, Verlauf, Community, Routinen', async ({
   const external = link(page, 'Lizenz ansehen');
   await external.waitFor();
   await expect.soft(external).toHaveAttribute('href', license, { timeout: 1000 });
+  await expect.soft(external).toHaveAttribute('target', '_blank', { timeout: 1000 });
   await tabTo(page, external);
   const popup = page.waitForEvent('popup', { timeout: 3000 }).catch(() => null);
   await page.keyboard.press('Enter');
   const opened = await popup;
   expect.soft(opened, 'Lizenz öffnet in neuem Tab').not.toBeNull();
   if (opened !== null) await expect.soft(opened).toHaveURL(license);
+
+  // Strg bzw. Cmd öffnet einen neuen Tab und lässt die Seite stehen.
+  for (const [start, name, path] of [
+    ['profil', /^Routinen/, '/routinen'],
+    ['community', /^Workout Zug von Kai öffnen/, `/community/workout/${theirWorkout}`],
+  ] as const) {
+    await page.goto(start);
+    const before = page.url();
+    const [tab] = await Promise.all([
+      page
+        .context()
+        .waitForEvent('page', { timeout: 5000 })
+        .catch(() => null),
+      link(page, name).click({ modifiers: ['ControlOrMeta'] }),
+    ]);
+    expect.soft(tab, `${path} in neuem Tab`).not.toBeNull();
+    if (tab !== null) {
+      await expect.soft(tab).toHaveURL(new RegExp(`/app${path}$`));
+      await tab.close();
+    }
+    expect.soft(page.url()).toBe(before);
+  }
 });
 
 test('Links per Tastatur: Bestätigungsseite', async ({ page }) => {

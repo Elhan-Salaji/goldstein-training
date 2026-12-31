@@ -20,7 +20,7 @@ export function LinkArea({
   /** Ersetzt für Screenreader den Inhalt. */
   label: string;
   /** Platz der Fläche in ihrer Umgebung und Form des Fokusrings. */
-  style?: StyleProp<ViewStyle>;
+  style?: ViewStyle;
   /** Anordnung des Inhalts, hier liegt auch die Hervorhebung beim Antippen. */
   contentStyle: StyleProp<ViewStyle>;
   children: ReactNode;
