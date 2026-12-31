@@ -57,12 +57,24 @@ test('Trainer und Kunde: Anfrage mit Freigabe, Zwei-Faktor, Feedback, Routine, B
   await expect(
     visible(clientPage.getByText(/^Ich gebe dem gewählten Trainer Einblick/)),
   ).toBeVisible();
+  await expect(
+    visible(clientPage.getByText(/^Schon ab der Anfrage seht ihr gegenseitig Name/)),
+  ).toBeVisible();
+  await expect(
+    visible(clientPage.getByRole('link', { name: 'Datenschutzerklärung' })),
+  ).toHaveAttribute('href', 'https://goldsteinpt.de/datenschutzerklarung/');
   await visible(clientPage.getByRole('button', { name: 'Anfragen und Daten freigeben' })).click();
   await expect(visible(clientPage.getByText('Angefragt', { exact: true }))).toBeVisible();
   await expect(visible(clientPage.getByRole('heading', { name: 'Tara Trainerin' }))).toBeVisible();
+  await expect(
+    visible(clientPage.getByText(/sieht dein Trainer deine Trainingsdaten\./)),
+  ).toBeVisible();
 
   // Trainerin nimmt an und öffnet den Kunden.
   await trainerPage.reload();
+  await expect(
+    visible(trainerPage.getByText(/^Nimmst du an, .* behandle sie vertraulich\./)),
+  ).toBeVisible();
   await visible(
     trainerPage.getByRole('button', { name: 'Anfrage von Kim Kunde annehmen' }),
   ).click();
