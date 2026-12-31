@@ -144,5 +144,15 @@ test('Melden mit Begründung, Zweitmeldung, zu lang; Filterhinweis nur beim Auto
   await expect(adminPage.locator('a[href*="/beleg"]')).toHaveCount(0);
   // SHOT:07-admin
 
+  // Keine offenen Meldungen zurücklassen: moderation.spec.ts erwartet eine leere Liste.
+  const open = await call<{ id: string; targetUser: { userId: string } | null }[]>(
+    adminPage,
+    'GET',
+    '/admin/reports?status=open',
+  );
+  for (const report of open.filter((entry) => entry.targetUser?.userId === userId)) {
+    await call(adminPage, 'POST', `/admin/reports/${report.id}/decision`, { decision: 'dismiss' });
+  }
+
   expect(errors).toEqual([]);
 });
