@@ -27,7 +27,7 @@ Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f, Sicherheit des Servers auch Art. 32
 - **Empfänger:** netcup
 - **Speicher im Browser:** keiner, die Website setzt keine Cookies und hat keinen Cookie-Banner
-- **Löschung:** Protokolle je Container höchstens 5 Dateien zu 10 MB, ältere Einträge werden überschrieben. Journal und Fehlversuche (`btmp`) nach 7, spätestens 8 Tagen; Auszug, `wtmp` und letzte Anmeldung spätestens nach 31 Tagen; `apt`/`dpkg` bis 12 Monate. Fristen gelten bei laufendem Server, Versäumtes wird nachgeholt. Einträge zu einem Sicherheitsvorfall: Export von Hand, verschlüsselt, bis zur Klärung
+- **Löschung:** Protokolle je Container höchstens 5 Dateien zu 10 MB, ältere Einträge werden überschrieben. Journal und Fehlversuche (`btmp`) nach 7, spätestens 8 Tagen; Auszug, `sudo`-Protokoll, `wtmp` und letzte Anmeldung spätestens nach 31 Tagen; `apt`/`dpkg` 12 monatliche Stände, rund 12 Monate, ohne neue Einträge länger. Fristen gelten bei laufendem Server, Versäumtes wird nachgeholt. Einträge zu einem Sicherheitsvorfall: Export von Hand, verschlüsselt, bis zur Klärung
 
 ### 2. Anfragen
 
@@ -42,11 +42,11 @@ Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde
 ### 3. Konto und Anmeldung in der App
 
 - **Zweck:** Konto führen, Anmeldung, Schutz vor Missbrauch
-- **Betroffene:** Nutzerinnen und Nutzer der App, Personen, deren E-Mail-Adresse jemand anderes bei der Registrierung angegeben hat
-- **Daten:** Name, E-Mail, Passwort-Hash, 2FA-Geheimnis (verschlüsselt), Ersatzcodes (verschlüsselt), Zähler falscher Codes, Sperrzeitpunkt, Sitzungen mit IP-Adresse und User-Agent, Rate-Limit-Zähler mit IP-Adresse, Zähler je Zieladresse gegen Mailflut (HMAC der E-Mail-Adresse, Art der Mail, Anzahl, Ende des Zeitfensters), Protokoll mit pseudonymisierter IP (HMAC). Programm-Protokoll der API: Zeitpunkt, Methode, Pfad, Status und bereinigte Fehler, ohne IP-Adresse; Pfade können interne Kennungen von Konten und Inhalten enthalten (pseudonym). Datenbankprotokoll: Zeitpunkt, Fehlercode und Meldung, keine Detailzeilen, Abfragen oder Parameter; einzelne Meldungen können einen ungültigen Eingabewert nennen
+- **Betroffene:** Nutzerinnen und Nutzer der App, Personen, deren E-Mail-Adresse jemand anderes bei der Registrierung angegeben hat, Personen, die für den Betreiber eine Zwei-Faktor-Rücksetzung prüfen oder ausführen
+- **Daten:** Name, E-Mail, Passwort-Hash, 2FA-Geheimnis (verschlüsselt), Ersatzcodes (verschlüsselt), Zähler falscher Codes, Sperrzeitpunkt, Sitzungen mit IP-Adresse und User-Agent, Rate-Limit-Zähler mit IP-Adresse, Zähler je Zieladresse gegen Mailflut (HMAC der E-Mail-Adresse, Art der Mail, Anzahl, Ende des Zeitfensters), Protokoll mit pseudonymisierter IP (HMAC), bei Rücksetzung der Zwei-Faktor-Anmeldung stattdessen Zeitpunkt, Konto-ID, Prüfweg (Rückruf oder persönlich), Namen der Beteiligten und entzogene Rollen, ohne Ausweiskopie und Telefonnummer. Programm-Protokoll der API: Zeitpunkt, Methode, Pfad, Status und bereinigte Fehler, ohne IP-Adresse; Pfade können interne Kennungen von Konten und Inhalten enthalten (pseudonym). Datenbankprotokoll: Zeitpunkt, Fehlercode und Meldung, keine Detailzeilen, Abfragen oder Parameter; einzelne Meldungen können einen ungültigen Eingabewert nennen
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b, Sicherheit lit. f und Art. 32
 - **Empfänger:** netcup (Server), Hostinger (Mailversand), Pwned Passwords von Have I Been Pwned (nur die ersten fünf Zeichen des SHA-1-Hashes, kein Personenbezug)
-- **Löschung:** Konto bei Kontolöschung sofort, nie bestätigte Konten nach 7 Tagen. Sitzungen einen Tag nach Ablauf, Rate-Limit nach einem Tag, Zähler je Zieladresse spätestens rund einen Tag nach Ablauf seines Zeitfensters von einer Stunde, auch nach Löschung des Kontos, Protokoll nach einem Jahr, auch nach Löschung des Kontos (mit interner Konto-ID) (`app.aufraeumen`, stündlich). Programm- und Datenbankprotokoll je Container höchstens 5 Dateien zu 10 MB, ältere Einträge werden überschrieben
+- **Löschung:** Konto bei Kontolöschung sofort, nie bestätigte Konten nach 7 Tagen. Sitzungen einen Tag nach Ablauf, Rate-Limit nach einem Tag, Zähler je Zieladresse spätestens rund einen Tag nach Ablauf seines Zeitfensters von einer Stunde, auch nach Löschung des Kontos, Protokoll nach einem Jahr, auch nach Löschung des Kontos (mit interner Konto-ID) (`app.aufraeumen`, stündlich). Anfragen zur Rücksetzung im Postfach nach Erledigung, von Hand. Programm- und Datenbankprotokoll je Container höchstens 5 Dateien zu 10 MB, ältere Einträge werden überschrieben
 
 ### 4. Trainingsdaten
 
