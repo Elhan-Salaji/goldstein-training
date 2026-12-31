@@ -13,6 +13,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- API: Admins bekommen bei der Anmeldung nur ihre eigenen Rollen; Übungssuche, Detail, Favorit und Statistik geben keine eigenen Übungen anderer mehr aus (#326)
 - API: Konten lassen sich auch dann löschen, wenn andere eigene Übungen der Person benutzen, etwa Kunden die eines Trainers (bisher Fehler 500); Name und Typ bleiben für diese erhalten, die CSV nennt sie (#288)
 - App: Vor der Anfrage an einen Trainer steht, dass Name und E-Mail-Adresse ab dann gegenseitig sichtbar sind, mit Link zur Datenschutzerklärung; der Trainer liest vor dem Annehmen, was er sieht (#311)
 - App: Konten mit Zwei-Faktor-Anmeldung kommen auch auf iOS und Android hinein; ein zweiter Schritt nimmt den Code aus der Authenticator-App oder einen Ersatzcode an (#286)
@@ -66,6 +67,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- Server: Alarm per Mail, wenn der Protokoll-Lauf ausbleibt, das Aufräumen der API scheitert oder Mails verworfen werden; `sudo.log` wird auch ohne logrotate gedreht (#314)
+- API: Betreiber-Skript `zwei-faktor-ruecksetzen` für Konten ohne Authenticator und Ersatzcodes, mit Runbook (#309)
 - Server: Caddy kann Website, Staging und die Web-App unter `/app` ausliefern, mit den Regeln der `.htaccess`; `deploy.sh` sperrt parallele Läufe, läuft nach einem Verbindungsabbruch weiter, prüft das Caddyfile vor den Migrationen und aktiviert Änderungen (ADR 0017, #224)
 - App: dritter Teil des geschärften Designs: Trainer- und Admin-Bereich, Teilen-Bild mit den Schriften der App und App-Icon sind umgestellt; nach einer fehlgeschlagenen Prüfung springt die App zum ersten fehlerhaften Feld (#209)
 - App: zweiter Teil des geschärften Designs: Übungen, Routinen, Statistik, Community, Profil, Konto, Anmeldung, Körpermaße und Meilensteine sind umgestellt; Ladefehler ohne Netz erscheinen als Hinweis mit „Erneut versuchen“, Pflichtfelder und Fehler stehen am Feld (#209)
@@ -150,6 +153,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Behoben
 
+- Web-App: Zeilen, Feed-Karten und Personen, die zu einer anderen Seite führen, sind jetzt echte Links: per Tastatur bedienbar (WCAG 2.1.1) und in neuem Tab zu öffnen (#308)
 - App: Ein beendetes Workout wird durch verspätetes Speichern nicht mehr geöffnet; während „Fertig“ sind Eingaben gesperrt (#275)
 - App: „Workout minimieren“ bleibt bei Speicherfehler auf der Seite; im Web übersteht Ungespeichertes das Neuladen und wird nachgesendet (#275)
 - App: Nach einem gescheiterten Speichern prüft die App den Serverstand: Ein beendetes oder anderswo geändertes Workout wird nicht überschrieben, „Verwerfen“ löscht kein beendetes, und eine Meldung sagt, was nicht übernommen wurde (#275)

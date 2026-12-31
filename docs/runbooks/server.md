@@ -127,7 +127,7 @@ ssh-keyscan -p 23 <u…>.your-storagebox.de > ssh/known_hosts
 ```sh
 sudo install -m 644 /srv/goldstein/systemd/* /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now goldstein-sicherung.timer goldstein-pruefung.timer
+sudo systemctl enable --now goldstein-sicherung.timer goldstein-pruefung.timer goldstein-waechter.timer
 sudo systemctl start goldstein-sicherung.service   # erste Sicherung, legt das Repo an
 sudo systemctl start goldstein-pruefung.service    # Wiederherstellung probieren
 sudo systemctl start goldstein-meldung@test.service  # Alarm-Mail kommt bei ALARM_AN an
@@ -146,6 +146,8 @@ journalctl -u goldstein-sicherung -u goldstein-pruefung -n 50
 | Sicherung von Hand          | `sicherung/sichern.sh`                                                     |
 | Wiederherstellung probieren | `sicherung/pruefen.sh`                                                     |
 | Letzte Sicherungen          | `source sicherung/gemeinsam.sh && restic snapshots`                        |
+
+Zwei-Faktor für ein Konto zurücksetzen: [zwei-faktor-ruecksetzen.md](zwei-faktor-ruecksetzen.md).
 
 Updates von Debian und Docker spielt der Server selbst ein und startet bei Bedarf um 04:30 neu. Die Container starten danach von allein. Sicherung um 03:15, Probe der Wiederherstellung am ersten Sonntag im Monat um 05:00. Schlägt eins davon fehl, kommt eine Mail an `ALARM_AN`.
 
@@ -303,7 +305,7 @@ Alle Fristen stehen hier.
 
 „Nur `root`“ beschreibt die Dateirechte. `deploy` ist über die Gruppe `docker` faktisch `root` und kommt an alle Dateien.
 
-Die Obergrenzen erzwingen zwei Timer, sie gelten also, solange der Server läuft; ein verpasster Lauf wird nach dem Start nachgeholt (`Persistent=true`). `goldstein-protokolle.timer` (stündlich) liest neue Anmeldungen aus, löscht abgelaufene Tagesdateien und alles, was nicht in die Ablage gehört, schließt einmal am Tag die Journal-Datei ab, löscht daraus Älteres als 7 Tage und räumt `lastlog2`. Scheitert das Auslesen, laufen die Löschungen trotzdem. `logrotate.timer` (täglich) dreht `btmp`, `wtmp`, `wtmp.db` und `sudo.log`.
+Die Obergrenzen erzwingen zwei Timer, sie gelten also, solange der Server läuft; ein verpasster Lauf wird nach dem Start nachgeholt (`Persistent=true`). `goldstein-protokolle.timer` (stündlich) liest neue Anmeldungen aus, löscht abgelaufene Tagesdateien und alles, was nicht in die Ablage gehört, schließt einmal am Tag die Journal-Datei ab, löscht daraus Älteres als 7 Tage und räumt `lastlog2`. Scheitert das Auslesen, laufen die Löschungen trotzdem. `logrotate.timer` (täglich) dreht `btmp`, `wtmp`, `wtmp.db` und `sudo.log`. Dreht er `sudo.log` nicht, übernimmt das der stündliche Lauf, sobald der erste Eintrag 36 Stunden alt ist (`sudo.log.selbst-*`, nach 29 Tagen gelöscht).
 
 `grundeinrichtung.sh` richtet das über `protokolle.sh` ein. Anmeldungen kommen aus dem Journal, und nur solche, die ein Prozess von `root` gemeldet hat. `sudo` schreibt selbst in seine Datei (`/etc/sudoers.d/91-goldstein-protokoll`), weil sich seine Meldungen im Journal nicht sicher von Fälschungen anderer Benutzer unterscheiden lassen; `journalctl -t sudo` ist deshalb kein Beleg. Befehle in einer Root-Shell (`sudo -i`, Konsole) hält die Datei nicht fest, nur den Aufruf von `sudo`. Nichts davon verlässt den Server; Abbilder des ganzen Servers beim Anbieter enthalten die Dateien aber so lange, wie das Abbild besteht. Argumente eines `sudo`-Aufrufs stehen mit darin, deshalb nie Passwörter, Schlüssel oder Daten von Nutzern (Name, E-Mail-Adresse) in die Befehlszeile schreiben; wo nötig, die interne Konto-ID verwenden. Scheitert der Lauf, meldet `systemctl --failed` ihn; per Mail erst, wenn die Sicherung eingerichtet ist (Schritt 9).
 
@@ -508,6 +510,24 @@ Empfehlung: das eigene Dateisystem. Die Entscheidung fällt vor Schritt 2: Die G
 ## Überwachung
 
 Der Workflow „Überwachung“ prüft alle zwei Stunden von außen `/health` und das Zertifikat der API, nach Schritt 8 auch Startseite, `/kontakt/challenge` und die Zertifikate der Website-Hosts (Alarm unter 14 Tagen). Schlägt er fehl, schickt GitHub eine Mail an die Person, die den Zeitplan zuletzt geändert hat. Geplante Läufe starten nicht pünktlich, und nach 60 Tagen ohne Aktivität im Repository schaltet GitHub sie ab. Ob Mails aus dem Formular ankommen, zeigt nur eine Testanfrage, einmal im Monat.
+
+Auf dem Server selbst meldet `goldstein-meldung@` per Mail an `ALARM_AN`, sobald Schritt 9 erledigt ist:
+
+| Betreff nennt                      | Bedeutung                                                                                                    | Nachsehen                                          |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| `goldstein-sicherung`, `-pruefung` | Sicherung oder Probe der Wiederherstellung gescheitert                                                       | `journalctl -u <Unit>`                             |
+| `goldstein-protokolle.service`     | Der stündliche Protokoll-Lauf ist gescheitert                                                                | `sudo journalctl -u <Unit>`                        |
+| `goldstein-waechter.service`       | Protokoll-Lauf über zwei Stunden aus, Aufräumen der API gescheitert oder Mails verworfen; die Mail sagt, was | `docker compose logs api`, `systemctl list-timers` |
+
+`sicherung/waechter.sh` läuft stündlich und liest das API-Log seit seinem letzten Lauf. In die Mail kommen nur feste Texte und Anzahlen. Zeilen aus der Zeit vor einem Deploy, der den Container ersetzt, sieht er nicht mehr. Die Alarme gehen über dasselbe Postfach wie die Mails der App: Ist es gestört, kommt auch kein Alarm. Fällt ein Timer oder das Postfach ganz aus, bleibt es still; von Hand prüfen mit `systemctl list-timers 'goldstein-*' && sudo systemctl start goldstein-meldung@test.service` (alle Timer mit nächstem Lauf, die Test-Mail kommt an).
+
+Auf einem schon eingerichteten Server nach dem Deploy `protokolle.sh` erneut ausführen („Protokolle und Aufbewahrung“), dann:
+
+```sh
+sudo install -m 644 /srv/goldstein/systemd/* /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now goldstein-waechter.timer
+```
 
 ## Wiederherstellung nach einem Totalausfall
 

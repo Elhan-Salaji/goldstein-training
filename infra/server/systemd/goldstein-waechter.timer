@@ -1,0 +1,9 @@
+[Unit]
+Description=Goldstein: Betrieb stündlich prüfen
+
+[Timer]
+OnCalendar=*:30
+Persistent=true
+
+[Install]
+WantedBy=timers.target

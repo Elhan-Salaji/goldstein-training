@@ -33,6 +33,8 @@ ablage=/var/log/goldstein
 ziel=$ablage/anmeldungen
 sudo_log=$ablage/sudo/sudo.log
 programm=/usr/local/sbin/goldstein-protokolle
+# Zeit des letzten Laufs, für sicherung/waechter.sh (läuft ohne root).
+stand=/var/lib/goldstein-protokolle.stand
 
 # Schreibt je Anmeldung genau eine Zeile in die Datei ihres Tages. Der Tag kommt
 # aus dem Zeitstempel von journald, nie aus dem Text.
@@ -70,6 +72,24 @@ sperren() {
   flock 9
 }
 
+# Dreht sudo.log selbst, falls logrotate ausfällt: Sonst wüchse die Datei ohne
+# Grenze. Läuft logrotate, ist der erste Eintrag nie 36 Stunden alt. Umbenennen
+# stört sudo nicht, der nächste Aufruf legt die Datei neu an. Eine Datei umfasst
+# so höchstens 37 Stunden und bleibt unter der Frist von 31 Tagen.
+sudo_log_drehen() {
+  local kopf zeit=0 jetzt
+  [[ -s "$sudo_log" ]] || return 0
+  IFS= read -r kopf <"$sudo_log" || true
+  # Ohne lesbares Datum gilt die Datei als alt.
+  if [[ "$kopf" =~ ^([A-Z][a-z]{2}\ [\ 0-9][0-9]\ [0-9:]{8}\ [0-9]{4})\ : ]]; then
+    zeit="$(date -d "${BASH_REMATCH[1]}" +%s)" || zeit=0
+  fi
+  jetzt="$(date +%s)"
+  ((jetzt - zeit >= 36 * 3600)) || return 0
+  echo 'sudo.log nicht von logrotate gedreht, selbst gedreht.'
+  mv "$sudo_log" "$sudo_log.selbst-$jetzt"
+}
+
 # Löscht abgelaufene Tagesdateien und alles, was nicht in die Ablage gehört.
 # Maßgeblich ist der Tag im Dateinamen, nicht das Änderungsdatum.
 aufraeumen() {
@@ -77,15 +97,16 @@ aufraeumen() {
   install -d -m 0700 -o root -g root "$ablage" "$ziel" "${sudo_log%/*}" || return 1
   grenze="$(date -d '30 days ago' +%F)"
   spaetestens="$(date -d '5 minutes' +%F)"
-  # Gedrehte sudo-Dateien auch nach Alter, falls logrotate ausfällt. Sie enthalten
-  # einen Tag, mit 29 Tagen bleibt kein Eintrag länger als 31.
+  sudo_log_drehen || fehler=1
+  # Gedrehte sudo-Dateien auch nach Alter, falls logrotate ausfällt: 29 Tage nach
+  # dem letzten Eintrag, damit keiner länger als 31 Tage bleibt.
   gedreht="$(date -d '29 days ago' +%s)"
   while IFS= read -r -d '' pfad; do
     name="${pfad#"$ablage"/}"
     case "$name" in
       anmeldungen | sudo | anmeldungen/.cursor | anmeldungen/.rotiert) continue ;;
       sudo/sudo.log) continue ;;
-      sudo/sudo.log.[1-9] | sudo/sudo.log.[1-9][0-9])
+      sudo/sudo.log.[1-9] | sudo/sudo.log.[1-9][0-9] | sudo/sudo.log.selbst-[0-9]*)
         (($(stat -c %Y "$pfad") > gedreht)) && continue
         ;;
       anmeldungen/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].log)
@@ -146,6 +167,8 @@ auszug() {
   ((status == 0)) || fehler=1
   journal_kuerzen || fehler=1
   letzte_anmeldungen || fehler=1
+  # Auch nach einem Fehler: Den meldet der Dienst selbst.
+  install -m 0644 /dev/null "$stand" || fehler=1
   return "$fehler"
 }
 

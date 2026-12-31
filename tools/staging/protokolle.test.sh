@@ -57,7 +57,8 @@ nie() {
 }
 in_datei() { cat "$ziel"/*.log 2>/dev/null | grep -- "$1" >/dev/null; }
 sudo_log=/var/log/goldstein/sudo/sudo.log
-in_sudo() { grep -a -- "$1" "$sudo_log" >/dev/null 2>&1; }
+# Auch in gedrehten Dateien: Mit faketime dreht der Auszug selbst.
+in_sudo() { grep -a -- "$1" "$sudo_log"* >/dev/null 2>&1; }
 in_ablage() { grep -ra -- "$1" /var/log/goldstein >/dev/null 2>&1; }
 als_root() { runuser -u elhan -- sudo -n "$@" >/dev/null; }
 anzahl() { cat "$ziel"/*.log 2>/dev/null | grep -c -- "$1" || true; }
@@ -213,7 +214,7 @@ als_root /usr/bin/echo NACH-DEM-ANGRIFF
 gilt 'spätere sudo-Aufrufe stehen im Log' in_sudo 'NACH-DEM-ANGRIFF'
 nie 'keine Fälschung in der Ablage' in_ablage 'GEFAELSCHT'
 gilt 'nur erwartete Dateien' test -z "$(find /var/log/goldstein -mindepth 1 |
-  grep -Ev '^/var/log/goldstein/(anmeldungen(/(\.cursor|\.rotiert|[0-9]{4}-[0-9]{2}-[0-9]{2}\.log))?|sudo(/sudo\.log(\.[0-9]+)?)?)$')"
+  grep -Ev '^/var/log/goldstein/(anmeldungen(/(\.cursor|\.rotiert|[0-9]{4}-[0-9]{2}-[0-9]{2}\.log))?|sudo(/sudo\.log(\.[0-9]+|\.selbst-[0-9]+)?)?)$')"
 
 echo '== Echter sudo-Aufruf mit Zeilenumbruch und Sonderzeichen'
 als_root /usr/bin/echo $'ERSTE\nZWEITE x sudo: "a" \'b\' $(id) ü'
@@ -258,6 +259,59 @@ touch -d '30 days ago' "$sudo_log.8"
 gilt '28 Tage alt bleibt' test -e "$sudo_log.7"
 nie '30 Tage alt ist gelöscht' test -e "$sudo_log.8"
 rm -f "$sudo_log.7"
+
+echo '== logrotate fällt aus: sudo.log dreht sich selbst'
+rm -f "$sudo_log"*
+als_root /usr/bin/echo FRISCH
+faketime -f '+35h' "$programm" auszug || true
+gilt 'nach 35 Stunden nicht gedreht' grep -a FRISCH "$sudo_log"
+faketime -f '+37h' "$programm" auszug || true
+gilt 'nach 37 Stunden gedreht' sh -c "grep -a FRISCH $sudo_log.selbst-*"
+nie 'aktive Datei ohne den alten Eintrag' grep -a FRISCH "$sudo_log"
+als_root /usr/bin/echo DANACH
+gilt 'sudo schreibt weiter, nur für root' \
+  sh -c "grep -a DANACH $sudo_log && test \"\$(stat -c '%a %U' $sudo_log)\" = '600 root'"
+printf 'ohne Datum\n' >"$sudo_log"
+"$programm" auszug || true
+nie 'Datei ohne lesbares Datum wird gedreht' test -e "$sudo_log"
+touch -d '30 days ago' "$sudo_log".selbst-*
+"$programm" auszug || true
+nie 'selbst gedrehte Datei nach 30 Tagen gelöscht' sh -c "ls $sudo_log.selbst-*"
+
+echo '== Wächter: Alarm ohne Adressen'
+# Ohne Docker im Container: Die Attrappe gibt die Zeilen der API aus.
+mkdir -p /tmp/api/bin
+printf '#!/bin/sh\ncat /tmp/api/log\n' >/tmp/api/bin/docker
+chmod +x /tmp/api/bin/docker
+echo '100000.00 0' >/tmp/api/laufzeit
+waechter() {
+  env PATH="/tmp/api/bin:$PATH" GOLDSTEIN_DIR=/tmp/api UPTIME_DATEI=/tmp/api/laufzeit \
+    bash /repo/infra/server/sicherung/waechter.sh >/tmp/api/ausgabe 2>&1
+}
+printf '{"level":30,"msg":"request completed","url":"/a?x=frau@example.org"}\n' >/tmp/api/log
+gilt 'alles in Ordnung: kein Alarm' waechter
+cat >/tmp/api/log <<'LOG'
+{"level":50,"err":{"message":"frau@example.org"},"msg":"Aufräumen fehlgeschlagen"}
+{"level":50,"time":1,"msg":"Mail verworfen, Warteschlange voll","warteschlange":"vorrang","verworfen":1}
+{"level":50,"time":2,"msg":"Mail verworfen, Warteschlange voll","warteschlange":"normal","verworfen":1}
+{"level":50,"time":3,"msg":"Mail verworfen, Warteschlange voll","warteschlange":"normal","verworfen":2}
+LOG
+nie 'Alarm bei Fehlern der API' waechter
+gilt 'nennt das Aufräumen' grep -q 'Aufräumen fehlgeschlagen: 1' /tmp/api/ausgabe
+gilt 'nennt Vorrang' grep -q 'Vorrang.*: 1' /tmp/api/ausgabe
+gilt 'nennt die anderen Mails' grep -q 'Sonstige Mails verworfen: 2' /tmp/api/ausgabe
+nie 'ohne Adresse' grep -q '@' /tmp/api/ausgabe
+: >/tmp/api/log
+touch -d '3 hours ago' /var/lib/goldstein-protokolle.stand
+nie 'Alarm, wenn der Protokoll-Lauf über zwei Stunden fehlt' waechter
+gilt 'nennt den Timer' grep -q goldstein-protokolle.timer /tmp/api/ausgabe
+echo '600.00 0' >/tmp/api/laufzeit
+gilt 'kurz nach dem Start noch kein Alarm' waechter
+echo '100000.00 0' >/tmp/api/laufzeit
+"$programm" auszug || true
+gilt 'nach einem Lauf wieder still' waechter
+printf '#!/bin/sh\nexit 1\n' >/tmp/api/bin/docker
+nie 'Alarm, wenn das API-Log nicht lesbar ist' waechter
 
 echo '== Zwei Läufe zugleich'
 # Langsames Lesen, damit sich die Läufe sicher überschneiden.

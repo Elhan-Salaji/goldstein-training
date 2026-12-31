@@ -39,7 +39,7 @@ describe.skipIf(!hasDatabase)('Trainer-API', () => {
   let bench: string;
   let workoutId: string;
   const mailer = new MemoryMailer();
-  const cookies = { kunde: '', trainer: '', fremd: '', anderer: '' };
+  const cookies = { kunde: '', trainer: '', fremd: '', anderer: '', admin: '' };
   const ids = { kunde: '', trainer: '' };
 
   const call = (
@@ -81,13 +81,14 @@ describe.skipIf(!hasDatabase)('Trainer-API', () => {
     });
     app = await buildApp({ config, logger: false, services: { db: t.api.db, auth, mailer } });
     await app.ready();
-    for (const who of ['kunde', 'trainer', 'fremd', 'anderer'] as const) {
+    for (const who of ['kunde', 'trainer', 'fremd', 'anderer', 'admin'] as const) {
       const session = await signUpAndIn(app, mailer, `${who}@example.org`);
       cookies[who] = session.cookie;
       if (who === 'kunde' || who === 'trainer') ids[who] = session.id;
-      if (who === 'trainer' || who === 'fremd') {
-        await t.admin.query(`INSERT INTO user_role (user_id, role) VALUES ($1, 'trainer')`, [
+      if (who === 'trainer' || who === 'fremd' || who === 'admin') {
+        await t.admin.query(`INSERT INTO user_role (user_id, role) VALUES ($1, $2)`, [
           session.id,
+          who === 'admin' ? 'admin' : 'trainer',
         ]);
         await t.admin.query(`UPDATE "user" SET two_factor_enabled = true WHERE id = $1`, [
           session.id,
@@ -115,6 +116,14 @@ describe.skipIf(!hasDatabase)('Trainer-API', () => {
   });
 
   let linkId: string;
+
+  it('Admin bekommt nur die eigene Rolle, nicht die der Trainer', async () => {
+    // Die RLS zeigt Admins alle Zeilen aus user_role.
+    expect((await call('admin', 'GET', '/me')).json()).toMatchObject({ roles: ['admin'] });
+    const route = await call('admin', 'GET', `/trainer/clients/${ids.kunde}/workouts`);
+    expect(route.statusCode).toBe(403);
+    expect(route.json()).toEqual({ error: 'Keine Berechtigung' });
+  });
 
   it('nur Trainer lassen sich anfragen, ohne Adressen preiszugeben', async () => {
     const none = await ask('kunde', 'anderer@example.org');
