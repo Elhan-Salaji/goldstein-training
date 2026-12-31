@@ -3,7 +3,7 @@
  * kurz danach gespeichert (PUT /workouts/:id). Die Offline-Sync aus ADR 0008
  * ersetzt das in der Handy-App später.
  */
-import { announce, moveFocus, useReturnFocus } from '../../../ui/a11y.ts';
+import { announce, moveFocus, useReducedMotion, useReturnFocus } from '../../../ui/a11y.ts';
 import { whenFocusFree } from '../../../ui/overlay.ts';
 import type {
   ExerciseStats,
@@ -49,7 +49,6 @@ import {
   DEFAULT_REST_SECONDS,
   type Draft,
   fillFromPrevious,
-  finishedExercises,
   type DraftSet,
   fromDetail,
   insertSet,
@@ -111,6 +110,11 @@ export default function WorkoutScreen() {
   const [picking, setPicking] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
+  const column = useRef<ViewInstance>(null);
+  const currentRow = useRef<ViewInstance>(null);
+  // Zählt die abgehakten Sätze dieser Ansicht; danach rollt der nächste ins Bild.
+  const [advance, setAdvance] = useState(0);
+  const reducedMotion = useReducedMotion();
   const trigger = useReturnFocus(confirmDiscard);
   const [finishing, setFinishing] = useState(false);
   const [confirmFinish, setConfirmFinish] = useState(false);
@@ -288,6 +292,21 @@ export default function WorkoutScreen() {
     };
   }, [save, saver]);
 
+  useEffect(() => {
+    if (advance === 0) return;
+    // Erst nach dem Rendern steht die neue aktive Zeile fest.
+    const frame = requestAnimationFrame(() => {
+      const view = column.current;
+      if (view === null) return;
+      currentRow.current?.measureLayout(view, (_x, y) => {
+        scroll.current?.scrollTo({ y: Math.max(0, y - space[7]), animated: !reducedMotion });
+      });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [advance, reducedMotion]);
+
   // Nach dem Tippen kurz warten, dann speichern.
   useEffect(() => {
     if (saveState !== 'pending') return;
@@ -390,7 +409,8 @@ export default function WorkoutScreen() {
   const elapsed = (now - Date.parse(draft.startedAt)) / 1000;
   const volume = liveVolume(draft, byType);
   const total = draft.exercises.length;
-  const done = finishedExercises(draft);
+  const sets = draft.exercises.flatMap((exercise) => exercise.sets);
+  const done = sets.filter((set) => set.completed).length;
   const open = openSets(draft);
   const currentExercise = position === null ? undefined : draft.exercises[position.exercise];
   const nextExercise =
@@ -424,6 +444,7 @@ export default function WorkoutScreen() {
       nextName.current = exercise.name;
       const seconds = exercise.restSeconds ?? DEFAULT_REST_SECONDS;
       setRest(seconds > 0 ? { endsAt: Date.now() + seconds * 1000, totalSeconds: seconds } : null);
+      setAdvance((count) => count + 1);
     }
     setProblems(Object.fromEntries(Object.entries(problems).filter(([key]) => key !== set.key)));
     change(
@@ -636,9 +657,9 @@ export default function WorkoutScreen() {
         </Text>
         <ProgressBar
           value={done}
-          max={total}
-          label={`Fortschritt: ${String(done)} von ${String(total)} Übungen`}
-          text={`${String(done)} von ${String(total)}`}
+          max={sets.length}
+          label={`Fortschritt: ${String(done)} von ${String(sets.length)} Sätzen`}
+          text={`${String(done)} von ${String(sets.length)} Sätzen`}
         />
       </ScreenHeader>
       {rest !== null && <RestTimer rest={rest} now={now} onChange={setRest} />}
@@ -654,7 +675,7 @@ export default function WorkoutScreen() {
         style={[{ flex: 1 }, finishing && styles.locked]}
         contentContainerStyle={styles.main}
       >
-        <View style={styles.column}>
+        <View ref={column} collapsable={false} style={styles.column}>
           {saveState !== 'error' && <SaveStatus saving={saveState !== 'saved'} />}
           {draft.exercises.length === 0 && (
             <EmptyState icon="exercises">Füge die erste Übung hinzu, um loszulegen.</EmptyState>
@@ -666,6 +687,7 @@ export default function WorkoutScreen() {
               metrics={byType[exercise.exerciseType] ?? []}
               bests={bests[exercise.exerciseId]}
               currentSet={position?.exercise === exerciseIndex ? position.set : null}
+              {...(position?.exercise === exerciseIndex ? { currentRef: currentRow } : {})}
               problems={problems}
               footerProblem={footerProblem}
               onValue={(setIndex, key, text) => {

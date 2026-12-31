@@ -4,15 +4,15 @@
  */
 import type { TypeMetric } from '@gt/contracts';
 import type { Bests, Candidate, SetType } from '@gt/domain';
-import { useEffect, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState, type Ref } from 'react';
+import { StyleSheet, Text, useWindowDimensions, View, type ViewInstance } from 'react-native';
 import { ExerciseThumb } from '../exercises/ExerciseSearch.tsx';
 import { formatRecordValue, RECORD_SHORT } from '../lib/records.ts';
 import { moveFocus, useReturnFocus } from '../ui/a11y.ts';
 import { whenFocusFree } from '../ui/overlay.ts';
 import { ActionSheet } from '../ui/ActionSheet.tsx';
 import { Card, Divider } from '../ui/Card.tsx';
-import { Button, Chip, Label } from '../ui/components.tsx';
+import { Button, Label, MenuChip } from '../ui/components.tsx';
 import { CheckToggle, IconButton, SetCell } from '../ui/controls.tsx';
 import { ConfirmPanel, Notice } from '../ui/feedback.tsx';
 import { Icon } from '../ui/icons.tsx';
@@ -36,7 +36,12 @@ const SET_TYPE_LABELS: [SetType, string][] = [
   ['failure', 'Versagen'],
 ];
 
+const setTypeLabel = (type: SetType): string =>
+  SET_TYPE_LABELS.find(([entry]) => entry === type)?.[1] ?? 'Normal';
+
 export interface ExerciseBlockProps {
+  /** Hülle der aktiven Satzzeile, damit die Seite sie ins Bild rollen kann. */
+  currentRef?: Ref<ViewInstance>;
   exercise: DraftExercise;
   metrics: TypeMetric[];
   bests: Bests | undefined;
@@ -66,6 +71,8 @@ export interface ExerciseBlockProps {
 export function ExerciseBlock(props: ExerciseBlockProps) {
   const { exercise, metrics, bests, currentSet } = props;
   const [menu, setMenu] = useState(false);
+  // Satz, dessen Satzart gerade gewählt wird.
+  const [typeMenu, setTypeMenu] = useState<number | null>(null);
   const { confirmRemove, takeFocus, onFocused } = props;
   const menuButton = useReturnFocus(confirmRemove);
   useEffect(() => {
@@ -168,6 +175,19 @@ export function ExerciseBlock(props: ExerciseBlockProps) {
         />
       </View>
       {sheet}
+      <ActionSheet
+        title={typeMenu === null ? null : 'Satzart'}
+        actions={SET_TYPE_LABELS.map(([setType, label]) => ({
+          label,
+          selected: typeMenu !== null && exercise.sets[typeMenu]?.setType === setType,
+          onPress: () => {
+            if (typeMenu !== null) props.onSetType(typeMenu, setType);
+          },
+        }))}
+        onClose={() => {
+          setTypeMenu(null);
+        }}
+      />
 
       <View style={[styles.row, narrow && styles.rowNarrow, styles.columns]}>
         <Text style={[styles.colSet, styles.columnLabel]}>Satz</Text>
@@ -189,7 +209,12 @@ export function ExerciseBlock(props: ExerciseBlockProps) {
         return (
           <View key={set.key}>
             <Divider />
-            <View style={isCurrent && styles.current}>
+            <View
+              ref={isCurrent ? props.currentRef : undefined}
+              // Sonst fehlt die Ansicht unter Android und lässt sich nicht messen.
+              collapsable={false}
+              style={isCurrent && styles.current}
+            >
               {isCurrent && <View style={styles.accentBar} />}
               <SetRow
                 label={setLabel(exercise.sets, index)}
@@ -210,19 +235,14 @@ export function ExerciseBlock(props: ExerciseBlockProps) {
                 }}
               />
               {isCurrent && (
-                <View role="radiogroup" aria-label="Satzart" style={styles.chips}>
-                  {SET_TYPE_LABELS.map(([setType, label]) => (
-                    <Chip
-                      key={setType}
-                      label={label}
-                      single
-                      raised
-                      selected={set.setType === setType}
-                      onPress={() => {
-                        props.onSetType(index, setType);
-                      }}
-                    />
-                  ))}
+                <View style={styles.chips}>
+                  <MenuChip
+                    label={`Satzart: ${setTypeLabel(set.setType)}`}
+                    expanded={typeMenu === index}
+                    onPress={() => {
+                      setTypeMenu(index);
+                    }}
+                  />
                 </View>
               )}
               {preview.length > 0 && (

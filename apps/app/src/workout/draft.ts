@@ -286,12 +286,6 @@ export const hasEntries = (exercise: DraftExercise): boolean =>
     (set) => set.completed || Object.values(set.values).some((value) => value.trim() !== ''),
   );
 
-/** Übungen, deren Sätze alle abgehakt sind. */
-export const finishedExercises = (draft: Draft): number =>
-  draft.exercises.filter(
-    (exercise) => exercise.sets.length > 0 && exercise.sets.every((set) => set.completed),
-  ).length;
-
 /** Nummer des Satzes für die Anzeige: Aufwärmsätze heißen „A“ und zählen nicht mit. */
 export function setLabel(sets: readonly DraftSet[], index: number): string {
   const set = sets[index];
