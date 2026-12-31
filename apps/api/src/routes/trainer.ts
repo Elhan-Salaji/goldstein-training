@@ -234,10 +234,11 @@ export function trainerRoutes(app: FastifyInstance, { db }: TrainerRouteOptions)
       const errors = await checkRoutine(tx, params.clientId, routineInput);
       if (errors.length > 0) return { errors };
       const id = await assignRoutine(tx, me, params.clientId, routineInput);
+      if (id === null) return { gone: true as const };
       await audit(tx, me, 'trainer_link.assign_routine', id, { clientId: params.clientId });
       return { routine: await getRoutine(tx, params.clientId, id) };
     });
-    if (result === null) return reply.code(404).send(NOT_FOUND);
+    if (result === null || 'gone' in result) return reply.code(404).send(NOT_FOUND);
     if ('errors' in result) return fieldErrors(reply, result.errors);
     return reply.code(201).send(result.routine);
   });

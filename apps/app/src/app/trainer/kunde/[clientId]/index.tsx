@@ -190,19 +190,14 @@ export default function ClientScreen() {
 function RoutineRow({ clientId, routine }: { clientId: string; routine: RoutineSummary }) {
   return (
     <ListRow
-      role="link"
       title={routine.name}
       meta={[countLabel(routine.exerciseCount, 'Übung', 'Übungen'), ...routine.exerciseNames].join(
         ' · ',
       )}
       trailing={<Badge>{routine.assignedByTrainer ? 'zugewiesen' : 'eigene'}</Badge>}
       // Eigene Routinen des Kunden kann der Trainer nur ansehen, nicht ändern.
-      onPress={
-        routine.assignedByTrainer
-          ? () => {
-              router.push(`/trainer/kunde/${clientId}/routine/${routine.id}`);
-            }
-          : undefined
+      href={
+        routine.assignedByTrainer ? `/trainer/kunde/${clientId}/routine/${routine.id}` : undefined
       }
     />
   );

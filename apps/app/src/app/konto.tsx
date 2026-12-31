@@ -1,14 +1,15 @@
 import { Redirect, router, Stack } from 'expo-router';
 import { NO_HEADER_TITLE } from '../ui/header-title.tsx';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 import { download } from '../account/download.ts';
 import { NameForm } from '../account/NameForm.tsx';
 import { api, errorText } from '../lib/api.ts';
 import { hasFeature } from '../lib/features.ts';
 import { LEGAL_URLS } from '../lib/legal.ts';
 import { useSession } from '../lib/session.tsx';
-import { Card, CardList } from '../ui/Card.tsx';
+import { useReturnFocus } from '../ui/a11y.ts';
+import { PRESS_DELAY_MS } from '../ui/press-guard.ts';
+import { Card, CardList, ListRow } from '../ui/Card.tsx';
 import {
   Body,
   Button,
@@ -19,26 +20,28 @@ import {
   Section,
   TextLink,
 } from '../ui/components.tsx';
-import { LoadError } from '../ui/feedback.tsx';
-import { space } from '../ui/theme.ts';
+import { ConfirmPanel, LoadError } from '../ui/feedback.tsx';
+import { clearDrafts } from '../workout/saving.ts';
 
 /** Eigenes Konto: Export (Art. 15/20 DSGVO), Abmelden, Löschen (Art. 17, Store-Pflicht). */
 export default function Account() {
   const { me, refresh, signOut } = useSession();
   const [busy, setBusy] = useState<'json' | 'csv' | 'delete' | 'signout' | null>(null);
-  const [error, setError] = useState('');
+  // Jede Meldung steht bei ihrem Auslöser.
+  const [failure, setFailure] = useState<{ kind: string; message: string } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [password, setPassword] = useState('');
+  const deleteButton = useReturnFocus(confirming);
 
   if (me === undefined) return <Loading />;
   if (me === null) return <Redirect href="/anmelden" />;
 
   const run = (kind: NonNullable<typeof busy>, action: () => Promise<void>) => {
     setBusy(kind);
-    setError('');
+    setFailure(null);
     action()
       .catch((caught: unknown) => {
-        setError(errorText(caught));
+        setFailure({ kind, message: errorText(caught) });
       })
       .finally(() => {
         setBusy(null);
@@ -48,6 +51,9 @@ export default function Account() {
   const deleteAccount = () => {
     run('delete', async () => {
       await api('POST', '/api/auth/delete-user', { password });
+      clearDrafts();
+      // Folgetipps treffen noch den gesperrten Button, nicht „Anmelden“ darunter.
+      await new Promise((done) => setTimeout(done, PRESS_DELAY_MS));
       await refresh();
       router.replace('/anmelden');
     });
@@ -58,6 +64,9 @@ export default function Account() {
     me.roles.includes('admin') && { href: '/admin/uebungen' as const, label: 'Zum Admin-Bereich' },
     hasFeature(me, 'koerpermasse') && { href: '/koerpermasse' as const, label: 'Körpermaße' },
   ].filter((link) => link !== false);
+
+  const failed = (...kinds: string[]) =>
+    failure !== null && kinds.includes(failure.kind) ? failure.message : '';
 
   return (
     <Screen>
@@ -84,11 +93,10 @@ export default function Account() {
             { href: LEGAL_URLS.datenschutz, label: 'Datenschutzerklärung' },
             { href: LEGAL_URLS.nutzungsbedingungen, label: 'Nutzungsbedingungen' },
             { href: LEGAL_URLS.impressum, label: 'Impressum' },
+            { href: LEGAL_URLS.kontakt, label: 'Kontakt' },
             { href: '/lizenzen' as const, label: 'Lizenzen' },
           ].map((link) => (
-            <View key={link.label} style={styles.linkRow}>
-              <TextLink href={link.href}>{link.label}</TextLink>
-            </View>
+            <ListRow key={link.label} href={link.href} title={link.label} />
           ))}
         </CardList>
       </Section>
@@ -119,6 +127,7 @@ export default function Account() {
               run('csv', () => download('/account/export/workouts.csv', 'goldstein-training.csv'));
             }}
           />
+          <LoadError message={failed('json', 'csv')} />
         </Card>
       </Section>
 
@@ -136,13 +145,24 @@ export default function Account() {
         }}
       />
 
+      <LoadError message={failed('signout')} />
+
       <Section title="Konto löschen">
         {confirming ? (
-          <Card variant="danger" style={styles.confirm}>
-            <Body>
-              Das löscht dein Konto mit allen Workouts, Routinen, Rekorden und Bildern sofort und
-              endgültig. Lade vorher deine Daten herunter, wenn du sie behalten willst.
-            </Body>
+          <ConfirmPanel
+            text="Das löscht dein Konto mit allen Workouts, Routinen, Rekorden und Bildern sofort und endgültig. Lade vorher deine Daten herunter, wenn du sie behalten willst."
+            confirmLabel="Konto endgültig löschen"
+            cancelLabel="Abbrechen"
+            stacked
+            busy={busy === 'delete'}
+            error={failed('delete')}
+            onConfirm={deleteAccount}
+            onCancel={() => {
+              setConfirming(false);
+              setPassword('');
+              setFailure(null);
+            }}
+          >
             <Field
               label="Passwort zur Bestätigung"
               required
@@ -151,28 +171,10 @@ export default function Account() {
               secureTextEntry
               autoComplete="current-password"
             />
-            <LoadError message={error} />
-            <Button
-              label="Konto endgültig löschen"
-              variant="danger"
-              stretch
-              compact
-              busy={busy === 'delete'}
-              onPress={deleteAccount}
-            />
-            <Button
-              label="Abbrechen"
-              variant="secondary"
-              stretch
-              compact
-              onPress={() => {
-                setConfirming(false);
-                setPassword('');
-              }}
-            />
-          </Card>
+          </ConfirmPanel>
         ) : (
           <Button
+            ref={deleteButton}
             label="Konto löschen …"
             variant="danger"
             onPress={() => {
@@ -181,12 +183,6 @@ export default function Account() {
           />
         )}
       </Section>
-      {!confirming && <LoadError message={error} />}
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  linkRow: { paddingHorizontal: space[4] },
-  confirm: { gap: space[3] },
-});

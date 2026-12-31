@@ -200,20 +200,8 @@ export default function CommunityProfileScreen() {
       />
       {exists && (
         <CardList>
-          <ListRow
-            role="link"
-            title="Blockierte Personen"
-            onPress={() => {
-              router.push('/community/blockiert');
-            }}
-          />
-          <ListRow
-            role="link"
-            title="Follower verwalten"
-            onPress={() => {
-              router.push('/community/follower');
-            }}
-          />
+          <ListRow title="Blockierte Personen" href="/community/blockiert" />
+          <ListRow title="Follower verwalten" href="/community/follower" />
         </CardList>
       )}
     </Screen>

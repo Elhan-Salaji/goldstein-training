@@ -155,12 +155,15 @@ function baseSelect(tx: Transaction) {
     .leftJoin(exerciseCategory, eq(exerciseCategory.id, exercise.categoryId));
 }
 
+/** Gemeinsame und eigene Übungen. Die RLS zeigt Admins auch die der anderen. */
+const ownOrGlobal = (userId: string) => or(isNull(exercise.ownerId), eq(exercise.ownerId, userId));
+
 export async function listExercises(
   tx: Transaction,
   userId: string,
   query: ExerciseListQuery,
 ): Promise<ExerciseList> {
-  const conditions: SQL[] = [isNull(exercise.deletedAt)];
+  const conditions: (SQL | undefined)[] = [isNull(exercise.deletedAt), ownOrGlobal(userId)];
   if (query.q !== undefined && query.q !== '') {
     const pattern = `%${escapeLike(query.q)}%`;
     const match = or(ilike(de.name, pattern), ilike(en.name, pattern));
@@ -223,7 +226,7 @@ export async function getExercise(
   id: string,
 ): Promise<ExerciseDetail | null> {
   const [row] = await baseSelect(tx)
-    .where(and(eq(exercise.id, id), isNull(exercise.deletedAt)))
+    .where(and(eq(exercise.id, id), isNull(exercise.deletedAt), ownOrGlobal(userId)))
     .limit(1);
   if (row === undefined) return null;
   const [meta] = await tx
@@ -520,6 +523,10 @@ export async function exerciseLabels(
  * Typ fremder Übungen, die in eigenen Routinen oder Workouts stecken (Übung des
  * Trainers, ausgeblendete Katalog-Übung). Die Zeilen selbst bleiben für die RLS
  * unsichtbar: nicht in der Übungsliste, nicht änderbar.
+ *
+ * Auch gelöschte Zeilen zählen (app.own_exercise_types), damit sich der Verlauf
+ * nach einer Änderung weiter speichern lässt. canAccessExercise zählt dagegen nur
+ * lebende Zeilen: Steckt die Übung in nichts mehr, endet ihre Statistik mit 404.
  */
 export async function ownExerciseTypes(
   tx: Transaction,
@@ -533,8 +540,8 @@ export async function ownExerciseTypes(
 }
 
 /**
- * Darf userId eine Übung per ID ansprechen? Ja, wenn die RLS sie zeigt (eigene,
- * gemeinsame) oder sie in eigenen Daten oder denen eines Kunden steckt. Name und
+ * Darf userId eine Übung per ID ansprechen? Ja, wenn sie gemeinsam oder eigene ist
+ * oder sie in eigenen Daten oder denen eines Kunden steckt. Name und
  * Typ aus exerciseLabels() reichen dafür nicht: Die gibt es für jedes sichtbare
  * Workout, auch von Fremden.
  */
@@ -548,6 +555,7 @@ export async function canAccessExercise(
     and (user_id = ${userId}::uuid or app.is_active_trainer_of(user_id))`;
   const found = await tx.execute(sql`
     select 1 from exercise where id = ${id}::uuid
+      and (owner_id is null or owner_id = ${userId}::uuid)
     union all select 1 from workout_exercise where exercise_id = ${id}::uuid and ${mine}
     union all select 1 from routine_exercise where exercise_id = ${id}::uuid and ${mine}
     limit 1`);
@@ -564,7 +572,7 @@ export async function setFavorite(
   const [visible] = await tx
     .select({ id: exercise.id })
     .from(exercise)
-    .where(and(eq(exercise.id, id), isNull(exercise.deletedAt)));
+    .where(and(eq(exercise.id, id), isNull(exercise.deletedAt), ownOrGlobal(userId)));
   if (visible === undefined) return false;
   if (on) {
     await tx.insert(exerciseFavorite).values({ userId, exerciseId: id }).onConflictDoNothing();
