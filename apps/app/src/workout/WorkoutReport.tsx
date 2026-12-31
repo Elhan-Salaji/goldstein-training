@@ -3,8 +3,9 @@
  * neue Rekorde und Übungen mit Sätzen. Zeigt die Zusammenfassung nach dem
  * Training und die Kundensicht im Trainer-Bereich.
  */
-import type { WorkoutDetail } from '@gt/contracts';
+import type { Filtered, WorkoutDetail } from '@gt/contracts';
 import { StyleSheet, Text, View } from 'react-native';
+import { FilterNotice } from '../community/FilterNotice.tsx';
 import { berlinDay, countLabel, formatKg, formatLongDay, formatMinutes } from '../lib/format.ts';
 import { formatRecordValue, RECORD_LABELS } from '../lib/records.ts';
 import { Card, CardList, ListRow, StatTile, StatTiles, keepUnits } from '../ui/Card.tsx';
@@ -25,12 +26,15 @@ export function WorkoutReport({
   byType,
   label,
   milestones = [],
+  filtered,
 }: {
   workout: WorkoutDetail;
   byType: MetricsByType;
   /** Kleine Zeile über dem Namen, z. B. „Workout geschafft“. */
   label: string;
   milestones?: Milestone[];
+  /** Nur beim eigenen, für andere sichtbaren Workout: was der Wortfilter ersetzt. */
+  filtered?: Filtered | undefined;
 }) {
   const sets = workout.exercises.flatMap((exercise) => exercise.sets);
   const completed = sets.filter((set) => set.completed && set.setType !== 'warmup').length;
@@ -50,6 +54,7 @@ export function WorkoutReport({
           {workout.name}
         </Text>
         <Text style={styles.meta}>{formatLongDay(berlinDay(new Date(workout.startedAt)))}</Text>
+        {filtered?.title === true && <FilterNotice />}
       </View>
 
       <StatTiles>
@@ -111,6 +116,7 @@ export function WorkoutReport({
                         .map((set) => formatPrevious(metrics, set.metrics))
                         .join(' · ')}`}
                 </Text>
+                {filtered?.exerciseIds.includes(exercise.exerciseId) === true && <FilterNotice />}
               </ListRow>
             );
           })}

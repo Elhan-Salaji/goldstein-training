@@ -12,6 +12,7 @@ import { Icon } from '../ui/icons.tsx';
 import { pressState } from '../ui/states.ts';
 import { color, radius, size, space, type } from '../ui/theme.ts';
 import { Avatar } from './Avatar.tsx';
+import { FilterNotice } from './FilterNotice.tsx';
 import { exerciseLine, formatTopRecord, VISIBILITY_SHORT } from './format.ts';
 import { LikeButton } from './LikeButton.tsx';
 
@@ -104,6 +105,11 @@ export function FeedCard({
         )}
         {exercises !== null && <Text style={styles.meta}>{exercises}</Text>}
       </Pressable>
+      {item.filtered !== undefined && item.visibility !== 'private' && (
+        <View style={styles.filtered}>
+          <FilterNotice />
+        </View>
+      )}
       <Divider />
 
       <View style={styles.actions}>
@@ -156,6 +162,7 @@ const styles = StyleSheet.create({
   meta: { ...type.bodySmall, color: color.textMuted },
   title: { ...type.h3, color: color.textPrimary, flex: 1 },
   stats: { flexDirection: 'row', gap: space[2] },
+  filtered: { paddingHorizontal: space[4], paddingBottom: space[3] },
   statValue: { ...type.data, color: color.textPrimary },
   record: {
     flexDirection: 'row',

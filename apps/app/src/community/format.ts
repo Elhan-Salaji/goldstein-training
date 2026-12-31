@@ -47,5 +47,3 @@ export function exerciseLine(names: readonly string[], total: number): string {
   const rest = total - shown.length;
   return rest > 0 ? [...shown, `+${String(rest)} weitere`].join(' · ') : shown.join(' · ');
 }
-
-export const REPORT_REASONS = ['Spam oder Werbung', 'Beleidigend', 'Unangemessen', 'Sonstiges'];

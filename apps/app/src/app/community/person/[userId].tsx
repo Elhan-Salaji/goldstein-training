@@ -3,12 +3,13 @@
  * Folgen, sichtbare Workouts. Im „…“-Menü Melden und Blockieren.
  */
 import { PLAIN_HEADER_TITLE } from '../../../ui/header-title.tsx';
-import type { FeedItem, Profile } from '@gt/contracts';
+import { type FeedItem, type Profile, REPORT_REASONS } from '@gt/contracts';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Avatar } from '../../../community/Avatar.tsx';
-import { REPORT_REASONS } from '../../../community/format.ts';
+import { FilterNotice } from '../../../community/FilterNotice.tsx';
+import { ReportForm, type ReportTarget } from '../../../community/ReportForm.tsx';
 import { ApiError, errorText, network } from '../../../lib/api.ts';
 import {
   countLabel,
@@ -25,7 +26,7 @@ import { IconButton } from '../../../ui/controls.tsx';
 import { Badge, ConfirmPanel, EmptyState, LoadError, Notice } from '../../../ui/feedback.tsx';
 import { color, space, stroke, type } from '../../../ui/theme.ts';
 
-type Sheet = 'menu' | 'report' | null;
+type Sheet = 'menu' | 'report' | ReportTarget | null;
 
 export default function PersonScreen() {
   const { userId } = useLocalSearchParams<{ userId: string }>();
@@ -135,17 +136,10 @@ export default function PersonScreen() {
       : REPORT_REASONS.map((reason) => ({
           label: reason,
           onPress: () => {
-            run(
-              () =>
-                network('POST', '/reports', {
-                  targetType: 'user',
-                  targetId: profile.userId,
-                  reason,
-                }),
-              'Danke. Ein Admin sieht sich die Meldung an.',
-            );
+            setSheet({ targetType: 'user', targetId: profile.userId, reason });
           },
         }));
+  const reporting = typeof sheet === 'object' ? sheet : null;
 
   return (
     <Screen>
@@ -271,37 +265,62 @@ export default function PersonScreen() {
         ) : (
           <CardList>
             {workouts.map((item) => (
-              <ListRow
-                key={item.id}
-                role="link"
-                title={item.name}
-                meta={[
-                  formatWhen(item.startedAt, now),
-                  formatMinutes(item.startedAt, item.endedAt),
-                  item.volumeKg > 0 ? formatKg(item.volumeKg) : '',
-                ]
-                  .filter((part) => part !== '')
-                  .join(' · ')}
-                trailing={
-                  item.recordCount > 0 ? (
-                    <Badge tone="record">{countLabel(item.recordCount, 'Rekord', 'Rekorde')}</Badge>
-                  ) : undefined
-                }
-                onPress={() => {
-                  router.push(`/community/workout/${item.id}`);
-                }}
-              />
+              <View key={item.id}>
+                <ListRow
+                  role="link"
+                  title={item.name}
+                  meta={[
+                    formatWhen(item.startedAt, now),
+                    formatMinutes(item.startedAt, item.endedAt),
+                    item.volumeKg > 0 ? formatKg(item.volumeKg) : '',
+                  ]
+                    .filter((part) => part !== '')
+                    .join(' · ')}
+                  trailing={
+                    item.recordCount > 0 ? (
+                      <Badge tone="record">
+                        {countLabel(item.recordCount, 'Rekord', 'Rekorde')}
+                      </Badge>
+                    ) : undefined
+                  }
+                  onPress={() => {
+                    router.push(`/community/workout/${item.id}`);
+                  }}
+                />
+                {item.filtered !== undefined && item.visibility !== 'private' && (
+                  <View style={styles.filtered}>
+                    <FilterNotice />
+                  </View>
+                )}
+              </View>
             ))}
           </CardList>
         )}
       </Section>
       <ActionSheet
-        title={sheet === null ? null : sheet === 'menu' ? profile.displayName : 'Warum meldest du?'}
+        title={
+          sheet === null
+            ? null
+            : sheet === 'menu'
+              ? profile.displayName
+              : sheet === 'report'
+                ? 'Warum meldest du?'
+                : 'Meldung'
+        }
         actions={menu}
         onClose={() => {
           setSheet(null);
         }}
-      />
+      >
+        {reporting === null ? undefined : (
+          <ReportForm
+            target={reporting}
+            onClose={() => {
+              setSheet(null);
+            }}
+          />
+        )}
+      </ActionSheet>
     </Screen>
   );
 }
@@ -327,4 +346,5 @@ const styles = StyleSheet.create({
   count: { flex: 1, alignItems: 'center', gap: space[1] },
   number: { ...type.dataLarge, color: color.textPrimary },
   meta: { ...type.bodySmall, color: color.textMuted },
+  filtered: { paddingHorizontal: space[4], paddingBottom: space[3] },
 });
