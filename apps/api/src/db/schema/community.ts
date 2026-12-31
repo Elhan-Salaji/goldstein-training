@@ -382,3 +382,30 @@ export const userMilestone = pgTable(
     }),
   ],
 ).enableRLS();
+
+export const mailRecipient = pgEnum('mail_recipient', ['affected', 'reporter']);
+
+/** Mails zu einer Entscheidung mit Versandstand, gelöscht mit der Meldung. */
+export const decisionMail = pgTable(
+  'decision_mail',
+  {
+    reportId: uuid()
+      .notNull()
+      .references(() => report.id, { onDelete: 'cascade' }),
+    recipient: mailRecipient().notNull(),
+    subject: text().notNull(),
+    body: text().notNull(),
+    /** Ein Versuch läuft seit hier. */
+    claimedAt: timestamp({ withTimezone: true }),
+    sentAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.reportId, table.recipient] }),
+    pgPolicy('entscheidungsmail_admin', {
+      for: 'all',
+      to: 'api',
+      using: isAdmin,
+      withCheck: isAdmin,
+    }),
+  ],
+).enableRLS();
