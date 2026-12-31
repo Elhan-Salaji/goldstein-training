@@ -10,7 +10,7 @@
  * die Anfrage wirklich von dieser Adresse kam. Braucht DATABASE_ADMIN_URL,
  * MIGRATOR_PASSWORD und MEDIA_DIR.
  */
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { createDatabase } from '../src/db/client.ts';
 import { auditLog, media, user } from '../src/db/schema/index.ts';
 import { FileStorage } from '../src/media/storage.ts';
@@ -38,6 +38,8 @@ try {
   if (found === undefined) throw new Error(`Kein Konto mit ${email}`);
   const files = await db.select({ id: media.id }).from(media).where(eq(media.ownerId, found.id));
   await db.transaction(async (tx) => {
+    // Erst die Sync-Sperren, dann die Zeilen (ADR 0019).
+    await tx.execute(sql`select app.lock_for_account_deletion(${found.id}::uuid)`);
     await tx.delete(user).where(eq(user.id, found.id));
     // Ohne Adresse im Protokoll: Nach der Löschung soll nichts mehr auf die Person zeigen.
     await tx.insert(auditLog).values({
