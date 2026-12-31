@@ -1,6 +1,6 @@
 # Store-Einträge
 
-Texte und Angaben für App Store Connect und die Google Play Console (#111). Stand 05.12.2026. Körpermaße sind zum Start aus und werden deshalb nicht beworben; wer sie einschaltet, ergänzt die Datenschutz-Angaben (siehe unten).
+Texte und Angaben für App Store Connect und die Google Play Console (#111). Stand 31.12.2026. Körpermaße sind zum Start aus und werden deshalb nicht beworben; wer sie einschaltet, ergänzt die Datenschutz-Angaben (siehe unten).
 
 ## Gemeinsame Angaben
 
@@ -43,18 +43,18 @@ FORTSCHRITT
 • Kalender und Meilensteine
 
 MIT DEINEM TRAINER
-• Gib deinem Trainer Einblick in deine Workouts, wenn du willst
+• Gib deinem Trainer Einblick in deine Workouts samt Notizen, wenn du willst
 • Bekomm Routinen zugewiesen und Feedback zu deinen Einheiten
 • Die Freigabe beendest du jederzeit selbst
 
 COMMUNITY
 • Teile Workouts, folge anderen, like und kommentiere
 • Du bestimmst, wer deine Workouts sieht: alle, deine Follower oder niemand
-• Notizen bleiben immer privat
+• Notizen erscheinen nie in der Community
 
 DEINE DATEN
 • Keine Werbung und kein Tracking
-• Server in Deutschland
+• Deine App-Daten liegen auf einem Server in Deutschland
 • Alle Daten als Datei herunterladen, Konto direkt in der App löschen
 
 Die App ersetzt keine ärztliche Beratung.
@@ -71,15 +71,15 @@ Trag deine Workouts in Sekunden ein, verfolge Rekorde und trainiere mit deinem P
 
 Tracking: **Nein**. Für jede Kategorie gilt: mit der Identität verknüpft, Zweck **App-Funktionalität**, nicht für Tracking.
 
-| Datentyp                                                     | Erhoben | Hinweis                                                                   |
-| ------------------------------------------------------------ | ------- | ------------------------------------------------------------------------- |
-| Kontaktinformationen: Name                                   | ja      | Kontoname                                                                 |
-| Kontaktinformationen: E-Mail-Adresse                         | ja      | Anmeldung                                                                 |
-| Gesundheit und Fitness: Fitness                              | ja      | Workouts, Rekorde                                                         |
-| Gesundheit und Fitness: Gesundheit                           | nein    | erst, wenn Körpermaße eingeschaltet werden                                |
-| Nutzerinhalte: Andere Nutzerinhalte                          | ja      | Profiltext, Kommentare, Notizen, eigene Übungen, Begründung einer Meldung |
-| Kennungen: Nutzer-ID                                         | ja      | interne Konto-ID                                                          |
-| Nutzungsdaten, Diagnose, Standort, Kontakte, Käufe, Finanzen | nein    | keine Analyse, keine Absturz-SDKs                                         |
+| Datentyp                                                     | Erhoben | Hinweis                                                                                          |
+| ------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------ |
+| Kontaktinformationen: Name                                   | ja      | Kontoname                                                                                        |
+| Kontaktinformationen: E-Mail-Adresse                         | ja      | Anmeldung                                                                                        |
+| Gesundheit und Fitness: Fitness                              | ja      | Workouts, Rekorde                                                                                |
+| Gesundheit und Fitness: Gesundheit                           | nein    | erst, wenn Körpermaße eingeschaltet werden; Freitext in Notizen zählt als „Andere Nutzerinhalte“ |
+| Nutzerinhalte: Andere Nutzerinhalte                          | ja      | Profiltext, Kommentare, Notizen, eigene Übungen, Begründung einer Meldung                        |
+| Kennungen: Nutzer-ID                                         | ja      | interne Konto-ID                                                                                 |
+| Nutzungsdaten, Diagnose, Standort, Kontakte, Käufe, Finanzen | nein    | keine Analyse, keine Absturz-SDKs                                                                |
 
 ## Google Play: Datensicherheit
 
@@ -103,7 +103,7 @@ Zielgruppe: 16 bis 17 Jahre und ab 18 Jahren. Die App richtet sich nicht an Kind
 ## Altersfreigabe (Fragebögen beider Stores)
 
 - Gewalt, Sexualität, Drogen, Glücksspiel, Schimpfwörter von uns: nein
-- Nutzergenerierte Inhalte mit Austausch zwischen Nutzern: **ja** (Community). Vorhanden: Wortfilter, Melden mit Reaktion binnen 24 Stunden, Blockieren, Moderation durch Admins, veröffentlichter Kontakt, Nutzungsbedingungen mit Regeln.
+- Nutzergenerierte Inhalte mit Austausch zwischen Nutzern: **ja** (Community). Vorhanden: Wortfilter, Melden mit zeitnaher Prüfung durch einen Menschen, Blockieren, Moderation durch Admins, veröffentlichter Kontakt, Nutzungsbedingungen mit Regeln.
 - Medizinische Informationen: nein (keine Diagnosen; Hinweis „keine ärztliche Beratung“ in Beschreibung und Nutzungsbedingungen)
 - Uneingeschränkter Webzugriff: nein
 - Standortfreigabe: nein
@@ -119,8 +119,7 @@ Passwort: (nur im Feld der Store-Konsole, nie im Repo)
 Die Community hat einen serverseitigen Wortfilter (Profil und Kommentare
 werden beim Speichern abgelehnt, Workout-Titel und Übungsnamen durch ***
 ersetzt), Melden (Profil, Workout, Kommentar), Blockieren und eine Moderation
-durch Admins. Jede Meldung benachrichtigt den Betreiber per E-Mail, wir
-reagieren binnen 24 Stunden. Kontakt: info@goldsteinpt.de.
+durch Admins. Jede Meldung benachrichtigt den Betreiber per E-Mail, ein Mensch prüft sie zeitnah. Kontakt: info@goldsteinpt.de.
 Im Testkonto liegt ein Beispielbeitrag einer zweiten Person mit Kommentar:
 Community > Beitrag öffnen > Kommentar melden, oder Profil der Person >
 Blockieren. Filter ausprobieren: einen Kommentar mit einem Schimpfwort

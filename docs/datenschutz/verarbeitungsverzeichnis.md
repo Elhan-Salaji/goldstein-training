@@ -1,6 +1,6 @@
 # Verzeichnis der Verarbeitungstätigkeiten
 
-Nach Art. 30 Abs. 1 DSGVO. Internes Dokument, nicht zur Veröffentlichung. Stand 30.12.2026, Entwurf zur Freigabe durch Furkan.
+Nach Art. 30 Abs. 1 DSGVO. Internes Dokument, nicht zur Veröffentlichung. Stand 31.12.2026, Entwurf zur Freigabe durch Furkan.
 
 **Verantwortlicher:** M. Furkan Altuntas, Goldstein Personal Training, Balthasar-Neumann-Str. 67, 70437 Stuttgart, info@goldsteinpt.de, +49 176 7466069.
 
@@ -53,7 +53,7 @@ Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde
 - **Zweck:** Training planen und auswerten (Kernfunktion)
 - **Betroffene:** Nutzerinnen und Nutzer
 - **Daten:** Workouts, Sätze, Notizen (können Gesundheitsangaben enthalten), Routinen, eigene Übungen, Favoriten, Rekorde, Meilensteine
-- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b; für Reste nach der Kontolöschung lit. f (Trainingsverlauf anderer Nutzer)
+- **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b; für Reste nach der Kontolöschung lit. f (Trainingsverlauf anderer Nutzer). Offen: Grundlage nach Art. 9 Abs. 2 für das Speichern von Gesundheitsangaben in Notizen
 - **Empfänger:** netcup. Trainer nur nach Freigabe, dann auch Notizen (Tätigkeit 6). Community nur nach Einstellung und nie Notizen (Tätigkeit 7)
 - **Löschung:** bei Kontolöschung sofort. Ausnahme: Name, Typ und Zuordnung (Kategorie, Muskeln, Geräte) eigener Übungen, die in Routinen, Workouts oder Rekorden anderer stecken, bleiben ohne Bezug zum Konto, solange diese darauf verweisen (ADR 0019). Personenbezug im Namen entfernt der Betreiber auf Anfrage
 - **Speicher im Browser (Web-App):** nicht übertragener Entwurf eines laufenden Workouts samt Notizen im lokalen Speicher, an das Konto gebunden (§ 25 Abs. 2 Nr. 2 TDDDG). Löschung nach Übertragung, beim Abmelden, bei Kontolöschung und Kontowechsel, sonst beim nächsten Öffnen nach 7 Tagen
@@ -90,10 +90,10 @@ Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde
 
 - **Zweck:** Meldungen bearbeiten, Pflichten nach dem Digital Services Act
 - **Betroffene:** meldende und gemeldete Personen
-- **Daten:** Meldung mit Grund, freiwilliger Begründung (Freitext bis 1000 Zeichen, nur für die meldende Person und Admins sichtbar) und Zeitpunkt, gemeldeter Inhalt, Entscheidung, Sperren mit Begründung, Protokoll der Admin-Aktionen, Name und E-Mail der Beteiligten für die Benachrichtigung (Art. 16 Abs. 5 und Art. 17 DSA). Die Mail an den Betreiber zu neuen Meldungen nennt nur Art, Grund aus der Auswahlliste und Zeitpunkt. Ein Wortfilter prüft Profil, Kommentare, Titel und Übungsnamen; abgelehnte Texte werden nicht gespeichert, Titel und Übungsnamen erscheinen in der Community als ***, der Autor bekommt einen Hinweis. Nach Löschung eines gesperrten Kontos: HMAC der E-Mail-Adresse und Ablaufdatum, nur zum Abgleich bei Registrierungen (Rechtsgrundlage lit. f)
+- **Daten:** Meldung mit Grund, freiwilliger Begründung (Freitext bis 1000 Zeichen, nur für die meldende Person und Admins sichtbar) und Zeitpunkt, gemeldeter Inhalt, Entscheidung, Sperren mit Begründung, Protokoll der Admin-Aktionen, Name und E-Mail der Beteiligten für die Benachrichtigung (Art. 16 Abs. 5 und Art. 17 DSA). Die Mail an den Betreiber zu neuen Meldungen nennt nur Art, Grund aus der Auswahlliste und Zeitpunkt. Ein Wortfilter prüft Profil, Kommentare, Titel und Übungsnamen; abgelehnte Texte werden nicht gespeichert, Titel und Übungsnamen erscheinen in der Community als ***, der Autor bekommt einen Hinweis. Nach Löschung eines gesperrten Kontos: HMAC der E-Mail-Adresse und Ablaufdatum, nur zum Abgleich bei Registrierungen (Rechtsgrundlage lit. f). Meldungen und Beschwerden per E-Mail: Name, E-Mail-Adresse, Inhalt der Nachricht
 - **Rechtsgrundlage:** Art. 6 Abs. 1 lit. c (DSA) und lit. f
-- **Empfänger:** Admins, netcup (Server), Hostinger (Mailversand der Benachrichtigungen und Postfach des Betreibers)
-- **Löschung:** Meldungen mit dem Konto der meldenden oder gemeldeten Person, Sperren mit dem gesperrten Konto oder bei Aufhebung, Protokoll nach einem Jahr. Hinweis-Mails nach Bearbeitung, spätestens nach 30 Tagen löschen. HMAC bei Aufhebung der Sperre sofort, sonst ein Jahr nach der Kontolöschung
+- **Empfänger:** Admins (Personen mit Admin-Konto; ob Beschäftigte oder Auftragsverarbeiter, ist offen), Strafverfolgungsbehörden bei Verdacht auf eine Straftat (Art. 18 DSA), netcup (Server), Hostinger (Mailversand der Benachrichtigungen und Postfach des Betreibers)
+- **Löschung:** Meldungen mit dem Konto der meldenden oder gemeldeten Person, Sperren mit dem gesperrten Konto oder bei Aufhebung, Protokoll nach einem Jahr. Hinweis-Mails nach Bearbeitung, spätestens nach 30 Tagen löschen. HMAC bei Aufhebung der Sperre sofort, sonst ein Jahr nach der Kontolöschung. Meldungen und Beschwerden per E-Mail nach Erledigung, von Hand
 
 ### 9. Sicherungen
 
@@ -111,4 +111,4 @@ Die Verträge liegen laut Kunde vor (Stand 24.12.2026), die Belege hat der Kunde
 
 ## Datenschutz-Folgenabschätzung (Art. 35)
 
-Geprüft am 05.12.2026, nicht erforderlich: Gesundheitsdaten (Körpermaße) verarbeiten wir nur mit Einwilligung, für einen kleinen Nutzerkreis und ohne Profilbildung, Bewertung oder systematische Überwachung. Nach unserer Einschätzung trifft kein Punkt der Muss-Liste der Datenschutzkonferenz zu; vor dem Start mit der aktuellen Fassung der Liste abgleichen. Neu prüfen, wenn Körpermaße in großem Umfang genutzt werden, Trainer Gesundheitsdaten vieler Kunden auswerten oder neue Funktionen wie Standort oder Wearables dazukommen.
+Geprüft am 05.12.2026, ergänzt am 31.12.2026, Freigabe durch den Verantwortlichen steht aus. Einschätzung: nicht erforderlich. Körpermaße verarbeiten wir nur mit Einwilligung. Notizen können freiwillige Gesundheitsangaben enthalten; wir fragen sie nicht ab, werten sie nicht aus und zeigen sie nur einem freigegebenen Trainer. Der Nutzerkreis ist klein, Profilbildung, Bewertung oder systematische Überwachung finden nicht statt. Nach unserer Einschätzung trifft kein Punkt der Muss-Liste der Datenschutzkonferenz zu; vor dem Start mit der aktuellen Fassung der Liste abgleichen. Neu prüfen, wenn Körpermaße in großem Umfang genutzt werden, Trainer Gesundheitsdaten vieler Kunden auswerten oder neue Funktionen wie Standort oder Wearables dazukommen.
