@@ -109,7 +109,7 @@ export function NameForm({
         />
       </Card>
       <CardList>
-        <ListRow role="link" href="/community/profil" title="Zum Community-Profil" />
+        <ListRow href="/community/profil" title="Zum Community-Profil" />
       </CardList>
     </>
   );

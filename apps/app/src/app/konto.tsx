@@ -69,7 +69,7 @@ export default function Account() {
       {links.length > 0 && (
         <CardList>
           {links.map((link) => (
-            <ListRow key={link.href} role="link" href={link.href} title={link.label} />
+            <ListRow key={link.href} href={link.href} title={link.label} />
           ))}
         </CardList>
       )}
@@ -85,7 +85,7 @@ export default function Account() {
             { href: LEGAL_URLS.kontakt, label: 'Kontakt' },
             { href: '/lizenzen' as const, label: 'Lizenzen' },
           ].map((link) => (
-            <ListRow key={link.label} role="link" href={link.href} title={link.label} />
+            <ListRow key={link.label} href={link.href} title={link.label} />
           ))}
         </CardList>
       </Section>

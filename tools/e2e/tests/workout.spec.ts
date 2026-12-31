@@ -44,7 +44,7 @@ test('Workout loggen: leer starten, Übung hinzufügen, Sätze abhaken, abschlie
   await expect(visible(page.getByText('Gespeichert'))).toBeVisible();
 
   await visible(page.getByRole('button', { name: 'Fertig', exact: true })).click();
-  await expect(page).toHaveURL(/zusammenfassung$/);
+  await expect(page).toHaveURL(/zusammenfassung\?neu=1$/);
   await expect(visible(page.getByText('Workout geschafft'))).toBeVisible();
   await expect(visible(page.getByText('2 Sätze: 60 × 8 · 62,5 × 8'))).toBeVisible();
   await expect(visible(page.getByText('980 kg'))).toBeVisible();

@@ -8,7 +8,7 @@ import { PLAIN_HEADER_TITLE } from '../../../ui/header-title.tsx';
 import type { CommunityWorkout, Feedback, Visibility, WorkoutDetail } from '@gt/contracts';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, errorText, network } from '../../../lib/api.ts';
 import { metricsByType } from '../../../lib/master-data.ts';
@@ -21,11 +21,14 @@ import { ShareSheet } from '../../../share/ShareSheet.tsx';
 import { FeedbackList } from '../../../trainer/FeedbackList.tsx';
 import { VISIBILITY_OPTIONS } from '../../../community/format.ts';
 import { ActionSheet } from '../../../ui/ActionSheet.tsx';
+import { watchVisibility } from '../../../community/visibility-watch.ts';
+import { onSync } from '../../../offline/runtime';
 import { finishedResult } from '../../../workout/finished.ts';
 import { type Milestone, WorkoutReport } from '../../../workout/WorkoutReport.tsx';
 
 export default function SummaryScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `neu`: direkt aus dem Workout nach dem Beenden, nicht aus Verlauf, Start oder Community.
+  const { id, neu } = useLocalSearchParams<{ id: string; neu?: string }>();
   const [workout, setWorkout] = useState<WorkoutDetail | null>(null);
   const [byType, setByType] = useState<MetricsByType | null>(null);
   const [milestones, setMilestones] = useState<Milestone[]>([]);
@@ -60,22 +63,28 @@ export default function SummaryScreen() {
       .catch(() => {
         setFeedback([]);
       });
-    // Sichtbarkeit kennt nur der Server. Vor dem Sync oder ohne Netz fehlt die Zeile.
-    network<CommunityWorkout>('GET', `/community/workouts/${id}`)
-      .then((found) => {
-        setVisibility(found.visibility);
-      })
-      .catch(() => {
-        setVisibility(null);
-      });
   }, [id]);
+
+  useEffect(
+    // Sichtbarkeit kennt nur der Server.
+    () =>
+      watchVisibility(
+        () =>
+          network<CommunityWorkout>('GET', `/community/workouts/${id}`).then(
+            (found) => found.visibility,
+          ),
+        onSync,
+        setVisibility,
+      ),
+    [id],
+  );
 
   if (workout === null || byType === null) {
     return <Screen>{error === '' ? <Loading /> : <Notice kind="error">{error}</Notice>}</Screen>;
   }
 
   // Eben beendet: unten ein fester Abschluss und kein Weg zurück ins Workout.
-  const fresh = finishedResult(id) !== undefined;
+  const fresh = neu === '1';
   const home = () => {
     router.replace('/');
   };
@@ -92,7 +101,7 @@ export default function SummaryScreen() {
       <WorkoutReport
         workout={workout}
         byType={byType}
-        label={fresh ? 'Workout geschafft' : 'Workout'}
+        label={finishedResult(id) === undefined ? 'Workout' : 'Workout geschafft'}
         milestones={milestones}
       />
       {feedback.length > 0 && (
@@ -113,6 +122,10 @@ export default function SummaryScreen() {
             }}
           />
         </CardList>
+      )}
+      {/* Ohne Antwort keine Angabe, wer es sieht: nur, wann man es ändern kann. */}
+      {visibility === null && Platform.OS !== 'web' && (
+        <Text style={styles.meta}>Wer das Workout sieht, lässt sich nach dem Abgleich ändern.</Text>
       )}
       <ActionSheet
         title={choosing ? 'Wer sieht dieses Workout?' : null}

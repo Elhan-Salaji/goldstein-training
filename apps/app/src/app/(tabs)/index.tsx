@@ -40,7 +40,7 @@ import { IconButton } from '../../ui/controls.tsx';
 import { EmptyState, LoadError } from '../../ui/feedback.tsx';
 import { Icon } from '../../ui/icons.tsx';
 import { color, radius, size, space, stroke, type } from '../../ui/theme.ts';
-import { currentTrainer } from '../../trainer/links.ts';
+import { acceptedTrainerName } from '../../trainer/links.ts';
 import { startWorkout } from '../../workout/start.ts';
 import { WorkoutRow } from '../../workout/WorkoutRow.tsx';
 
@@ -93,10 +93,7 @@ async function loadConsistent(todayDay: string): Promise<StartData> {
 /** Nur eine bestätigte Verbindung; ohne Netz fehlt die Karte einfach. */
 const loadTrainer = (): Promise<string | null> =>
   api<TrainerLink[]>('GET', '/trainer-links')
-    .then((links) => {
-      const link = currentTrainer(links);
-      return link?.status === 'active' ? link.partner.name : null;
-    })
+    .then(acceptedTrainerName)
     .catch(() => null);
 
 export default function StartScreen() {
@@ -180,13 +177,10 @@ function TrainerBlock({ name }: { name: string }) {
   return (
     <CardList>
       <ListRow
-        role="link"
         title={name}
         meta="Dein Trainer"
         leading={<Avatar name={name} />}
-        onPress={() => {
-          router.push('/mein-trainer');
-        }}
+        href="/mein-trainer"
       />
     </CardList>
   );
@@ -240,15 +234,7 @@ function TodayBlock({
               onStart(null);
             }}
           />
-          <Button
-            label="Oder eine Routine anlegen"
-            variant="quiet"
-            role="link"
-            stretch
-            onPress={() => {
-              router.push('/routinen/neu');
-            }}
-          />
+          <Button label="Oder eine Routine anlegen" variant="quiet" stretch href="/routinen/neu" />
         </>
       ) : (
         <>

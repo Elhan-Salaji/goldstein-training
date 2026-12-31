@@ -176,7 +176,7 @@ export default function WorkoutScreen() {
             setEnded(FINISHED);
           } else {
             queued.forget();
-            router.replace(`/workout/${id}/zusammenfassung`);
+            router.replace(`/workout/${id}/zusammenfassung?neu=1`);
           }
           return;
         }
@@ -253,7 +253,7 @@ export default function WorkoutScreen() {
           setEnded(FINISHED);
         } else {
           saver.forget();
-          router.replace(`/workout/${id}/zusammenfassung`);
+          router.replace(`/workout/${id}/zusammenfassung?neu=1`);
         }
         return { state: 'gone' };
       }
@@ -400,7 +400,7 @@ export default function WorkoutScreen() {
               stretch
               onPress={() => {
                 saver.forget();
-                router.replace(`/workout/${id}/zusammenfassung`);
+                router.replace(`/workout/${id}/zusammenfassung?neu=1`);
               }}
             />
           </View>
@@ -528,7 +528,7 @@ export default function WorkoutScreen() {
       saver.forget();
       release.current();
       rememberFinish(result);
-      router.replace(`/workout/${id}/zusammenfassung`);
+      router.replace(`/workout/${id}/zusammenfassung?neu=1`);
     } catch (caught) {
       // Ohne klare Ablehnung kann die API trotzdem beendet haben.
       if (!(caught instanceof ApiError) || caught.status === 0 || caught.status >= 500) {

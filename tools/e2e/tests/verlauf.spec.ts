@@ -69,6 +69,16 @@ test('Verlauf bleibt beim gewählten Monat, auch wenn eine alte Antwort spät ko
   await page.waitForTimeout(500);
   await expect(line).toBeVisible();
   await expect(visible(page.getByRole('link', { name: /Rücken/ }))).toBeVisible();
+  // Aus dem Verlauf geöffnet: kein fester Abschluss, zurück führt der Pfeil.
+  await visible(page.getByRole('link', { name: /Rücken/ })).click();
+  await expect(visible(page.getByRole('button', { name: 'Zur Startseite' }))).toBeVisible();
+  await expect(visible(page.getByRole('button', { name: 'Fertig' }))).toHaveCount(0);
+  await page.goBack();
+  // Ein leerer Monat führt zurück zum jüngsten mit Workouts.
+  await visible(page.getByRole('button', { name: 'Vorheriger Monat' })).click();
+  await visible(page.getByRole('button', { name: 'Vorheriger Monat' })).click();
+  await visible(page.getByRole('button', { name: 'Zum letzten Workout' })).click();
+  await expect(visible(page.getByRole('link', { name: /Beine|Rücken|Brust/ }))).toBeVisible();
   await visible(page.getByRole('link', { name: 'Zur Statistik' })).click();
   await expect(page).toHaveURL(/statistik$/);
   expect(errors).toEqual([]);

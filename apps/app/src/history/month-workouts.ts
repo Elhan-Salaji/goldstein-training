@@ -11,7 +11,8 @@ export interface MonthWorkouts {
   none: boolean;
 }
 
-const monthOf = (workout: WorkoutSummary) => berlinDay(new Date(workout.startedAt)).slice(0, 7);
+export const monthOf = (workout: WorkoutSummary) =>
+  berlinDay(new Date(workout.startedAt)).slice(0, 7);
 
 /** `page` liefert Workouts, die vor `before` begonnen haben, neueste zuerst. */
 export async function workoutsOfMonth(

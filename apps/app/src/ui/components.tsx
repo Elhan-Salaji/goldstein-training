@@ -18,6 +18,7 @@ import {
   ActivityIndicator,
   Platform,
   Pressable,
+  type PressableStateCallbackType,
   ScrollView,
   StyleSheet,
   Text,
@@ -130,19 +131,18 @@ export function ErrorText({ children, id }: { children: ReactNode; id?: string }
 export function Button({
   label,
   onPress,
+  href,
   busy = false,
   disabled = false,
   variant = 'primary',
   stretch = false,
   compact = false,
   icon,
-  role = 'button',
   accessibilityLabel,
   expanded,
   ref,
 }: {
   label: string;
-  onPress: () => void;
   /** Aufklappen: Der Zustand gehört auch zum Button, nicht nur in seinen Namen. */
   expanded?: boolean;
   /** Z. B. damit eine Rückfrage den Fokus zurückgeben kann. */
@@ -155,19 +155,73 @@ export function Button({
   /** 44 statt 52 hoch, auch wenn der Button die volle Breite hat. */
   compact?: boolean;
   icon?: IconName;
-  role?: 'button' | 'link';
   accessibilityLabel?: string;
-}) {
+} & (
+  | { onPress: () => void; href?: undefined }
+  /** Führt zu einer anderen Seite: im Browser ein echter Link. */
+  | { href: Href; onPress?: undefined }
+)) {
   const name = accessibilityLabel ?? label;
   const locked = busy || disabled;
   // Stille Buttons sind unterstrichen, außer ein Symbol oder „+“ kennzeichnet sie.
   const underline =
     variant === 'quiet' && icon === undefined && !label.startsWith('+') && !label.endsWith('›');
   const tall = stretch && !compact && variant !== 'quiet';
+  const content = (state: PressableStateCallbackType) => {
+    const look = buttonLook(variant, { ...pressState(state), disabled });
+    return (
+      <>
+        <View style={[styles.buttonContent, busy && styles.hidden]}>
+          {icon !== undefined && <Icon name={icon} color={look.text} size={20} />}
+          <Text
+            style={[
+              variant === 'quiet' ? styles.buttonTextQuiet : styles.buttonText,
+              { color: look.text },
+              underline && styles.underline,
+            ]}
+          >
+            {label}
+          </Text>
+        </View>
+        {busy && (
+          <View style={styles.spinner}>
+            <ActivityIndicator color={spinnerColor[variant]} />
+          </View>
+        )}
+      </>
+    );
+  };
+  const appearance = (state: PressableStateCallbackType) => {
+    const look = buttonLook(variant, { ...pressState(state), disabled });
+    return [
+      styles.button,
+      tall && styles.buttonTall,
+      stretch && styles.buttonStretch,
+      { backgroundColor: look.background, borderColor: look.border },
+      look.shrink && styles.shrink,
+    ];
+  };
+  if (href !== undefined && !locked) {
+    return (
+      <Link href={href} push asChild>
+        {/* Link reicht keine Stilfunktion durch, deshalb liegt das Aussehen innen. */}
+        <Pressable
+          aria-label={name}
+          testID={`button:${name}`}
+          // Slot nimmt kein Style-Array.
+          style={StyleSheet.flatten([styles.buttonLink, stretch && styles.buttonStretch])}
+        >
+          {(state) => (
+            <View style={[appearance(state), styles.buttonLinkFill]}>{content(state)}</View>
+          )}
+        </Pressable>
+      </Link>
+    );
+  }
   return (
     <Pressable
       {...(ref === undefined ? {} : { ref })}
-      role={role}
+      role="button"
       aria-label={name}
       aria-disabled={locked}
       aria-busy={busy}
@@ -178,45 +232,13 @@ export function Button({
       onPress={
         variant === 'danger'
           ? () => {
-              if (pressAllowed()) onPress();
+              if (pressAllowed()) onPress?.();
             }
           : onPress
       }
-      style={(state) => {
-        const look = buttonLook(variant, { ...pressState(state), disabled });
-        return [
-          styles.button,
-          tall && styles.buttonTall,
-          stretch && styles.buttonStretch,
-          { backgroundColor: look.background, borderColor: look.border },
-          look.shrink && styles.shrink,
-        ];
-      }}
+      style={appearance}
     >
-      {(state) => {
-        const look = buttonLook(variant, { ...pressState(state), disabled });
-        return (
-          <>
-            <View style={[styles.buttonContent, busy && styles.hidden]}>
-              {icon !== undefined && <Icon name={icon} color={look.text} size={20} />}
-              <Text
-                style={[
-                  variant === 'quiet' ? styles.buttonTextQuiet : styles.buttonText,
-                  { color: look.text },
-                  underline && styles.underline,
-                ]}
-              >
-                {label}
-              </Text>
-            </View>
-            {busy && (
-              <View style={styles.spinner}>
-                <ActivityIndicator color={spinnerColor[variant]} />
-              </View>
-            )}
-          </>
-        );
-      }}
+      {content}
     </Pressable>
   );
 }
@@ -594,6 +616,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignSelf: 'flex-start',
   },
+  buttonLink: { alignSelf: 'flex-start', borderRadius: radius.md },
+  // Der Link außen bestimmt den Platz, die Fläche innen füllt ihn.
+  buttonLinkFill: { alignSelf: 'stretch', flexGrow: 1 },
   buttonTall: { minHeight: size.button },
   buttonStretch: { alignSelf: 'stretch', flexGrow: 1 },
   buttonContent: { flexDirection: 'row', alignItems: 'center', gap: space[2] },

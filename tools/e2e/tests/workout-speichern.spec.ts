@@ -152,7 +152,7 @@ test('Eingaben während eines langsamen Beendens öffnen das Workout nicht wiede
   await page.touchscreen.tap(second.x + second.width / 2, second.y + second.height / 2);
   await expect(done(2)).toHaveAttribute('aria-checked', 'false');
 
-  await expect(page).toHaveURL(/zusammenfassung$/, { timeout: 15_000 });
+  await expect(page).toHaveURL(/zusammenfassung\?neu=1$/, { timeout: 15_000 });
   await page.waitForTimeout(4000);
   expect(writes.at(-1)).toBe('POST');
   const workout = await server();
@@ -183,7 +183,7 @@ test('Während des Beendens zurück und wieder hinein: Es bleibt beendet', async
     page.getByRole('button', { name: '+ Übung hinzufügen' }).locator('visible=true'),
   ).toHaveCount(0);
   release();
-  await expect(page).toHaveURL(/zusammenfassung$/, { timeout: 15_000 });
+  await expect(page).toHaveURL(/zusammenfassung\?neu=1$/, { timeout: 15_000 });
   expect((await server()).endedAt).not.toBeNull();
 });
 
@@ -247,7 +247,7 @@ test('Geht die Antwort aufs Beenden verloren, öffnet keine Eingabe das Workout 
   await field('kg', 1).fill('61');
   await expect(visible(page.getByText(FINISHED))).toBeVisible();
   await visible(page.getByRole('button', { name: 'Zur Zusammenfassung' })).click();
-  await expect(page).toHaveURL(/zusammenfassung$/);
+  await expect(page).toHaveURL(/zusammenfassung\?neu=1$/);
   expect((await server()).endedAt).not.toBeNull();
 });
 
@@ -267,7 +267,7 @@ test('Ging nichts verloren, führt das zweite „Fertig“ still zur Zusammenfas
     visible(page.getByText(/^(Keine Verbindung|Die API ist nicht erreichbar)/)),
   ).toBeVisible();
   await fertig.click();
-  await expect(page).toHaveURL(/zusammenfassung$/);
+  await expect(page).toHaveURL(/zusammenfassung\?neu=1$/);
 });
 
 // Die Störung endet, bevor die App es erneut versucht: Erst dann ginge ein PUT durch.
@@ -311,7 +311,7 @@ for (const { way, recover } of recoveries) {
     await expect(visible(page.getByText(FINISHED))).toBeVisible();
     expect(puts()).toBe(0);
     await visible(page.getByRole('button', { name: 'Zur Zusammenfassung' })).click();
-    await expect(page).toHaveURL(/zusammenfassung$/);
+    await expect(page).toHaveURL(/zusammenfassung\?neu=1$/);
     expect((await server()).endedAt).not.toBeNull();
     await expect.poll(() => draftKeys(page)).toEqual([]);
   });
@@ -330,7 +330,7 @@ test('Antwortet die API mit 409, wird nicht erneut gesendet', async ({ page }) =
   await page.waitForTimeout(1500);
   expect(puts()).toBe(1);
   await visible(page.getByRole('button', { name: 'Zur Zusammenfassung' })).click();
-  await expect(page).toHaveURL(/zusammenfassung$/);
+  await expect(page).toHaveURL(/zusammenfassung\?neu=1$/);
 });
 
 for (const way of ['Neuladen', 'Netz wieder da'] as const) {
@@ -510,7 +510,7 @@ test('Verwerfen in einem veralteten Tab löscht kein beendetes Workout', async (
     visible(page.getByText('Dieses Workout wurde schon beendet. Es wurde nicht verworfen.')),
   ).toBeVisible();
   await visible(page.getByRole('button', { name: 'Zur Zusammenfassung' })).click();
-  await expect(page).toHaveURL(/zusammenfassung$/);
+  await expect(page).toHaveURL(/zusammenfassung\?neu=1$/);
   expect((await server()).endedAt).not.toBeNull();
 });
 

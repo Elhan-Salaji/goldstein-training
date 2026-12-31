@@ -3,12 +3,17 @@ import type { WorkoutSummary } from '@gt/contracts';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { MonthCalendar } from '../../history/MonthCalendar.tsx';
-import { type MonthWorkouts, PAGE, workoutsOfMonth } from '../../history/month-workouts.ts';
+import {
+  monthOf,
+  type MonthWorkouts,
+  PAGE,
+  workoutsOfMonth,
+} from '../../history/month-workouts.ts';
 import { api, errorText } from '../../lib/api.ts';
 import { berlinDay } from '../../lib/format.ts';
 import { MonthLine } from '../../stats/MonthLine.tsx';
 import { Card, CardList } from '../../ui/Card.tsx';
-import { Heading, Loading, Screen, Section } from '../../ui/components.tsx';
+import { Button, Heading, Loading, Screen, Section } from '../../ui/components.tsx';
 import { EmptyState, LoadError } from '../../ui/feedback.tsx';
 import { WorkoutRow } from '../../workout/WorkoutRow.tsx';
 
@@ -24,6 +29,8 @@ export default function HistoryTab() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [month, setMonth] = useState(() => berlinDay(new Date()).slice(0, 7));
   const [attempt, setAttempt] = useState(0);
+  // Monat des jüngsten Workouts, als Sprungziel aus einem leeren Monat.
+  const [latest, setLatest] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -31,6 +38,13 @@ export default function HistoryTab() {
       let current = true;
       setError('');
       setRefreshKey((key) => key + 1);
+      api<WorkoutSummary[]>('GET', '/workouts?limit=1')
+        .then(([newest]) => {
+          if (current) setLatest(newest === undefined ? null : monthOf(newest));
+        })
+        .catch(() => {
+          if (current) setLatest(null);
+        });
       workoutsOfMonth(month, page)
         .then((result) => {
           if (current) setLoaded({ ...result, month });
@@ -63,11 +77,22 @@ export default function HistoryTab() {
         {shown === null ? (
           error === '' && <Loading />
         ) : shown.list.length === 0 ? (
-          <EmptyState icon="mark">
-            {shown.none && month === berlinDay(new Date()).slice(0, 7)
-              ? 'Noch keine abgeschlossenen Workouts. Starte auf der Startseite dein erstes, danach stehen hier alle Einheiten mit Kalender.'
-              : 'In diesem Monat gibt es noch keine abgeschlossenen Workouts.'}
-          </EmptyState>
+          <>
+            <EmptyState icon="mark">
+              {shown.none && month === berlinDay(new Date()).slice(0, 7)
+                ? 'Noch keine abgeschlossenen Workouts. Starte auf der Startseite dein erstes, danach stehen hier alle Einheiten mit Kalender.'
+                : 'In diesem Monat gibt es noch keine abgeschlossenen Workouts.'}
+            </EmptyState>
+            {latest !== null && latest !== month && (
+              <Button
+                label="Zum letzten Workout"
+                variant="quiet"
+                onPress={() => {
+                  setMonth(latest);
+                }}
+              />
+            )}
+          </>
         ) : (
           <CardList>
             {shown.list.map((workout) => (

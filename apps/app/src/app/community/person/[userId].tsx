@@ -284,7 +284,6 @@ export default function PersonScreen() {
             {workouts.map((item) => (
               <ListRow
                 key={item.id}
-                role="link"
                 title={item.name}
                 meta={[
                   formatWhen(item.startedAt, now),
@@ -298,9 +297,7 @@ export default function PersonScreen() {
                     <Badge tone="record">{countLabel(item.recordCount, 'Rekord', 'Rekorde')}</Badge>
                   ) : undefined
                 }
-                onPress={() => {
-                  router.push(`/community/workout/${item.id}`);
-                }}
+                href={`/community/workout/${item.id}`}
               />
             ))}
           </CardList>

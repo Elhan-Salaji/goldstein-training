@@ -68,7 +68,6 @@ export function ListRow({
   trailing,
   onPress,
   href,
-  role = 'button',
   accessibilityLabel,
   selected = false,
   disabled = false,
@@ -85,8 +84,7 @@ export function ListRow({
   /** Vorhanden: antippbar, rechts mit Pfeil. */
   onPress?: (() => void) | undefined;
   /** Statt `onPress`: echter Link, im Browser mit eigener Adresse. */
-  href?: Href;
-  role?: 'button' | 'link';
+  href?: Href | undefined;
   accessibilityLabel?: string;
   selected?: boolean;
   disabled?: boolean;
@@ -125,7 +123,7 @@ export function ListRow({
   );
   if (href !== undefined) {
     return (
-      <Link href={href} asChild>
+      <Link href={href} push asChild>
         {/* Link reicht keine Stilfunktion durch, deshalb liegt das Aussehen innen. */}
         <Pressable aria-label={accessibilityLabel} {...({ dataSet: { focus: 'inner' } } as object)}>
           {(state) => {
@@ -145,7 +143,7 @@ export function ListRow({
   }
   return (
     <Pressable
-      role={role}
+      role="button"
       aria-label={accessibilityLabel}
       aria-expanded={expanded}
       aria-disabled={disabled}

@@ -1,5 +1,5 @@
 /** Profil: Name, Konto, Körpermaße und für Admins der Admin-Bereich. */
-import { type Href, router } from 'expo-router';
+import { type Href } from 'expo-router';
 import { View } from 'react-native';
 import { hasFeature } from '../../lib/features.ts';
 import { useSession } from '../../lib/session.tsx';
@@ -21,13 +21,10 @@ function Entry({
 }) {
   return (
     <ListRow
-      role="link"
       leading={<Icon name={icon} color={color.textMuted} size={24} />}
       title={label}
       meta={hint}
-      onPress={() => {
-        router.push(href);
-      }}
+      href={href}
     />
   );
 }
