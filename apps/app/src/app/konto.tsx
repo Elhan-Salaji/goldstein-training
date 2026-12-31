@@ -21,6 +21,7 @@ import {
   TextLink,
 } from '../ui/components.tsx';
 import { ConfirmPanel, LoadError } from '../ui/feedback.tsx';
+import { clearDrafts } from '../workout/saving.ts';
 
 /** Eigenes Konto: Export (Art. 15/20 DSGVO), Abmelden, Löschen (Art. 17, Store-Pflicht). */
 export default function Account() {
@@ -50,6 +51,7 @@ export default function Account() {
   const deleteAccount = () => {
     run('delete', async () => {
       await api('POST', '/api/auth/delete-user', { password });
+      clearDrafts();
       // Folgetipps treffen noch den gesperrten Button, nicht „Anmelden“ darunter.
       await new Promise((done) => setTimeout(done, PRESS_DELAY_MS));
       await refresh();
@@ -94,7 +96,7 @@ export default function Account() {
             { href: LEGAL_URLS.kontakt, label: 'Kontakt' },
             { href: '/lizenzen' as const, label: 'Lizenzen' },
           ].map((link) => (
-            <ListRow key={link.label} role="link" href={link.href} title={link.label} />
+            <ListRow key={link.label} href={link.href} title={link.label} />
           ))}
         </CardList>
       </Section>

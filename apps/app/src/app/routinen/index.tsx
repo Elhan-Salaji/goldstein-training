@@ -6,7 +6,7 @@ import { moveFocus, useReturnFocus } from '../../ui/a11y.ts';
 import type { Folder, RoutineDetail, RoutineSummary } from '@gt/contracts';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState, useRef } from 'react';
-import { Pressable, StyleSheet, Text, View, type ViewInstance } from 'react-native';
+import { StyleSheet, Text, View, type ViewInstance } from 'react-native';
 import { api, errorText } from '../../lib/api.ts';
 import { countLabel } from '../../lib/format.ts';
 import { groupRoutines } from '../../routines/folders.ts';
@@ -16,7 +16,7 @@ import { Button, Field, Loading, Screen, SectionTitle } from '../../ui/component
 import { IconButton } from '../../ui/controls.tsx';
 import { ConfirmPanel, EmptyState, LoadError } from '../../ui/feedback.tsx';
 import { Icon } from '../../ui/icons.tsx';
-import { pressState } from '../../ui/states.ts';
+import { LinkArea } from '../../ui/LinkArea.tsx';
 import { color, radius, size, space, type } from '../../ui/theme.ts';
 import { startWorkout } from '../../workout/start.ts';
 
@@ -230,16 +230,11 @@ export default function RoutineListScreen() {
             {routines.map((routine) => (
               <Card key={routine.id}>
                 <View style={styles.row}>
-                  <Pressable
-                    role="link"
-                    aria-label={`${routine.name} bearbeiten`}
-                    onPress={() => {
-                      router.push(`/routinen/${routine.id}`);
-                    }}
-                    style={(state) => {
-                      const { pressed, hovered } = pressState(state);
-                      return [styles.link, (pressed || hovered === true) && styles.pressed];
-                    }}
+                  <LinkArea
+                    href={`/routinen/${routine.id}`}
+                    label={`${routine.name} bearbeiten`}
+                    style={styles.linkSlot}
+                    contentStyle={styles.link}
                   >
                     <View style={styles.linkText}>
                       <Text style={styles.name}>{routine.name}</Text>
@@ -251,7 +246,7 @@ export default function RoutineListScreen() {
                       </Text>
                     </View>
                     <Icon name="forward" color={color.textMuted} size={20} />
-                  </Pressable>
+                  </LinkArea>
                   <IconButton
                     icon="more"
                     label={`${routine.name}: Aktionen`}
@@ -353,8 +348,9 @@ const styles = StyleSheet.create({
   },
   folderText: { flex: 1, gap: space[1] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  linkSlot: { flex: 1, borderRadius: radius.sm },
   link: {
-    flex: 1,
+    flexGrow: 1,
     minHeight: size.target,
     flexDirection: 'row',
     alignItems: 'center',

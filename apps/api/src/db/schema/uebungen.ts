@@ -27,6 +27,8 @@ import { timestamps } from './betrieb.ts';
 import { media } from './medien.ts';
 
 const isAdmin = sql`app.has_role('admin')`;
+/** Verwaiste Übungen sind auch für Admins keine globalen Übungen (ADR 0019). */
+const adminOnGlobal = sql`orphaned_at is null and ${isAdmin}`;
 
 /** Stammdaten: lesen alle Angemeldeten, schreiben Admins. */
 const masterDataPolicies = (name: string) => [
@@ -116,36 +118,46 @@ export const exercise = pgTable(
     categoryId: smallint().references(() => exerciseCategory.id),
     ...timestamps,
     deletedAt: timestamp({ withTimezone: true }),
+    // Konto des Eigentümers gelöscht: Die Zeile bleibt nur, weil Routinen oder
+    // Workouts anderer auf sie zeigen (Trigger in Migration 0038, ADR 0019).
+    orphanedAt: timestamp({ withTimezone: true }),
   },
   (table) => [
     unique().on(table.source, table.sourceRef),
     index().on(table.ownerId),
     check('exercise_type_bekannt', sql.raw(`exercise_type in (${typeList})`)),
-    // Eigene Übungen haben einen Eigentümer, globale nie.
-    check('exercise_eigentuemer', sql`(source = 'user') = (owner_id is not null)`),
+    // Eigene Übungen haben einen Eigentümer, globale nie, verwaiste nicht mehr.
+    check(
+      'exercise_eigentuemer',
+      sql`(owner_id is not null) = (source = 'user' and orphaned_at is null)`,
+    ),
+    check(
+      'exercise_verwaist',
+      sql`orphaned_at is null or (source = 'user' and status = 'hidden' and deleted_at is not null)`,
+    ),
     pgPolicy('uebung_lesen', {
       for: 'select',
       to: 'api',
       using: sql`(owner_id is null and status = 'active' and ${isSignedIn})
-        or owner_id = ${currentUserId} or ${isAdmin}`,
+        or owner_id = ${currentUserId} or (${adminOnGlobal})`,
     }),
     pgPolicy('uebung_anlegen', {
       for: 'insert',
       to: 'api',
       withCheck: sql`(source = 'user' and owner_id = ${currentUserId})
-        or (owner_id is null and ${isAdmin})`,
+        or (owner_id is null and ${adminOnGlobal})`,
     }),
     pgPolicy('uebung_aendern', {
       for: 'update',
       to: 'api',
-      using: sql`owner_id = ${currentUserId} or (owner_id is null and ${isAdmin})`,
+      using: sql`owner_id = ${currentUserId} or (owner_id is null and ${adminOnGlobal})`,
       withCheck: sql`(source = 'user' and owner_id = ${currentUserId})
-        or (owner_id is null and ${isAdmin})`,
+        or (owner_id is null and ${adminOnGlobal})`,
     }),
     pgPolicy('uebung_loeschen', {
       for: 'delete',
       to: 'api',
-      using: sql`owner_id = ${currentUserId} or (owner_id is null and ${isAdmin})`,
+      using: sql`owner_id = ${currentUserId} or (owner_id is null and ${adminOnGlobal})`,
     }),
   ],
 ).enableRLS();
