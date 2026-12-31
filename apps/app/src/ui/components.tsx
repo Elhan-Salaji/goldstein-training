@@ -161,7 +161,8 @@ export function Button({
   const name = accessibilityLabel ?? label;
   const locked = busy || disabled;
   // Stille Buttons sind unterstrichen, außer ein Symbol oder „+“ kennzeichnet sie.
-  const underline = variant === 'quiet' && icon === undefined && !label.startsWith('+');
+  const underline =
+    variant === 'quiet' && icon === undefined && !label.startsWith('+') && !label.endsWith('›');
   const tall = stretch && !compact && variant !== 'quiet';
   return (
     <Pressable
@@ -229,6 +230,16 @@ export function TextLink({ href, children }: { href: Href; children: ReactNode }
   );
 }
 
+/** Weiterführender Link neben einer Überschrift oder unter Zahlen: Pfeil statt Unterstrich. */
+export function MoreLink({ href, children }: { href: Href; children: string }) {
+  return (
+    <Link href={href} style={[styles.link, styles.moreLink]}>
+      {children}
+      <Text aria-hidden> ›</Text>
+    </Link>
+  );
+}
+
 /** Höhe eines einzeiligen Felds, zugleich Mindesthöhe mehrzeiliger Felder. */
 const FIELD_HEIGHT = size.field;
 /** Bis hierhin wächst ein mehrzeiliges Feld mit dem Text, danach scrollt es (#140). */
@@ -241,6 +252,7 @@ export function Field({
   raised = false,
   description,
   hint,
+  quietHint = false,
   focusRef,
   ...input
 }: TextInputProps & {
@@ -248,6 +260,8 @@ export function Field({
   error?: string | undefined;
   /** Erklärung unter dem Feld, mit ihm verknüpft. */
   hint?: string | undefined;
+  /** Erklärung klein und leise, damit sie nicht größer wirkt als das, was sie erklärt. */
+  quietHint?: boolean;
   /** Um nach einer Aktion in das Feld zurückzukehren. */
   focusRef?: Ref<{ focus: () => void }> | undefined;
   required?: boolean;
@@ -326,7 +340,7 @@ export function Field({
       </View>
       <ErrorText id={errorId}>{error}</ErrorText>
       {hint !== undefined && (
-        <Text nativeID={hintId} style={[styles.body, styles.muted]}>
+        <Text nativeID={hintId} style={quietHint ? styles.quietHint : [styles.body, styles.muted]}>
           {hint}
         </Text>
       )}
@@ -469,6 +483,43 @@ export function Chip({
   );
 }
 
+/** Chip, der eine Auswahl öffnet, z. B. „Satzart: Normal“. */
+export function MenuChip({
+  label,
+  onPress,
+  expanded,
+}: {
+  label: string;
+  onPress: () => void;
+  expanded: boolean;
+}) {
+  return (
+    <Pressable
+      role="button"
+      aria-expanded={expanded}
+      testID={`button:${label}`}
+      onPress={onPress}
+      style={styles.menuChipTarget}
+    >
+      {(state) => {
+        const { pressed, hovered } = pressState(state);
+        return (
+          <View
+            style={[
+              styles.chip,
+              { borderColor: color.borderControlRaised },
+              (pressed || hovered === true) && styles.chipActive,
+            ]}
+          >
+            <Text style={[styles.chipText, { color: color.textPrimary }]}>{label}</Text>
+            <Icon name="down" color={color.textMuted} size={16} />
+          </View>
+        );
+      }}
+    </Pressable>
+  );
+}
+
 /** Kleine Überschrift in Großbuchstaben (höchstens drei Wörter), z. B. „Diese Woche“. */
 export function Label({ children }: { children: ReactNode }) {
   return <Text style={styles.overline}>{children}</Text>;
@@ -517,6 +568,8 @@ export function Loading() {
 }
 
 const styles = StyleSheet.create({
+  moreLink: { textDecorationLine: 'none' },
+  quietHint: { ...type.bodySmall, color: color.textMuted, marginTop: space[1] },
   screen: { flex: 1, backgroundColor: color.background },
   screenContent: { padding: space[4], alignItems: 'center' },
   column: { width: '100%', maxWidth: layout.appColumn, gap: space[4] },
@@ -587,6 +640,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[3],
   },
   chipActive: { backgroundColor: color.surface2 },
+  menuChipTarget: { minHeight: size.target, alignSelf: 'flex-start', justifyContent: 'center' },
   chipSecondary: { borderWidth: stroke.strong, borderColor: color.accent },
   chipText: { ...type.bodySmall, flexShrink: 1 },
   chipTextSelected: { ...type.bodySmallStrong, flexShrink: 1 },
