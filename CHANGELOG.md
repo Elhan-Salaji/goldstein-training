@@ -68,6 +68,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 ### Hinzugefügt
 
 - API: Gesperrte Konten lassen sich mit Adresse und Passwort selbst löschen; danach bleibt höchstens ein Jahr ein HMAC der Adresse, mit dem eine neue Registrierung ins Leere läuft. Die Antwort auf eine schon vergebene Adresse ist nicht mehr an der Form der ID zu erkennen (#295)
+- Server: Alarm per Mail, wenn der Protokoll-Lauf ausbleibt, das Aufräumen der API scheitert oder Mails verworfen werden; `sudo.log` wird auch ohne logrotate gedreht (#314)
 - API: Betreiber-Skript `zwei-faktor-ruecksetzen` für Konten ohne Authenticator und Ersatzcodes, mit Runbook (#309)
 - Server: Caddy kann Website, Staging und die Web-App unter `/app` ausliefern, mit den Regeln der `.htaccess`; `deploy.sh` sperrt parallele Läufe, läuft nach einem Verbindungsabbruch weiter, prüft das Caddyfile vor den Migrationen und aktiviert Änderungen (ADR 0017, #224)
 - App: dritter Teil des geschärften Designs: Trainer- und Admin-Bereich, Teilen-Bild mit den Schriften der App und App-Icon sind umgestellt; nach einer fehlgeschlagenen Prüfung springt die App zum ersten fehlerhaften Feld (#209)
