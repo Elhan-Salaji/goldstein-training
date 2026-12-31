@@ -2,7 +2,9 @@
  * Gesperrte Konten löschen sich selbst, die Sperre wirkt weiter (#295).
  */
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -92,6 +94,9 @@ describe.skipIf(!hasDatabase)('Gesperrtes Konto löschen', () => {
     );
     expect(columns.rows.map((row) => row.column_name)).toEqual(['email_hmac', 'expires_at']);
     expect(mailer.lastTo(email)?.subject).toBe('Dein Konto wurde gelöscht');
+    expect(mailer.lastTo(email)?.text).toContain(
+      'dein Konto bei Goldstein Training wurde mit deinen Trainingsdaten gelöscht. Was bleibt, steht unter https://goldsteinpt.de/konto-loeschen/.',
+    );
   });
 
   it.each([
@@ -175,8 +180,10 @@ describe.skipIf(!hasDatabase)('Gesperrtes Konto löschen', () => {
       const { token, user } = response.json<Answer>();
       return {
         status: response.statusCode,
+        body: Object.keys(response.json<Answer>()),
         token,
-        fields: Object.keys(user).sort(),
+        // Unsortiert: Auch die Reihenfolge darf nichts verraten.
+        fields: Object.keys(user),
         // Auch die Form der ID darf nichts verraten.
         id: String(user['id']).replace(/[0-9A-Za-z]/g, 'x'),
         cookie: response.headers['set-cookie'],
@@ -251,5 +258,81 @@ describe.skipIf(!hasDatabase)('Gesperrtes Konto löschen', () => {
     const before = await users();
     await signUp(email);
     expect(await users()).toBe(before);
+  }, 120_000);
+
+  const operator = async (name: string, args: string[], env: Record<string, string> = {}) => {
+    const url = new URL(process.env['DATABASE_ADMIN_URL'] ?? '');
+    const { rows } = await t.admin.query<{ name: string }>('SELECT current_database() AS name');
+    url.pathname = `/${rows[0]?.name ?? ''}`;
+    return spawnSync(process.execPath, [`scripts/${name}.ts`, ...args], {
+      cwd: fileURLToPath(new URL('../..', import.meta.url)),
+      env: {
+        DATABASE_ADMIN_URL: url.toString(),
+        MIGRATOR_PASSWORD: 'im-test-ohne-bedeutung',
+        ...env,
+      },
+      encoding: 'utf8',
+      timeout: 60_000,
+    });
+  };
+  const logged = async (action: string) =>
+    (await t.admin.query('SELECT target_id, meta FROM audit_log WHERE action = $1', [action])).rows;
+
+  it('löscht den Abdruck nach einer Beschwerde, protokolliert ohne Adresse', async () => {
+    await clearTraces();
+    const { email } = await person();
+    await remove(email);
+    const key = { BETTER_AUTH_SECRET: config.BETTER_AUTH_SECRET };
+
+    expect((await operator('sperrabdruck-loeschen', [email, 'anders@b.de'], key)).status).toBe(2);
+    const without = await operator('sperrabdruck-loeschen', [email, email]);
+    expect(without.status).toBe(1);
+    expect(without.stderr).toContain('BETTER_AUTH_SECRET fehlt');
+    expect(await traces()).toHaveLength(1);
+
+    expect((await operator('sperrabdruck-loeschen', [email, email], key)).status).toBe(0);
+    expect(await traces()).toEqual([]);
+    const again = await operator('sperrabdruck-loeschen', [email, email], key);
+    expect(again.status).toBe(1);
+    expect(again.stdout + again.stderr).not.toContain(email);
+    expect(await logged('sperre.abdruck_geloescht')).toEqual([{ target_id: null, meta: {} }]);
+    const before = await users();
+    await signUp(email);
+    expect(await users()).toBe(before + 1);
+  }, 120_000);
+
+  it('exportiert auch ein gesperrtes Konto, nur für den Besitzer lesbar', async () => {
+    const { email, id } = await person();
+    const folder = mkdtempSync(join(tmpdir(), 'export-'));
+    const file = join(folder, 'konto.json');
+
+    const run = await operator('konto-export', [email, email, file]);
+
+    expect(run.status).toBe(0);
+    expect(statSync(file).mode & 0o777).toBe(0o600);
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({
+      format: 'goldstein-training-export',
+      account: { id, email },
+    });
+    expect(await logged('konto.export_durch_betreiber')).toEqual([{ target_id: id, meta: {} }]);
+  }, 120_000);
+
+  it('überschreibt beim Export nichts und hinterlässt ohne Konto keine Datei', async () => {
+    const { email } = await person();
+    const folder = mkdtempSync(join(tmpdir(), 'export-'));
+    const taken = join(folder, 'schon-da.json');
+    writeFileSync(taken, 'bleibt');
+    const before = (await logged('konto.export_durch_betreiber')).length;
+
+    const over = await operator('konto-export', [email, email, taken]);
+    expect(over.status).toBe(1);
+    expect(over.stderr).toContain('Code EEXIST');
+    expect(readFileSync(taken, 'utf8')).toBe('bleibt');
+
+    const missing = join(folder, 'niemand.json');
+    const unknown = await operator('konto-export', ['n@b.de', 'n@b.de', missing]);
+    expect(unknown.status).toBe(1);
+    expect(() => statSync(missing)).toThrow();
+    expect(await logged('konto.export_durch_betreiber')).toHaveLength(before);
   }, 120_000);
 });

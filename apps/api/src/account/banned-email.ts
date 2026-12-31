@@ -49,3 +49,16 @@ export async function isBlockedEmail(
     );
   return found !== undefined;
 }
+
+/** Nach erfolgreicher Beschwerde oder Widerspruch (Art. 17, 21 DSGVO). false: Es gab keinen. */
+export async function removeBannedEmail(
+  tx: Transaction,
+  secret: string,
+  email: string,
+): Promise<boolean> {
+  const removed = await tx
+    .delete(bannedEmail)
+    .where(eq(bannedEmail.emailHmac, hashOf(secret, email)))
+    .returning({ expiresAt: bannedEmail.expiresAt });
+  return removed.length > 0;
+}

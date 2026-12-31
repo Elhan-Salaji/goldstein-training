@@ -159,7 +159,7 @@ export function createAuth({
     await deliver({
       to: u.email,
       subject: 'Dein Konto wurde gelöscht',
-      text: `${greeting(u.name)}\n\ndein Konto bei Goldstein Training und alle Trainingsdaten wurden gelöscht. Wenn du das nicht warst, melde dich bitte unter info@goldsteinpt.de.\n\nGoldstein Personal Training`,
+      text: `${greeting(u.name)}\n\ndein Konto bei Goldstein Training wurde mit deinen Trainingsdaten gelöscht. Was bleibt, steht unter https://goldsteinpt.de/konto-loeschen/. Wenn du das nicht warst, melde dich bitte unter info@goldsteinpt.de.\n\nGoldstein Personal Training`,
     });
   };
 

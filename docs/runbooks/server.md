@@ -147,14 +147,7 @@ journalctl -u goldstein-sicherung -u goldstein-pruefung -n 50
 | Wiederherstellung probieren | `sicherung/pruefen.sh`                                                     |
 | Letzte Sicherungen          | `source sicherung/gemeinsam.sh && restic snapshots`                        |
 
-Ein gesperrtes Konto auf Anfrage löschen: Zusätzlich braucht das Skript den Schlüssel für den Abdruck der Adresse, sonst bricht es ab, ohne etwas zu löschen (bash, der Wert steht weder im Befehl noch in der Historie):
-
-```sh
-docker compose run --rm --env-from-file <(grep -E '^BETTER_AUTH_SECRET=' api.env) werkzeug \
-  node scripts/konto-loeschen.ts <Adresse> <Adresse>
-```
-
-Der Abdruck gilt ein Jahr. Nach einem Wechsel von `BETTER_AUTH_SECRET` passen vorhandene Abdrücke nicht mehr.
+Anfragen zu Konten (Löschen, Datenexport, Abdruck gesperrter Adressen): [konto-anfragen.md](konto-anfragen.md).
 
 Updates von Debian und Docker spielt der Server selbst ein und startet bei Bedarf um 04:30 neu. Die Container starten danach von allein. Sicherung um 03:15, Probe der Wiederherstellung am ersten Sonntag im Monat um 05:00. Schlägt eins davon fehl, kommt eine Mail an `ALARM_AN`.
 
