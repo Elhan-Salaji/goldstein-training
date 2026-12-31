@@ -1,7 +1,7 @@
 /**
  * Monatsüberblick (#144): Summen mit Vergleich zum Vormonat und Sätze pro
- * Muskelgruppe. Ein Tipp auf eine Gruppe zeigt ihre Muskeln. Im Verlauf wählt
- * der Kalender den Monat, bei Trainern (#155) die eigene Monatswahl.
+ * Muskelgruppe. Ein Tipp auf eine Gruppe zeigt ihre Muskeln. Steht in der
+ * eigenen Statistik und in der Kundensicht der Trainer (#155).
  */
 import type { MonthStats } from '@gt/contracts';
 import { useEffect, useState } from 'react';
@@ -25,6 +25,7 @@ export function MonthReport({
   refreshKey,
   path = '/stats/month',
   onMonthChange,
+  groups = true,
 }: {
   month: string;
   refreshKey: number;
@@ -32,6 +33,8 @@ export function MonthReport({
   path?: string;
   /** Vorhanden: eigene Monatswahl unter der Überschrift. */
   onMonthChange?: (month: string) => void;
+  /** Sätze pro Muskelgruppe; die eigene Statistik hat schon die je Muskel. */
+  groups?: boolean;
 }) {
   const [stats, setStats] = useState<MonthStats | null>(null);
   const [error, setError] = useState('');
@@ -85,7 +88,7 @@ export function MonthReport({
           </>
         )}
       </Section>
-      {stats !== null && stats.totals.workouts > 0 && stats.muscleGroups.length > 0 && (
+      {groups && stats !== null && stats.totals.workouts > 0 && stats.muscleGroups.length > 0 && (
         <MuscleGroups stats={stats} />
       )}
     </>

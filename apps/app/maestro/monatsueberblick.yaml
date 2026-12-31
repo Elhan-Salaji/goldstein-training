@@ -1,19 +1,17 @@
-# Monatsüberblick im Verlauf (#144): Kacheln mit Sätzen pro Muskelgruppe oder
-# der Hinweis auf einen leeren Monat, dann einen Monat zurückblättern.
+# Monatsvergleich in der Statistik (#144): Kacheln oder der Hinweis auf einen
+# leeren Monat, dann einen Monat zurückblättern.
 appId: de.goldsteinpt.training
 ---
 - runFlow: teile/start.yaml
-- tapOn: 'Verlauf(, tab.*)?'
+- tapOn: 'Profil(, tab.*)?'
+- tapOn: 'Statistiken.*'
 - scrollUntilVisible:
     element: '(?i)monatsüberblick'
     direction: DOWN
 - scrollUntilVisible:
-    element: '(?i)(sätze pro muskelgruppe|in diesem monat gibt es noch keine abgeschlossenen workouts\.)'
-    direction: DOWN
-- scrollUntilVisible:
     element: 'Vorheriger Monat'
-    direction: UP
+    direction: DOWN
 - tapOn: 'Vorheriger Monat'
 - scrollUntilVisible:
-    element: '(?i)(sätze pro muskelgruppe|in diesem monat gibt es noch keine abgeschlossenen workouts\.)'
+    element: '(?i)(sätze|in diesem monat gibt es noch keine abgeschlossenen workouts\.)'
     direction: DOWN
