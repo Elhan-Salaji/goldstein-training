@@ -103,7 +103,7 @@ describe('Fehler im Log', () => {
     let logged = '';
     const log = { error: (fields: object) => void (logged += JSON.stringify(fields)) };
     const db = { execute: () => Promise.reject(dbError()) };
-    const stop = startMaintenance(db as never, log as never);
+    const stop = startMaintenance(db as never, db as never, log as never);
     await vi.waitFor(() => expect(logged).not.toBe(''));
     stop();
     expect(logged).not.toMatch(SECRETS);

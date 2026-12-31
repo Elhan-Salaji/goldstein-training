@@ -295,6 +295,24 @@ describe.skipIf(!hasDatabase)('Links und Versand der Mails', () => {
     });
   });
 
+  describe('Flut von Mails mit Vorrang', () => {
+    it('mit den Vorgaben geht ein echter Reset nach 160 wartenden nicht verloren', async () => {
+      const outbox = createOutbox();
+      const { signUp, reset, to } = await start(outbox);
+      const email = 'echt@example.org';
+      await signUp(email);
+      await outbox.idle(5000);
+      // 160 Resets für bekannte Adressen bei hängendem Mailserver.
+      let release!: () => void;
+      const hanging = new Promise<void>((resolve) => (release = resolve));
+      for (let i = 0; i < 160; i += 1) await outbox.run(() => hanging, { priority: true });
+      expect((await reset(email)).statusCode).toBe(200);
+      release();
+      await outbox.idle(5000);
+      expect(to(email).map((mail) => mail.subject)).toContain('Passwort zurücksetzen');
+    });
+  });
+
   describe('Registrierung mit Bild', () => {
     it('verwirft image, statt es zu speichern oder zurückzugeben', async () => {
       const { signUp } = await start(inlineOutbox);

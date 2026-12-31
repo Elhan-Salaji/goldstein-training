@@ -14,7 +14,30 @@ const EINE_STUNDE = 60 * 60 * 1000;
  */
 const CLEANUP_TIMEOUT = '5min';
 
-export async function cleanUp(db: Database): Promise<void> {
+/** Zähler je Block, damit jede Sperre nur kurz hält. */
+const BATCH = 1000;
+
+/**
+ * Alte Zähler vorab und als Rolle auth, jeder Block in eigener Transaktion.
+ * Sonst hielte app.aufraeumen ihre Sperren bis zu ihrem Ende, und Anmeldungen
+ * mit denselben Schlüsseln belegten so lange alle Verbindungen. 23 statt 24
+ * Stunden: Die Funktion findet danach keine Zähler mehr. Gesperrte Zeilen zählt
+ * gerade jemand weiter, sie werden übersprungen.
+ */
+async function deleteOldCounters(authDb: Database): Promise<void> {
+  let deleted: number;
+  do {
+    const result = await authDb.execute(sql`
+      DELETE FROM rate_limit WHERE id IN (
+        SELECT id FROM rate_limit
+        WHERE last_request < (extract(epoch FROM now() - interval '23 hours') * 1000)::bigint
+        LIMIT ${BATCH} FOR UPDATE SKIP LOCKED)`);
+    deleted = result.rowCount ?? 0;
+  } while (deleted === BATCH);
+}
+
+export async function cleanUp(db: Database, authDb: Database): Promise<void> {
+  await deleteOldCounters(authDb);
   await db.transaction(async (tx) => {
     // true: gilt nur bis zum Ende dieser Transaktion.
     await tx.execute(sql`select set_config('statement_timeout', ${CLEANUP_TIMEOUT}, true)`);
@@ -23,9 +46,13 @@ export async function cleanUp(db: Database): Promise<void> {
 }
 
 /** Startet sofort und dann stündlich. Gibt eine Funktion zum Anhalten zurück. */
-export function startMaintenance(db: Database, log: FastifyBaseLogger): () => void {
+export function startMaintenance(
+  db: Database,
+  authDb: Database,
+  log: FastifyBaseLogger,
+): () => void {
   const run = () => {
-    cleanUp(db).catch((error: unknown) => {
+    cleanUp(db, authDb).catch((error: unknown) => {
       log.error({ err: loggableError(error) }, 'Aufräumen fehlgeschlagen');
     });
   };

@@ -39,7 +39,7 @@ export function createOutbox({
   concurrency = 4,
   reserved = 1,
   capacity = 200,
-  priorityCapacity = 100,
+  priorityCapacity = 200,
 }: OutboxLimits = {}): Outbox {
   const queue = (name: 'normal' | 'vorrang', slots: number, size: number) => ({
     name,
