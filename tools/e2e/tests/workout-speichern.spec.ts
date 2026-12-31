@@ -656,6 +656,28 @@ test('Ein zweiter Tab legt nach dem Abmelden keinen Entwurf mehr ab', async ({ p
   expect(await draftKeys(page)).toEqual([]);
 });
 
+test('Ein zweiter Tab wechselt das Konto ohne Abmelden: nicht als verworfen melden', async ({
+  page,
+}) => {
+  const { id, field } = await startWorkout(page);
+  // Die Sitzung ist weg, der erste Tab weiß davon nichts.
+  await page.context().clearCookies();
+  const other = await page.context().newPage();
+  await signIn(other, await confirmedAccount('Bea Andere'));
+  await expect(other).toHaveURL(/\/app\/$/);
+  // Das Workout gehört dem ersten Konto, unter dem zweiten gibt es es nicht. Die eigene Übung
+  // dieses Tests lehnte die API schon vorher ab, deshalb kommt die 404 hier gestellt.
+  await onSave(page, id, (route) =>
+    route.fulfill({ status: 404, json: { error: 'Nicht gefunden.' } }),
+  );
+  const answer = page.waitForResponse((response) => response.status() === 404);
+  await field('kg', 1).fill('99');
+  await answer;
+  await expect(visible(page.getByText(/^Nicht gespeichert:/))).toBeVisible();
+  await expect(page.getByText(DISCARDED)).toHaveCount(0);
+  await expect(field('kg', 1)).toHaveValue('99');
+});
+
 for (const role of ['admin', 'trainer'] as const) {
   test(`Abbrechen der Rückfrage im Bereich ${role} wirft keinen Fehler`, async ({ page }) => {
     const { account, id, field } = await startWorkout(page);

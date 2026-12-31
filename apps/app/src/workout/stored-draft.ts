@@ -39,6 +39,12 @@ let owner: string | null = null;
 
 export const draftOwner = (): string | null => owner;
 
+/** false, wenn in diesem Browser inzwischen ein anderes oder kein Konto angemeldet ist. */
+export function ownsDrafts(): boolean {
+  const storage = browserStorage();
+  return storage === null || storage.getItem(ACCOUNT_KEY) === owner;
+}
+
 const keyFor = (id: string): string | null => (owner === null ? null : `${PREFIX}${owner}.${id}`);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -125,7 +131,7 @@ export const readKnown = (id: string): Known => {
 export function writeDraft(id: string, draft: Draft, known: Known): void {
   const key = keyFor(id);
   // Ein anderer Tab hat abgemeldet oder das Konto gewechselt: nichts mehr ablegen.
-  if (key === null || browserStorage()?.getItem(ACCOUNT_KEY) !== owner) return;
+  if (key === null || !ownsDrafts()) return;
   const before = entryAt(key);
   put(key, {
     savedAt: before?.savedAt ?? Date.now(),

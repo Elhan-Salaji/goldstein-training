@@ -42,6 +42,7 @@ import {
 } from '../../../ui/feedback.tsx';
 import { ScreenHeader } from '../../../ui/ScreenHeader.tsx';
 import { color, layout, space, stroke, type } from '../../../ui/theme.ts';
+import { ownsDrafts } from '../../../workout/stored-draft.ts';
 import {
   addSet,
   appendExercise,
@@ -149,11 +150,14 @@ export default function WorkoutScreen() {
   const userId = me === undefined ? undefined : (me?.id ?? null);
   const saver = saverFor(id);
 
-  // Verworfen ist endgültig: Der Entwurf hat kein Ziel mehr und geht sofort.
-  const showDiscarded = useCallback(() => {
+  // Verworfen ist endgültig: Der Entwurf hat kein Ziel mehr und geht sofort. Unter einem anderen
+  // Konto (zweiter Tab) heißt 404 das nicht, dann bleibt alles stehen und die Antwort false.
+  const showDiscarded = useCallback((): boolean => {
+    if (!ownsDrafts()) return false;
     locked.current = true;
     saverFor(id).forget();
     setEnded(DISCARDED);
+    return true;
   }, [id]);
 
   // Laden: Workout, Messgrößen und die bisherigen Bestwerte je Übung.
@@ -209,8 +213,7 @@ export default function WorkoutScreen() {
       .catch((caught: unknown) => {
         // 404 mit Entwurf: Hier wurde daran gearbeitet, inzwischen ist es verworfen.
         if (caught instanceof ApiError && caught.status === 404 && queued.unsent() !== null) {
-          showDiscarded();
-          return;
+          if (showDiscarded()) return;
         }
         // Sonst bleibt der Entwurf, auch bei 401: Er läuft von selbst ab.
         setError(errorText(caught));
@@ -269,8 +272,7 @@ export default function WorkoutScreen() {
         setReloads((count) => count + 1);
         return { state: 'gone' };
       }
-      if (caught instanceof ApiError && caught.status === 404) {
-        showDiscarded();
+      if (caught instanceof ApiError && caught.status === 404 && showDiscarded()) {
         return { state: 'gone' };
       }
       setSaveState('error');
@@ -509,9 +511,8 @@ export default function WorkoutScreen() {
       rememberFinish(result);
       router.replace(`/workout/${id}/zusammenfassung`);
     } catch (caught) {
-      if (caught instanceof ApiError && caught.status === 404) {
+      if (caught instanceof ApiError && caught.status === 404 && showDiscarded()) {
         release.current();
-        showDiscarded();
         return;
       }
       // Ohne klare Ablehnung kann die API trotzdem beendet haben.
