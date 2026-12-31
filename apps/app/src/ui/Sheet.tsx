@@ -1,6 +1,14 @@
 /** Rahmen aller Überlagerungen von unten: Abdunklung, Fläche, Rand, Titel. */
 import { type ReactNode, useCallback, useEffect, useRef } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReducedMotion } from './a11y.ts';
 import { holdFocus } from './overlay.ts';
@@ -41,25 +49,32 @@ export function Sheet({
       onDismiss={closed}
       {...({ 'aria-label': title ?? undefined } as object)}
     >
-      {/* Tippfläche zum Schließen, mit Tastatur schließen Escape und der Button im Blatt. */}
-      <Pressable
-        role="button"
-        tabIndex={-1}
-        aria-label="Schließen"
-        style={styles.backdrop}
-        onPress={onClose}
-      />
-      <View style={[styles.sheet, { paddingBottom: space[4] + insets.bottom }]}>
-        <Text role="heading" aria-level={2} style={styles.title}>
-          {title}
-        </Text>
-        {children}
-      </View>
+      {/* iOS: Die Tastatur verdeckt sonst Felder und Knöpfe am unteren Rand. */}
+      <KeyboardAvoidingView
+        style={styles.fill}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        {/* Tippfläche zum Schließen, mit Tastatur schließen Escape und der Button im Blatt. */}
+        <Pressable
+          role="button"
+          tabIndex={-1}
+          aria-label="Schließen"
+          style={styles.backdrop}
+          onPress={onClose}
+        />
+        <View style={[styles.sheet, { paddingBottom: space[4] + insets.bottom }]}>
+          <Text role="heading" aria-level={2} style={styles.title}>
+            {title}
+          </Text>
+          {children}
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   backdrop: { flex: 1, backgroundColor: color.scrim },
   sheet: {
     backgroundColor: color.surface2,

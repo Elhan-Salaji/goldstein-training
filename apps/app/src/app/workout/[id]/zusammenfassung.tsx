@@ -5,7 +5,14 @@
  */
 import { useReturnFocus } from '../../../ui/a11y.ts';
 import { PLAIN_HEADER_TITLE } from '../../../ui/header-title.tsx';
-import type { CommunityWorkout, Feedback, Visibility, WorkoutDetail } from '@gt/contracts';
+import type {
+  CommunityWorkout,
+  Feedback,
+  Filtered,
+  Visibility,
+  VisibilityResult,
+  WorkoutDetail,
+} from '@gt/contracts';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -36,6 +43,7 @@ export default function SummaryScreen() {
   // undefined: lädt noch, null: keine Zeile.
   const [visibility, setVisibility] = useState<Visibility | null | undefined>(undefined);
   const [choosing, setChoosing] = useState(false);
+  const [filtered, setFiltered] = useState<Filtered>();
 
   useEffect(() => {
     const cached = finishedResult(id);
@@ -62,6 +70,7 @@ export default function SummaryScreen() {
     network<CommunityWorkout>('GET', `/community/workouts/${id}`)
       .then((found) => {
         setVisibility(found.visibility);
+        setFiltered(found.filtered);
       })
       .catch(() => {
         setVisibility(null);
@@ -82,6 +91,7 @@ export default function SummaryScreen() {
         byType={byType}
         label={finishedResult(id) === undefined ? 'Workout' : 'Workout geschafft'}
         milestones={milestones}
+        filtered={visibility === 'private' ? undefined : filtered}
       />
       {feedback.length > 0 && (
         <Section title="Feedback vom Trainer">
@@ -110,12 +120,16 @@ export default function SummaryScreen() {
           onPress: () => {
             const before = visibility;
             setVisibility(option.value);
-            network('PUT', `/workouts/${id}/visibility`, { visibility: option.value }).catch(
-              (caught: unknown) => {
+            network<VisibilityResult>('PUT', `/workouts/${id}/visibility`, {
+              visibility: option.value,
+            })
+              .then((result) => {
+                setFiltered(result.filtered);
+              })
+              .catch((caught: unknown) => {
                 setVisibility(before);
                 setError(errorText(caught));
-              },
-            );
+              });
           },
         }))}
         onClose={() => {

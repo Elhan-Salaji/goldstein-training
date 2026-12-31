@@ -6,7 +6,7 @@
 import type { Report } from '@gt/contracts';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, type TextInstance } from 'react-native';
+import { StyleSheet, Text, type TextInstance, View } from 'react-native';
 import { errorText, network } from '../../lib/api.ts';
 import { berlinDay, formatShortDay } from '../../lib/format.ts';
 import { Card } from '../../ui/Card.tsx';
@@ -15,6 +15,7 @@ import { SettledRows } from '../../ui/SettledRows.tsx';
 import { moveFocus } from '../../ui/a11y.ts';
 import { Badge, ConfirmPanel, EmptyState, LoadError } from '../../ui/feedback.tsx';
 import { useConfirm } from '../../ui/use-confirm.ts';
+import { longTextProps, longTextStyle } from '../../ui/long-text.ts';
 import { color, space, type } from '../../ui/theme.ts';
 
 const STATUS = [
@@ -189,6 +190,15 @@ export default function ReportsScreen() {
               </Text>
               <Text style={styles.preview}>{report.preview}</Text>
               <Text style={styles.meta}>Grund: {report.reason}</Text>
+              {report.details !== '' && (
+                // Reiner Text der meldenden Person: nie als Link oder Markup darstellen.
+                <View style={styles.details}>
+                  <Text style={styles.meta}>Angabe des Meldenden:</Text>
+                  <Text {...longTextProps} style={[styles.detailsText, longTextStyle]}>
+                    {report.details}
+                  </Text>
+                </View>
+              )}
               {report.status === 'open' && (
                 <Row>
                   <Button
@@ -238,4 +248,6 @@ const styles = StyleSheet.create({
   reports: { gap: space[4] },
   preview: { ...type.body, color: color.textPrimary },
   meta: { ...type.bodySmall, color: color.textMuted },
+  details: { gap: space[1] },
+  detailsText: { ...type.bodySmall, color: color.textSecondary },
 });

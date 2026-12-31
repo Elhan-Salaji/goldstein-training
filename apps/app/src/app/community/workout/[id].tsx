@@ -4,12 +4,20 @@
  * Kommentare. Eigene Workouts: Sichtbarkeit ändern. Fremde: melden.
  */
 import { PLAIN_HEADER_TITLE } from '../../../ui/header-title.tsx';
-import type { Comment, CommunityWorkout, Visibility } from '@gt/contracts';
+import {
+  type Comment,
+  type CommunityWorkout,
+  REPORT_REASONS,
+  type Visibility,
+  type VisibilityResult,
+} from '@gt/contracts';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View, type ViewInstance } from 'react-native';
 import { Avatar } from '../../../community/Avatar.tsx';
-import { REPORT_REASONS, VISIBILITY_OPTIONS, VISIBILITY_SHORT } from '../../../community/format.ts';
+import { FilterNotice } from '../../../community/FilterNotice.tsx';
+import { VISIBILITY_OPTIONS, VISIBILITY_SHORT } from '../../../community/format.ts';
+import { ReportForm, type ReportTarget } from '../../../community/ReportForm.tsx';
 import { LikeButton } from '../../../community/LikeButton.tsx';
 import { ApiError, errorText, network } from '../../../lib/api.ts';
 import {
@@ -27,7 +35,7 @@ import { Button, Field, Loading, Screen, Section } from '../../../ui/components.
 import { SettledRows } from '../../../ui/SettledRows.tsx';
 import { IconButton } from '../../../ui/controls.tsx';
 import { moveFocus } from '../../../ui/a11y.ts';
-import { ConfirmPanel, EmptyState, LoadError, Notice } from '../../../ui/feedback.tsx';
+import { ConfirmPanel, EmptyState, LoadError } from '../../../ui/feedback.tsx';
 import { useConfirm } from '../../../ui/use-confirm.ts';
 import { Icon } from '../../../ui/icons.tsx';
 import { color, space, type } from '../../../ui/theme.ts';
@@ -38,6 +46,7 @@ type Sheet =
   | { kind: 'menu' }
   | { kind: 'visibility' }
   | { kind: 'report'; targetType: 'workout' | 'comment'; targetId: string }
+  | ({ kind: 'details' } & ReportTarget)
   | null;
 
 const SHOWN_EXERCISES = 3;
@@ -59,7 +68,6 @@ export default function CommunityWorkoutScreen() {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [allExercises, setAllExercises] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [now] = useState(() => new Date());
   const confirm = useConfirm((comment: Comment) => comment.id);
@@ -101,7 +109,13 @@ export default function CommunityWorkoutScreen() {
   const recordSets = new Set(
     workout.records.flatMap((record) => (record.setId === null ? [] : [record.setId])),
   );
-  const exercises = allExercises ? workout.exercises : workout.exercises.slice(0, SHOWN_EXERCISES);
+  // Nur der Autor bekommt `filtered`; privat sieht es niemand sonst.
+  const filtered = workout.visibility === 'private' ? undefined : workout.filtered;
+  const hiddenHit = workout.exercises
+    .slice(SHOWN_EXERCISES)
+    .some((exercise) => filtered?.exerciseIds.includes(exercise.exerciseId));
+  const expanded = allExercises || hiddenHit;
+  const exercises = expanded ? workout.exercises : workout.exercises.slice(0, SHOWN_EXERCISES);
 
   const send = () => {
     if (draft.trim() === '') return;
@@ -120,22 +134,11 @@ export default function CommunityWorkoutScreen() {
       });
   };
 
-  const report = (targetType: 'workout' | 'comment', targetId: string, reason: string) => {
-    setError('');
-    network('POST', '/reports', { targetType, targetId, reason })
-      .then(() => {
-        setNotice('Danke. Ein Admin sieht sich die Meldung an.');
-      })
-      .catch((caught: unknown) => {
-        setError(errorText(caught));
-      });
-  };
-
   const setVisibility = (visibility: Visibility) => {
     setError('');
-    network<{ visibility: Visibility }>('PUT', `/workouts/${id}/visibility`, { visibility })
-      .then(() => {
-        setWorkout({ ...workout, visibility });
+    network<VisibilityResult>('PUT', `/workouts/${id}/visibility`, { visibility })
+      .then((result) => {
+        setWorkout({ ...workout, visibility, filtered: result.filtered });
       })
       .catch((caught: unknown) => {
         setError(errorText(caught));
@@ -176,7 +179,8 @@ export default function CommunityWorkoutScreen() {
     return REPORT_REASONS.map((reason) => ({
       label: reason,
       onPress: () => {
-        report(sheet.targetType, sheet.targetId, reason);
+        const { targetType, targetId } = sheet as ReportTarget;
+        setSheet({ kind: 'details', targetType, targetId, reason });
       },
     }));
   };
@@ -187,7 +191,9 @@ export default function CommunityWorkoutScreen() {
         ? workout.name
         : sheet.kind === 'visibility'
           ? 'Wer sieht dieses Workout?'
-          : 'Warum meldest du?';
+          : sheet.kind === 'report'
+            ? 'Warum meldest du?'
+            : 'Meldung';
 
   return (
     <Screen>
@@ -221,6 +227,7 @@ export default function CommunityWorkoutScreen() {
       <Text role="heading" aria-level={1} {...longTextProps} style={[styles.title, longTextStyle]}>
         {workout.name}
       </Text>
+      {filtered?.title === true && <FilterNotice />}
       <StatTiles>
         <StatTile label="Dauer" value={formatMinutes(workout.startedAt, workout.endedAt) || '–'} />
         <StatTile label="Volumen" value={formatKg(workout.volumeKg)} />
@@ -253,10 +260,11 @@ export default function CommunityWorkoutScreen() {
                   </Text>
                 ))}
               </Text>
+              {filtered?.exerciseIds.includes(exercise.exerciseId) === true && <FilterNotice />}
             </View>
           );
         })}
-        {workout.exercises.length > SHOWN_EXERCISES && !allExercises && (
+        {workout.exercises.length > SHOWN_EXERCISES && !expanded && (
           <Button
             label={`+${String(workout.exercises.length - SHOWN_EXERCISES)} weitere Übungen`}
             variant="quiet"
@@ -360,14 +368,26 @@ export default function CommunityWorkoutScreen() {
         </Card>
       </Section>
       <LoadError message={error} />
-      {notice !== '' && <Notice kind="success">{notice}</Notice>}
       <ActionSheet
         title={sheetTitle}
         actions={sheetActions()}
         onClose={() => {
           setSheet(null);
         }}
-      />
+      >
+        {sheet?.kind !== 'details' ? undefined : (
+          <ReportForm
+            target={{
+              targetType: sheet.targetType,
+              targetId: sheet.targetId,
+              reason: sheet.reason,
+            }}
+            onClose={() => {
+              setSheet(null);
+            }}
+          />
+        )}
+      </ActionSheet>
     </Screen>
   );
 }
