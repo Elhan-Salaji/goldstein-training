@@ -32,6 +32,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Website und App: Tippfehler in der Unterzeile des Logos korrigiert, sie lautet jetzt „personal training“
 - API: Kunden können Routinen mit eigenen Übungen ihres Trainers starten, speichern und kopieren, auch nach Ende der Betreuung (bisher Fehler 500); von der Datenbank abgelehnte Zugriffe enden mit 403 statt 500, im Sync als `invalid` (#284)
 - API: Community-Profil und Kommentare mit anstößigen Wörtern werden mit Meldung am Feld abgelehnt; Workout-Titel und Übungsnamen erscheinen in der Community dann als `***`. Neue Meldungen gehen per Mail an `CONTACT_TO` (höchstens eine je Stunde), Admins sehen bei Profilmeldungen Anzeigename und Profiltext, Mails zu Sperre und Ausblenden nennen Anlass und Dauer, zur Sperre auch den beanstandeten Inhalt; die Übungsstatistik zeigt fremde eigene Übungen nicht mehr (#274)
+- API: Autoren erfahren, wenn ihr Workout-Titel oder ein Übungsname in der Community als `***` erscheint (Feld `filtered`); Meldungen kennen „Rechtswidriger Inhalt“ und eine freiwillige Begründung und antworten mit dem Eingangszeitpunkt, eine zweite Meldung ergänzt die offene; ein NUL-Zeichen in Workouts, Routinen und anderen Texten ergibt 400 bzw. im Sync `invalid` statt 500; die Mitteilung zur Sperre zitiert den Inhalt ungekürzt; „fick deine“ wird erkannt, „Drecksauger“ und ähnliche nicht mehr abgelehnt. Migration `0039`: Spalte `report.details` (#283)
 - App: Der Kontoname lässt sich auf der Seite „Konto“ ändern; Registrierung zeigt Fehler zum Namen am Feld; nach Registrierung und „Passwort vergessen“ steht der Hinweis auf in der Regel höchstens drei Mails pro Stunde und den Spam-Ordner (#250)
 - Website: Die Hauptaktion heißt „Erstgespräch anfragen“ und führt zum Formular, der Anruf ist ein eigener Knopf mit Nummer; dazu Sprachfehler korrigiert, Kopfbereiche, Karten, Urkunden und Angebotsfotos überarbeitet, Geburtsdatum in den Urkunden abgedeckt; im Kopf der Startseite liegt kein Text mehr auf dem Gesicht, Urkunden lassen sich groß ansehen (#265)
 - Abhängigkeiten: ws 8.23.4 und 7.5.16 (GHSA-rx28-c24h-x234) und js-yaml 4.3.3 (GHSA-2xrw-5p2q-h55j), beide nur in Entwicklungs- und Bauwerkzeugen, nicht in der API (#305)
@@ -69,6 +70,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Hinzugefügt
 
+- Server: Alarm per Mail, wenn der Protokoll-Lauf ausbleibt, das Aufräumen der API scheitert oder Mails verworfen werden; `sudo.log` wird auch ohne logrotate gedreht (#314)
 - API: Betreiber-Skript `zwei-faktor-ruecksetzen` für Konten ohne Authenticator und Ersatzcodes, mit Runbook (#309)
 - Server: Caddy kann Website, Staging und die Web-App unter `/app` ausliefern, mit den Regeln der `.htaccess`; `deploy.sh` sperrt parallele Läufe, läuft nach einem Verbindungsabbruch weiter, prüft das Caddyfile vor den Migrationen und aktiviert Änderungen (ADR 0017, #224)
 - App: dritter Teil des geschärften Designs: Trainer- und Admin-Bereich, Teilen-Bild mit den Schriften der App und App-Icon sind umgestellt; nach einer fehlgeschlagenen Prüfung springt die App zum ersten fehlerhaften Feld (#209)

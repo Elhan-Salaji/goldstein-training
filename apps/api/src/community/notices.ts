@@ -43,7 +43,16 @@ const CONTENT: Record<DecisionFacts['targetType'], string> = {
 
 const day = (date: Date) =>
   date.toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'medium' });
-const quote = (text: string) => (text.length > 300 ? `${text.slice(0, 300)} …` : text);
+/**
+ * Länger als jeder Inhalt, den die Feldgrenzen zulassen (Kommentar 2000, Workout
+ * mit 50 Übungsnamen gut 6000): Bei einer Sperre steht alles Beanstandete da.
+ */
+export const MAX_CONTENT_QUOTE = 7000;
+/** Schneidet nach Zeichen, nicht mitten in einem Emoji. */
+const quote = (text: string, max = 300) => {
+  const chars = [...text];
+  return chars.length > max ? `${chars.slice(0, max).join('')} …` : text;
+};
 
 // Ein Absatz pro Zeile, den Umbruch übernimmt das Mailprogramm.
 const OBJECTION =
@@ -68,7 +77,9 @@ function toAffected(facts: DecisionFacts, affected: Contact): MailMessage {
             'gespeichert. Auf Wunsch löschen wir sie: Antworte dazu einfach auf diese Mail.',
           '',
           `Beanstandeter Inhalt (${CONTENT[facts.targetType]}): ${
-            facts.content === undefined ? 'nicht mehr abrufbar' : `„${quote(facts.content)}“`
+            facts.content === undefined
+              ? 'nicht mehr abrufbar'
+              : `„${quote(facts.content, MAX_CONTENT_QUOTE)}“`
           }`,
         ];
   return {
@@ -99,7 +110,7 @@ function toAffected(facts: DecisionFacts, affected: Contact): MailMessage {
 function toReporter(facts: DecisionFacts, reporter: Contact): MailMessage {
   const result = {
     dismiss:
-      'Wir haben keinen Verstoß gegen die Nutzungsbedingungen festgestellt und nichts geändert.',
+      'Wir haben weder einen Verstoß gegen die Nutzungsbedingungen noch gegen Gesetze festgestellt und nichts geändert.',
     hide: 'Wir haben den gemeldeten Kommentar ausgeblendet.',
     ban: 'Wir haben das betroffene Konto gesperrt.',
   }[facts.decision];

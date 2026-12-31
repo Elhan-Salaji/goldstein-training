@@ -3,7 +3,13 @@
  * kann. Admins (Rolle admin, Zwei-Faktor) weisen Meldungen ab, blenden
  * Kommentare aus oder sperren Konten. Jede Entscheidung steht im Audit-Log.
  */
-import type { Ban, Report, ReportInput } from '@gt/contracts';
+import {
+  MAX_REPORT_DETAILS,
+  REPORT_REASONS,
+  type Ban,
+  type Report,
+  type ReportInput,
+} from '@gt/contracts';
 import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
 import type { Transaction } from '../db/client.ts';
 import {
@@ -53,8 +59,42 @@ async function ownerOf(tx: Transaction, input: ReportInput): Promise<string | nu
 }
 
 export type ReportResult =
-  /** createdAt nur bei einer neuen Meldung, nicht bei einer schon offenen. */
-  { id: string; createdAt?: Date } | { missing: true } | { own: true };
+  /**
+   * fresh: neu angelegt. supplemented: eine offene Meldung wurde ergänzt,
+   * upgraded: dabei auf „Rechtswidriger Inhalt“ hochgestuft.
+   */
+  | { id: string; createdAt: Date; fresh: boolean; supplemented?: true; upgraded?: boolean }
+  | { missing: true }
+  | { own: true }
+  | { tooLong: number };
+
+const ILLEGAL: (typeof REPORT_REASONS)[number] = 'Rechtswidriger Inhalt';
+
+const moment = new Intl.DateTimeFormat('de-DE', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'Europe/Berlin',
+});
+
+/**
+ * Was eine zweite Meldung an der offenen ändert, undefined ohne Neues. Die
+ * Begründung wird angehängt statt ersetzt, damit nichts Gemeldetes verloren
+ * geht. „Rechtswidriger Inhalt“ verdrängt jeden anderen Grund, nie umgekehrt.
+ */
+function supplement(open: { reason: string; details: string }, input: ReportInput, now: Date) {
+  const reason = input.reason === ILLEGAL ? ILLEGAL : open.reason;
+  // Dieselbe Anfrage noch einmal (Doppeltipp, Wiederholung) hängt nichts an.
+  const known = (value: string) => open.details === value || open.details.endsWith(`: ${value}`);
+  const text = input.details !== '' && !known(input.details) ? input.details : '';
+  const upgraded = reason !== open.reason;
+  const milder = input.reason !== reason && !open.details.includes(`Grund: ${input.reason}`);
+  let noted = milder ? `, Grund: ${input.reason}` : '';
+  if (upgraded) noted = `, Grund: ${reason} (vorher: ${open.reason})`;
+  if (text === '' && noted === '') return undefined;
+  const note = `Nachtrag ${moment.format(now)}${noted}${text === '' ? '' : `: ${text}`}`;
+  const details = open.details === '' ? note : `${open.details}\n\n${note}`;
+  return { reason, details, onlyUpgrade: upgraded && text === '' };
+}
 
 /** Meldung anlegen. Eine offene Meldung desselben Nutzers zum selben Ziel reicht. */
 export async function createReport(
@@ -66,7 +106,12 @@ export async function createReport(
   if (owner === null) return { missing: true };
   if (owner === me) return { own: true };
   const [open] = await tx
-    .select({ id: report.id })
+    .select({
+      id: report.id,
+      createdAt: report.createdAt,
+      reason: report.reason,
+      details: report.details,
+    })
     .from(report)
     .where(
       and(
@@ -75,8 +120,23 @@ export async function createReport(
         eq(report.targetId, input.targetId),
         eq(report.status, 'open'),
       ),
-    );
-  if (open !== undefined) return open;
+    )
+    // Zwei gleichzeitige Nachträge überschreiben sich sonst.
+    .for('update');
+  if (open !== undefined) {
+    const receipt = { id: open.id, createdAt: open.createdAt, fresh: false };
+    const next = supplement(open, input, new Date());
+    if (next === undefined) return receipt;
+    let { details } = next;
+    const over = [...details].length - MAX_REPORT_DETAILS;
+    if (over > 0) {
+      if (!next.onlyUpgrade) return { tooLong: Math.max(0, [...input.details].length - over) };
+      // Der strengere Grund zählt, auch ohne Platz für den Vermerk.
+      details = open.details;
+    }
+    await tx.update(report).set({ reason: next.reason, details }).where(eq(report.id, open.id));
+    return { ...receipt, supplemented: true, upgraded: next.reason !== open.reason };
+  }
   const [created] = await tx
     .insert(report)
     .values({
@@ -85,10 +145,11 @@ export async function createReport(
       targetId: input.targetId,
       targetUserId: owner,
       reason: input.reason,
+      details: input.details,
     })
     .returning({ id: report.id, createdAt: report.createdAt });
   if (created === undefined) throw new Error('Meldung nicht gespeichert');
-  return created;
+  return { ...created, fresh: true };
 }
 
 /** Alles, was an einem Profil gemeldet werden kann. Ungefiltert, damit Admins urteilen können. */
@@ -223,6 +284,7 @@ export async function listReports(tx: Transaction, status: Report['status']): Pr
       targetType: row.targetType,
       targetId: row.targetId,
       reason: row.reason,
+      details: row.details,
       status: row.status,
       createdAt: row.createdAt.toISOString(),
       reporter: personOf(known, row.reporterId),
