@@ -293,7 +293,8 @@ export default function WorkoutScreen() {
   }, [save, saver]);
 
   useEffect(() => {
-    if (advance === 0) return;
+    // Nicht im Browser: Dort rutschte sonst das per Tastatur abgehakte Kästchen aus dem Bild.
+    if (advance === 0 || Platform.OS === 'web') return;
     // Erst nach dem Rendern steht die neue aktive Zeile fest.
     const frame = requestAnimationFrame(() => {
       const view = column.current;
