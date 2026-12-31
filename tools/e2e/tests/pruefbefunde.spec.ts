@@ -100,7 +100,7 @@ test('Speicherfehler beim Beenden: Workout bleibt offen, erneut möglich', async
 
   await page.unroute(`**/workouts/${id}`);
   await finish.click();
-  await expect(page).toHaveURL(/zusammenfassung$/);
+  await expect(page).toHaveURL(/zusammenfassung\?neu=1$/);
 });
 
 test('„Letzten Satz entfernen“ lässt sich rückgängig machen', async ({ page }) => {

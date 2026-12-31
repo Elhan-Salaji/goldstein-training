@@ -6,7 +6,6 @@ import {
   currentPosition,
   type Draft,
   fillFromPrevious,
-  finishedExercises,
   formatMetric,
   formatPrevious,
   insertSet,
@@ -153,7 +152,6 @@ describe('Workout', () => {
     const done = updateSet(draft, { exercise: 0, set: 1 }, (set) => ({ ...set, completed: true }));
     expect(liveVolume(done, byType)).toBe(412.5);
     expect(currentPosition(done)).toBeNull();
-    expect(finishedExercises(done)).toBe(1);
   });
 
   it('neuer Satz übernimmt die letzten Werte', () => {

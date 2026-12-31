@@ -25,6 +25,7 @@ import { recordHistory, type LoggedSet } from '@gt/domain';
 import { berlinDay } from '../lib/format.ts';
 import { ApiError, UNREACHABLE } from '../lib/errors.ts';
 import type { FolderDoc, OfflineStore, RoutineDoc, WorkoutDoc } from './store.ts';
+import { hasSynced } from './sync.ts';
 import {
   activeWorkout,
   calendarOf,
@@ -48,6 +49,8 @@ export interface LocalApiOptions {
   now?: () => Date;
   /** Nach jeder lokalen Änderung, z. B. um zu synchronisieren. */
   onChange?: () => void;
+  /** Stößt den Abgleich an und wartet ihn ab, solange der Speicher noch nie vollständig war. */
+  firstSync?: () => Promise<unknown>;
 }
 
 /** Keine Antwort aus dem lokalen Speicher: Die Anfrage geht ans Netz. */
@@ -98,12 +101,16 @@ function folderName(value: unknown): string {
 const sortFolders = (docs: FolderDoc[]): Folder[] =>
   [...docs].sort((a, b) => a.position - b.position || a.name.localeCompare(b.name, 'de'));
 
+/** Routen, die allein aus dem lokalen Speicher antworten. */
+const STORED = new Set(['routines', 'routine-folders', 'workouts']);
+
 export function createLocalApi({
   store,
   network,
   newId,
   now = () => new Date(),
   onChange = () => undefined,
+  firstSync,
 }: LocalApiOptions) {
   const lookup = async () => {
     const cached = await store.listCached<ExerciseInfo>('exercise:');
@@ -368,6 +375,13 @@ export function createLocalApi({
     const parts = url.pathname.split('/').filter((part) => part !== '');
     const query = url.searchParams;
     const [first, second, third] = parts;
+
+    // Frisch angemeldet ist der Speicher noch leer. Den ersten Abgleich abwarten;
+    // gelingt er nicht, antwortet das Netz (oder meldet, dass es nicht da ist).
+    if (firstSync !== undefined && STORED.has(first ?? '') && !(await hasSynced(store))) {
+      await firstSync();
+      if (!(await hasSynced(store))) return NOT_LOCAL;
+    }
 
     if (first === 'routine-folders' && parts.length <= 2) {
       const result = await folders(method, second, body);

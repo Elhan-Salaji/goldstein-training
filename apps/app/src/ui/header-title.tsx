@@ -2,7 +2,7 @@
  * Titel in der Kopfzeile der Navigation. Er ist die Überschrift der Ansicht,
  * außer die Seite bringt eine eigene mit: dann gibt es nur diese eine.
  */
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { color, type } from './theme.ts';
 
 export function HeaderTitle({ children }: { children: string }) {
@@ -24,7 +24,8 @@ export const PLAIN_HEADER_TITLE = {
 };
 
 /** Die Seitenüberschrift lautet gleich: der Titel entfällt in der Kopfzeile. */
-export const NO_HEADER_TITLE = { headerTitle: () => null };
+// Eine leere Ansicht, nicht null: Sonst schreibt iOS den Titel selbst in die Kopfzeile.
+export const NO_HEADER_TITLE = { headerTitle: () => <View /> };
 
 const styles = StyleSheet.create({
   title: { ...type.h3, color: color.textPrimary },

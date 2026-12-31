@@ -1,6 +1,6 @@
 import { Redirect, router, Stack } from 'expo-router';
-import { NO_HEADER_TITLE } from '../ui/header-title.tsx';
 import { useState } from 'react';
+import { StyleSheet, Text } from 'react-native';
 import { download } from '../account/download.ts';
 import { NameForm } from '../account/NameForm.tsx';
 import { api, errorText } from '../lib/api.ts';
@@ -9,17 +9,9 @@ import { LEGAL_URLS } from '../lib/legal.ts';
 import { useSession } from '../lib/session.tsx';
 import { useReturnFocus } from '../ui/a11y.ts';
 import { PRESS_DELAY_MS } from '../ui/press-guard.ts';
+import { color, type } from '../ui/theme.ts';
 import { Card, CardList, ListRow } from '../ui/Card.tsx';
-import {
-  Body,
-  Button,
-  Field,
-  Heading,
-  Loading,
-  Screen,
-  Section,
-  TextLink,
-} from '../ui/components.tsx';
+import { Body, Button, Field, Loading, Screen, Section } from '../ui/components.tsx';
 import { ConfirmPanel, LoadError } from '../ui/feedback.tsx';
 import { clearDrafts } from '../workout/saving.ts';
 
@@ -70,22 +62,19 @@ export default function Account() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Konto', ...NO_HEADER_TITLE }} />
-      <Heading>Konto</Heading>
-      <Card>
-        <Body>
-          {me.name} · {me.email}
-        </Body>
-        {links.map((link) => (
-          <TextLink key={link.href} href={link.href}>
-            {link.label}
-          </TextLink>
-        ))}
-      </Card>
+      <Stack.Screen options={{ title: 'Konto' }} />
+      <Text style={styles.who}>
+        {me.name} · {me.email}
+      </Text>
+      {links.length > 0 && (
+        <CardList>
+          {links.map((link) => (
+            <ListRow key={link.href} href={link.href} title={link.label} />
+          ))}
+        </CardList>
+      )}
 
-      <Section title="Name">
-        <NameForm current={me.name} onSaved={refresh} />
-      </Section>
+      <NameForm current={me.name} onSaved={refresh} />
 
       <Section title="Rechtliches">
         <CardList>
@@ -186,3 +175,7 @@ export default function Account() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  who: { ...type.bodySmall, color: color.textMuted },
+});

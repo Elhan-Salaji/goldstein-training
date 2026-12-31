@@ -1,6 +1,6 @@
 import type { RoutineSummary, WorkoutDetail, WorkoutSummary } from '@gt/contracts';
 import { describe, expect, it } from 'vitest';
-import { headlineRecord, pickTodayRoutine, trainedDays } from './today.ts';
+import { headlineRecord, incomplete, pickTodayRoutine, trainedDays } from './today.ts';
 
 const routine = (id: string): RoutineSummary => ({
   id,
@@ -99,5 +99,13 @@ describe('Rekord-Hinweis', () => {
 
   it('ohne Rekorde nichts', () => {
     expect(headlineRecord({ ...detail, records: [] })).toBeNull();
+  });
+});
+
+describe('Widersprüchlicher Stand (#322)', () => {
+  it('eine Serie ohne Workout gilt als unvollständig', () => {
+    expect(incomplete(5, 0)).toBe(true);
+    expect(incomplete(5, 3)).toBe(false);
+    expect(incomplete(0, 0)).toBe(false);
   });
 });

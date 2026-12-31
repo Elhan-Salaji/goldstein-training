@@ -26,7 +26,12 @@ export type IconName =
   | 'search'
   | 'alert'
   | 'up'
-  | 'minus';
+  | 'minus'
+  | 'list'
+  | 'chart'
+  | 'ruler'
+  | 'coach'
+  | 'sliders';
 
 const SHAPES: Record<IconName, React.ReactNode> = {
   start: <Path d="M3 11l9-7 9 7v9H3z" />,
@@ -65,6 +70,16 @@ const SHAPES: Record<IconName, React.ReactNode> = {
   star: <Path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.2L12 17.4l-5.6 2.9 1.1-6.2L3 9.7l6.2-.9z" />,
   plus: <Path d="M12 5v14M5 12h14" />,
   minus: <Path d="M5 12h14" />,
+  list: <Path d="M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5" />,
+  chart: <Path d="M4 20h16M7 20v-7M12 20V5M17 20v-10" />,
+  ruler: <Path d="M3 9h18v6H3zM7 9v3M11 9v3M15 9v3" />,
+  coach: (
+    <>
+      <Circle cx="10" cy="8" r="4" />
+      <Path d="M3 21c1-4 3.5-6 7-6 1.6 0 3 .4 4 1.2M15 19l2 2 4-4.5" />
+    </>
+  ),
+  sliders: <Path d="M4 7h10M18 7h2M14 4v6M4 17h2M10 17h10M10 14v6" />,
   close: <Path d="M6 6l12 12M18 6L6 18" />,
   community: (
     <>

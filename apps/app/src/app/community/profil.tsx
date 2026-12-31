@@ -10,7 +10,7 @@ import { VISIBILITY_OPTIONS } from '../../community/format.ts';
 import { ApiError, errorText, type FieldError, network } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.tsx';
 import { Card, CardList, ListRow } from '../../ui/Card.tsx';
-import { Body, Button, Field, Label, Loading, Screen } from '../../ui/components.tsx';
+import { Button, Field, Label, Loading, Screen } from '../../ui/components.tsx';
 import { LoadError, Notice } from '../../ui/feedback.tsx';
 import { useReveal } from '../../ui/reveal.ts';
 import { pressState } from '../../ui/states.ts';
@@ -185,10 +185,10 @@ export default function CommunityProfileScreen() {
             );
           })}
         </View>
-        <Body muted>
-          Gilt für neue Workouts. Jedes Workout kannst du in der Zusammenfassung einzeln umstellen.
-          Notizen und Körpermaße sieht nie jemand in der Community.
-        </Body>
+        <Text style={styles.note}>
+          Gilt für neue Workouts, einzeln änderbar in der Zusammenfassung. Notizen und Körpermaße
+          sieht nie jemand in der Community.
+        </Text>
       </Card>
       <LoadError message={error} />
       {saved && <Notice kind="success">Gespeichert.</Notice>}
@@ -209,6 +209,7 @@ export default function CommunityProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  note: { ...type.bodySmall, color: color.textMuted },
   fields: { gap: space[4] },
   options: { gap: space[2] },
   option: {

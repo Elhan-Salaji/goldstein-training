@@ -30,6 +30,19 @@ export interface SyncReport {
 const BATCH = 100;
 const PAGE = 100;
 
+/** Merker im Speicher: 'laufend' ab dem ersten Pull, 'fertig', sobald einer ganz durch ist. */
+const FIRST_SYNC = 'first-sync';
+
+/**
+ * Ob der Speicher den Stand des Servers vollständig kennt. Vorher sähe „leer“
+ * aus wie „nichts vorhanden“. Speicher ohne Merker, aber mit Cursor, stammen
+ * aus früheren Fassungen und sind abgeglichen.
+ */
+export async function hasSynced(store: OfflineStore): Promise<boolean> {
+  const state = await store.getCached<string>(FIRST_SYNC);
+  return state === null ? (await store.getCursor()) > 0 : state === 'fertig';
+}
+
 export async function syncOnce(store: OfflineStore, transport: SyncTransport): Promise<SyncReport> {
   const report: SyncReport = { pushed: 0, rejected: [], received: 0, removed: 0 };
 
@@ -64,6 +77,7 @@ export async function syncOnce(store: OfflineStore, transport: SyncTransport): P
 
   // Pull: Einheiten mit offener lokaler Änderung behalten ihre Fassung, bis sie übertragen ist.
   let since = await store.getCursor();
+  if (since === 0 && !(await hasSynced(store))) await store.setCached(FIRST_SYNC, 'laufend');
   for (;;) {
     const page = await transport.pull(since, PAGE);
     const apply = async <T extends SyncType>(type: T, docs: DocByType[T][]) => {
@@ -84,5 +98,6 @@ export async function syncOnce(store: OfflineStore, transport: SyncTransport): P
     await store.setCursor(since);
     if (!page.more) break;
   }
+  await store.setCached(FIRST_SYNC, 'fertig');
   return report;
 }

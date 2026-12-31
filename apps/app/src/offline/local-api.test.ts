@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { ApiError, UNREACHABLE } from '../lib/errors.ts';
 import { createLocalApi, type Network, NOT_LOCAL } from './local-api.ts';
 import { MemoryStore } from './store.ts';
+import { syncOnce } from './sync.ts';
 
 const BANK = '0190a000-0000-7000-8000-000000000001';
 const bankSummary = {
@@ -274,5 +275,63 @@ describe('Lokale API', () => {
     const { call } = setup(true);
     expect(await call('GET', '/me')).toBe(NOT_LOCAL);
     expect(await call('POST', '/api/auth/sign-out', {})).toBe(NOT_LOCAL);
+  });
+});
+
+describe('Lokale API vor dem ersten Abgleich', () => {
+  const routine = {
+    id: '0190a000-0000-7000-8000-0000000000aa',
+    name: 'Beine',
+    notes: '',
+    folderId: null,
+    assignedByTrainer: false,
+    exercises: [],
+    updatedAt: '2026-12-01T09:00:00.000Z',
+  };
+
+  /** Frisch angemeldet: leerer Speicher, der Server kennt schon eine Routine. */
+  function fresh() {
+    const store = new MemoryStore();
+    const state = { online: true, syncs: 0 };
+    const network: Network = <T>(method: string, path: string) =>
+      state.online
+        ? Promise.resolve({ fromNetwork: `${method} ${path}` } as T)
+        : Promise.reject(new ApiError(0, UNREACHABLE));
+    const firstSync = async () => {
+      state.syncs += 1;
+      if (!state.online) return;
+      await syncOnce(store, {
+        push: () => Promise.resolve({ results: [] }),
+        pull: () =>
+          Promise.resolve({
+            folders: [],
+            routines: [routine],
+            workouts: [],
+            deleted: [],
+            next: 1,
+            more: false,
+          }),
+      });
+    };
+    const api = createLocalApi({ store, network, newId: () => 'neu', firstSync });
+    return { api, state };
+  }
+
+  it('meldet nicht „keine Routine“, sondern wartet den Abgleich ab', async () => {
+    const { api, state } = fresh();
+    const routines = (await api('GET', '/routines')) as RoutineSummary[];
+    expect(routines.map((entry) => entry.name)).toEqual(['Beine']);
+    await api('GET', '/routines');
+    expect(state.syncs).toBe(1);
+  });
+
+  it('fragt das Netz, wenn der Abgleich nicht gelingt, und gibt nie leer zurück', async () => {
+    const { api, state } = fresh();
+    state.online = false;
+    for (const path of ['/routines', '/workouts', '/workouts/active']) {
+      expect(await api('GET', path)).toBe(NOT_LOCAL);
+    }
+    state.online = true;
+    expect(await api('GET', '/routines')).toHaveLength(1);
   });
 });

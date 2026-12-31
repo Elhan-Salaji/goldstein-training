@@ -13,6 +13,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- App: Kopfzeilen überall gleich, zurück führt ein Pfeil; der Start zeigt den zugeordneten Trainer und bei widersprüchlichen Daten eine Meldung statt leerer Blöcke (#322)
+- App: Im Workout wählt ein Chip die Satzart, der Fortschritt zählt Sätze, und nach jedem Haken rückt der nächste Satz ins Bild (#322)
+- App: Der Verlauf zeigt Kalender, Summen und Einheiten des gewählten Monats; den Vergleich zum Vormonat sehen nur noch Trainer bei ihren Kunden; aus einem leeren Monat führt „Zum letzten Workout“ zurück (#322)
 - API: Admins bekommen bei der Anmeldung nur ihre eigenen Rollen; Übungssuche, Detail, Favorit und Statistik geben keine eigenen Übungen anderer mehr aus (#326)
 - API: Konten lassen sich auch dann löschen, wenn andere eigene Übungen der Person benutzen, etwa Kunden die eines Trainers (bisher Fehler 500); Name und Typ bleiben für diese erhalten, die CSV nennt sie (#288)
 - App: Vor der Anfrage an einen Trainer steht, dass Name und E-Mail-Adresse ab dann gegenseitig sichtbar sind, mit Link zur Datenschutzerklärung; der Trainer liest vor dem Annehmen, was er sieht (#311)
@@ -154,6 +157,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Behoben
 
+- iOS und Android: Direkt nach der Anmeldung zeigt der Start nicht mehr „keine Routine“, obwohl Daten da sind; die App wartet den ersten Abgleich ab (#322)
 - Web-App: Zeilen, Feed-Karten und Personen, die zu einer anderen Seite führen, sind jetzt echte Links: per Tastatur bedienbar (WCAG 2.1.1) und in neuem Tab zu öffnen (#308)
 - App: Ein beendetes Workout wird durch verspätetes Speichern nicht mehr geöffnet; während „Fertig“ sind Eingaben gesperrt (#275)
 - App: „Workout minimieren“ bleibt bei Speicherfehler auf der Seite; im Web übersteht Ungespeichertes das Neuladen und wird nachgesendet (#275)

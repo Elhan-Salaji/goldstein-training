@@ -92,7 +92,7 @@ test('„Fertig“ mit offenen Sätzen fragt nach', async ({ page }) => {
 
   await finish.click();
   await confirmClick(visible(page.getByRole('button', { name: 'Trotzdem beenden' })));
-  await expect(page).toHaveURL(/zusammenfassung$/);
+  await expect(page).toHaveURL(/zusammenfassung\?neu=1$/);
 
   // Bei 320 px bleiben Zahl und Einheit in einer Zeile.
   await page.setViewportSize({ width: 320, height: 740 });
