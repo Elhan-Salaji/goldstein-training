@@ -83,3 +83,10 @@ export function headlineRecord(workout: WorkoutDetail): LatestRecord | null {
         : { weightKg: set.metrics['weight_kg'] ?? null, reps: set.metrics['reps'] ?? null },
   };
 }
+
+/**
+ * Eine Serie ohne ein einziges Workout kann nicht stimmen: Dann fehlt noch ein
+ * Teil der Daten, und der Start behauptet nichts.
+ */
+export const incomplete = (streakWeeks: number, workouts: number): boolean =>
+  streakWeeks > 0 && workouts === 0;

@@ -2,11 +2,18 @@
  * Startseite nach dem freigegebenen Entwurf „Start (final)“: was heute dran
  * ist, die Woche mit Serie, der neueste Rekord und die letzten Workouts.
  */
-import type { OverviewStats, RoutineSummary, WorkoutDetail, WorkoutSummary } from '@gt/contracts';
+import type {
+  OverviewStats,
+  RoutineSummary,
+  TrainerLink,
+  WorkoutDetail,
+  WorkoutSummary,
+} from '@gt/contracts';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import LOGO from '../../../assets/splash-icon.png';
+import { Avatar } from '../../community/Avatar.tsx';
 import { api, errorText } from '../../lib/api.ts';
 import {
   berlinDay,
@@ -21,25 +28,19 @@ import { formatRecordValue, formatSet, RECORD_LABELS } from '../../lib/records.t
 import { useSession } from '../../lib/session.tsx';
 import {
   headlineRecord,
+  incomplete,
   type LatestRecord,
   pickTodayRoutine,
   type TodayRoutine,
   trainedDays,
 } from '../../start/today.ts';
-import { Card, CardList, Divider } from '../../ui/Card.tsx';
-import {
-  Button,
-  ErrorText,
-  Label,
-  Loading,
-  Screen,
-  Section,
-  TextLink,
-} from '../../ui/components.tsx';
+import { Card, CardList, Divider, ListRow } from '../../ui/Card.tsx';
+import { Button, ErrorText, Label, MoreLink, Screen, Section } from '../../ui/components.tsx';
 import { IconButton } from '../../ui/controls.tsx';
 import { EmptyState, LoadError } from '../../ui/feedback.tsx';
 import { Icon } from '../../ui/icons.tsx';
 import { color, radius, size, space, stroke, type } from '../../ui/theme.ts';
+import { currentTrainer } from '../../trainer/links.ts';
 import { startWorkout } from '../../workout/start.ts';
 import { WorkoutRow } from '../../workout/WorkoutRow.tsx';
 
@@ -51,6 +52,8 @@ interface StartData {
   weekWorkouts: number;
   streakWeeks: number;
   record: LatestRecord | null;
+  /** Antworten, die sich widersprechen. */
+  partial: boolean;
 }
 
 async function loadStart(todayDay: string): Promise<StartData> {
@@ -77,13 +80,30 @@ async function loadStart(todayDay: string): Promise<StartData> {
     ).length,
     streakWeeks: overview.streakWeeks,
     record,
+    partial: incomplete(overview.streakWeeks, workouts.length),
   };
 }
+
+/** Widerspricht sich der Stand, einmal neu laden. */
+async function loadConsistent(todayDay: string): Promise<StartData> {
+  const data = await loadStart(todayDay);
+  return data.partial ? loadStart(todayDay) : data;
+}
+
+/** Nur eine bestätigte Verbindung; ohne Netz fehlt die Karte einfach. */
+const loadTrainer = (): Promise<string | null> =>
+  api<TrainerLink[]>('GET', '/trainer-links')
+    .then((links) => {
+      const link = currentTrainer(links);
+      return link?.status === 'active' ? link.partner.name : null;
+    })
+    .catch(() => null);
 
 export default function StartScreen() {
   const { me } = useSession();
   const todayDay = berlinDay(new Date());
   const [data, setData] = useState<StartData | null>(null);
+  const [trainer, setTrainer] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [loadError, setLoadError] = useState('');
   const [busy, setBusy] = useState<'routine' | 'empty' | null>(null);
@@ -91,7 +111,8 @@ export default function StartScreen() {
   const load = useCallback(() => {
     setError('');
     setLoadError('');
-    loadStart(berlinDay(new Date()))
+    void loadTrainer().then(setTrainer);
+    loadConsistent(berlinDay(new Date()))
       .then(setData)
       .catch((caught: unknown) => {
         setLoadError(errorText(caught));
@@ -128,16 +149,46 @@ export default function StartScreen() {
       <LoadError message={loadError} onRetry={load} />
       <ErrorText>{error}</ErrorText>
       {data === null ? (
-        loadError === '' && <Loading />
+        loadError === '' && <Placeholders />
+      ) : data.partial ? (
+        <LoadError message="Deine Daten sind noch nicht vollständig geladen." onRetry={load} />
       ) : (
         <>
           <TodayBlock data={data} todayDay={todayDay} busy={busy} onStart={start} />
           <WeekBlock data={data} todayDay={todayDay} />
+          {trainer !== null && <TrainerBlock name={trainer} />}
           {data.record !== null && <RecordBlock record={data.record} />}
           <RecentBlock recent={data.recent} />
         </>
       )}
     </Screen>
+  );
+}
+
+/** Ruhige Flächen in der Höhe der Blöcke, die gleich kommen. */
+function Placeholders() {
+  return (
+    <View role="progressbar" aria-label="Lädt" accessible style={styles.placeholders}>
+      {[176, 108, 112].map((height) => (
+        <View key={height} style={[styles.placeholder, { height }]} />
+      ))}
+    </View>
+  );
+}
+
+function TrainerBlock({ name }: { name: string }) {
+  return (
+    <CardList>
+      <ListRow
+        role="link"
+        title={name}
+        meta="Dein Trainer"
+        leading={<Avatar name={name} />}
+        onPress={() => {
+          router.push('/mein-trainer');
+        }}
+      />
+    </CardList>
   );
 }
 
@@ -305,11 +356,9 @@ function RecordBlock({ record }: { record: LatestRecord }) {
 
 function RecentBlock({ recent }: { recent: WorkoutSummary[] }) {
   return (
-    <Section title="Zuletzt" action={<TextLink href="/verlauf">Ganzer Verlauf</TextLink>}>
+    <Section title="Zuletzt" action={<MoreLink href="/verlauf">Ganzer Verlauf</MoreLink>}>
       {recent.length === 0 ? (
-        <EmptyState icon="history">
-          Hier stehen deine Workouts, sobald du eins abschließt.
-        </EmptyState>
+        <EmptyState icon="mark">Hier stehen deine Workouts, sobald du eins abschließt.</EmptyState>
       ) : (
         <CardList>
           {recent.map((workout) => (
@@ -322,6 +371,8 @@ function RecentBlock({ recent }: { recent: WorkoutSummary[] }) {
 }
 
 const styles = StyleSheet.create({
+  placeholders: { gap: space[4] },
+  placeholder: { backgroundColor: color.surface2, borderRadius: radius.lg },
   brand: { gap: space[3], alignItems: 'stretch' },
   // Seitenverhältnis des Logos 800 × 177.
   logo: { width: 145, height: 32 },
