@@ -118,7 +118,7 @@ const ERROR_TEXT: Record<number, string> = {
   401: 'Nicht angemeldet',
   403: 'Keine Berechtigung oder Zwei-Faktor-Anmeldung fehlt',
   404: 'Nicht gefunden oder nicht sichtbar',
-  409: 'Konflikt (Obergrenze, laufendes Workout, vergebene ID)',
+  409: 'Konflikt (Obergrenze, laufendes oder beendetes Workout, vergebene ID)',
   429: 'Zu viele Anfragen',
 };
 
@@ -700,7 +700,7 @@ export function buildOpenApiDocument(): JsonSchema {
           summary: 'Workout als Ganzes ersetzen, Rekorde werden neu berechnet',
           parameters: idParam,
           requestBody: { required: true, ...json(workoutInputSchema, 'input') },
-          responses: { 200: workout, ...errors(400, 401, 404) },
+          responses: { 200: workout, ...errors(400, 401, 404, 409) },
         },
         delete: {
           summary: 'Workout löschen, Rekorde werden neu berechnet',
