@@ -4,7 +4,7 @@
  */
 import type { ExerciseList, ExerciseSummary, MasterData } from '@gt/contracts';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View, ScrollView } from 'react-native';
 import { api, API_URL, errorText } from '../lib/api.ts';
 import { masterData } from '../lib/master-data.ts';
 import { CardList, ListRow } from '../ui/Card.tsx';
@@ -93,8 +93,17 @@ export function ExerciseSearch({
         autoCapitalize="none"
         autoCorrect={false}
       />
+      {/* Eine Zeile zum Wischen; am Rand bleibt der nächste Chip angeschnitten. */}
       {groups.length > 0 && (
-        <View role="radiogroup" aria-label="Muskelgruppe" style={styles.groups}>
+        <ScrollView
+          horizontal
+          role="radiogroup"
+          aria-label="Muskelgruppe"
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          style={styles.groupScroll}
+          contentContainerStyle={styles.groups}
+        >
           <Chip
             single
             label="Alle"
@@ -114,7 +123,7 @@ export function ExerciseSearch({
               }}
             />
           ))}
-        </View>
+        </ScrollView>
       )}
       <LoadError
         message={error}
@@ -211,7 +220,9 @@ function ExerciseRow({
 
 const styles = StyleSheet.create({
   search: { gap: space[4] },
-  groups: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[2] },
+  // Bis an den Seitenrand, der erste Chip bleibt bündig mit dem Feld.
+  groupScroll: { flexGrow: 0, marginHorizontal: -space[4] },
+  groups: { gap: space[2], paddingHorizontal: space[4] },
   // Weißer Grund: Viele Übungsbilder sind Strichzeichnungen ohne Hintergrund.
   thumb: { backgroundColor: color.imageBackdrop, borderRadius: radius.sm, padding: space[1] },
   thumbImage: { width: '100%', height: '100%' },
