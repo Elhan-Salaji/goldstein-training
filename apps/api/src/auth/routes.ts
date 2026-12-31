@@ -79,9 +79,15 @@ export function authRoutes(
       if (!(response.headers.get('content-type') ?? '').startsWith('application/json')) {
         void reply.type('text/plain; charset=utf-8');
       }
+      const body = await response.text();
+      // Das Limit von Better Auth antwortet fest auf Englisch und ohne code. Andere
+      // 429 wie die Sperre nach falschen Zwei-Faktor-Codes erkennt die App am code.
+      if (response.status === 429 && (JSON.parse(body) as { code?: unknown }).code === undefined) {
+        return reply.send({ message: 'Zu viele Anfragen. Bitte warte kurz.' });
+      }
       // Antwort von Better Auth, Typ oben auf JSON oder Text begrenzt, dazu CSP default-src 'none'.
       // nosemgrep: javascript.express.security.audit.xss.direct-response-write.direct-response-write
-      return reply.send(await response.text());
+      return reply.send(body);
     },
   });
 

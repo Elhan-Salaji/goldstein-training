@@ -34,7 +34,7 @@ const app = await buildApp({
   },
 });
 
-const stopMaintenance = startMaintenance(api.db, app.log);
+const stopMaintenance = startMaintenance(api.db, authDb.db, app.log);
 
 const shutdown = async (signal: string): Promise<void> => {
   app.log.info({ signal }, 'Fahre herunter');

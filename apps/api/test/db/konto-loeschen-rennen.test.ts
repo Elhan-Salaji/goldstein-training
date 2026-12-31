@@ -291,7 +291,7 @@ describe.skipIf(!hasDatabase)('Kontolöschung im Wettlauf', { timeout: 600_000 }
     );
     await whileLocked(
       stale.id,
-      () => cleanUp(t.api.db),
+      () => cleanUp(t.api.db, t.auth.db),
       (holder) => expectUnlocked(holder, stale.id, ['session', 'account', '"user"']),
     );
     const left = await t.admin.query('SELECT 1 FROM "user" WHERE id = $1', [stale.id]);

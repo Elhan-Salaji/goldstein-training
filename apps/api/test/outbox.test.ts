@@ -82,4 +82,108 @@ describe('Versand neben der Anfrage', () => {
     }
     expect(started).toBe(4);
   });
+
+  const quiet = () => {
+    const lines: string[] = [];
+    vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => {
+      lines.push(String(chunk));
+      return true;
+    });
+    return lines;
+  };
+  const hang = () => new Promise<void>(() => undefined);
+
+  it('nimmt Vorrang-Sendungen bei voller Warteschlange an und startet sie sofort', async () => {
+    quiet();
+    const outbox = createOutbox({ concurrency: 2, capacity: 3 });
+    for (let i = 0; i < 5; i += 1) await outbox.run(hang);
+    expect(await outbox.run(hang)).toBe(false);
+    let sent = false;
+    const accepted = await outbox.run(
+      () => {
+        sent = true;
+        return Promise.resolve();
+      },
+      { priority: true },
+    );
+    expect([accepted, sent]).toEqual([true, true]);
+  });
+
+  it('sendet wartende Vorrang-Sendungen vor allen anderen', async () => {
+    quiet();
+    const outbox = createOutbox({ concurrency: 1, reserved: 1, capacity: 5 });
+    const gates: (() => void)[] = [];
+    const order: string[] = [];
+    const job = (name: string) => () => {
+      order.push(name);
+      return new Promise<void>((resolve) => gates.push(resolve));
+    };
+    await outbox.run(job('normal 1'));
+    await outbox.run(job('normal 2'));
+    await outbox.run(job('vorrang 1'), { priority: true });
+    await outbox.run(job('vorrang 2'), { priority: true });
+    expect(order).toEqual(['normal 1', 'vorrang 1']);
+    for (let i = 0; i < 4; i += 1) {
+      gates[i]?.();
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    await outbox.idle(1000);
+    expect(order).toEqual(['normal 1', 'vorrang 1', 'vorrang 2', 'normal 2']);
+  });
+
+  it('lässt normale Sendungen nie den reservierten Platz belegen', async () => {
+    quiet();
+    const outbox = createOutbox({ concurrency: 2, reserved: 1, capacity: 10 });
+    const gate = Promise.withResolvers<undefined>();
+    let started = 0;
+    const job = async () => {
+      started += 1;
+      await gate.promise;
+    };
+    for (let i = 0; i < 6; i += 1) await outbox.run(job);
+    expect(started).toBe(2);
+    await outbox.run(job, { priority: true });
+    expect(started).toBe(3);
+    gate.resolve(undefined);
+    await outbox.idle(1000);
+    expect(started).toBe(7);
+  });
+
+  it('zählt Verworfenes je Warteschlange, ohne Adressen', async () => {
+    const lines = quiet();
+    const outbox = createOutbox({
+      concurrency: 1,
+      reserved: 1,
+      capacity: 0,
+      priorityCapacity: 1,
+    });
+    for (let i = 0; i < 3; i += 1) await outbox.run(hang);
+    const priority = [];
+    for (let i = 0; i < 3; i += 1) priority.push(await outbox.run(hang, { priority: true }));
+    expect(priority).toEqual([true, true, false]);
+    const dropped = lines.map((line) => JSON.parse(line) as Record<string, unknown>);
+    expect(
+      dropped.map(({ msg, warteschlange, verworfen }) => [msg, warteschlange, verworfen]),
+    ).toEqual([
+      ['Mail verworfen, Warteschlange voll', 'sonstige', 1],
+      ['Mail verworfen, Warteschlange voll', 'sonstige', 2],
+      ['Mail verworfen, Warteschlange voll', 'vorrang', 1],
+    ]);
+  });
+
+  it('nennt bei gescheiterten Mails die Warteschlange, ohne Adressen', async () => {
+    const lines = quiet();
+    const outbox = createOutbox({ concurrency: 1, reserved: 0 });
+    const fail = () => Promise.reject(new Error('abgelehnt: person@example.org'));
+    // Die zweite wartet erst und behält ihre Warteschlange.
+    await outbox.run(fail);
+    await outbox.run(fail, { priority: true });
+    await outbox.idle(1000);
+    const failed = lines.map((line) => JSON.parse(line) as Record<string, unknown>);
+    expect(failed.map(({ msg, warteschlange }) => [msg, warteschlange])).toEqual([
+      ['Mail nicht versendet', 'sonstige'],
+      ['Mail nicht versendet', 'vorrang'],
+    ]);
+    expect(lines.join('')).not.toContain('example.org');
+  });
 });

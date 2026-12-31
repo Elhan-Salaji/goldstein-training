@@ -258,6 +258,15 @@ describe.skipIf(!hasDatabase)('Links und Versand der Mails', () => {
       return result;
     };
 
+    it('antwortet über dem Limit auf Deutsch', async () => {
+      const { post } = await start(inlineOutbox, true, config);
+      let last = await post('/sign-up/email', {}, '192.0.2.11');
+      for (let i = 0; i < 6; i += 1) last = await post('/sign-up/email', {}, '192.0.2.11');
+      expect(last.statusCode).toBe(429);
+      expect(last.json()).toEqual({ message: 'Zu viele Anfragen. Bitte warte kurz.' });
+      expect(Number(last.headers['x-retry-after'])).toBeGreaterThan(0);
+    });
+
     it('erlaubt 5 je Minute', async () => {
       expect(await codes(config, '192.0.2.9')).toEqual([200, 200, 200, 200, 200, 429, 429]);
     });
@@ -265,6 +274,103 @@ describe.skipIf(!hasDatabase)('Links und Versand der Mails', () => {
     it('nimmt den Wert aus der Konfiguration', async () => {
       const settings = testConfig({ SIGN_UP_LIMIT_PER_MINUTE: '6' });
       expect(await codes(settings, '192.0.2.10')).toEqual([200, 200, 200, 200, 200, 200, 429]);
+    });
+  });
+
+  describe('Flut von Registrierungen', () => {
+    it('verdrängt das Zurücksetzen des Passworts nicht', async () => {
+      const outbox = createOutbox({ concurrency: 2, capacity: 3 });
+      const { mailer, signUp, reset, to } = await start(outbox);
+      const email = 'flut@example.org';
+      await signUp(email);
+      await outbox.idle(5000);
+      vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+      mailer.delay = SMTP_DELAY_MS;
+      for (let i = 0; i < 8; i += 1) await signUp(`flut-${String(i)}@example.org`);
+      expect((await reset(email)).statusCode).toBe(200);
+      await outbox.idle(5000);
+      expect(to(email).map((mail) => mail.subject)).toContain('Passwort zurücksetzen');
+      // Die Flut selbst wurde begrenzt, die Schlange war also wirklich voll.
+      expect(to('flut-7@example.org')).toHaveLength(0);
+    });
+  });
+
+  describe('Flut von Mails mit Vorrang', () => {
+    it('mit den Vorgaben geht ein echter Reset nach 160 wartenden nicht verloren', async () => {
+      const outbox = createOutbox();
+      const { signUp, reset, to } = await start(outbox);
+      const email = 'echt@example.org';
+      await signUp(email);
+      await outbox.idle(5000);
+      // 160 Resets für bekannte Adressen bei hängendem Mailserver.
+      let release!: () => void;
+      const hanging = new Promise<void>((resolve) => (release = resolve));
+      for (let i = 0; i < 160; i += 1) await outbox.run(() => hanging, { priority: true });
+      expect((await reset(email)).statusCode).toBe(200);
+      release();
+      await outbox.idle(5000);
+      expect(to(email).map((mail) => mail.subject)).toContain('Passwort zurücksetzen');
+    });
+  });
+
+  describe('Registrierung mit Bild', () => {
+    it('verwirft image, statt es zu speichern oder zurückzugeben', async () => {
+      const { signUp } = await start(inlineOutbox);
+      const image = 'https://boese.example/x.png';
+      for (let i = 0; i < 2; i += 1) {
+        const response = await signUp('mitbild@example.org', { image });
+        expect(response.statusCode).toBe(200);
+        expect(response.body).not.toContain('boese.example');
+      }
+      const { rows } = await t.admin.query<{ image: string | null }>(
+        'SELECT image FROM "user" WHERE email = $1',
+        ['mitbild@example.org'],
+      );
+      expect(rows).toEqual([{ image: null }]);
+    });
+  });
+
+  describe('Sperre nach falschen Zwei-Faktor-Codes', () => {
+    it('behält Status und Code, an denen die App sie erkennt', async () => {
+      const { app, mailer, post } = await start(inlineOutbox);
+      const email = 'zweifaktor@example.org';
+      const { cookie } = await signUpAndIn(app, mailer.sent, email);
+      const enabled = await app.inject({
+        method: 'POST',
+        url: '/api/auth/two-factor/enable',
+        payload: { password: TEST_PASSWORD },
+        headers: { ...ORIGIN, cookie },
+      });
+      expect(enabled.statusCode).toBe(200);
+      // Ohne gültigen Code freischalten, es geht hier nur um falsche.
+      await t.admin.query('UPDATE "user" SET two_factor_enabled = true WHERE email = $1', [email]);
+      await t.admin.query(
+        'UPDATE two_factor SET verified = true WHERE user_id = (SELECT id FROM "user" WHERE email = $1)',
+        [email],
+      );
+      const challenge = async () => {
+        const response = await post('/sign-in/email', { email, password: TEST_PASSWORD });
+        return [response.headers['set-cookie'] ?? []]
+          .flat()
+          .map((value) => value.split(';')[0])
+          .join('; ');
+      };
+      const wrongCode = (pending: string) =>
+        app.inject({
+          method: 'POST',
+          url: '/api/auth/two-factor/verify-totp',
+          payload: { code: '000000' },
+          headers: { ...ORIGIN, cookie: pending },
+        });
+      // Je Anmeldung fünf Versuche, nach zehn Fehlern ist das Konto gesperrt.
+      let pending = '';
+      for (let i = 0; i < 10; i += 1) {
+        if (i % 5 === 0) pending = await challenge();
+        expect((await wrongCode(pending)).statusCode).toBe(401);
+      }
+      const locked = await wrongCode(await challenge());
+      expect(locked.statusCode).toBe(429);
+      expect(locked.json()).toMatchObject({ code: 'ACCOUNT_TEMPORARILY_LOCKED' });
     });
   });
 
