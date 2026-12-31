@@ -101,8 +101,7 @@ describe('Korrekturen aus der Abnahme', () => {
     expect(plain).not.toContain('<h1');
     // Leer, aber nicht null: Bei null schreibt iOS den Titel selbst in die Kopfzeile.
     const none = html(NO_HEADER_TITLE.headerTitle());
-    expect(none).not.toBe('');
-    expect(none.replace(/<[^>]*>/g, '')).toBe('');
+    expect(none).toMatch(/^<div[^<>]*><\/div>$/);
   });
 });
 
