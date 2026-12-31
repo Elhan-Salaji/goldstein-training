@@ -8,7 +8,7 @@ const link = (status: string) =>
 describe('acceptedTrainerName', () => {
   it('nennt den Trainer nur bei angenommener Freigabe', () => {
     expect(acceptedTrainerName(link('active'))).toBe('Jonas Weber');
-    expect(acceptedTrainerName(link('pending'))).toBeNull();
+    expect(acceptedTrainerName(link('requested'))).toBeNull();
     expect(acceptedTrainerName([])).toBeNull();
   });
 });
