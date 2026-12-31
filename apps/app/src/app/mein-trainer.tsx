@@ -6,16 +6,19 @@
 import { useReturnFocus } from '../ui/a11y.ts';
 import { PLAIN_HEADER_TITLE } from '../ui/header-title.tsx';
 import { TRAINER_SHARING_CONSENT, type TrainerLink } from '@gt/contracts';
-import { Stack } from 'expo-router';
+import { Link, Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
+import { StyleSheet } from 'react-native';
 import { emailProblem } from '../account/forms.ts';
 import { ApiError, errorText, type FieldError, network } from '../lib/api.ts';
 import { berlinDay, formatLongDay } from '../lib/format.ts';
+import { LEGAL_URLS } from '../lib/legal.ts';
 import { type ClientLink, currentTrainer } from '../trainer/links.ts';
 import { Card, Divider } from '../ui/Card.tsx';
 import { Body, Button, Field, Heading, Label, Loading, Screen } from '../ui/components.tsx';
 import { ConfirmPanel, LoadError, Notice } from '../ui/feedback.tsx';
 import { useReveal } from '../ui/reveal.ts';
+import { color } from '../ui/theme.ts';
 
 const day = (at: string) => formatLongDay(berlinDay(new Date(at)));
 
@@ -124,6 +127,13 @@ export default function MyTrainerScreen() {
           <Label>Freigabe</Label>
           <Body>{TRAINER_SHARING_CONSENT.text}</Body>
         </Card>
+        <Body muted>
+          Schon ab der Anfrage seht ihr gegenseitig Name und E-Mail-Adresse. Mehr dazu in der{' '}
+          <Link href={LEGAL_URLS.datenschutz} style={styles.link}>
+            Datenschutzerklärung
+          </Link>
+          .
+        </Body>
         {problem}
         <Button label="Anfragen und Daten freigeben" stretch busy={busy} onPress={request} />
       </Screen>
@@ -142,7 +152,7 @@ export default function MyTrainerScreen() {
         <Body>
           {active
             ? `Seit ${day(current.decidedAt ?? current.requestedAt)} siehst du hier Routinen und Feedback deines Trainers.`
-            : `Angefragt am ${day(current.requestedAt)}. Sobald die Anfrage angenommen ist, sieht dein Trainer deine Daten.`}
+            : `Angefragt am ${day(current.requestedAt)}. Sobald die Anfrage angenommen ist, sieht dein Trainer deine Trainingsdaten.`}
         </Body>
       </Card>
       <Card>
@@ -180,3 +190,7 @@ export default function MyTrainerScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  link: { color: color.accent, textDecorationLine: 'underline' },
+});
