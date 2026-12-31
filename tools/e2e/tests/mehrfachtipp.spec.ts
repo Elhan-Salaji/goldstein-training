@@ -116,6 +116,25 @@ async function fiveTaps(target: Locator): Promise<void> {
   await page.waitForTimeout(800);
 }
 
+/** Langsames Netz: Die Zeile steht noch da, wenn der zweite Tipp kommt. */
+async function slowWrites(page: Page, url: RegExp): Promise<void> {
+  await page.route(url, async (route) => {
+    if (route.request().method() !== 'OPTIONS') {
+      await new Promise((done) => setTimeout(done, 900));
+    }
+    await route.continue();
+  });
+}
+
+/** Aufräumen auch nach einem Fehlschlag, sonst scheitert die Wiederholung an Resten. */
+let cleanup: (() => Promise<void>) | undefined;
+
+test.afterEach(async () => {
+  const run = cleanup;
+  cleanup = undefined;
+  await run?.();
+});
+
 /** Schreibende Aufrufe der App, ab jetzt. */
 function writes(page: Page): string[] {
   const seen: string[] = [];
@@ -166,10 +185,14 @@ test('Folge-Anfragen: höchstens eine je Mehrfachtipp, nur die gemeinte Person',
   await page.waitForTimeout(600);
   sent.length = 0;
   const next = at(await pending(), 0);
+  await slowWrites(page, /\/follow-requests\/.+\/accept$/);
   await fiveTaps(
     visible(page.getByRole('button', { name: `Anfrage von ${next.displayName} annehmen` })),
   );
-  expect(new Set(sent)).toEqual(new Set([`POST /follow-requests/${next.userId}/accept`]));
+  expect(sent).toEqual([`POST /follow-requests/${next.userId}/accept`]);
+  await expect(page.getByRole('button', { name: /annehmen$/ })).toHaveCount(1);
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
+  await expect(page.getByText('Nicht gefunden.')).toHaveCount(0);
   await expect(page).toHaveURL(/\/community\/anfragen$/);
   expect(await pending()).toHaveLength(1);
 });
@@ -200,9 +223,12 @@ test('Follower und Blockierte: Folgetipps treffen keine zweite Zeile', async ({ 
   const unblock = page.getByRole('button', { name: /^Blockierung von .+ aufheben$/ });
   await expect(unblock).toHaveCount(3);
   sent.length = 0;
+  await slowWrites(page, /\/profiles\/.+\/block$/);
   await fiveTaps(unblock.first());
-  expect(new Set(sent).size).toBe(1);
+  expect(sent).toHaveLength(1);
   await expect(unblock).toHaveCount(2);
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
+  await expect(page.getByText('Nicht gefunden.')).toHaveCount(0);
 });
 
 test('Entfolgen bei privatem Profil fragt nach, Abbrechen gibt den Fokus zurück', async ({
@@ -238,7 +264,7 @@ test('Entfolgen bei privatem Profil fragt nach, Abbrechen gibt den Fokus zurück
   await page.waitForTimeout(600);
   await unfollow.click();
   await confirmClick(visible(page.getByRole('button', { name: 'Nicht mehr folgen' })));
-  await expect(visible(page.getByRole('button', { name: 'Folgen', exact: true }))).toBeVisible();
+  await expect(visible(page.getByRole('button', { name: 'Folgen', exact: true }))).toBeFocused();
   expect(sent).toEqual([`DELETE /profiles/${star.userId}/follow`]);
 });
 
@@ -268,6 +294,17 @@ test('Moderation: Mehrfachtipp entscheidet nie zwei Meldungen und hebt nie zwei 
   await expect(admin).toHaveURL(/\/admin\/uebungen$/);
   const reports = () => call<{ id: string }[]>(admin, 'GET', '/admin/reports?status=open');
   const bans = () => call<{ user: { userId: string } }[]>(admin, 'GET', '/admin/bans');
+  // Andere Tests erwarten eine leere Moderation in derselben Datenbank, und die
+  // gespeicherten Sitzungen der Gesperrten sind ungültig.
+  cleanup = async () => {
+    for (const report of await reports()) {
+      await call(admin, 'POST', `/admin/reports/${report.id}/decision`, { decision: 'dismiss' });
+    }
+    for (const entry of await bans()) {
+      await call(admin, 'DELETE', `/admin/bans/${entry.user.userId}`);
+    }
+    people.length = 0;
+  };
 
   await admin.goto('admin/meldungen');
   const dismiss = admin.getByRole('button', { name: /^Meldung zu .+ abweisen$/ });
@@ -285,7 +322,7 @@ test('Moderation: Mehrfachtipp entscheidet nie zwei Meldungen und hebt nie zwei 
 
   // „Sperren“: Weder der Mehrfachtipp auf den Auslöser noch ein sofortiger auf „Konto sperren“
   // sperrt ein zweites Konto.
-  const ban = admin.getByRole('button', { name: /^@.+ sperren$/ }).first();
+  const ban = admin.getByRole('button', { name: /^@.+ sperren \(/ }).first();
   await admin.waitForTimeout(600);
   sent.length = 0;
   await fiveTaps(ban);
@@ -309,17 +346,10 @@ test('Moderation: Mehrfachtipp entscheidet nie zwei Meldungen und hebt nie zwei 
   const lift = admin.getByRole('button', { name: /^Sperre von .+ aufheben$/ });
   await expect(lift).toHaveCount(2);
   sent.length = 0;
+  await slowWrites(admin, /\/admin\/bans\/.+/);
   await fiveTaps(lift.first());
-  expect(new Set(sent).size).toBe(1);
+  expect(sent).toHaveLength(1);
   await expect(lift).toHaveCount(1);
-
-  // Aufräumen: Andere Tests erwarten eine leere Moderation in derselben Datenbank, und die
-  // gespeicherten Sitzungen der Gesperrten sind ungültig.
-  for (const report of await reports()) {
-    await call(admin, 'POST', `/admin/reports/${report.id}/decision`, { decision: 'dismiss' });
-  }
-  for (const entry of await bans()) {
-    await call(admin, 'DELETE', `/admin/bans/${entry.user.userId}`);
-  }
-  people.length = 0;
+  await expect(visible(admin.getByRole('heading', { name: 'Sperren' }))).toBeFocused();
+  await expect(admin.getByText('Nicht gefunden.')).toHaveCount(0);
 });
