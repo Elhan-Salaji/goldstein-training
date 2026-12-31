@@ -3,7 +3,7 @@
  * kurz danach gespeichert (PUT /workouts/:id). Die Offline-Sync aus ADR 0008
  * ersetzt das in der Handy-App später.
  */
-import { announce, moveFocus, useReturnFocus } from '../../../ui/a11y.ts';
+import { announce, moveFocus, useReducedMotion, useReturnFocus } from '../../../ui/a11y.ts';
 import { whenFocusFree } from '../../../ui/overlay.ts';
 import type {
   ExerciseStats,
@@ -23,6 +23,7 @@ import {
   type ScrollViewInstance,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
   type ViewInstance,
 } from 'react-native';
@@ -49,7 +50,6 @@ import {
   DEFAULT_REST_SECONDS,
   type Draft,
   fillFromPrevious,
-  finishedExercises,
   type DraftSet,
   fromDetail,
   insertSet,
@@ -81,6 +81,9 @@ import { AlreadyFinished, ChangedElsewhere, saverFor } from '../../../workout/sa
 import { useNow } from '../../../workout/useNow.ts';
 
 const SAVE_DELAY_MS = 700;
+// Bis dahin gelten Höhen nach einem Haken oder beim Öffnen als noch nicht fest.
+const SETTLE_MS = 600;
+const TIGHT_FOOTER_SCALE = 1.6;
 
 const FINISHED =
   'Dieses Workout wurde schon beendet. Deine letzten Änderungen wurden nicht übernommen.';
@@ -111,6 +114,14 @@ export default function WorkoutScreen() {
   const [picking, setPicking] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
+  const column = useRef<ViewInstance>(null);
+  const currentRow = useRef<ViewInstance>(null);
+  // Zählt die abgehakten Sätze dieser Ansicht; danach rollt der nächste ins Bild.
+  const [advance, setAdvance] = useState(0);
+  const reducedMotion = useReducedMotion();
+  const { fontScale } = useWindowDimensions();
+  // Große Schrift: Die Fußleiste spart Höhe für die aktive Zeile.
+  const tight = fontScale >= TIGHT_FOOTER_SCALE;
   const trigger = useReturnFocus(confirmDiscard);
   const [finishing, setFinishing] = useState(false);
   const [confirmFinish, setConfirmFinish] = useState(false);
@@ -165,7 +176,7 @@ export default function WorkoutScreen() {
             setEnded(FINISHED);
           } else {
             queued.forget();
-            router.replace(`/workout/${id}/zusammenfassung`);
+            router.replace(`/workout/${id}/zusammenfassung?neu=1`);
           }
           return;
         }
@@ -242,7 +253,7 @@ export default function WorkoutScreen() {
           setEnded(FINISHED);
         } else {
           saver.forget();
-          router.replace(`/workout/${id}/zusammenfassung`);
+          router.replace(`/workout/${id}/zusammenfassung?neu=1`);
         }
         return { state: 'gone' };
       }
@@ -287,6 +298,33 @@ export default function WorkoutScreen() {
       if (Platform.OS === 'web') window.removeEventListener('online', retry);
     };
   }, [save, saver]);
+
+  // Die aktive Satzzeile ins Bild: nach jedem Haken, beim Öffnen und bei anderer Schriftgröße.
+  // Nicht im Browser: Dort rutschte sonst das per Tastatur abgehakte Kästchen aus dem Bild.
+  const settling = useRef(false);
+  const showCurrent = useCallback(() => {
+    const view = column.current;
+    if (!settling.current || view === null) return;
+    currentRow.current?.measureLayout(view, (_x, y) => {
+      // y zählt ab der Spalte, davor liegt der Innenabstand space[4] der Liste.
+      scroll.current?.scrollTo({ y: Math.max(0, y), animated: !reducedMotion });
+    });
+  }, [reducedMotion]);
+  const loaded = draft !== null;
+  useEffect(() => {
+    if (!loaded || Platform.OS === 'web') return;
+    // Kurz offen halten: Pausenleiste, Fußzeile und Schrift ändern die Höhen noch.
+    settling.current = true;
+    const first = setTimeout(showCurrent, 50);
+    const last = setTimeout(() => {
+      showCurrent();
+      settling.current = false;
+    }, SETTLE_MS);
+    return () => {
+      clearTimeout(first);
+      clearTimeout(last);
+    };
+  }, [advance, fontScale, loaded, showCurrent]);
 
   // Nach dem Tippen kurz warten, dann speichern.
   useEffect(() => {
@@ -362,7 +400,7 @@ export default function WorkoutScreen() {
               stretch
               onPress={() => {
                 saver.forget();
-                router.replace(`/workout/${id}/zusammenfassung`);
+                router.replace(`/workout/${id}/zusammenfassung?neu=1`);
               }}
             />
           </View>
@@ -390,7 +428,8 @@ export default function WorkoutScreen() {
   const elapsed = (now - Date.parse(draft.startedAt)) / 1000;
   const volume = liveVolume(draft, byType);
   const total = draft.exercises.length;
-  const done = finishedExercises(draft);
+  const sets = draft.exercises.flatMap((exercise) => exercise.sets);
+  const done = sets.filter((set) => set.completed).length;
   const open = openSets(draft);
   const currentExercise = position === null ? undefined : draft.exercises[position.exercise];
   const nextExercise =
@@ -424,6 +463,7 @@ export default function WorkoutScreen() {
       nextName.current = exercise.name;
       const seconds = exercise.restSeconds ?? DEFAULT_REST_SECONDS;
       setRest(seconds > 0 ? { endsAt: Date.now() + seconds * 1000, totalSeconds: seconds } : null);
+      setAdvance((count) => count + 1);
     }
     setProblems(Object.fromEntries(Object.entries(problems).filter(([key]) => key !== set.key)));
     change(
@@ -488,7 +528,7 @@ export default function WorkoutScreen() {
       saver.forget();
       release.current();
       rememberFinish(result);
-      router.replace(`/workout/${id}/zusammenfassung`);
+      router.replace(`/workout/${id}/zusammenfassung?neu=1`);
     } catch (caught) {
       // Ohne klare Ablehnung kann die API trotzdem beendet haben.
       if (!(caught instanceof ApiError) || caught.status === 0 || caught.status >= 500) {
@@ -628,7 +668,8 @@ export default function WorkoutScreen() {
             formatClock(elapsed),
             volume > 0 ? formatKg(volume) : '',
             total > 0
-              ? `Übung ${String(Math.min(total, (position?.exercise ?? total - 1) + 1))} von ${String(total)}`
+              ? // Geschützt, damit „2 von 3“ nicht umbricht.
+                `Übung ${String(Math.min(total, (position?.exercise ?? total - 1) + 1))}\u00a0von\u00a0${String(total)}`
               : '',
           ]
             .filter((part) => part !== '')
@@ -636,9 +677,9 @@ export default function WorkoutScreen() {
         </Text>
         <ProgressBar
           value={done}
-          max={total}
-          label={`Fortschritt: ${String(done)} von ${String(total)} Übungen`}
-          text={`${String(done)} von ${String(total)}`}
+          max={sets.length}
+          label={`Fortschritt: ${String(done)} von ${String(sets.length)} Sätzen`}
+          text={`${String(done)} von ${String(sets.length)} Sätzen`}
         />
       </ScreenHeader>
       {rest !== null && <RestTimer rest={rest} now={now} onChange={setRest} />}
@@ -649,12 +690,18 @@ export default function WorkoutScreen() {
         // Die Rückfrage steht am Listenende: ganz ins Bild rollen.
         onContentSizeChange={() => {
           if (confirmDiscard) scroll.current?.scrollToEnd();
+          else showCurrent();
+        }}
+        onLayout={showCurrent}
+        // Wer selbst rollt, wird nicht zurückgeholt.
+        onScrollBeginDrag={() => {
+          settling.current = false;
         }}
         keyboardShouldPersistTaps="handled"
         style={[{ flex: 1 }, finishing && styles.locked]}
         contentContainerStyle={styles.main}
       >
-        <View style={styles.column}>
+        <View ref={column} collapsable={false} style={styles.column}>
           {saveState !== 'error' && <SaveStatus saving={saveState !== 'saved'} />}
           {draft.exercises.length === 0 && (
             <EmptyState icon="exercises">Füge die erste Übung hinzu, um loszulegen.</EmptyState>
@@ -666,6 +713,7 @@ export default function WorkoutScreen() {
               metrics={byType[exercise.exerciseType] ?? []}
               bests={bests[exercise.exerciseId]}
               currentSet={position?.exercise === exerciseIndex ? position.set : null}
+              {...(position?.exercise === exerciseIndex ? { currentRef: currentRow } : {})}
               problems={problems}
               footerProblem={footerProblem}
               onValue={(setIndex, key, text) => {
@@ -784,7 +832,7 @@ export default function WorkoutScreen() {
               currentExercise !== undefined && (
                 <>
                   <Button
-                    label={`Satz ${setLabel(currentExercise.sets, position.set)} abhaken · Pause ${restLabel}`}
+                    label={`Satz ${setLabel(currentExercise.sets, position.set)} abhaken${tight ? '\n' : ' · '}Pause ${restLabel}`}
                     accessibilityLabel={`Satz ${setLabel(currentExercise.sets, position.set)} abhaken · Pause ${restLabel}, ${currentExercise.name}`}
                     stretch
                     // Nicht abhaken, während das Entfernen dieser Übung abgefragt wird.
@@ -793,19 +841,21 @@ export default function WorkoutScreen() {
                       toggle(position.exercise, position.set, true);
                     }}
                   />
-                  <Text style={[styles.meta, styles.next]}>
-                    {nextExercise === undefined
-                      ? `${currentExercise.name}: noch ${formatNumber(
-                          currentExercise.sets.filter((set) => !set.completed).length,
-                          0,
-                        )} offen`
-                      : `Als Nächstes: ${nextExercise.name}${
-                          nextExercise.supersetGroup !== null &&
-                          nextExercise.supersetGroup === currentExercise.supersetGroup
-                            ? ' (Supersatz)'
-                            : ''
-                        }`}
-                  </Text>
+                  {!tight && (
+                    <Text style={[styles.meta, styles.next]}>
+                      {nextExercise === undefined
+                        ? `${currentExercise.name}: noch ${formatNumber(
+                            currentExercise.sets.filter((set) => !set.completed).length,
+                            0,
+                          )} offen`
+                        : `Als Nächstes: ${nextExercise.name}${
+                            nextExercise.supersetGroup !== null &&
+                            nextExercise.supersetGroup === currentExercise.supersetGroup
+                              ? ' (Supersatz)'
+                              : ''
+                          }`}
+                    </Text>
+                  )}
                 </>
               )
             )}

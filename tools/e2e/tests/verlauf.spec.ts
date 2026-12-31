@@ -8,7 +8,7 @@ const berlinMonth = (date: Date) =>
     month: '2-digit',
   }).format(date);
 
-test('Monatsüberblick bleibt beim gewählten Monat, auch wenn eine alte Antwort spät kommt (#165)', async ({
+test('Verlauf bleibt beim gewählten Monat, auch wenn eine alte Antwort spät kommt (#165)', async ({
   page,
 }) => {
   const errors = collectErrors(page);
@@ -58,17 +58,28 @@ test('Monatsüberblick bleibt beim gewählten Monat, auch wenn eine alte Antwort
   const late = page.waitForResponse((response) =>
     response.url().includes(`/stats/month?month=${current}`),
   );
+  // Im Verlauf: eine Zeile Summen und darunter nur die Einheiten des gewählten Monats.
   await page.goto('verlauf');
   await visible(page.getByRole('button', { name: 'Vorheriger Monat' })).click();
-  const groups = visible(page.getByText('Sätze pro Muskelgruppe', { exact: true }));
-  await expect(groups).toBeVisible();
+  const line = visible(page.getByText(/1 Workout · .*600.kg · 1 Satz/));
+  await expect(line).toBeVisible();
 
   // Jetzt kommt die späte Antwort. Sie darf den Vormonat nicht mehr ersetzen.
   await late;
   await page.waitForTimeout(500);
-  await expect(groups).toBeVisible();
-  await expect(
-    visible(page.getByText('In diesem Monat gibt es noch keine abgeschlossenen Workouts.')),
-  ).toHaveCount(0);
+  await expect(line).toBeVisible();
+  await expect(visible(page.getByRole('link', { name: /Rücken/ }))).toBeVisible();
+  // Aus dem Verlauf geöffnet: kein fester Abschluss, zurück führt der Pfeil.
+  await visible(page.getByRole('link', { name: /Rücken/ })).click();
+  await expect(visible(page.getByRole('button', { name: 'Zur Startseite' }))).toBeVisible();
+  await expect(visible(page.getByRole('button', { name: 'Fertig' }))).toHaveCount(0);
+  await page.goBack();
+  // Ein leerer Monat führt zurück zum jüngsten mit Workouts.
+  await visible(page.getByRole('button', { name: 'Vorheriger Monat' })).click();
+  await visible(page.getByRole('button', { name: 'Vorheriger Monat' })).click();
+  await visible(page.getByRole('button', { name: 'Zum letzten Workout' })).click();
+  await expect(visible(page.getByRole('link', { name: /Beine|Rücken|Brust/ }))).toBeVisible();
+  await visible(page.getByRole('link', { name: 'Zur Statistik' })).click();
+  await expect(page).toHaveURL(/statistik$/);
   expect(errors).toEqual([]);
 });

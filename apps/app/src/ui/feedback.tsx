@@ -2,6 +2,7 @@
 import { type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Platform,
   StyleSheet,
   Text,
@@ -9,6 +10,7 @@ import {
   View,
   type ViewInstance,
 } from 'react-native';
+import MARK from '../../assets/adaptive-icon.png';
 import { moveFocus, useAnnounce } from './a11y.ts';
 import { Card } from './Card.tsx';
 import { Button, ErrorText } from './components.tsx';
@@ -94,14 +96,19 @@ export function EmptyState({
   children,
   action,
 }: {
-  icon: IconName;
+  /** `mark`: die Faust mit Hantel aus dem App-Symbol, in ihren Farben. */
+  icon: IconName | 'mark';
   children: string;
   /** Höchstens eine Aktion. */
   action?: ReactNode;
 }) {
   return (
     <Card style={styles.empty}>
-      <Icon name={icon} color={color.textMuted} size={32} />
+      {icon === 'mark' ? (
+        <Image source={MARK} style={styles.mark} alt="" aria-hidden />
+      ) : (
+        <Icon name={icon} color={color.textMuted} size={32} />
+      )}
       <Text style={styles.emptyText}>{children}</Text>
       {/* Eigene Hülle: In der zentrierten Karte bleibt der Button so mittig. */}
       {action !== undefined && <View>{action}</View>}
@@ -309,6 +316,8 @@ const styles = StyleSheet.create({
   },
   savedText: { ...type.caption, color: color.textMuted },
   empty: { alignItems: 'center', gap: space[3] },
+  // Die Datei hat breiten Rand: 96 ergibt eine Marke von rund 48, der Rand wird eingezogen.
+  mark: { width: 96, height: 96, marginVertical: -space[5] },
   emptyText: { ...type.body, color: color.textSecondary, textAlign: 'center' },
   confirmText: { ...type.body, color: color.textSecondary },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },

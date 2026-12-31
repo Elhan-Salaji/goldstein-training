@@ -47,3 +47,9 @@ export function currentTrainer(links: readonly TrainerLink[]): ClientLink | unde
     )
     .sort((a, b) => b.requestedAt.localeCompare(a.requestedAt))[0];
 }
+
+/** Name für die Karte auf dem Start: nur bei angenommener Freigabe, nicht bei offener Anfrage. */
+export function acceptedTrainerName(links: TrainerLink[]): string | null {
+  const link = currentTrainer(links);
+  return link?.status === 'active' ? link.partner.name : null;
+}

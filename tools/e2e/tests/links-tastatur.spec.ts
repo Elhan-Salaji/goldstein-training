@@ -82,6 +82,8 @@ test('Links per Tastatur: Start, Profil, Verlauf, Community, Routinen', async ({
     exercises: [],
   });
 
+  await open(page, './', /^Ganzer Verlauf/, '/verlauf');
+  await open(page, 'verlauf', /^Zur Statistik/, '/statistik');
   await open(page, 'profil', /^Routinen/, '/routinen');
   await open(page, 'profil', /^Community-Profil/, '/community/profil');
   for (const [name, path] of [
@@ -227,6 +229,7 @@ test('Links per Tastatur: Routine eines Kunden', async ({ browser }) => {
     `/trainer/clients/${clientId}/routines`,
     { name: 'Plan Woche 1', exercises: [] },
   );
+  await open(clientPage, './', /Dein Trainer/, '/mein-trainer');
   await open(
     trainerPage,
     `trainer/kunde/${clientId}`,

@@ -8,23 +8,27 @@ import { PLAIN_HEADER_TITLE } from '../../../ui/header-title.tsx';
 import type { CommunityWorkout, Feedback, Visibility, WorkoutDetail } from '@gt/contracts';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, errorText, network } from '../../../lib/api.ts';
 import { metricsByType } from '../../../lib/master-data.ts';
 import { CardList, ListRow } from '../../../ui/Card.tsx';
 import { Button, Loading, Screen, Section } from '../../../ui/components.tsx';
 import { ConfirmPanel, Notice } from '../../../ui/feedback.tsx';
-import { color, size, space, stroke, type } from '../../../ui/theme.ts';
+import { color, layout, size, space, stroke, type } from '../../../ui/theme.ts';
 import type { MetricsByType } from '../../../workout/draft.ts';
 import { ShareSheet } from '../../../share/ShareSheet.tsx';
 import { FeedbackList } from '../../../trainer/FeedbackList.tsx';
 import { VISIBILITY_OPTIONS } from '../../../community/format.ts';
 import { ActionSheet } from '../../../ui/ActionSheet.tsx';
+import { watchVisibility } from '../../../community/visibility-watch.ts';
+import { onSync } from '../../../offline/runtime';
 import { finishedResult } from '../../../workout/finished.ts';
 import { type Milestone, WorkoutReport } from '../../../workout/WorkoutReport.tsx';
 
 export default function SummaryScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `neu`: direkt aus dem Workout nach dem Beenden, nicht aus Verlauf, Start oder Community.
+  const { id, neu } = useLocalSearchParams<{ id: string; neu?: string }>();
   const [workout, setWorkout] = useState<WorkoutDetail | null>(null);
   const [byType, setByType] = useState<MetricsByType | null>(null);
   const [milestones, setMilestones] = useState<Milestone[]>([]);
@@ -36,6 +40,7 @@ export default function SummaryScreen() {
   // undefined: lädt noch, null: keine Zeile.
   const [visibility, setVisibility] = useState<Visibility | null | undefined>(undefined);
   const [choosing, setChoosing] = useState(false);
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     const cached = finishedResult(id);
@@ -58,24 +63,40 @@ export default function SummaryScreen() {
       .catch(() => {
         setFeedback([]);
       });
-    // Sichtbarkeit kennt nur der Server. Vor dem Sync oder ohne Netz fehlt die Zeile.
-    network<CommunityWorkout>('GET', `/community/workouts/${id}`)
-      .then((found) => {
-        setVisibility(found.visibility);
-      })
-      .catch(() => {
-        setVisibility(null);
-      });
   }, [id]);
+
+  useEffect(
+    // Sichtbarkeit kennt nur der Server.
+    () =>
+      watchVisibility(
+        () =>
+          network<CommunityWorkout>('GET', `/community/workouts/${id}`).then(
+            (found) => found.visibility,
+          ),
+        onSync,
+        setVisibility,
+      ),
+    [id],
+  );
 
   if (workout === null || byType === null) {
     return <Screen>{error === '' ? <Loading /> : <Notice kind="error">{error}</Notice>}</Screen>;
   }
 
-  return (
+  // Eben beendet: unten ein fester Abschluss und kein Weg zurück ins Workout.
+  const fresh = neu === '1';
+  const home = () => {
+    router.replace('/');
+  };
+
+  const page = (
     <Screen>
       <Stack.Screen
-        options={{ title: 'Zusammenfassung', ...(workout === null ? {} : PLAIN_HEADER_TITLE) }}
+        options={{
+          title: 'Zusammenfassung',
+          ...PLAIN_HEADER_TITLE,
+          ...(fresh ? { headerBackVisible: false, gestureEnabled: false } : {}),
+        }}
       />
       <WorkoutReport
         workout={workout}
@@ -101,6 +122,10 @@ export default function SummaryScreen() {
             }}
           />
         </CardList>
+      )}
+      {/* Ohne Antwort keine Angabe, wer es sieht: nur, wann man es ändern kann. */}
+      {visibility === null && Platform.OS !== 'web' && (
+        <Text style={styles.meta}>Wer das Workout sieht, lässt sich nach dem Abgleich ändern.</Text>
       )}
       <ActionSheet
         title={choosing ? 'Wer sieht dieses Workout?' : null}
@@ -130,13 +155,7 @@ export default function SummaryScreen() {
           setSharing(true);
         }}
       />
-      <Button
-        label="Zur Startseite"
-        stretch
-        onPress={() => {
-          router.replace('/');
-        }}
-      />
+      {!fresh && <Button label="Zur Startseite" stretch onPress={home} />}
       <ShareSheet
         workout={workout}
         byType={byType}
@@ -180,9 +199,24 @@ export default function SummaryScreen() {
       {error !== '' && <Notice kind="error">{error}</Notice>}
     </Screen>
   );
+
+  if (!fresh) return page;
+  return (
+    <View style={styles.fill}>
+      {page}
+      <View style={[styles.footer, { paddingBottom: space[4] + insets.bottom }]}>
+        <View style={styles.footerColumn}>
+          <Button label="Fertig" stretch onPress={home} />
+        </View>
+      </View>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1, backgroundColor: color.background },
+  footer: { paddingTop: space[4], paddingHorizontal: space[4], alignItems: 'center' },
+  footerColumn: { width: '100%', maxWidth: layout.appColumnForm },
   change: { ...type.bodySmallStrong, color: color.accent, textDecorationLine: 'underline' },
   meta: { ...type.caption, color: color.textMuted },
   delete: { marginTop: space[4] },
