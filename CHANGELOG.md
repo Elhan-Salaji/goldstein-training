@@ -13,6 +13,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- Server: erfolgreiche Anmeldungen und `sudo`-Aufrufe bleiben höchstens 31 Tage (nur für root), Journal und fehlgeschlagene Anmeldungen höchstens 8; die Grundeinrichtung braucht dafür zusätzlich `protokolle.sh`; der Befehl zum Sichern bei einem Vorfall läuft jetzt auch in zsh (#297)
 - Website: Das Logo liegt unter `/bilder/`, damit niemand die alte Fassung aus dem Browser-Cache sieht; die bisherige Adresse liefert weiter das korrigierte Bild
 - App: Das App-Icon zeigt nur die Faust mit Hantel, Android hat ein eigenes Vordergrundbild (#270)
 - App: Anmeldung, Registrierung und „Passwort vergessen“ mit größerem Logo und ohne leere Kopfzeile; die Anmeldung verlinkt Datenschutz und Nutzungsbedingungen (#270)
