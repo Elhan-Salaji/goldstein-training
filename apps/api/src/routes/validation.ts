@@ -43,6 +43,9 @@ export function pgErrorCode(error: unknown): string | undefined {
 }
 
 export const PG_FOREIGN_KEY_VIOLATION = '23503';
+/** NUL in einem Text: Postgres speichert es nicht. */
+export const PG_CHARACTER_NOT_IN_REPERTOIRE = '22021';
+export const UNSTORABLE_TEXT = 'Der Text enthält ein Zeichen, das sich nicht speichern lässt.';
 /** Von Rechten oder einer RLS-Policy abgelehnt. */
 const PG_INSUFFICIENT_PRIVILEGE = '42501';
 

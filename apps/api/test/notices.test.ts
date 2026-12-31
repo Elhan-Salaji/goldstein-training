@@ -60,10 +60,23 @@ describe('Mails nach einer Moderationsentscheidung', () => {
     expect(gone?.text).toContain('Beanstandeter Inhalt (Kommentar): nicht mehr abrufbar');
   });
 
+  it('Sperre zitiert ungekürzt, erst weit über den Feldgrenzen begrenzt', () => {
+    const content = `${'a'.repeat(5990)} Beleidigung`;
+    const [banned] = moderationMails({ ...base, decision: 'ban', content }, 'x@y.de');
+    expect(banned?.text).toContain(content);
+    const [cut] = moderationMails(
+      { ...base, decision: 'ban', content: '💪'.repeat(8000) },
+      'x@y.de',
+    );
+    expect(cut?.text).toContain(`„${'💪'.repeat(7000)} …“`);
+  });
+
   it('Abweisen schreibt nur der meldenden Person', () => {
     const mails = moderationMails({ ...base, decision: 'dismiss', reason: '' }, 'x@y.de');
     expect(mails.map((mail) => mail.to)).toEqual(['rita@example.org']);
-    expect(mails[0]?.text).toContain('keinen Verstoß');
+    expect(mails[0]?.text).toContain(
+      'weder einen Verstoß gegen die Nutzungsbedingungen noch gegen Gesetze',
+    );
   });
 
   it('ohne bekannte Adresse keine Mail, lange Kommentare gekürzt', () => {

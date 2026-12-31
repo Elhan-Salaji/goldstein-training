@@ -57,25 +57,36 @@ Runbook: [app-release.md](app-release.md), Texte: [docs/store/eintraege.md](../s
 - Körpermaße bleiben aus, bis F entscheidet. Einschalten im Admin-Bereich unter „Funktionen“, vorher Datenschutzerklärung 4.4 und die Store-Angaben (Gesundheitsdaten) anpassen.
 - Vier Wochen nach dem Livegang der Website: altes WordPress mit den Formular-Anfragen löschen (mit Furkans OK, [website-live.md](website-live.md)).
 - Vor Ende des Hostinger-Vertrags 2027: Umzug von Mail und Domain ([umzug-hostinger.md](umzug-hostinger.md), #119).
-- Täglich: offene Meldungen im Admin-Bereich prüfen, Reaktion binnen 24 Stunden (Abschnitt G).
+- Täglich: offene Meldungen im Admin-Bereich prüfen, Ziel 24 Stunden (Abschnitt G).
 - Monatlich: Mail der Wiederherstellungsprobe prüfen.
 - Jährlich: Apple-Mitgliedschaft verlängern, Rechtstexte gegen den Stand der App prüfen.
 
 ## G. Meldungen und Moderation
 
-Apple (Richtlinie 1.2) und Google verlangen, dass auf gemeldete Inhalte zeitnah reagiert wird. Wir sagen **24 Stunden** zu, auch am Wochenende und im Urlaub. Vor dem Einreichen müssen beide Namen eingetragen sein, jede der beiden Personen braucht ein Admin-Konto mit Zwei-Faktor-Anmeldung.
+Apple (Richtlinie 1.2) und Google verlangen, dass auf gemeldete Inhalte zeitnah reagiert wird. Internes Ziel sind 24 Stunden. Ob das auch am Wochenende und im Urlaub gilt, ist offen; nach außen sagen wir keine Stundenzahl zu. Vor dem Einreichen müssen beide Namen eingetragen sein, jede der beiden Personen braucht ein Admin-Konto mit Zwei-Faktor-Anmeldung.
 
-| Rolle                               | Name                        | Erreichbar über          |
-| ----------------------------------- | --------------------------- | ------------------------ |
-| Zuständige Person                   | **PLATZHALTER: Name fehlt** | **PLATZHALTER: Kontakt** |
-| Vertretung                          | **PLATZHALTER: Name fehlt** | **PLATZHALTER: Kontakt** |
-| Entscheidet im Ernstfall (Straftat) | **PLATZHALTER: Name fehlt** | **PLATZHALTER: Kontakt** |
+| Rolle                               | Name                        | Erreichbar über                             |
+| ----------------------------------- | --------------------------- | ------------------------------------------- |
+| Zuständige Person                   | Furkan Altuntas             | Admin-Bereich, Postfach info@goldsteinpt.de |
+| Vertretung                          | Elhan Salaji                | Admin-Bereich, Postfach info@goldsteinpt.de |
+| Entscheidet im Ernstfall (Straftat) | **PLATZHALTER: Name fehlt** | **PLATZHALTER: Kontakt**                    |
 
 ### Täglicher Ablauf
 
 1. Postfach aus `CONTACT_TO` und im Admin-Bereich **Meldungen** prüfen. Die Mail zu einer neuen Meldung kommt sofort, weitere innerhalb einer Stunde werden gesammelt. Sie ersetzt den täglichen Blick nicht: Geht eine Mail verloren, steht die Meldung trotzdem im Admin-Bereich.
 2. Je Meldung entscheiden: abweisen, Kommentar ausblenden oder Konto sperren. Die Begründung geht an die betroffene Person, das Ergebnis an die meldende.
 3. Ein anstößiges Workout oder Profil lässt sich nicht einzeln ausblenden. Dafür bleibt die Sperre.
+4. Ist der gemeldete Inhalt für uns nicht mehr sichtbar und nicht belegt (zum Beispiel weil das Workout inzwischen privat ist), sperren wir nicht allein auf die Meldung hin.
+
+### Löschanfrage per E-Mail
+
+Für Menschen, die sich nicht mehr anmelden können, vor allem gesperrte Konten. Frist: sieben Tage (gesetzlich ein Monat).
+
+1. Prüfen, dass die Anfrage von der Adresse des Kontos kommt. Bei Zweifel an diese Adresse zurückfragen und auf die Antwort warten, die Löschung lässt sich nicht zurücknehmen. Läuft zu dem Konto ein Verdacht auf eine Straftat, erst mit der entscheidenden Person klären.
+2. Auf dem Server in `/srv/goldstein` löschen (Adresse zweimal, als Schutz gegen Tippfehler): `docker compose run --rm werkzeug node scripts/konto-loeschen.ts <email> <email>`. Das Skript entfernt Konto, Daten und Bilddateien wie „Konto löschen“ in der App und verschickt keine Mail.
+3. Die Löschung an die Adresse bestätigen.
+
+Verlangt jemand nur, einzelne Übungsnamen zu entfernen: **OFFEN**, im Repo gibt es dafür weder eine Admin-Funktion noch ein Skript. Die Kontolöschung entfernt sie mit. Bis ein Weg feststeht, die Anfrage an die zuständige Person geben.
 
 ### Verdacht auf eine Straftat
 
@@ -83,7 +94,7 @@ Etwa Darstellung von Kindesmissbrauch, ernst gemeinte Drohung, Volksverhetzung o
 
 1. Bei Gefahr für Leib und Leben sofort die Polizei unter 110 anrufen.
 2. Beweise sichern: Meldung, Inhalt, Nutzername, Zeitpunkt notieren (Bildschirmfoto). **Nichts löschen**, auch das Konto nicht, und die Meldung nicht vorschnell schließen. Damit andere den Inhalt nicht mehr sehen, das Konto sperren: Die Daten bleiben gespeichert. Darstellungen von Kindesmissbrauch nicht kopieren oder weiterleiten.
-3. Unverzüglich die entscheidende Person informieren. Sie erstattet unverzüglich Anzeige bei der zuständigen Polizeistelle (**PLATZHALTER: Polizeistelle und Telefonnummer fehlen**) und entscheidet über alles Weitere. Bei Verdacht auf eine Straftat gegen Leben oder Sicherheit einer Person verlangt die Anzeige auch Art. 18 DSA.
+3. Unverzüglich die entscheidende Person informieren. Sie erstattet unverzüglich Anzeige bei der Polizei (jede Polizeidienststelle oder die Onlinewache des Landes) und entscheidet über alles Weitere. Bei Verdacht auf eine Straftat gegen Leben oder Sicherheit einer Person verlangt die Anzeige auch Art. 18 DSA.
 4. Bittet die betroffene Person während eines Verfahrens um Löschung, erst mit der entscheidenden Person klären.
 
 ### Wortliste erweitern

@@ -1,10 +1,14 @@
 /** Wortfilter und Meldungsmail an den Endpunkten (App-Store-Richtlinie 1.2). */
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { eq } from 'drizzle-orm';
 import { buildApp } from '../../src/app.ts';
 import { createAuth } from '../../src/auth/auth.ts';
+import { asUser } from '../../src/db/client.ts';
+import { report as reportTable } from '../../src/db/schema/index.ts';
 import { MemoryMailer } from '../../src/mail.ts';
 import { inlineOutbox } from '../../src/outbox.ts';
+import { pgErrorCode } from '../../src/routes/validation.ts';
 import { importExercises, importMasterData } from '../../src/wger/import.ts';
 import { transformExercise } from '../../src/wger/transform.ts';
 import { testConfig } from '../config.ts';
@@ -169,6 +173,149 @@ describe.skipIf(!hasDatabase)('Community: Wortfilter und Meldungen', () => {
     expect(own).toMatchObject({ name: TITLE, exercises: [{ name: EXERCISE }] });
   });
 
+  it('Autor erfährt beim Teilen, im Detail und im Feed, was gefiltert ist', async () => {
+    const own = (await call('anna', 'GET', `/community/workouts/${workout}`)).json() as {
+      exercises: { exerciseId: string }[];
+    };
+    const filtered = { title: true, exerciseIds: [own.exercises[0]?.exerciseId] };
+    expect(own).toMatchObject({ filtered });
+    const shared = await call('anna', 'PUT', `/workouts/${workout}/visibility`, {
+      visibility: 'public',
+    });
+    expect(shared.json()).toEqual({ visibility: 'public', filtered });
+    expect((await call('anna', 'GET', '/feed')).json()).toMatchObject([{ filtered }]);
+    // Andere bekommen nur ***, ohne Kennzeichen.
+    for (const url of ['/feed', `/community/workouts/${workout}`]) {
+      expect((await call('ben', 'GET', url)).body).not.toContain('filtered');
+    }
+  });
+
+  it('ohne Treffer kein Kennzeichen', async () => {
+    const startedAt = new Date(Date.now() - 1000).toISOString();
+    const clean = (await body(call('ben', 'POST', '/workouts', { startedAt }))).id ?? '';
+    const shared = await call('ben', 'PUT', `/workouts/${clean}/visibility`, {
+      visibility: 'public',
+    });
+    expect(shared.json()).toEqual({ visibility: 'public' });
+  });
+
+  it('Freitext: ungefiltert gespeichert, für Admins sichtbar, nicht in der Mail', async () => {
+    const own = await body(call('anna', 'POST', `/workouts/${workout}/comments`, { body: 'Na?' }));
+    const comment = await body(
+      call('ben', 'POST', `/workouts/${workout}/comments`, { body: 'Hm' }),
+    );
+    expect(own.id).toBeDefined();
+    const details = 'Er nennt mich Arschloch. <b>Gruß</b> Ben';
+    const payload = {
+      targetType: 'comment',
+      targetId: comment.id,
+      reason: 'Rechtswidriger Inhalt',
+      details,
+    };
+    // Frische Instanz: Ihr Zeitfenster ist zu, die Mail geht sofort raus.
+    const inbox = new MemoryMailer();
+    const auth = createAuth({ config, db: t.auth.db, mailer, rateLimit: false });
+    const fresh = await buildApp({
+      config,
+      logger: false,
+      services: { db: t.api.db, auth, mailer: inbox, outbox: inlineOutbox },
+    });
+    const send = () =>
+      fresh.inject({
+        method: 'POST',
+        url: '/reports',
+        payload,
+        headers: { ...ORIGIN, cookie: cookies.anna },
+      });
+    const first = await send();
+    expect(first.statusCode).toBe(201);
+    const receipt = first.json() as { id: string; receivedAt: string };
+    expect(Date.parse(receipt.receivedAt)).not.toBeNaN();
+    expect((await send()).json()).toEqual(receipt);
+    expect(inbox.sent).toHaveLength(1);
+    expect(inbox.sent[0]?.text).toContain('Grund: Rechtswidriger Inhalt');
+    expect(inbox.sent[0]?.text).not.toMatch(/Arschloch|Gruß|Ben/);
+    await fresh.close();
+    const open = (await call('admin', 'GET', '/admin/reports')).json() as { id: string }[];
+    expect(open.find((entry) => entry.id === receipt.id)).toMatchObject({
+      reason: 'Rechtswidriger Inhalt',
+      details,
+    });
+    const tooLong = await call('anna', 'POST', '/reports', {
+      ...payload,
+      details: 'a'.repeat(1001),
+    });
+    expect(tooLong.statusCode).toBe(400);
+    expect((tooLong.json() as Body).fields?.[0]?.field).toBe('details');
+  });
+
+  it('zweite Meldung ergänzt die offene, der strengere Grund bleibt', async () => {
+    const comment = await body(
+      call('ben', 'POST', `/workouts/${workout}/comments`, { body: 'Nochmal' }),
+    );
+    // Eigene Instanz, damit die Hinweis-Mail die der anderen Tests nicht verschiebt.
+    const auth = createAuth({ config, db: t.auth.db, mailer, rateLimit: false });
+    const instance = async (inbox: MemoryMailer) =>
+      buildApp({
+        config,
+        logger: false,
+        services: { db: t.api.db, auth, mailer: inbox, outbox: inlineOutbox },
+      });
+    const own = await instance(new MemoryMailer());
+    // Zweite Instanz mit offenem Zeitfenster: Ihre erste Mail geht sofort raus.
+    const inbox = new MemoryMailer();
+    const later = await instance(inbox);
+    let target = own;
+    const send = (reason: string, details?: string) =>
+      target.inject({
+        method: 'POST',
+        url: '/reports',
+        payload: {
+          targetType: 'comment',
+          targetId: comment.id,
+          reason,
+          ...(details === undefined ? {} : { details }),
+        },
+        headers: { ...ORIGIN, cookie: cookies.anna },
+      });
+    const listed = async () =>
+      (
+        (await call('admin', 'GET', '/admin/reports')).json() as {
+          targetId: string;
+          reason: string;
+          details: string;
+        }[]
+      ).filter((entry) => entry.targetId === comment.id);
+
+    const first = (await send('Spam oder Werbung')).json() as { id: string; receivedAt: string };
+    target = later;
+    const second = await send('Rechtswidriger Inhalt', 'Das ist eine Drohung.');
+    expect(second.statusCode).toBe(201);
+    expect(second.json()).toEqual({ ...first, supplemented: true });
+    // Wiederholung und milderer Grund ohne Neues ändern den Grund nicht.
+    expect((await send('Rechtswidriger Inhalt', 'Das ist eine Drohung.')).json()).toEqual(first);
+    await send('Beleidigend', 'Und beleidigend.');
+    // Eine Mail für die Hochstufung, keine für Wiederholung oder weitere Nachträge.
+    expect(inbox.sent).toHaveLength(1);
+    expect(inbox.sent[0]?.text).toContain('Grund: Rechtswidriger Inhalt');
+    expect(inbox.sent[0]?.text).not.toContain('Drohung');
+    const entries = await listed();
+    expect(entries).toHaveLength(1);
+    expect(entries[0]?.reason).toBe('Rechtswidriger Inhalt');
+    expect(entries[0]?.details).toMatch(
+      /^Nachtrag .+, Grund: Rechtswidriger Inhalt \(vorher: Spam oder Werbung\): Das ist eine Drohung\.\n\nNachtrag .+, Grund: Beleidigend: Und beleidigend\.$/,
+    );
+    const tooLong = await send('Beleidigend', 'a'.repeat(1000));
+    expect(tooLong.statusCode).toBe(400);
+    expect((tooLong.json() as Body).fields?.[0]).toMatchObject({ field: 'details' });
+    expect((tooLong.json() as Body).fields?.[0]?.message).toContain('höchstens');
+    expect((await listed())[0]?.details).toBe(entries[0]?.details);
+    expect((await send('Beleidigend', 'a\u0000b')).statusCode).toBe(400);
+    await call('admin', 'POST', `/admin/reports/${first.id}/decision`, { decision: 'dismiss' });
+    await own.close();
+    await later.close();
+  });
+
   it('genau eine Mail je Meldung, ohne gemeldeten Text und ohne meldende Person', async () => {
     const before = operatorMails().length;
     expect((await report('workout', workout)).statusCode).toBe(201);
@@ -254,5 +401,33 @@ describe.skipIf(!hasDatabase)('Community: Wortfilter und Meldungen', () => {
     const notice = mailer.lastTo('ben@example.org')?.text;
     expect(notice).toContain('von Amts wegen');
     expect(notice).toContain('Beanstandeter Inhalt (Profil): „@ben_public\nAnzeigename: Ben');
+  });
+
+  it('Datenbank: Wer meldet, ändert nur Grund und Begründung, Admins bearbeiten', async () => {
+    const [own] = await asUser(t.api.db, ids.anna, (tx) =>
+      tx
+        .insert(reportTable)
+        .values({ reporterId: ids.anna, targetType: 'user', targetId: ids.ben, reason: 'Spam' })
+        .returning({ id: reportTable.id }),
+    );
+    const update = (who: Who, change: Partial<typeof reportTable.$inferInsert>) =>
+      asUser(t.api.db, ids[who], (tx) =>
+        tx
+          .update(reportTable)
+          .set(change)
+          .where(eq(reportTable.id, own?.id ?? ''))
+          .returning({ id: reportTable.id }),
+      );
+    await expect(update('anna', { details: 'Mehr dazu' })).resolves.toHaveLength(1);
+    for (const change of [
+      { handledBy: ids.admin },
+      { handledAt: new Date() },
+      { status: 'resolved' as const },
+    ]) {
+      const code = await update('anna', change).then(() => 'ok', pgErrorCode);
+      expect(code).toBe('42501');
+    }
+    const handled = { status: 'dismissed' as const, handledBy: ids.admin, handledAt: new Date() };
+    await expect(update('admin', handled)).resolves.toHaveLength(1);
   });
 });
