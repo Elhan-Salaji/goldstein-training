@@ -24,6 +24,7 @@ import { loadMetricRules } from './metric-rules.ts';
 import { checkMilestones, TIME_ZONE, type AchievedMilestone } from './milestones.ts';
 import { recomputeRecords, recordsOfWorkout, type StoredRecord } from './records.ts';
 import { getRoutine } from './routines.ts';
+import { lockSync } from './sync-lock.ts';
 
 const now = sql`now()`;
 /** Etwas Spielraum für abweichende Uhren der Geräte. */
@@ -477,18 +478,26 @@ async function afterChange(
   };
 }
 
-/** Ersetzt das ganze Workout. null, wenn es nicht existiert. */
+export const ALREADY_FINISHED = 'Dieses Workout ist schon beendet.';
+
+/**
+ * Ersetzt das ganze Workout. null, wenn es nicht existiert. 'finished', wenn
+ * ein beendetes wieder laufen sollte: Ein zweites Gerät oder eine verspätete
+ * Anfrage hat den Stand von vor dem Ende. Korrekturen mit Ende sind erlaubt.
+ */
 export async function replaceWorkout(
   tx: Transaction,
   userId: string,
   id: string,
   input: WorkoutInput,
-): Promise<ChangeResult | null> {
+): Promise<ChangeResult | 'finished' | null> {
+  await lockSync(tx, userId);
   const [before] = await tx
     .select({ endedAt: workout.endedAt })
     .from(workout)
     .where(ownWorkout(userId, id));
   if (before === undefined) return null;
+  if (before.endedAt !== null && input.endedAt === null) return 'finished';
   await tx
     .update(workout)
     .set({
@@ -553,6 +562,7 @@ export async function finishWorkout(
   id: string,
   endedAt: string | undefined,
 ): Promise<FinishResult> {
+  await lockSync(tx, userId);
   const [row] = await tx.select().from(workout).where(ownWorkout(userId, id));
   if (row === undefined) return { missing: true };
   // Schon abgeschlossen: nichts ändern (die App darf erneut senden).
@@ -593,6 +603,7 @@ export async function finishWorkout(
 
 /** Löscht (markiert) das Workout. Rekorde werden neu berechnet, Meilensteine bleiben. */
 export async function deleteWorkout(tx: Transaction, userId: string, id: string): Promise<boolean> {
+  await lockSync(tx, userId);
   const rows = await tx
     .update(workout)
     .set({ deletedAt: now })

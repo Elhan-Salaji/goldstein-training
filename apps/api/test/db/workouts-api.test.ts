@@ -102,7 +102,7 @@ describe.skipIf(!hasDatabase)('Workouts-API', () => {
       [JSON.stringify({ metric: 'exercise_max_weight', exerciseId: bench, threshold: 85 })],
     );
 
-    const config = testConfig();
+    const config = testConfig({ RATE_LIMIT_PER_MINUTE: '1000' });
     const auth = createAuth({
       config,
       db: t.auth.db,
@@ -280,6 +280,95 @@ describe.skipIf(!hasDatabase)('Workouts-API', () => {
     expect(await currentRecords()).toMatchObject({
       heaviest_weight: 82.5,
       best_workout_volume: 412.5,
+    });
+  });
+
+  describe('Beendet bleibt beendet', () => {
+    const startedAt = hoursAgo(3);
+    const endedAt = hoursAgo(2);
+    const start = async () => {
+      const response = await call('anna', 'POST', '/workouts', { startedAt });
+      expect(response.statusCode).toBe(201);
+      const id = (response.json() as Json).id ?? '';
+      await call('anna', 'PUT', `/workouts/${id}`, content(startedAt, [set(20, 5)]));
+      return id;
+    };
+    const read = async (id: string) =>
+      (await call('anna', 'GET', `/workouts/${id}`)).json() as Json;
+    const remove = (id: string) => call('anna', 'DELETE', `/workouts/${id}`);
+
+    it('veraltetes Speichern bekommt 409 und ändert nichts', async () => {
+      const id = await start();
+      await call('anna', 'POST', `/workouts/${id}/finish`, { endedAt });
+      const stale = await call('anna', 'PUT', `/workouts/${id}`, content(startedAt, [set(99, 9)]));
+      expect(stale.statusCode).toBe(409);
+      expect(stale.json()).toEqual({ error: 'Dieses Workout ist schon beendet.' });
+      const after = await read(id);
+      expect(after.endedAt).toBe(endedAt);
+      expect(after.exercises?.[0]?.sets?.[0]?.metrics).toEqual({ weight_kg: 20, reps: 5 });
+      await remove(id);
+    });
+
+    it('Korrektur von Sätzen und Dauer geht weiter', async () => {
+      const id = await start();
+      await call('anna', 'POST', `/workouts/${id}/finish`, { endedAt });
+      const later = hoursAgo(1);
+      const fixed = await call(
+        'anna',
+        'PUT',
+        `/workouts/${id}`,
+        content(startedAt, [set(22.5, 5)], later),
+      );
+      expect(fixed.statusCode).toBe(200);
+      const after = await read(id);
+      expect(after.endedAt).toBe(later);
+      expect(after.exercises?.[0]?.sets?.[0]?.metrics).toEqual({ weight_kg: 22.5, reps: 5 });
+      await remove(id);
+    });
+
+    it('fremde und gelöschte Workouts bleiben 404, nicht 409', async () => {
+      const id = await start();
+      await call('anna', 'POST', `/workouts/${id}/finish`, { endedAt });
+      const foreign = await call('ben', 'PUT', `/workouts/${id}`, content(startedAt, []));
+      expect(foreign.statusCode).toBe(404);
+      await remove(id);
+      const gone = await call('anna', 'PUT', `/workouts/${id}`, content(startedAt, []));
+      expect(gone.statusCode).toBe(404);
+    });
+
+    it.each([
+      ['Speichern mit Ende', 'PUT'],
+      ['Abschließen', 'POST'],
+    ] as const)('gleichzeitig %s und veraltet: am Ende beendet', async (_name, method) => {
+      for (let round = 0; round < 15; round += 1) {
+        const id = await start();
+        const finish = () =>
+          method === 'PUT'
+            ? call('anna', 'PUT', `/workouts/${id}`, content(startedAt, [set(20, 5)], endedAt))
+            : call('anna', 'POST', `/workouts/${id}/finish`, { endedAt });
+        const stale = () =>
+          call('anna', 'PUT', `/workouts/${id}`, content(startedAt, [set(20, 5)]));
+        // Abwechselnd, damit beide Reihenfolgen vorkommen.
+        const [first_, second_] = round % 2 === 0 ? [finish, stale] : [stale, finish];
+        const responses = await Promise.all([first_(), second_()]);
+        const [finished, late] = round % 2 === 0 ? responses : [responses[1], responses[0]];
+        expect(finished.statusCode).toBe(200);
+        expect([200, 409]).toContain(late.statusCode);
+        expect((await read(id)).endedAt).toBe(endedAt);
+        await remove(id);
+      }
+    });
+
+    it('gleichzeitig Löschen und Speichern: kein Fehler 500', async () => {
+      for (let round = 0; round < 15; round += 1) {
+        const id = await start();
+        const [deleted, saved] = await Promise.all([
+          remove(id),
+          call('anna', 'PUT', `/workouts/${id}`, content(startedAt, [set(20, 5)])),
+        ]);
+        expect(deleted.statusCode).toBe(204);
+        expect([200, 404]).toContain(saved.statusCode);
+      }
     });
   });
 

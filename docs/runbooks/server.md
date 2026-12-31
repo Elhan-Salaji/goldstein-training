@@ -147,6 +147,8 @@ journalctl -u goldstein-sicherung -u goldstein-pruefung -n 50
 | Wiederherstellung probieren | `sicherung/pruefen.sh`                                                     |
 | Letzte Sicherungen          | `source sicherung/gemeinsam.sh && restic snapshots`                        |
 
+Zwei-Faktor für ein Konto zurücksetzen: [zwei-faktor-ruecksetzen.md](zwei-faktor-ruecksetzen.md).
+
 Updates von Debian und Docker spielt der Server selbst ein und startet bei Bedarf um 04:30 neu. Die Container starten danach von allein. Sicherung um 03:15, Probe der Wiederherstellung am ersten Sonntag im Monat um 05:00. Schlägt eins davon fehl, kommt eine Mail an `ALARM_AN`.
 
 Ändert ein Deploy die Netze in `compose.yaml`, baut Compose das Netz neu und verbindet die Container ohne ihre Dienstnamen. Caddy findet `api` dann nicht mehr und antwortet mit 502. Abhilfe in `/srv/goldstein`: `docker compose up -d --force-recreate`.

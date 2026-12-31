@@ -1,10 +1,9 @@
 /** Eine Person in Listen (Suche, Anfragen, Follower, Blockierte), rechts optional Knöpfe. */
 import type { Person } from '@gt/contracts';
-import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Icon } from '../ui/icons.tsx';
-import { pressState } from '../ui/states.ts';
+import { LinkArea } from '../ui/LinkArea.tsx';
 import { color, radius, size, space, type } from '../ui/theme.ts';
 import { Avatar } from './Avatar.tsx';
 
@@ -36,20 +35,15 @@ export function PersonRow({
   return (
     <View style={styles.row}>
       {link ? (
-        <Pressable
-          role="link"
-          aria-label={`Profil von ${person.displayName}`}
-          onPress={() => {
-            router.push(`/community/person/${person.userId}`);
-          }}
-          style={(state) => {
-            const { pressed, hovered } = pressState(state);
-            return [styles.main, (pressed || hovered === true) && styles.pressed];
-          }}
+        <LinkArea
+          href={`/community/person/${person.userId}`}
+          label={`Profil von ${person.displayName}`}
+          style={styles.linkSlot}
+          contentStyle={styles.main}
         >
           {content}
           <Icon name="forward" color={color.textMuted} size={20} />
-        </Pressable>
+        </LinkArea>
       ) : (
         <View style={styles.main}>{content}</View>
       )}
@@ -67,6 +61,8 @@ const styles = StyleSheet.create({
     paddingVertical: space[2],
     paddingHorizontal: space[4],
   },
+  // Gleiche Maße wie `main`: Der Link ist das Element in der Zeile.
+  linkSlot: { flex: 1, minWidth: 160, borderRadius: radius.sm },
   main: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -76,7 +72,6 @@ const styles = StyleSheet.create({
     minWidth: 160,
     borderRadius: radius.sm,
   },
-  pressed: { backgroundColor: color.surface2 },
   text: { flex: 1, gap: space[1] },
   name: { ...type.bodyStrong, color: color.textPrimary },
   meta: { ...type.bodySmall, color: color.textMuted },

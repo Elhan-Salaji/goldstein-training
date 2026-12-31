@@ -1,21 +1,12 @@
 /** Profil: Name, Konto, Körpermaße und für Admins der Admin-Bereich. */
-import { type Href, router } from 'expo-router';
+import { type Href } from 'expo-router';
 import { hasFeature } from '../../lib/features.ts';
 import { useSession } from '../../lib/session.tsx';
 import { CardList, ListRow } from '../../ui/Card.tsx';
 import { Body, Heading, Screen } from '../../ui/components.tsx';
 
 function Entry({ label, hint, href }: { label: string; hint: string; href: Href }) {
-  return (
-    <ListRow
-      role="link"
-      title={label}
-      meta={hint}
-      onPress={() => {
-        router.push(href);
-      }}
-    />
-  );
+  return <ListRow title={label} meta={hint} href={href} />;
 }
 
 export default function ProfileTab() {

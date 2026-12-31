@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { AuthScreen } from '../ui/AuthScreen.tsx';
 import { Button } from '../ui/components.tsx';
 import { Notice } from '../ui/feedback.tsx';
@@ -15,14 +15,7 @@ export default function EmailVerified() {
           ? 'Der Link ist ungültig oder abgelaufen. Melde dich an, dann schicken wir dir einen neuen.'
           : 'Danke, deine E-Mail-Adresse ist bestätigt. Du kannst dich jetzt anmelden.'}
       </Notice>
-      <Button
-        label="Zur Anmeldung"
-        role="link"
-        stretch
-        onPress={() => {
-          router.push('/anmelden');
-        }}
-      />
+      <Button label="Zur Anmeldung" stretch href="/anmelden" />
     </AuthScreen>
   );
 }
