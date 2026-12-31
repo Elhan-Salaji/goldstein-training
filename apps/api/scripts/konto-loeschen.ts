@@ -8,9 +8,11 @@
  *
  * Die Adresse steht zweimal da, als Schutz gegen Tippfehler. Vorher prüfen, dass
  * die Anfrage wirklich von dieser Adresse kam. Braucht DATABASE_ADMIN_URL,
- * MIGRATOR_PASSWORD und MEDIA_DIR.
+ * MIGRATOR_PASSWORD und MEDIA_DIR, bei einem gesperrten Konto auch
+ * BETTER_AUTH_SECRET für den Abdruck der Adresse (#295).
  */
 import { eq, sql } from 'drizzle-orm';
+import { keepIfBanned } from '../src/account/banned-email.ts';
 import { createDatabase } from '../src/db/client.ts';
 import { auditLog, media, user } from '../src/db/schema/index.ts';
 import { FileStorage } from '../src/media/storage.ts';
@@ -37,9 +39,15 @@ try {
   const [found] = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
   if (found === undefined) throw new Error(`Kein Konto mit ${email}`);
   const files = await db.select({ id: media.id }).from(media).where(eq(media.ownerId, found.id));
+  const ban = await db.execute<{ banned: boolean }>(
+    sql`select app.is_banned(${found.id}::uuid) as banned`,
+  );
+  // Vor dem Löschen: Ohne Schlüssel bliebe die Sperre ohne Wirkung.
+  const secret = ban.rows[0]?.banned === true ? required('BETTER_AUTH_SECRET') : undefined;
   await db.transaction(async (tx) => {
     // Erst die Sync-Sperren, dann die Zeilen (ADR 0019).
     await tx.execute(sql`select app.lock_for_account_deletion(${found.id}::uuid)`);
+    if (secret !== undefined) await keepIfBanned(tx, secret, { id: found.id, email });
     await tx.delete(user).where(eq(user.id, found.id));
     // Ohne Adresse im Protokoll: Nach der Löschung soll nichts mehr auf die Person zeigen.
     await tx.insert(auditLog).values({

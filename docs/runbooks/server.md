@@ -147,6 +147,8 @@ journalctl -u goldstein-sicherung -u goldstein-pruefung -n 50
 | Wiederherstellung probieren | `sicherung/pruefen.sh`                                                     |
 | Letzte Sicherungen          | `source sicherung/gemeinsam.sh && restic snapshots`                        |
 
+Anfragen zu Konten (Löschen, Datenexport, Abdruck gesperrter Adressen): [konto-anfragen.md](konto-anfragen.md).
+
 Zwei-Faktor für ein Konto zurücksetzen: [zwei-faktor-ruecksetzen.md](zwei-faktor-ruecksetzen.md).
 
 Updates von Debian und Docker spielt der Server selbst ein und startet bei Bedarf um 04:30 neu. Die Container starten danach von allein. Sicherung um 03:15, Probe der Wiederherstellung am ersten Sonntag im Monat um 05:00. Schlägt eins davon fehl, kommt eine Mail an `ALARM_AN`.

@@ -382,3 +382,34 @@ export const userMilestone = pgTable(
     }),
   ],
 ).enableRLS();
+
+/**
+ * Adressen gelöschter gesperrter Konten, nur als HMAC (#295). Ohne Verweis auf
+ * ein Konto, das gibt es dann nicht mehr. Die Anmeldung liest und schreibt, die
+ * API darf nur Abgelaufenes wegräumen. Die Rechte stehen in der Migration.
+ */
+export const bannedEmail = pgTable(
+  'banned_email',
+  {
+    emailHmac: text().primaryKey(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  () => [
+    pgPolicy('sperrabdruck_anmeldung', {
+      for: 'all',
+      to: 'auth',
+      using: sql`true`,
+      withCheck: sql`true`,
+    }),
+    pgPolicy('sperrabdruck_abgelaufen_lesen', {
+      for: 'select',
+      to: 'api',
+      using: sql`expires_at <= now()`,
+    }),
+    pgPolicy('sperrabdruck_abgelaufen_loeschen', {
+      for: 'delete',
+      to: 'api',
+      using: sql`expires_at <= now()`,
+    }),
+  ],
+).enableRLS();
