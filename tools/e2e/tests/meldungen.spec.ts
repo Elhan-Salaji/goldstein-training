@@ -141,7 +141,7 @@ test('Melden mit Begründung, Zweitmeldung, zu lang; Filterhinweis nur beim Auto
   await expect(details).toContainText(DETAILS, { useInnerText: true });
   await expect(visible(adminPage.getByText('Angabe des Meldenden:').first())).toBeVisible();
   await expect(adminPage.locator('b', { hasText: 'Kein Fett' })).toHaveCount(0);
-  await expect(adminPage.getByRole('link', { name: /example\.org/ })).toHaveCount(0);
+  await expect(adminPage.locator('a[href*="/beleg"]')).toHaveCount(0);
   // SHOT:07-admin
 
   expect(errors).toEqual([]);
