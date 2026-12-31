@@ -99,7 +99,10 @@ describe('Korrekturen aus der Abnahme', () => {
     const plain = html(createElement(PLAIN_HEADER_TITLE.headerTitle, { children: 'Mein Trainer' }));
     expect(plain).toContain('Mein Trainer');
     expect(plain).not.toContain('<h1');
-    expect(NO_HEADER_TITLE.headerTitle()).toBeNull();
+    // Leer, aber nicht null: Bei null schreibt iOS den Titel selbst in die Kopfzeile.
+    const none = html(NO_HEADER_TITLE.headerTitle());
+    expect(none).not.toBe('');
+    expect(none.replace(/<[^>]*>/g, '')).toBe('');
   });
 });
 

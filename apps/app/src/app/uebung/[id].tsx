@@ -375,7 +375,12 @@ function ProgressTab({
                 {last.sets.map((set) => formatPrevious(metrics, set.metrics)).join(' · ')}
               </Text>
             </View>
-            <Button label="Alle Einheiten im Reiter Verlauf" variant="quiet" onPress={onHistory} />
+            <Button
+              label="Ganzen Übungsverlauf zeigen ›"
+              accessibilityLabel="Ganzen Übungsverlauf zeigen"
+              variant="quiet"
+              onPress={onHistory}
+            />
           </Card>
         </Section>
       )}

@@ -49,10 +49,13 @@ export default function RootLayout() {
             // Eigener Titel: die Schrift bringt ihr Gewicht selbst mit.
             headerTitle: ({ children }) => <HeaderTitle>{children}</HeaderTitle>,
             contentStyle: { backgroundColor: color.background },
+            headerTitleAlign: 'center',
+            // Zurück ist nur der Pfeil; der Titel davor bleibt für Ansage und Langdruck-Menü.
+            headerBackButtonDisplayMode: 'minimal',
             title: 'Goldstein Training',
           }}
         >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Zurück' }} />
           {/* Ihre Seiten haben eigene Überschriften. */}
           <Stack.Screen name="admin" options={PLAIN_HEADER_TITLE} />
           <Stack.Screen name="trainer" options={PLAIN_HEADER_TITLE} />
