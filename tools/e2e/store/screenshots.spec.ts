@@ -183,13 +183,12 @@ test('Store-Screenshots', async ({ browser }, info) => {
   await expect(visible(page.getByText('Beine', { exact: false }))).toBeVisible();
   await shot(page, '7-routinen');
 
-  // Monatsüberblick im Verlauf (#144): Kacheln und Sätze pro Muskelgruppe oben im Bild.
+  // Monatsvergleich in der Statistik (#144).
   // Der volle Vormonat statt des laufenden, der am Monatsanfang fast leer ist.
-  await page.goto('verlauf');
+  await page.goto('statistik');
   await visible(page.getByRole('button', { name: 'Vorheriger Monat' })).click();
   const overview = visible(page.getByText('Monatsüberblick', { exact: true }));
   await expect(overview).toBeVisible();
-  await expect(visible(page.getByText('Sätze pro Muskelgruppe', { exact: true }))).toBeVisible();
   await overview.evaluate((element) => {
     element.scrollIntoView({ block: 'start' });
   });

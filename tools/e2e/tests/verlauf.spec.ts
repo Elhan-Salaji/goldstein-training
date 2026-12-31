@@ -58,17 +58,27 @@ test('Monatsüberblick bleibt beim gewählten Monat, auch wenn eine alte Antwort
   const late = page.waitForResponse((response) =>
     response.url().includes(`/stats/month?month=${current}`),
   );
-  await page.goto('verlauf');
+  await page.goto('statistik');
   await visible(page.getByRole('button', { name: 'Vorheriger Monat' })).click();
-  const groups = visible(page.getByText('Sätze pro Muskelgruppe', { exact: true }));
-  await expect(groups).toBeVisible();
+  // Zeitraum-Summe und Monatsvergleich zeigen beide die 600 kg.
+  const volume = page.getByText('600 kg', { exact: true }).locator('visible=true');
+  await expect(volume).toHaveCount(2);
 
   // Jetzt kommt die späte Antwort. Sie darf den Vormonat nicht mehr ersetzen.
   await late;
   await page.waitForTimeout(500);
-  await expect(groups).toBeVisible();
+  await expect(volume).toHaveCount(2);
   await expect(
     visible(page.getByText('In diesem Monat gibt es noch keine abgeschlossenen Workouts.')),
   ).toHaveCount(0);
+
+  // Im Verlauf: eine Zeile Summen und darunter nur die Einheiten des gewählten Monats.
+  await page.goto('verlauf');
+  await expect(visible(page.getByText(/In diesem Monat gibt es noch keine/))).toBeVisible();
+  await visible(page.getByRole('button', { name: 'Vorheriger Monat' })).click();
+  await expect(visible(page.getByText(/1 Workout · .*600.kg · 1 Satz/))).toBeVisible();
+  await expect(visible(page.getByRole('link', { name: /Rücken/ }))).toBeVisible();
+  await visible(page.getByRole('link', { name: 'Zur Statistik' })).click();
+  await expect(page).toHaveURL(/statistik$/);
   expect(errors).toEqual([]);
 });

@@ -6,7 +6,6 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Entfernt
 
-- iOS und Android: Direkt nach der Anmeldung zeigt der Start nicht mehr „keine Routine“, obwohl Daten da sind; die App wartet den ersten Abgleich ab (#322)
 - Website und Web-App: `kontakt.php` samt Test und beide `.htaccess`; Weiterleitungen und Header stehen nur noch im Caddyfile (#232)
 - Website: Cookie-Hinweis samt Speicherwert `gt-consent` und Footer-Link „Cookie-Einstellungen“, weil nichts von einer Zustimmung abhängt (ADR 0015 ersetzt, #222)
 - Kontaktformulare: Einwilligungs-Checkbox entfällt in Browser, `kontakt.php` und Vertrag; Rechtsgrundlage ist die Anbahnung eines Vertrags, über dem Button steht ein Hinweis mit Link zur Datenschutzerklärung (#222)
@@ -14,6 +13,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- App: Kopfzeilen überall gleich, zurück führt ein Pfeil; der Start zeigt den zugeordneten Trainer und bei widersprüchlichen Daten eine Meldung statt leerer Blöcke (#322)
+- App: Im Workout wählt ein Chip die Satzart, der Fortschritt zählt Sätze, und nach jedem Haken rückt der nächste Satz ins Bild (#322)
+- App: Der Verlauf zeigt Kalender, Summen und Einheiten des gewählten Monats; der Monatsvergleich steht jetzt in der Statistik (#322)
 - Die Freigabe für den Trainer nennt jetzt Notizen, die Einwilligung in Gesundheitsdaten und was nach dem Beenden bleibt; neue Version, Anfragen mit der alten lehnt die API ab (#302)
 - App: Konten mit Zwei-Faktor-Anmeldung kommen auch auf iOS und Android hinein; ein zweiter Schritt nimmt den Code aus der Authenticator-App oder einen Ersatzcode an (#286)
 - App: Vom Kommentar führt ein Weg zum Profil des Autors; Fehler beim Senden stehen am Feld, Meldebestätigungen beim Gemeldeten; Annehmen, Entblocken und Entsperren senden je Anfrage nur einmal; Meldungen haben kurze Namen und aufklappbare Texte; im Konto stehen Rechtliches und Kontakt als Zeilen, der Hinweis zum Kontonamen nennt, wer Name und E-Mail-Adresse sieht (#278)
@@ -147,6 +149,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Behoben
 
+- iOS und Android: Direkt nach der Anmeldung zeigt der Start nicht mehr „keine Routine“, obwohl Daten da sind; die App wartet den ersten Abgleich ab (#322)
 - App: Ein beendetes Workout wird durch verspätetes Speichern nicht mehr geöffnet; während „Fertig“ sind Eingaben gesperrt (#275)
 - App: „Workout minimieren“ bleibt bei Speicherfehler auf der Seite; im Web übersteht Ungespeichertes das Neuladen und wird nachgesendet (#275)
 - App: Nach einem gescheiterten Speichern prüft die App den Serverstand: Ein beendetes oder anderswo geändertes Workout wird nicht überschrieben, „Verwerfen“ löscht kein beendetes, und eine Meldung sagt, was nicht übernommen wurde (#275)

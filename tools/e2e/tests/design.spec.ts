@@ -70,7 +70,7 @@ test('Ladefehler in den Reitern und bei der Übung lassen sich erneut versuchen'
   await expect(page.getByText('Testfehler.')).toHaveCount(0);
 
   // Verlauf
-  const workouts = '**/workouts?limit=20';
+  const workouts = /\/workouts\?limit=50&before=/;
   await page.route(workouts, broken);
   await page.goto('verlauf');
   await expect(failed).toBeVisible();
@@ -142,12 +142,12 @@ test('Übung: Fällt nur die Statistik aus, gibt es einen neuen Versuch ohne Spi
   await expect(page.getByText('Testfehler.')).toHaveCount(0);
 });
 
-test('Verlauf: Kalender und Monatsüberblick lassen sich einzeln neu laden', async ({ page }) => {
+test('Verlauf: Kalender und Monatssummen lassen sich einzeln neu laden', async ({ page }) => {
   await signIn(page, await confirmedAccount('Mona Monat'));
   await expect(page).toHaveURL(/\/app\/$/);
   const failed = visible(page.getByText('Testfehler.'));
   for (const [part, loaded] of [
-    [/\/stats\/month\?/, /In diesem Monat gibt es noch keine/],
+    [/\/stats\/month\?/, 'Zur Statistik'],
     [/\/workouts\/calendar\?/, /0 Trainingstage/],
   ] as const) {
     await page.route(part, broken);
@@ -160,40 +160,50 @@ test('Verlauf: Kalender und Monatsüberblick lassen sich einzeln neu laden', asy
   }
 });
 
-test('Verlauf: Scheitern ältere Workouts, gibt es dafür einen neuen Versuch', async ({ page }) => {
-  await signIn(page, await confirmedAccount('Vera Verlauf'));
+test('Start mit widersprüchlichen Antworten behauptet nichts und lädt neu (#322)', async ({
+  page,
+}) => {
+  await signIn(page, await confirmedAccount('Wanda Widerspruch'));
   await expect(page).toHaveURL(/\/app\/$/);
-  const workout = (index: number) => ({
-    id: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
-    name: `Einheit ${String(index)}`,
-    routineId: null,
-    startedAt: `2026-11-${String(28 - index).padStart(2, '0')}T17:00:00.000Z`,
-    endedAt: `2026-11-${String(28 - index).padStart(2, '0')}T18:00:00.000Z`,
-    exerciseNames: [],
-    exerciseCount: 0,
-    completedSets: 1,
-    volumeKg: 100,
-    recordCount: 0,
-  });
-  let failOlder = true;
-  await page.route(/\/workouts\?limit=20/, (route) => {
-    if (!route.request().url().includes('before=')) {
-      return answer(
-        route,
-        200,
-        Array.from({ length: 20 }, (_, index) => workout(index)),
-      );
-    }
-    return failOlder ? broken(route) : answer(route, 200, [workout(20)]);
-  });
-  await page.goto('verlauf');
-  await visible(page.getByRole('button', { name: 'Ältere laden' })).click();
-  await expect(visible(page.getByText('Testfehler.'))).toBeVisible();
-  failOlder = false;
+  const overview = /\/stats\/overview\?/;
+  // Eine Serie, aber kein einziges Workout.
+  await page.route(overview, (route) => answer(route, 200, { streakWeeks: 5 }));
+  await page.goto('');
+  await expect(
+    visible(page.getByText('Deine Daten sind noch nicht vollständig geladen.')),
+  ).toBeVisible();
+  await expect(page.getByText('Du hast noch keine Routine.')).toHaveCount(0);
+  await expect(page.getByText(/Serie 5 Wochen/)).toHaveCount(0);
+  await page.unroute(overview);
   await retry(page);
-  await expect(visible(page.getByText('Einheit 20'))).toBeVisible();
-  await expect(visible(page.getByText('Einheit 0', { exact: true }))).toBeVisible();
-  await expect(page.getByText('Testfehler.')).toHaveCount(0);
+  await expect(visible(page.getByText('Du hast noch keine Routine.'))).toBeVisible();
+});
+
+test('Workout: ein Chip für die Satzart, Fortschritt zählt Sätze', async ({ page }) => {
+  const exerciseId = await ownExercise(page, 'Carla Chip');
+  const startedAt = new Date().toISOString();
+  const workout = await call<{ id: string }>(page, 'POST', '/workouts', { startedAt });
+  const set = { setType: 'normal', metrics: { weight_kg: 60, reps: 8 }, completed: false };
+  await call(page, 'PUT', `/workouts/${workout.id}`, {
+    name: 'Chips',
+    notes: '',
+    startedAt,
+    endedAt: null,
+    exercises: [{ exerciseId, supersetGroup: null, restSeconds: 90, notes: '', sets: [set, set] }],
+  });
+  await page.goto(`workout/${workout.id}`);
+
+  await visible(page.getByRole('button', { name: 'Satzart: Normal' })).click();
+  await visible(page.getByRole('radio', { name: 'Aufwärmen' })).click();
+  await expect(visible(page.getByRole('button', { name: 'Satzart: Aufwärmen' }))).toBeVisible();
+
+  await expect(visible(page.getByText('0 von 2 Sätzen'))).toBeVisible();
+  await visible(
+    page.getByRole('checkbox', { name: 'Satz 1 E2E Ladeübung erledigt, Aufwärmsatz' }),
+  ).click();
+  await expect(
+    visible(page.getByRole('progressbar', { name: 'Fortschritt: 1 von 2 Sätzen' })),
+  ).toBeVisible();
 });
 
 test('Diagrammachse bei 320 px: keine gleichen und keine überlappenden Beschriftungen', async ({
