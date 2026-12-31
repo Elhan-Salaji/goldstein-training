@@ -1,17 +1,18 @@
 # Rechtstexte
 
-| Datei                       | Inhalt                                       | Stand                            |
-| --------------------------- | -------------------------------------------- | -------------------------------- |
-| `impressum.html`            | Impressum nach § 5 DDG und § 18 MStV         | 05.12.2026, Entwurf zur Freigabe |
-| `datenschutzerklarung.html` | Datenschutzerklärung für Website und App     | 25.12.2026, Entwurf zur Freigabe |
-| `nutzungsbedingungen.html`  | Nutzungsbedingungen der App (neu, #110)      | 05.12.2026, Entwurf zur Freigabe |
-| `cookie-richtlinie.html`    | Was Website und Web-App im Browser speichern | 05.12.2026, Entwurf zur Freigabe |
+| Datei                       | Inhalt                                       | Stand                             |
+| --------------------------- | -------------------------------------------- | --------------------------------- |
+| `impressum.html`            | Impressum nach § 5 DDG und § 18 MStV         | 05.12.2026, Entwurf zur Freigabe  |
+| `datenschutzerklarung.html` | Datenschutzerklärung für Website und App     | Januar 2027, Entwurf zur Freigabe |
+| `nutzungsbedingungen.html`  | Nutzungsbedingungen der App (neu, #110)      | Januar 2027, Entwurf zur Freigabe |
+| `cookie-richtlinie.html`    | Was Website und Web-App im Browser speichern | Januar 2027, Entwurf zur Freigabe |
+| `konto-loeschen.html`       | Anleitung zum Löschen des Kontos             | Januar 2027, Entwurf zur Freigabe |
 
 Nur einfache Tags (Überschriften, Absätze, Listen, Fett, Links, Tabellen). Externe Links bekommen `rel="noopener noreferrer"`.
 
 ## Wie die Texte entstanden sind
 
-Entscheidung vom 05.12.2026: kein Anwalt, damit Website und App schnell starten. Die Texte beschreiben, was der Code tatsächlich tut (Stand der Commits zu #110). Ein Restrisiko trägt Furkan als Betreiber. Diese Texte sind keine Rechtsberatung.
+Entscheidung vom 05.12.2026: kein Anwalt, damit Website und App schnell starten. Weisung des Aufsichtsrats vom 31.12.2026: Wir schreiben die Texte selbst fertig. Das ersetzt keine anwaltliche Prüfung. Die Texte beschreiben, was der Code tatsächlich tut (Stand der Commits zu #110). Ein Restrisiko trägt Furkan als Betreiber. Diese Texte sind keine Rechtsberatung.
 
 ## Vor dem Livegang
 

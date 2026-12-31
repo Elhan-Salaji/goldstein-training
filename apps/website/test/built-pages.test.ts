@@ -193,8 +193,18 @@ describe('Rechtstexte nach dem Umzug', () => {
 
   it('nennen den Zähler gegen Mailflut samt Speicherdauer', () => {
     expect(privacy()).toContain('Schutz vor unerwünschten E-Mails');
+    expect(privacy()).toContain('Nach Störungen beim Versand können es einzelne mehr sein.');
     expect(read('datenschutzerklarung/index.html')).toContain(
       '<td>Zähler gegen zu viele E-Mails an eine Adresse (pseudonymisiert)</td><td>bis spätestens rund einen Tag nach Ablauf der Stunde</td>',
+    );
+  });
+
+  it('nennen die Löschfrist für Protokolle mit IP-Adresse', () => {
+    expect(privacy()).toContain(
+      'Fehlgeschlagene Anmeldeversuche und abgewiesene Verbindungen löschen wir nach rund sieben, spätestens acht Tagen.',
+    );
+    expect(read('datenschutzerklarung/index.html')).toContain(
+      '<td>Fehlgeschlagene Anmeldeversuche am Server selbst, abgewiesene Verbindungen (mit IP-Adresse)</td><td>rund sieben, höchstens acht Tage, bei einem Sicherheitsvorfall bis zu seiner Klärung</td>',
     );
   });
 
@@ -206,5 +216,102 @@ describe('Rechtstexte nach dem Umzug', () => {
     expect(privacy()).toContain('sobald sie erledigt ist: wenn wir geantwortet haben');
     expect(privacy()).toContain('bis zur Erledigung (Abschnitt 3.3)');
     expect(privacy()).not.toMatch(/solange wir sie zur Bearbeitung brauchen|richtet sich danach/);
+  });
+});
+
+describe.each([
+  [
+    'datenschutzerklarung',
+    [
+      'Ab der Anfrage seht ihr gegenseitig euren Kontonamen',
+      'Das umfasst auch Angaben zu deiner Gesundheit in Notizen.',
+      'Ein Programm auf unserem Server vergleicht Profile, Kommentare',
+      'Gesperrte Konten löschen:',
+      'Wer welche Daten sehen kann, steht in Abschnitt 8.',
+      'Die App braucht keine Angaben zu deiner Gesundheit.',
+      'Ohne diese Angaben können wir kein Konto anlegen.',
+      '(Art. 18 Digital Services Act).',
+      'Nach zu vielen falschen Codes sperren wir die Eingabe für 15 Minuten.',
+      'Der Entwurf ist an dein Konto gebunden.',
+      'Die Web-App nutzt dafür Cookies, die nur für die Anmeldung da sind und die Skripte nicht lesen können (§ 25 Abs. 2 Nr. 2 TDDDG).',
+      'Nutzen andere deine eigenen Übungen',
+      'mit sudo ausführen, löschen wir spätestens nach 31 Tagen.',
+      'sichern wir gesondert und verschlüsselt, bis er geklärt ist.',
+      'Automatisch arbeiten nur der Wortfilter und der Abgleich neuer Registrierungen mit gelöschten gesperrten Konten (Abschnitt 4.7).',
+      'War dein Konto gesperrt, bleibt außerdem der Abdruck deiner E-Mail-Adresse (Abschnitt 4.7).',
+      'bis wir die Sperre aufheben, höchstens ein Jahr nach der Löschung',
+      'viele Daten ändern, exportieren und das Konto löschen. Deine E-Mail-Adresse ändern wir auf Anfrage.',
+    ],
+    [
+      'Wir treffen keine automatisierten Entscheidungen',
+      'Wir löschen es dann sofort mit allen Daten',
+      'Meldungen und Sperren löschen wir zusammen mit dem betroffenen Konto',
+      'Diese Einträge löschen wir nach spätestens acht Tagen',
+    ],
+  ],
+  [
+    'nutzungsbedingungen',
+    [
+      // Auf diese beiden Abschnitte verweisen App-Hinweis und E-Mails.
+      '5. Regeln für die Community',
+      '6. Melden und Moderation',
+      'Automatischer Wortfilter:',
+      'Ergebnis und Beschwerde:',
+      'Schweigen gilt nicht als Zustimmung.',
+      'Ein Personal Training ist nicht Teil der kostenlosen App.',
+      'Ausnahme: Namen deiner eigenen Übungen und Routinen',
+      'Solange eine Sperre gilt, darfst du kein neues Konto anlegen.',
+      'Löschen kannst du es weiterhin selbst.',
+    ],
+    ['ohne automatisierte Entscheidung', 'Über eine Entscheidung informieren wir dich'],
+  ],
+  [
+    'konto-loeschen',
+    [
+      'Wenn dein Konto gesperrt ist',
+      'höchstens ein Jahr.',
+      'War dein Konto gesperrt, bleibt der pseudonymisierte Abdruck',
+      'spätestens innerhalb eines Monats',
+      'Was bleibt',
+      'Vor dem Löschen kannst du',
+    ],
+    ['und alle zugehörigen Daten', 'Wir löschen das Konto sofort mit allen Daten'],
+  ],
+  [
+    'cookie-richtlinie',
+    [
+      'Entwurf eines Workouts in der Web-App',
+      'gt.workout-entwurf',
+      '__Secure-gt.two_factor',
+      'Der Entwurf enthält Name, Beginn, Übungen, Sätze und Notizen',
+    ],
+    ['Cookies gibt es nur für die Anmeldung in der Web-App. 2.'],
+  ],
+])('Wortlaute auf %s', (slug, present, absent) => {
+  const page = () => read(`${slug}/index.html`);
+  const headings = () =>
+    [
+      ...read(
+        `${slug === 'nutzungsbedingungen' ? slug : 'datenschutzerklarung'}/index.html`,
+      ).matchAll(/<h[23][^>]*>(\d+(?:\.\d+)?)\.? /g),
+    ].map((match) => match[1]);
+
+  it('enthält die neuen Kernsätze und keine alten', () => {
+    for (const sentence of present) expect(text(page())).toContain(sentence);
+    for (const sentence of absent) expect(text(page())).not.toContain(sentence);
+  });
+
+  it('verweist nur auf vorhandene Seiten und Abschnitte', () => {
+    // Nur der Rechtstext selbst, ohne Kopf und Fuß der Seite.
+    const source = readFileSync(join(ROOT, 'src/content/legal', `${slug}.html`), 'utf8');
+    for (const [, path] of source.matchAll(/href="\/([a-z-]+)\/"/g)) {
+      // /app/ liefert der Server aus der Web-App, nicht aus diesem Build.
+      if (path !== 'app') expect(files(/\.html$/), path).toContain(`${path}/index.html`);
+    }
+    for (const [, first, second] of text(page()).matchAll(
+      /Abschnitt (\d+(?:\.\d+)?)(?: und (\d+(?:\.\d+)?))?/g,
+    )) {
+      for (const section of [first, second].filter(Boolean)) expect(headings()).toContain(section);
+    }
   });
 });
