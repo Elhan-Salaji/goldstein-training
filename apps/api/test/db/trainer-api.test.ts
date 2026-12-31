@@ -125,9 +125,10 @@ describe.skipIf(!hasDatabase)('Trainer-API', () => {
     expect((await ask('trainer', 'trainer@example.org')).statusCode).toBe(400);
     const old = await call('kunde', 'POST', '/trainer-links', {
       trainerEmail: 'trainer@example.org',
-      consentVersion: '2020-01-01',
+      consentVersion: '2026-12-04',
     });
     expect(old.statusCode).toBe(400);
+    expect((old.json() as Json).fields?.[0]?.message).toContain('App-Version ist veraltet');
   });
 
   it('Anfrage mit Freigabe, beide sehen das Gegenüber', async () => {

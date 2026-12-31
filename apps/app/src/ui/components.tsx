@@ -51,6 +51,8 @@ export function Screen({
     <ScrollView
       ref={scope.scroll}
       keyboardShouldPersistTaps="handled"
+      // iOS: Die Tastatur verdeckt sonst den Knopf unter dem Feld.
+      automaticallyAdjustKeyboardInsets
       style={styles.screen}
       contentContainerStyle={styles.screenContent}
     >
@@ -259,6 +261,7 @@ export function Field({
   error,
   required = false,
   raised = false,
+  description,
   hint,
   focusRef,
   ...input
@@ -268,15 +271,18 @@ export function Field({
   /** Erklärung unter dem Feld, mit ihm verknüpft. */
   hint?: string | undefined;
   /** Um nach einer Aktion in das Feld zurückzukehren. */
-  focusRef?: Ref<{ focus: () => void }>;
+  focusRef?: Ref<{ focus: () => void }> | undefined;
   required?: boolean;
   /** Feld auf surface2, z. B. in einer Überlagerung. */
   raised?: boolean;
+  /** Anleitung über dem Feld, für Screenreader mit ihm verknüpft. */
+  description?: string | undefined;
 }) {
   const multiline = input.multiline === true;
   const disabled = input.editable === false;
   const invalid = error !== undefined && error !== '';
   const errorId = useId();
+  const descriptionId = useId();
   const [focused, setFocused] = useState(false);
   const [hovered, setHovered] = useState(false);
   const ref = useRef<ComponentRef<typeof TextInput>>(null);
@@ -284,7 +290,11 @@ export function Field({
   useRevealTarget(invalid, ref);
   useImperativeHandle(focusRef, () => ({ focus: () => ref.current?.focus() }), []);
   const hintId = useId();
-  const describedBy = [invalid ? errorId : '', hint === undefined ? '' : hintId]
+  const describedBy = [
+    description === undefined ? '' : descriptionId,
+    invalid ? errorId : '',
+    hint === undefined ? '' : hintId,
+  ]
     .filter((id) => id !== '')
     .join(' ');
   const look = fieldLook({ error: invalid, focused, hovered, disabled, raised });
@@ -292,6 +302,11 @@ export function Field({
   const extra = look.borderWidth - stroke.thin;
   return (
     <View style={styles.field}>
+      {description !== undefined && (
+        <Text nativeID={descriptionId} style={[styles.body, styles.muted]}>
+          {description}
+        </Text>
+      )}
       <View style={styles.labelRow}>
         <Text style={styles.fieldLabel}>{label}</Text>
         {required && <Text style={styles.required}>Pflicht</Text>}
@@ -312,7 +327,7 @@ export function Field({
           // Eine Textarea im Browser ist ohne Angabe zwei Zeilen hoch.
           {...(multiline && Platform.OS === 'web' ? { rows: 1 } : {})}
           {...ariaForField({ invalid, required, describedBy })}
-          accessibilityHint={fieldHint(required, invalid ? error : undefined, hint)}
+          accessibilityHint={fieldHint(required, invalid ? error : undefined, description, hint)}
           {...input}
           onFocus={(event) => {
             setFocused(true);
@@ -345,9 +360,9 @@ export function Field({
 export function fieldHint(
   required: boolean,
   error: string | undefined,
-  hint?: string,
+  ...texts: (string | undefined)[]
 ): string | undefined {
-  const parts = [required ? 'Pflichtfeld' : undefined, error, hint].filter(
+  const parts = [required ? 'Pflichtfeld' : undefined, error, ...texts].filter(
     (part) => part !== undefined,
   );
   return parts.length === 0 ? undefined : parts.join('. ');

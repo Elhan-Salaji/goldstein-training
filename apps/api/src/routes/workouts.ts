@@ -5,7 +5,8 @@
  * - GET/POST        /workouts           Verlauf (abgeschlossene) / starten
  * - GET             /workouts/active    laufendes Workout oder null
  * - GET             /workouts/calendar  Trainingstage eines Monats
- * - GET/PUT/DELETE  /workouts/:id       PUT ersetzt das ganze Workout
+ * - GET/PUT/DELETE  /workouts/:id       PUT ersetzt das ganze Workout; ein
+ *                                       beendetes öffnet er nicht wieder (409)
  * - POST            /workouts/:id/finish
  */
 import {
@@ -21,6 +22,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { asUser, type Database } from '../db/client.ts';
 import {
   activeWorkoutId,
+  ALREADY_FINISHED,
   calendar,
   checkWorkout,
   deleteWorkout,
@@ -143,10 +145,12 @@ export function workoutRoutes(app: FastifyInstance, { db }: WorkoutRouteOptions)
       if (errors.length > 0) return { errors };
       const changed = await replaceWorkout(tx, me, params.id, input);
       if (changed === null) return { missing: true };
+      if (changed === 'finished') return { finished: true };
       return { workout: await getWorkout(tx, me, params.id) };
     });
     if ('errors' in result) return fieldErrors(reply, result.errors);
     if ('missing' in result) return reply.code(404).send(NOT_FOUND);
+    if ('finished' in result) return reply.code(409).send({ error: ALREADY_FINISHED });
     return result.workout;
   });
 

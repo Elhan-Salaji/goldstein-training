@@ -26,8 +26,10 @@ import {
   replaceRoutine,
   updateFolder,
 } from './routines.ts';
+import { lockSync } from './sync-lock.ts';
 import {
   activeWorkoutId,
+  ALREADY_FINISHED,
   checkWorkout,
   createWorkout,
   deleteWorkout,
@@ -45,11 +47,6 @@ export const MAX_ROUTINES = 500;
 
 const OK = { status: 'ok' } as const;
 const DELETED = { status: 'deleted' } as const;
-
-/** Holt die Sync-Sperre des Nutzers (siehe Migration 0021). */
-export async function lockSync(tx: Transaction, userId: string): Promise<void> {
-  await tx.execute(sql`select pg_advisory_xact_lock(app.sync_lock_key(${userId}::uuid))`);
-}
 
 /** Zustand einer eigenen Einheit: fehlt, gelöscht oder vorhanden. */
 async function state(tx: Transaction, userId: string, type: SyncType, id: string) {
@@ -97,7 +94,9 @@ export async function applyChange(
     const fields = await checkWorkout(tx, change.data);
     if (fields.length > 0) return { status: 'invalid', fields };
     if (current === 'present') {
-      return (await replaceWorkout(tx, userId, change.id, change.data)) === null ? NOT_YOURS : OK;
+      const changed = await replaceWorkout(tx, userId, change.id, change.data);
+      if (changed === 'finished') return { status: 'conflict', error: ALREADY_FINISHED };
+      return changed === null ? NOT_YOURS : OK;
     }
     if (change.data.endedAt === null) {
       const active = await activeWorkoutId(tx, userId);
