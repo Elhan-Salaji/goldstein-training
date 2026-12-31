@@ -4,6 +4,7 @@
  * Better Auth bekommt eine eigene Datenbankverbindung als Rolle "auth".
  * Nur diese Rolle sieht Sessions, Passwort-Hashes und 2FA-Geheimnisse.
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHmac } from 'node:crypto';
 import { NAME_MESSAGE, userNameSchema } from '@gt/contracts';
 import { betterAuth } from 'better-auth';
@@ -13,7 +14,7 @@ import { bearer, haveIBeenPwned } from 'better-auth/plugins';
 import { sql } from 'drizzle-orm';
 import { twoFactor as twoFactorPlugin } from 'better-auth/plugins/two-factor';
 import { type Config, webAppUrl } from '../config.ts';
-import type { Database } from '../db/client.ts';
+import type { Database, Transaction } from '../db/client.ts';
 import { authLog, logError } from '../log.ts';
 import { createOutbox, type Outbox } from '../outbox.ts';
 import {
@@ -56,6 +57,25 @@ export interface AccountCleanup {
   before(userId: string): Promise<void>;
   /** Nach dem Löschen der Datenbankzeilen. */
   after(userId: string): Promise<void>;
+}
+
+/**
+ * Merkt sich die laufende Transaktion, damit ein Hook darin eigene Anweisungen
+ * ausführen kann. Better Auth reicht sie selbst nicht heraus.
+ */
+function trackTransactions(db: Database) {
+  const current = new AsyncLocalStorage<Transaction>();
+  const tracked = new Proxy(db, {
+    get(target, property) {
+      if (property === 'transaction') {
+        return <T>(fn: (tx: Transaction) => Promise<T>) =>
+          target.transaction((tx) => current.run(tx, () => fn(tx)));
+      }
+      const value: unknown = Reflect.get(target, property, target);
+      return typeof value === 'function' ? (value.bind(target) as unknown) : value;
+    },
+  });
+  return { db: tracked, transaction: () => current.getStore() };
 }
 
 export function createAuth({
@@ -120,6 +140,8 @@ export function createAuth({
   const greetingFor = (u: { name: string; emailVerified: boolean }) =>
     greeting(u.emailVerified ? u.name : '');
 
+  const tracked = trackTransactions(db);
+
   return betterAuth({
     appName: 'Goldstein Training',
     baseURL: config.PUBLIC_API_URL,
@@ -132,7 +154,7 @@ export function createAuth({
     // Ohne das schreibt der Router von Better Auth unerwartete Fehler roh mit
     // console.error. So landen sie im Fehler-Handler von Fastify.
     onAPIError: { throw: true },
-    database: drizzleAdapter(db, {
+    database: drizzleAdapter(tracked.db, {
       provider: 'pg',
       schema: { user, session, account, verification, twoFactor, rateLimit },
       // Reset, Widerruf und neues Passwort gelingen oder scheitern gemeinsam.
@@ -257,6 +279,15 @@ export function createAuth({
     databaseHooks: {
       user: {
         create: { after: (u) => audit('registrierung', u.id) },
+        delete: {
+          // Läuft in der Löschtransaktion, bevor Better Auth die erste Zeile
+          // anfasst: erst die Sperren, dann die Zeilen (ADR 0019).
+          before: async (u) => {
+            const tx = tracked.transaction();
+            if (tx === undefined) throw new Error('Kontolöschung ohne Transaktion');
+            await tx.execute(sql`select app.lock_for_account_deletion(${u.id}::uuid)`);
+          },
+        },
       },
       session: {
         create: {
