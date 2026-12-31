@@ -118,8 +118,11 @@ export function ConfirmPanel({
   onCancel,
   busy = false,
   error,
+  stacked = false,
   children,
 }: {
+  /** Buttons untereinander, für lange Beschriftungen auf schmalen Bildschirmen. */
+  stacked?: boolean;
   /** Zwischen Frage und Buttons, z. B. eine Begründung. */
   children?: ReactNode;
   text: string;
@@ -189,7 +192,7 @@ export function ConfirmPanel({
           {text}
         </Text>
         {children}
-        <View style={styles.actions}>
+        <View style={[styles.actions, stacked && styles.actionsStacked]}>
           <Button
             label={confirmLabel}
             variant="danger"
@@ -309,6 +312,7 @@ const styles = StyleSheet.create({
   emptyText: { ...type.body, color: color.textSecondary, textAlign: 'center' },
   confirmText: { ...type.body, color: color.textSecondary },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  actionsStacked: { flexDirection: 'column', flexWrap: 'nowrap' },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   track: {
     flex: 1,
