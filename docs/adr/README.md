@@ -20,5 +20,6 @@
 | [0016](0016-server-betrieb.md)              | Betrieb des API-Servers                                 | Vorgeschlagen |
 | [0017](0017-website-auf-dem-server.md)      | Website auf dem netcup-Server                           | Vorgeschlagen |
 | [0018](0018-wortfilter-und-meldungsmail.md) | Wortfilter und Mail zu Meldungen                        | Vorgeschlagen |
+| [0019](0019-kontoloeschung-uebungen.md)     | Kontolöschung und eigene Übungen, die andere benutzen   | Vorgeschlagen |
 
 Aufbau jeder Entscheidung: Kontext, Entscheidung, Konsequenzen, verworfene Alternativen. Ändert sich eine Entscheidung, bekommt sie den Status „Ersetzt durch …“ und eine neue Nummer.

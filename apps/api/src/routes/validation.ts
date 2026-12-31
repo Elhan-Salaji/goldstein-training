@@ -44,4 +44,21 @@ export function pgErrorCode(error: unknown): string | undefined {
 
 export const PG_FOREIGN_KEY_VIOLATION = '23503';
 /** Von Rechten oder einer RLS-Policy abgelehnt. */
-export const PG_INSUFFICIENT_PRIVILEGE = '42501';
+const PG_INSUFFICIENT_PRIVILEGE = '42501';
+
+/**
+ * Hat eine RLS-Policy die Zeile abgelehnt? Derselbe Code steht auch für fehlende
+ * GRANTs, und das ist ein Fehler beim Ausrollen, keine Antwort an den Nutzer.
+ * Geprüft wird die Postgres-Funktion, weil die Meldung übersetzt sein kann.
+ */
+export function isRowSecurityViolation(error: unknown): boolean {
+  const cause = (error as { cause?: { routine?: unknown } }).cause;
+  return (
+    pgErrorCode(error) === PG_INSUFFICIENT_PRIVILEGE && cause?.routine === 'ExecWithCheckOptions'
+  );
+}
+
+/** Fehlendes GRANT: bleibt 500, soll im Log sofort auffallen. */
+export function isMissingGrant(error: unknown): boolean {
+  return pgErrorCode(error) === PG_INSUFFICIENT_PRIVILEGE && !isRowSecurityViolation(error);
+}

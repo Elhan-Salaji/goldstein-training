@@ -2,7 +2,7 @@
  * Bindet Better Auth unter /api/auth/* ein und stellt requireUser() bereit.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { asUser, type Database } from '../db/client.ts';
 import { userRole } from '../db/schema/index.ts';
 import { featureState } from '../features/flags.ts';
@@ -89,7 +89,11 @@ export function authRoutes(
     const result = await auth.api.getSession({ headers: toFetchHeaders(request) });
     if (result === null) return null;
     const { roles, banned } = await asUser(db, result.user.id, async (tx) => ({
-      roles: await tx.select({ role: userRole.role }).from(userRole),
+      // Admins sehen über die RLS alle Zeilen, daher der Filter.
+      roles: await tx
+        .select({ role: userRole.role })
+        .from(userRole)
+        .where(eq(userRole.userId, result.user.id)),
       banned: await tx.execute<{ banned: boolean }>(
         sql`select app.is_banned(${result.user.id}::uuid) as banned`,
       ),
