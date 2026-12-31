@@ -1,6 +1,6 @@
 /**
  * Feed, Workouts anderer, Likes und Kommentare (#96). Welche Workouts
- * sichtbar sind, entscheidet die RLS (app.can_see_workout). Notizen,
+ * sichtbar sind, entscheidet app.can_see_workout (inCommunity). Notizen,
  * Pausen und Werte vom letzten Mal bleiben in der Community weg.
  */
 import type { Comment, CommunityWorkout, FeedItem, Visibility } from '@gt/contracts';
@@ -18,17 +18,24 @@ import {
 import { exerciseLabels } from '../exercises/repository.ts';
 import { lockSync } from '../training/sync-lock.ts';
 import { getWorkout, summarizeWorkouts } from '../training/workouts.ts';
-import { people, personOf } from './people.ts';
+import { inCommunity, people, personOf } from './people.ts';
 import { censored, isOffensive } from './wortfilter.ts';
 
 type WorkoutRow = typeof workout.$inferSelect;
 
 /** Abgeschlossenes Workout, soweit sichtbar. */
-async function visibleWorkout(tx: Transaction, id: string): Promise<WorkoutRow | null> {
+async function visibleWorkout(tx: Transaction, me: string, id: string): Promise<WorkoutRow | null> {
   const [row] = await tx
     .select()
     .from(workout)
-    .where(and(eq(workout.id, id), isNotNull(workout.endedAt), isNull(workout.deletedAt)));
+    .where(
+      and(
+        eq(workout.id, id),
+        inCommunity(me),
+        isNotNull(workout.endedAt),
+        isNull(workout.deletedAt),
+      ),
+    );
   return row ?? null;
 }
 
@@ -151,7 +158,7 @@ async function toFeedItems(tx: Transaction, me: string, rows: WorkoutRow[]): Pro
   });
 }
 
-/** Eigene Workouts und die der Gefolgten, neueste zuerst. Die RLS filtert nach Sichtbarkeit. */
+/** Eigene Workouts und die der Gefolgten, neueste zuerst, nach Sichtbarkeit gefiltert. */
 export async function feed(
   tx: Transaction,
   me: string,
@@ -167,6 +174,7 @@ export async function feed(
     .where(
       and(
         or(eq(workout.userId, me), inArray(workout.userId, followed)),
+        inCommunity(me),
         isNotNull(workout.endedAt),
         isNull(workout.deletedAt),
         query.before === undefined ? undefined : lt(workout.startedAt, new Date(query.before)),
@@ -190,6 +198,7 @@ export async function workoutsOf(
     .where(
       and(
         eq(workout.userId, userId),
+        inCommunity(me),
         isNotNull(workout.endedAt),
         isNull(workout.deletedAt),
         query.before === undefined ? undefined : lt(workout.startedAt, new Date(query.before)),
@@ -206,7 +215,7 @@ export async function communityWorkout(
   me: string,
   id: string,
 ): Promise<CommunityWorkout | null> {
-  const row = await visibleWorkout(tx, id);
+  const row = await visibleWorkout(tx, me, id);
   if (row === null) return null;
   const detail = await getWorkout(tx, row.userId, id);
   if (detail === null) return null;
@@ -248,7 +257,7 @@ export async function setVisibility(
 
 /** Like setzen (idempotent). false, wenn das Workout nicht sichtbar ist. */
 export async function like(tx: Transaction, me: string, workoutId: string): Promise<boolean> {
-  if ((await visibleWorkout(tx, workoutId)) === null) return false;
+  if ((await visibleWorkout(tx, me, workoutId)) === null) return false;
   await tx.insert(workoutLike).values({ workoutId, userId: me }).onConflictDoNothing();
   return true;
 }
@@ -267,7 +276,7 @@ export async function comments(
   me: string,
   workoutId: string,
 ): Promise<Comment[] | null> {
-  const row = await visibleWorkout(tx, workoutId);
+  const row = await visibleWorkout(tx, me, workoutId);
   if (row === null) return null;
   // Ausgeblendete sieht nur noch der Autor. Die RLS zeigt sie auch dem Eigentümer
   // des Workouts (zum Löschen) und Admins (Moderation), hier nicht.
@@ -303,7 +312,7 @@ export async function addComment(
   workoutId: string,
   body: string,
 ): Promise<Comment | 'rejected' | null> {
-  if ((await visibleWorkout(tx, workoutId)) === null) return null;
+  if ((await visibleWorkout(tx, me, workoutId)) === null) return null;
   if (isOffensive(body)) return 'rejected';
   const [created] = await tx
     .insert(workoutComment)

@@ -156,7 +156,8 @@ function baseSelect(tx: Transaction) {
 }
 
 /** Gemeinsame und eigene Übungen. Die RLS zeigt Admins auch die der anderen. */
-const ownOrGlobal = (userId: string) => or(isNull(exercise.ownerId), eq(exercise.ownerId, userId));
+export const ownOrGlobal = (userId: string | SQL) =>
+  or(isNull(exercise.ownerId), eq(exercise.ownerId, userId));
 
 export async function listExercises(
   tx: Transaction,

@@ -136,26 +136,50 @@ describe.skipIf(!hasDatabase)('Zugriff auf eigene Übungen anderer', () => {
     },
   );
 
-  it('fremde Übungen kommen nicht in eigene Workouts oder Routinen', async () => {
-    const startedAt = new Date().toISOString();
-    const own = await idOf(call('stranger', 'POST', '/workouts', { startedAt }));
-    const saved = await call('stranger', 'PUT', `/workouts/${own}`, {
-      name: 'x',
-      startedAt,
-      exercises: [{ exerciseId: exercise, sets }],
-    });
-    expect(saved.statusCode).toBe(400);
-    const routine = await call('stranger', 'POST', '/routines', {
-      name: 'x',
-      exercises: [{ exerciseId: exercise, sets: [] }],
-    });
-    expect(routine.statusCode).toBe(400);
-    const previous = await call(
-      'stranger',
-      'GET',
-      `/workouts/${own}/previous-sets?exerciseId=${exercise}`,
+  it.each(['stranger', 'admin'] as const)(
+    '%s: fremde Übungen nicht in eigene Daten',
+    async (who) => {
+      const startedAt = new Date().toISOString();
+      const own = await idOf(call(who, 'POST', '/workouts', { startedAt }));
+      const saved = await call(who, 'PUT', `/workouts/${own}`, {
+        name: 'x',
+        startedAt,
+        exercises: [{ exerciseId: exercise, sets }],
+      });
+      expect(saved.statusCode).toBe(400);
+      const routine = await call(who, 'POST', '/routines', {
+        name: 'x',
+        exercises: [{ exerciseId: exercise, sets: [] }],
+      });
+      expect(routine.statusCode).toBe(400);
+      const previous = await call(
+        who,
+        'GET',
+        `/workouts/${own}/previous-sets?exerciseId=${exercise}`,
+      );
+      expect(previous.json()).toEqual({ exerciseId: exercise, sets: [] });
+      // Sonst bliebe ein offenes Workout für die nächsten Tests.
+      await call(who, 'DELETE', `/workouts/${own}`);
+    },
+  );
+
+  it('enthaltene Übungen bleiben korrigierbar, auch verwaist', async () => {
+    const orphan = await idOf(
+      call('admin', 'POST', '/exercises', {
+        translations: { de: { name: 'Altbestand' } },
+        exerciseType: 'weight_reps',
+      }),
     );
-    expect(previous.json()).toEqual({ exerciseId: exercise, sets: [] });
+    const startedAt = new Date().toISOString();
+    const own = await idOf(call('admin', 'POST', '/workouts', { startedAt }));
+    const data = { name: 'x', startedAt, exercises: [{ exerciseId: orphan, sets }] };
+    expect((await call('admin', 'PUT', `/workouts/${own}`, data)).statusCode).toBe(200);
+    // So sieht ein Altbestand aus: fremd und gelöscht, aber im eigenen Workout.
+    await t.admin.query(`UPDATE exercise SET owner_id = $1, deleted_at = now() WHERE id = $2`, [
+      ids.owner,
+      orphan,
+    ]);
+    expect((await call('admin', 'PUT', `/workouts/${own}`, data)).statusCode).toBe(200);
   });
 
   it.each(['owner', 'trainer'] as const)('%s: Statistik wie bisher', async (who) => {
