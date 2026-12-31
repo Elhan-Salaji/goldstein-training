@@ -5,7 +5,7 @@ import { Platform, StyleSheet, type ViewInstance } from 'react-native';
 import { api, ApiError, errorText } from '../lib/api.ts';
 import { announce, moveFocus } from '../ui/a11y.ts';
 import { Card } from '../ui/Card.tsx';
-import { Body, Button, Field, TextLink } from '../ui/components.tsx';
+import { Button, Field, TextLink } from '../ui/components.tsx';
 import { LoadError, Notice } from '../ui/feedback.tsx';
 import { useRequestReveal } from '../ui/reveal.ts';
 import { space } from '../ui/theme.ts';
@@ -92,12 +92,8 @@ export function NameForm({
           save();
         }}
         error={nameError === '' ? undefined : nameError}
+        hint="Dein Kontoname steht in E-Mails an dich. Ab einer Trainer-Anfrage sehen Trainer und Kunde gegenseitig Kontoname und E-Mail-Adresse. Deinen Anzeigenamen in der Community änderst du im Community-Profil."
       />
-      <Body muted>
-        Der Kontoname steht in E-Mails an dich und ist für deinen Trainer sichtbar. Deinen
-        Anzeigenamen in der Community änderst du im Community-Profil.
-      </Body>
-      <TextLink href="/community/profil">Zum Community-Profil</TextLink>
       {saved && <Notice kind="success">Dein Name ist gespeichert.</Notice>}
       <LoadError message={error} />
       <Button
@@ -109,6 +105,7 @@ export function NameForm({
         }}
         busy={busy}
       />
+      <TextLink href="/community/profil">Zum Community-Profil</TextLink>
     </Card>
   );
 }

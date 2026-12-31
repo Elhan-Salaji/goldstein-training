@@ -61,6 +61,55 @@ export function moveFocus(node: unknown): void {
 }
 
 /**
+ * Merkt sich den Fokus vor einer Anfrage, die den Button sperrt. Schlägt sie
+ * fehl, stellt der Aufruf ihn im Browser wieder her.
+ */
+export function rememberFocus(): () => void {
+  const page = (globalThis as unknown as { document?: Page }).document;
+  const origin = Platform.OS === 'web' ? (page?.activeElement ?? null) : null;
+  return () => {
+    // Erst wenn der Button wieder frei ist.
+    setTimeout(() => origin?.focus(), 100);
+  };
+}
+
+interface PageNode {
+  focus: () => void;
+  getClientRects: () => { length: number };
+  setAttribute: (name: string, value: string) => void;
+}
+interface Page {
+  body: unknown;
+  activeElement: PageNode | null;
+  querySelectorAll: (selector: string) => Iterable<PageNode>;
+}
+
+/** Bis dahin steht die Ansicht, zu der gewechselt wurde. */
+const HEADING_DELAYS_MS = [100, 300, 700];
+
+/**
+ * Nach einem Wechsel der Ansicht, dessen Auslöser verschwunden ist: Im Browser
+ * fiele der Fokus sonst auf die Seite. Am Gerät führt ihn das Betriebssystem.
+ */
+export function focusPageHeading(): void {
+  const page = (globalThis as unknown as { document?: Page }).document;
+  if (Platform.OS !== 'web' || page === undefined) return;
+  const shown = (node: PageNode) => node.getClientRects().length > 0;
+  for (const delay of HEADING_DELAYS_MS) {
+    setTimeout(() => {
+      const active = page.activeElement;
+      // Wer schon woanders steht, bleibt dort.
+      if (active !== null && active !== page.body && shown(active)) return;
+      const heading = [...page.querySelectorAll('h1, [role="heading"][aria-level="1"]')]
+        .filter(shown)
+        .at(-1);
+      heading?.setAttribute('tabindex', '-1');
+      heading?.focus();
+    }, delay);
+  }
+}
+
+/**
  * Für den Auslöser einer Rückfrage: Schließt sie, bekommt er den Fokus zurück.
  * Die Referenz gehört an den Button, der die Rückfrage öffnet.
  */
