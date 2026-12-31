@@ -52,8 +52,8 @@ export type SyncPush = z.infer<typeof syncPushSchema>;
 /**
  * ok: übernommen. deleted: die Einheit ist gelöscht, Löschen gewinnt immer
  * (die App verwirft ihre Änderung). invalid: Prüfung fehlgeschlagen, Details
- * in fields. conflict: z. B. schon ein anderes Workout läuft oder die ID ist
- * vergeben.
+ * in fields. conflict: z. B. schon ein anderes Workout läuft, die ID ist
+ * vergeben oder ein beendetes Workout sollte wieder laufen.
  */
 export const SYNC_STATUS = ['ok', 'deleted', 'invalid', 'conflict'] as const;
 

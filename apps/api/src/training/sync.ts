@@ -29,6 +29,7 @@ import {
 import { lockSync } from './sync-lock.ts';
 import {
   activeWorkoutId,
+  ALREADY_FINISHED,
   checkWorkout,
   createWorkout,
   deleteWorkout,
@@ -93,7 +94,9 @@ export async function applyChange(
     const fields = await checkWorkout(tx, change.data);
     if (fields.length > 0) return { status: 'invalid', fields };
     if (current === 'present') {
-      return (await replaceWorkout(tx, userId, change.id, change.data)) === null ? NOT_YOURS : OK;
+      const changed = await replaceWorkout(tx, userId, change.id, change.data);
+      if (changed === 'finished') return { status: 'conflict', error: ALREADY_FINISHED };
+      return changed === null ? NOT_YOURS : OK;
     }
     if (change.data.endedAt === null) {
       const active = await activeWorkoutId(tx, userId);
