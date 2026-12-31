@@ -81,10 +81,11 @@ export function syncNow(): Promise<SyncReport | null> {
   return syncing;
 }
 
-export async function startOffline(userId: string): Promise<void> {
+export async function startOffline(userId: string, email: string): Promise<void> {
   if (Platform.OS === 'web' || running !== null) return;
   const db = await openDatabaseAsync('goldstein.db');
   const store = await SqliteStore.open(db, userId);
+  await store.setOwnerEmail(email);
   let timer: ReturnType<typeof setTimeout> | null = null;
   const later = () => {
     if (timer !== null) clearTimeout(timer);
@@ -136,4 +137,15 @@ export async function stopOffline(): Promise<void> {
   const current = running;
   pauseOffline();
   await current?.store.clear();
+}
+
+/**
+ * Das Konto zu dieser Adresse ist gelöscht, ohne dass jemand angemeldet war:
+ * seine lokalen Daten entfernen.
+ */
+export async function deleteOffline(email: string): Promise<void> {
+  pauseOffline();
+  // Ein laufender Sync schriebe sonst nach dem Leeren weiter.
+  await syncing;
+  await SqliteStore.clearFor(await openDatabaseAsync('goldstein.db'), email);
 }

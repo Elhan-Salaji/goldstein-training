@@ -47,7 +47,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     try {
       const loaded = await api<Me>('GET', '/me');
       await saveLastUser(loaded);
-      await startOffline(loaded.id);
+      await startOffline(loaded.id, loaded.email);
       claimDrafts(loaded.id);
       setMe(loaded);
       return loaded;
@@ -64,7 +64,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (error instanceof ApiError && error.status === 0 && (await sessionToken()) !== null) {
         const known = await lastUser<Me>();
         if (known !== null) {
-          await startOffline(known.id);
+          await startOffline(known.id, known.email);
           claimDrafts(known.id);
           setMe(known);
           return known;

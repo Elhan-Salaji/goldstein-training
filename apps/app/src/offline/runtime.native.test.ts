@@ -73,32 +73,32 @@ describe('Offline-Betrieb bei abgelaufener Sitzung', () => {
   });
 
   it('behält offene Änderungen beim Pausieren, bis dasselbe Konto wieder angemeldet ist', async () => {
-    await startOffline('anna');
+    await startOffline('anna', 'anna@example.org');
     await offlineEintragen('anna', 'w1');
     expect(await pendingChanges()).toBe(1);
 
     pauseOffline();
     expect(await pendingChanges()).toBe(0);
 
-    await startOffline('anna');
+    await startOffline('anna', 'anna@example.org');
     expect(await pendingChanges()).toBe(1);
   });
 
   it('löscht beim Abmelden alle lokalen Daten', async () => {
-    await startOffline('anna');
+    await startOffline('anna', 'anna@example.org');
     await offlineEintragen('anna', 'w1');
 
     await stopOffline();
-    await startOffline('anna');
+    await startOffline('anna', 'anna@example.org');
     expect(await pendingChanges()).toBe(0);
   });
 
   it('gibt einem anderen Konto einen leeren Speicher', async () => {
-    await startOffline('anna');
+    await startOffline('anna', 'anna@example.org');
     await offlineEintragen('anna', 'w1');
 
     pauseOffline();
-    await startOffline('ben');
+    await startOffline('ben', 'ben@example.org');
     expect(await pendingChanges()).toBe(0);
   });
 });

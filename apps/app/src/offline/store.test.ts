@@ -113,3 +113,25 @@ describe('SQLite: anderer Nutzer', () => {
     expect(await ben.getCursor()).toBe(0);
   });
 });
+
+describe('SQLite: Löschen ohne Sitzung', () => {
+  const filled = async () => {
+    const db = nodeDatabase();
+    const anna = await SqliteStore.open(db, 'anna');
+    await anna.setOwnerEmail('Anna@example.org');
+    await anna.enqueue(change('w1'));
+    return { db, anna };
+  };
+
+  it('leert die Daten der gelöschten Adresse', async () => {
+    const { db, anna } = await filled();
+    await SqliteStore.clearFor(db, 'anna@example.org');
+    expect(await anna.outbox(0, 10)).toEqual([]);
+  });
+
+  it('lässt die noch nicht übertragenen Daten eines anderen Kontos liegen', async () => {
+    const { db, anna } = await filled();
+    await SqliteStore.clearFor(db, 'ben@example.org');
+    expect(await anna.outbox(0, 10)).toHaveLength(1);
+  });
+});
