@@ -281,6 +281,13 @@
       "when": 1798663220930,
       "tag": "0039_uebungen_beim_kunden",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798677925650,
+      "tag": "0040_aufraeumen_bloecke",
+      "breakpoints": true
     }
   ]
 }

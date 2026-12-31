@@ -77,6 +77,50 @@ describe.skipIf(!hasDatabase)('Aufräumen nach den Speicherfristen', () => {
     ]);
   });
 
+  it(
+    'große Mengen geht es in Blöcken an, mit Obergrenze je Lauf',
+    { timeout: 120_000 },
+    async () => {
+      await t.admin.query(
+        `INSERT INTO "user" (name, email, email_verified, created_at)
+       SELECT 'F', 'flut' || n || '@example.org', false, now() - interval '8 days'
+       FROM generate_series(1, 1200) n`,
+      );
+      await t.admin.query(
+        `INSERT INTO verification (identifier, value, expires_at)
+       SELECT 'flut' || n, 'x', now() - interval '2 days' FROM generate_series(1, 1200) n`,
+      );
+      const left = async () =>
+        (
+          await t.admin.query<{ konten: number; codes: number }>(
+            `SELECT (SELECT count(*) FROM "user" WHERE email LIKE 'flut%')::int AS konten,
+                  (SELECT count(*) FROM verification WHERE identifier LIKE 'flut%')::int AS codes`,
+          )
+        ).rows[0];
+
+      // Ein Block: höchstens 500 Konten, also auch höchstens 500 Sync-Sperren.
+      await cleanUp(t.api.db, 1);
+      expect(await left()).toEqual({ konten: 700, codes: 700 });
+
+      const client = await t.admin.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query('SELECT app.aufraeumen()');
+        const locks = await client.query<{ n: number }>(
+          `SELECT count(*)::int AS n FROM pg_locks
+         WHERE locktype = 'advisory' AND pid = pg_backend_pid()`,
+        );
+        expect(locks.rows[0]?.n).toBe(500);
+      } finally {
+        await client.query('ROLLBACK');
+        client.release();
+      }
+
+      await cleanUp(t.api.db);
+      expect(await left()).toEqual({ konten: 0, codes: 0 });
+    },
+  );
+
   it('direkt darf die Rolle api weiterhin nichts davon löschen', async () => {
     await t.api.db.execute('DELETE FROM rate_limit').catch(() => undefined);
     expect(await keys('rate_limit', 'key')).toEqual(['neu']);
