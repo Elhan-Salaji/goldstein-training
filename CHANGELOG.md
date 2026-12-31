@@ -13,6 +13,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- API: Admins bekommen bei der Anmeldung nur ihre eigenen Rollen; Übungssuche, Detail, Favorit und Statistik geben keine eigenen Übungen anderer mehr aus (#326)
 - API: Konten lassen sich auch dann löschen, wenn andere eigene Übungen der Person benutzen, etwa Kunden die eines Trainers (bisher Fehler 500); Name und Typ bleiben für diese erhalten, die CSV nennt sie (#288)
 - App: Vor der Anfrage an einen Trainer steht, dass Name und E-Mail-Adresse ab dann gegenseitig sichtbar sind, mit Link zur Datenschutzerklärung; der Trainer liest vor dem Annehmen, was er sieht (#311)
 - App: Konten mit Zwei-Faktor-Anmeldung kommen auch auf iOS und Android hinein; ein zweiter Schritt nimmt den Code aus der Authenticator-App oder einen Ersatzcode an (#286)

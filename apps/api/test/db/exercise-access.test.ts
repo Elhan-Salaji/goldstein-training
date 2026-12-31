@@ -10,15 +10,21 @@ import { testConfig } from '../config.ts';
 import { createTestDatabase, hasDatabase, type TestDatabase } from './harness.ts';
 import { ORIGIN, signUpAndIn } from './session.ts';
 
-type Who = 'owner' | 'stranger' | 'follower' | 'trainer';
+type Who = 'owner' | 'stranger' | 'follower' | 'trainer' | 'admin';
 const NAME = 'Geheimer Spezialzug';
 
 describe.skipIf(!hasDatabase)('Zugriff auf eigene Übungen anderer', () => {
   let t: TestDatabase;
   let app: FastifyInstance;
   const mailer = new MemoryMailer();
-  const cookies: Record<Who, string> = { owner: '', stranger: '', follower: '', trainer: '' };
-  const ids: Record<Who, string> = { owner: '', stranger: '', follower: '', trainer: '' };
+  const cookies: Record<Who, string> = {
+    owner: '',
+    stranger: '',
+    follower: '',
+    trainer: '',
+    admin: '',
+  };
+  const ids: Record<Who, string> = { ...cookies };
   let exercise = '';
   let workout = '';
   let link = '';
@@ -61,7 +67,10 @@ describe.skipIf(!hasDatabase)('Zugriff auf eigene Übungen anderer', () => {
     await t.admin.query(`INSERT INTO user_role (user_id, role) VALUES ($1, 'trainer')`, [
       ids.trainer,
     ]);
-    await t.admin.query(`UPDATE "user" SET two_factor_enabled = true WHERE id = $1`, [ids.trainer]);
+    await t.admin.query(`INSERT INTO user_role (user_id, role) VALUES ($1, 'admin')`, [ids.admin]);
+    await t.admin.query(`UPDATE "user" SET two_factor_enabled = true WHERE id = ANY($1)`, [
+      [ids.trainer, ids.admin],
+    ]);
     for (const who of ['owner', 'stranger', 'follower'] as const) await profile(who);
     await call('follower', 'POST', `/profiles/${ids.owner}/follow`);
 
@@ -96,26 +105,36 @@ describe.skipIf(!hasDatabase)('Zugriff auf eigene Übungen anderer', () => {
     await t.drop();
   });
 
-  it.each(['stranger', 'follower'] as const)('%s: 404 wie bei unbekannter ID', async (who) => {
-    // Die ID steht in der Community, der Name dort bleibt sichtbar (bzw. maskiert).
-    const shown = await call(who, 'GET', `/community/workouts/${workout}`);
-    expect(shown.body).toContain(exercise);
-    const unknown = '01938a6e-0000-7000-8000-0000000000ff';
-    const routes = [
-      ['GET', (id: string) => `/stats/exercises/${id}`, undefined],
-      ['GET', (id: string) => `/exercises/${id}`, undefined],
-      ['PATCH', (id: string) => `/exercises/${id}`, { translations: { de: { name: 'x' } } }],
-      ['DELETE', (id: string) => `/exercises/${id}`, undefined],
-      ['PUT', (id: string) => `/exercises/${id}/favorite`, undefined],
-    ] as const;
-    for (const [method, url, payload] of routes) {
-      const real = await call(who, method, url(exercise), payload);
-      const none = await call(who, method, url(unknown), payload);
-      expect([url(''), method, real.statusCode]).toEqual([url(''), method, 404]);
-      expect(real.body).toBe(none.body);
-    }
-    expect((await call(who, 'GET', '/exercises?q=Spezialzug')).body).not.toContain(NAME);
-  });
+  // Die RLS zeigt Admins jede Übung, die API darf sie trotzdem nicht ausgeben (ADR 0007).
+  it.each(['stranger', 'follower', 'admin'] as const)(
+    '%s: 404 wie bei unbekannter ID',
+    async (who) => {
+      // Die ID steht in der Community, der Name dort bleibt sichtbar (bzw. maskiert).
+      const shown = await call(who, 'GET', `/community/workouts/${workout}`);
+      expect(shown.body).toContain(exercise);
+      const unknown = '01938a6e-0000-7000-8000-0000000000ff';
+      const routes = [
+        ['GET', (id: string) => `/stats/exercises/${id}`, undefined],
+        ['GET', (id: string) => `/exercises/${id}`, undefined],
+        ['PATCH', (id: string) => `/exercises/${id}`, { translations: { de: { name: 'x' } } }],
+        ['DELETE', (id: string) => `/exercises/${id}`, undefined],
+        ['PUT', (id: string) => `/exercises/${id}/favorite`, undefined],
+      ] as const;
+      for (const [method, url, payload] of routes) {
+        const real = await call(who, method, url(exercise), payload);
+        const none = await call(who, method, url(unknown), payload);
+        expect([url(''), method, real.statusCode]).toEqual([url(''), method, 404]);
+        expect(real.body).toBe(none.body);
+      }
+      for (const url of ['/exercises', '/exercises?status=all', '/exercises?q=Spezialzug']) {
+        expect((await call(who, 'GET', url)).body).not.toContain(NAME);
+      }
+      expect((await call(who, 'GET', `/exercises?ids=${exercise}`)).json()).toMatchObject({
+        items: [],
+        total: 0,
+      });
+    },
+  );
 
   it('fremde Übungen kommen nicht in eigene Workouts oder Routinen', async () => {
     const startedAt = new Date().toISOString();
