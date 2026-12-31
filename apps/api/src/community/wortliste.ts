@@ -39,6 +39,8 @@ export const WOERTER: readonly string[] = [
   'ficken',
   'fickt',
   'fick dich',
+  'fick deine',
+  'fick deinen',
   'fick dir',
   'fick euch',
   'verfickt',
@@ -156,24 +158,36 @@ export const STAEMME: readonly string[] = [
 /** Harmlose Wörter, die ein Eintrag sonst über die Wiederholungen träfe („anal“). */
 export const HARMLOSE_WOERTER: readonly string[] = ['annal', 'annals'];
 
-/** Nach „white power“ ein Gerät oder eine Übung („White Power Rack“). */
-export const GERAETE: readonly string[] = [
-  'rack',
-  'cage',
-  'bar',
-  'bank',
-  'bench',
-  'band',
-  'sled',
-  'press',
-  'pull',
-  'clean',
-  'snatch',
-  'shrug',
-  'jerk',
-  'squat',
-  'station',
-  'tower',
-  'zirkel',
-  'training',
+/** Werden vor der Suche nach Stämmen überlesen: Dreck-saugen und das Wetter. */
+export const HARMLOSE_TEILE: readonly string[] = [
+  // saugen, Sauger, Saugroboter, nicht aber „Drecksaugesicht“
+  'drecksaug(?:rob|er|en(?!gel)|kraft|leistung|[et](?!\\p{L}))',
+  'drecksauwetter',
+];
+
+/** Wendungen, die nur als Ganzes harmlos sind und vor der Suche wegfallen. */
+export const HARMLOSE_WENDUNGEN: readonly string[] = [
+  'sieg heil und segen',
+  'ausländer raus aus der komfortzone',
+  // „White Power“ vor einem Gerät oder einer Übung
+  ...[
+    'rack',
+    'cage',
+    'bar',
+    'bank',
+    'bench',
+    'band',
+    'sled',
+    'press',
+    'pull',
+    'clean',
+    'snatch',
+    'shrug',
+    'jerk',
+    'squat',
+    'station',
+    'tower',
+    'zirkel',
+    'training',
+  ].map((device) => `white power ${device}`),
 ];

@@ -3,7 +3,7 @@
  * sichtbar sind, entscheidet die RLS (app.can_see_workout). Notizen,
  * Pausen und Werte vom letzten Mal bleiben in der Community weg.
  */
-import type { Comment, CommunityWorkout, FeedItem, Visibility } from '@gt/contracts';
+import type { Comment, CommunityWorkout, FeedItem, Filtered, Visibility } from '@gt/contracts';
 import { RECORD_TYPES } from '@gt/contracts';
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import type { Transaction } from '../db/client.ts';
@@ -12,6 +12,7 @@ import {
   personalRecord,
   workout,
   workoutComment,
+  workoutExercise,
   workoutLike,
   workoutSet,
 } from '../db/schema/index.ts';
@@ -113,6 +114,55 @@ async function topRecords(tx: Transaction, ids: readonly string[]) {
   return result;
 }
 
+/** Je eigenem Workout, was andere nur als *** sehen. Ohne Treffer kein Eintrag. */
+async function filteredParts(tx: Transaction, rows: readonly WorkoutRow[]) {
+  const result = new Map<string, Filtered>();
+  if (rows.length === 0) return result;
+  const exercises = await tx
+    .select({ workoutId: workoutExercise.workoutId, exerciseId: workoutExercise.exerciseId })
+    .from(workoutExercise)
+    .where(
+      and(
+        inArray(
+          workoutExercise.workoutId,
+          rows.map((row) => row.id),
+        ),
+        isNull(workoutExercise.deletedAt),
+      ),
+    )
+    .orderBy(asc(workoutExercise.position));
+  const labels = await exerciseLabels(
+    tx,
+    exercises.map((entry) => entry.exerciseId),
+  );
+  for (const row of rows) {
+    const title = isOffensive(row.name);
+    const exerciseIds = [
+      ...new Set(
+        exercises
+          .filter((entry) => entry.workoutId === row.id)
+          .map((entry) => entry.exerciseId)
+          .filter((id) => isOffensive(labels.get(id)?.name ?? '')),
+      ),
+    ];
+    if (title || exerciseIds.length > 0) result.set(row.id, { title, exerciseIds });
+  }
+  return result;
+}
+
+/** Wie filteredParts für ein eigenes Workout, undefined ohne Treffer. */
+export async function filteredOfOwn(
+  tx: Transaction,
+  me: string,
+  id: string,
+): Promise<Filtered | undefined> {
+  const rows = await tx
+    .select()
+    .from(workout)
+    .where(and(eq(workout.id, id), eq(workout.userId, me)));
+  return (await filteredParts(tx, rows)).get(id);
+}
+
 async function toFeedItems(tx: Transaction, me: string, rows: WorkoutRow[]): Promise<FeedItem[]> {
   const summaries = await summarizeWorkouts(tx, rows);
   const known = await people(
@@ -127,6 +177,10 @@ async function toFeedItems(tx: Transaction, me: string, rows: WorkoutRow[]): Pro
   const records = await topRecords(
     tx,
     rows.map((row) => row.id),
+  );
+  const filtered = await filteredParts(
+    tx,
+    rows.filter((row) => row.userId === me),
   );
   return rows.map((row, index) => {
     const summary = summaries[index];
@@ -147,6 +201,7 @@ async function toFeedItems(tx: Transaction, me: string, rows: WorkoutRow[]): Pro
       visibility: row.visibility,
       topRecord: records.get(row.id) ?? null,
       ...(counts.get(row.id) ?? { likes: 0, likedByMe: false, comments: 0 }),
+      ...(filtered.has(row.id) ? { filtered: filtered.get(row.id) } : {}),
     };
   });
 }

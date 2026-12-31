@@ -20,13 +20,23 @@ export const USERNAME_PATTERN = /^[a-zA-Z0-9_.]{3,30}$/;
 
 // --- Eingaben -----------------------------------------------------------------
 
+// Steuerzeichen außer Tab und Zeilenumbruch. Postgres lehnt NUL mit einem Fehler ab.
+const CONTROL = /[^\P{Cc}\t\n\r]/u;
+// Kehren die Leserichtung um und verstellen so, was Admins lesen. ZWJ (Emojis) bleibt.
+const BIDI = /[\u202a-\u202e\u2066-\u2069]/u;
+const freeText = () =>
+  z
+    .string()
+    .trim()
+    .refine((text) => !CONTROL.test(text) && !BIDI.test(text), 'Bitte ohne Steuerzeichen.');
+
 export const profileInputSchema = z.strictObject({
   username: z
     .string()
     .trim()
     .regex(USERNAME_PATTERN, '3 bis 30 Zeichen: Buchstaben, Ziffern, Punkt und Unterstrich.'),
   displayName: userNameSchema,
-  bio: z.string().trim().max(500).default(''),
+  bio: freeText().pipe(z.string().max(500)).default(''),
   /**
    * Öffentlich: Folgen ohne Bestätigung. Neue Workouts übernehmen diese
    * Sichtbarkeit, einzelne lassen sich danach ändern.
@@ -40,7 +50,7 @@ export const commentIdParamsSchema = z.strictObject({ id });
 export const reportIdParamsSchema = z.strictObject({ id });
 
 export const profileSearchQuerySchema = z.strictObject({
-  q: z.string().trim().min(2, 'Mindestens 2 Zeichen.').max(30),
+  q: freeText().pipe(z.string().min(2, 'Mindestens 2 Zeichen.').max(30)),
 });
 
 export const visibilityInputSchema = z.strictObject({ visibility: z.enum(VISIBILITIES) });
@@ -52,15 +62,33 @@ export const feedQuerySchema = z.strictObject({
 });
 
 export const commentInputSchema = z.strictObject({
-  body: z.string().trim().min(1, 'Bitte schreib etwas.').max(2000),
+  body: freeText().pipe(z.string().min(1, 'Bitte schreib etwas.').max(2000)),
 });
 
 export const REPORT_TARGETS = ['workout', 'comment', 'user'] as const;
 
+/**
+ * Die Gründe zur Auswahl (Art. 16 DSA). reason bleibt ein freier String, damit
+ * ältere Apps weiter melden können.
+ */
+export const REPORT_REASONS = [
+  'Spam oder Werbung',
+  'Beleidigend',
+  'Unangemessen',
+  'Rechtswidriger Inhalt',
+  'Sonstiges',
+] as const;
+
+export const MAX_REPORT_DETAILS = 1000;
+
 export const reportInputSchema = z.strictObject({
   targetType: z.enum(REPORT_TARGETS),
   targetId: id,
-  reason: z.string().trim().min(1, 'Bitte beschreib kurz, was nicht stimmt.').max(1000),
+  reason: freeText().pipe(z.string().min(1, 'Bitte beschreib kurz, was nicht stimmt.').max(1000)),
+  /** Freiwillige Begründung, reiner Text. Der Wortfilter prüft sie bewusst nicht. */
+  details: freeText()
+    .pipe(z.string().max(MAX_REPORT_DETAILS, `Höchstens ${String(MAX_REPORT_DETAILS)} Zeichen.`))
+    .default(''),
 });
 export type ReportInput = z.infer<typeof reportInputSchema>;
 
@@ -81,7 +109,7 @@ export const reportDecisionSchema = z
      * Begründung für die betroffene Person, geht per Mail an sie (Art. 17 DSA, #115).
      * Pflicht beim Ausblenden und Sperren.
      */
-    reason: z.string().trim().max(1000).optional(),
+    reason: freeText().pipe(z.string().max(1000)).optional(),
   })
   .refine((input) => input.decision === 'dismiss' || (input.reason ?? '') !== '', {
     message: 'Bitte begründe die Entscheidung. Die betroffene Person bekommt den Text per E-Mail.',
@@ -89,6 +117,34 @@ export const reportDecisionSchema = z
   });
 
 // --- Antworten ----------------------------------------------------------------
+
+/**
+ * Eingangsbestätigung einer Meldung. Bei einer schon offenen Meldung deren
+ * Eingang, supplemented nur, wenn dabei etwas ergänzt wurde.
+ */
+export const reportReceiptSchema = z.object({
+  id,
+  receivedAt: timestamp,
+  supplemented: z.literal(true).optional(),
+});
+export type ReportReceipt = z.infer<typeof reportReceiptSchema>;
+
+/**
+ * Was der Wortfilter in der Community durch *** ersetzt. Nur an den Autor und
+ * nur, wenn etwas betroffen ist.
+ */
+export const filteredSchema = z.object({
+  title: z.boolean(),
+  /** Übungen des Workouts, deren Name ersetzt wird. */
+  exerciseIds: z.array(z.uuid()),
+});
+export type Filtered = z.infer<typeof filteredSchema>;
+
+export const visibilityResultSchema = z.object({
+  visibility: z.enum(VISIBILITIES),
+  filtered: filteredSchema.optional(),
+});
+export type VisibilityResult = z.infer<typeof visibilityResultSchema>;
 
 export const personSchema = z.object({
   userId: id,
@@ -140,6 +196,7 @@ export const feedItemSchema = workoutSummarySchema.omit({ routineId: true }).ext
   likes: count,
   likedByMe: z.boolean(),
   comments: count,
+  filtered: filteredSchema.optional(),
 });
 export type FeedItem = z.infer<typeof feedItemSchema>;
 
@@ -174,6 +231,7 @@ export const reportSchema = z.object({
   targetType: z.enum(REPORT_TARGETS),
   targetId: id,
   reason: z.string(),
+  details: z.string(),
   status: z.enum(REPORT_STATUS),
   createdAt: timestamp,
   reporter: personSchema.nullable(),

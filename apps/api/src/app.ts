@@ -19,7 +19,13 @@ import type { Mailer } from './mail.ts';
 import { createOutbox, type Outbox } from './outbox.ts';
 import { createReportNotifier } from './community/report-mail.ts';
 import type { MediaStorage } from './media/storage.ts';
-import { isMissingGrant, isRowSecurityViolation } from './routes/validation.ts';
+import {
+  isMissingGrant,
+  isRowSecurityViolation,
+  PG_CHARACTER_NOT_IN_REPERTOIRE,
+  pgErrorCode,
+  UNSTORABLE_TEXT,
+} from './routes/validation.ts';
 import { exerciseRoutes } from './routes/exercises.ts';
 import { contactRoutes } from './routes/kontakt.ts';
 import { healthRoutes } from './routes/health.ts';
@@ -174,6 +180,10 @@ export async function buildApp({ config, logger, services }: AppOptions): Promis
     if (isRowSecurityViolation(error)) {
       request.log.error({ err: error }, 'Von der Datenbank abgelehnt');
       void reply.code(403).send({ error: 'Dafür fehlt dir die Berechtigung.' });
+      return;
+    }
+    if (pgErrorCode(error) === PG_CHARACTER_NOT_IN_REPERTOIRE) {
+      void reply.code(400).send({ error: UNSTORABLE_TEXT });
       return;
     }
     const status = error.statusCode ?? 500;

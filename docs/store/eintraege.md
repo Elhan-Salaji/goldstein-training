@@ -130,6 +130,9 @@ Nutzer im Pausentimer „Wecker & Erinnerungen“ erlauben, damit die Mitteilung
 am Ende der Pause pünktlich kommt.
 ```
 
+Meldungen bearbeitet Furkan Altuntas, Vertretung Elhan Salaji
+([Go-Live, Abschnitt G](../runbooks/go-live.md)).
+
 Vor dem Einreichen im Testkonto anlegen: ein Community-Profil, ein zweites Konto
 mit öffentlichem Profil, einem abgeschlossenen Workout und einem harmlosen
 Kommentar, dem das Testkonto folgt. Die Menüwege oben einmal in der App

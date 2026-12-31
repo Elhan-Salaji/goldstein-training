@@ -252,7 +252,7 @@ describe.skipIf(!hasDatabase)('Community', () => {
       expect(await as(ADMIN)((tx) => tx.select().from(report))).toHaveLength(1);
       expect(
         await dbError(as(FREMD)((tx) => tx.update(report).set({ status: 'dismissed' }))),
-      ).toMatch(/permission denied|row-level security|^kein Fehler$/);
+      ).toMatch(/permission denied|row-level security|Nur Grund und Begründung|^kein Fehler$/);
       const [still] = await as(ADMIN)((tx) => tx.select().from(report));
       expect(still?.status).toBe('open');
     });
