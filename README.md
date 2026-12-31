@@ -67,7 +67,7 @@ EXPO_PUBLIC_API_URL=http://localhost:3000 EXPO_PUBLIC_WEB_URL=http://localhost:8
   pnpm exec expo run:ios --device "iPhone 18 Pro"          # baut, installiert, startet Metro
 ```
 
-Auf iOS und Android meldet sich die App mit einem Bearer-Token an (Better-Auth-Plugin `bearer`). Das Token liegt nur im Keychain bzw. Keystore (`expo-secure-store`, nur dieses Gerät, nur entsperrt), Cookies schickt die App dort nicht mit. Konten mit Zwei-Faktor-Anmeldung melden sich vorerst im Browser an.
+Auf iOS und Android meldet sich die App mit einem Bearer-Token an (Better-Auth-Plugin `bearer`). Das Token liegt nur im Keychain bzw. Keystore (`expo-secure-store`, nur dieses Gerät, nur entsperrt), Cookies schickt die App dort nicht mit. Bei Konten mit Zwei-Faktor-Anmeldung folgt ein zweiter Schritt. Dafür reicht die App das Zwischen-Cookie samt Herkunft der Web-App selbst weiter; `EXPO_PUBLIC_WEB_URL` muss deshalb zu `WEB_ORIGINS` der API passen.
 
 ### App auf dem Android-Emulator
 

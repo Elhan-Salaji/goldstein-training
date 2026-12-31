@@ -13,6 +13,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ### Geändert
 
+- App: Konten mit Zwei-Faktor-Anmeldung kommen auch auf iOS und Android hinein; ein zweiter Schritt nimmt den Code aus der Authenticator-App oder einen Ersatzcode an (#286)
 - API: Ein beendetes Workout wird durch verspätetes Speichern nicht wieder geöffnet (409, im Sync `conflict`); Korrekturen mit Ende gehen weiter (#291)
 - Die Freigabe für den Trainer nennt jetzt Notizen, die Einwilligung in Gesundheitsdaten und was nach dem Beenden bleibt; neue Version, Anfragen mit der alten lehnt die API ab (#302)
 - App: Vom Kommentar führt ein Weg zum Profil des Autors; Fehler beim Senden stehen am Feld, Meldebestätigungen beim Gemeldeten; Annehmen, Entblocken und Entsperren senden je Anfrage nur einmal; Meldungen haben kurze Namen und aufklappbare Texte; im Konto stehen Rechtliches und Kontakt als Zeilen, der Hinweis zum Kontonamen nennt, wer Name und E-Mail-Adresse sieht (#278)
