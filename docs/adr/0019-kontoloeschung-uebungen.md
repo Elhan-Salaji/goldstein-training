@@ -20,7 +20,7 @@ Gelöschte Zeilen (`deleted_at`) zählen für `app.own_exercise_types`, damit si
 
 Eine Regel für alle, die schreiben: Zuerst alle betroffenen Sync-Sperren (`app.sync_lock_key`, mehrere aufsteigend nach Schlüssel, auch die des gelöschten Kontos), erst danach Zeilensperren, Trigger und Kaskaden.
 
-- Die Löschung betrifft das Konto selbst und alle, deren Sync-Zeilen sie ändert (`app.lock_for_account_deletion`): Kunden, betreute wie frühere, verlieren den Zuweiser ihrer Routinen. Die API ruft die Funktion über den Hook `databaseHooks.user.delete.before` als erste schreibende Anweisung der Löschtransaktion auf, vor Sitzungen, Konto und Nutzerzeile. Jeder andere Löschweg tut dasselbe selbst: `scripts/konto-loeschen.ts` über dieselbe Funktion, `app.aufraeumen` mit den Sperren aller unbestätigten Konten als erster Anweisung. Der Trigger ruft die Funktion noch einmal auf, stellt die Reihenfolge aber nicht her, weil die Nutzerzeile dann schon gesperrt ist.
+- Die Löschung betrifft das Konto selbst und alle, deren Sync-Zeilen sie ändert (`app.lock_for_account_deletion`): Kunden, betreute wie frühere, verlieren den Zuweiser ihrer Routinen. Die API ruft die Funktion über den Hook `databaseHooks.user.delete.before` als erste schreibende Anweisung der Löschtransaktion auf, vor Sitzungen, Konto und Nutzerzeile. Jeder andere Löschweg tut dasselbe selbst: `scripts/konto-loeschen.ts` über dieselbe Funktion, `app.aufraeumen` mit den Sperren der Konten eines Blocks als erster Anweisung. Ein Aufruf löscht höchstens 500 Zeilen je Art, die API ruft in eigenen Transaktionen wiederholt auf (#315); in einer Transaktion reichte die Sperrtabelle zwischen 16.000 und 20.000 Konten nicht mehr. Der Trigger ruft die Funktion noch einmal auf, stellt die Reihenfolge aber nicht her, weil die Nutzerzeile dann schon gesperrt ist.
 - Wer vorhandene Zeilen ändert, ruft zuerst `lockSync` auf. Einfügungen erfüllen die Regel über den Sync-Trigger, er läuft vor der Prüfung der Fremdschlüssel. Die Zuweisung durch den Trainer holt beide Sperren vorab und prüft danach die Betreuung erneut.
 - Wer ein Konto von Hand in SQL löscht, ruft die Funktion in derselben Transaktion vor dem `DELETE` auf. Sonst hält er die Nutzerzeile schon, wenn der Trigger sperrt.
 - Bei 200 Kunden mit 500 Übungen dauert die Löschung 40 bis 50 ms, so lange warten deren Syncs. Die Sperren liegen in der gemeinsamen Sperrtabelle (`max_locks_per_transaction` mal Verbindungen, Vorgabe rund 6.400).
@@ -30,7 +30,7 @@ Eine Regel für alle, die schreiben: Zuerst alle betroffenen Sync-Sperren (`app.
 
 - Die Löschung hängt nicht davon ab, was andere mit den Übungen gemacht haben.
 - Wer eine neue Tabelle mit Verweis auf `exercise` anlegt, ergänzt beide Trigger. Ohne das scheitert die Löschung wieder.
-- Rückweg: `app.aufraeumen` auf den Stand aus 0031 setzen, beide Trigger und Funktionen entfernen, die Regeln auf `exercise` zurücksetzen. Spalte und Bedingungen bleiben, damit verwaiste Zeilen erhalten bleiben.
+- Rückweg: `app.aufraeumen(integer)` entfernen und `app.aufraeumen()` auf den Stand aus 0031 setzen samt `GRANT` an `api`, beide Trigger und Funktionen entfernen, die Regeln auf `exercise` zurücksetzen. Spalte und Bedingungen bleiben, damit verwaiste Zeilen erhalten bleiben.
 - Löschen zwei Kunden gleichzeitig ihr Konto, kann eine verwaiste Zeile ohne Verweise liegen bleiben. Die nächste Kontolöschung nimmt sie mit.
 - Konto-Löschseite und Datenschutzerklärung nennen diese Ausnahme noch nicht.
 
