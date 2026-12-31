@@ -270,6 +270,8 @@ describe.each([
     [
       'Wenn dein Konto gesperrt ist',
       'höchstens ein Jahr.',
+      'War dein Konto gesperrt, bleibt der pseudonymisierte Abdruck',
+      'spätestens innerhalb eines Monats',
       'Was bleibt',
       'Vor dem Löschen kannst du',
     ],
@@ -288,9 +290,11 @@ describe.each([
 ])('Wortlaute auf %s', (slug, present, absent) => {
   const page = () => read(`${slug}/index.html`);
   const headings = () =>
-    [...read('datenschutzerklarung/index.html').matchAll(/<h[23][^>]*>(\d+(?:\.\d+)?)\.? /g)].map(
-      (match) => match[1],
-    );
+    [
+      ...read(
+        `${slug === 'nutzungsbedingungen' ? slug : 'datenschutzerklarung'}/index.html`,
+      ).matchAll(/<h[23][^>]*>(\d+(?:\.\d+)?)\.? /g),
+    ].map((match) => match[1]);
 
   it('enthält die neuen Kernsätze und keine alten', () => {
     for (const sentence of present) expect(text(page())).toContain(sentence);
