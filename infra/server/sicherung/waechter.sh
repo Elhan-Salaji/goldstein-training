@@ -28,7 +28,9 @@ fi
 marke=.waechter-stand
 seit=$((jetzt - 3600))
 [[ ! -s "$marke" ]] || seit="$(<"$marke")"
-if zahlen="$(docker compose logs --no-log-prefix --since "$seit" api | awk '
+# 2>&1: Die Meldungen zu Mails schreibt die API nach stderr. Scheitert Compose
+# selbst, endet die Pipe durch pipefail trotzdem mit Fehler.
+if zahlen="$(docker compose logs --no-log-prefix --since "$seit" api 2>&1 | awk '
   index($0, "\"msg\":\"Aufräumen fehlgeschlagen\"") { raeumen++ }
   index($0, "\"msg\":\"Mail verworfen, Warteschlange voll\"") {
     if (index($0, "\"warteschlange\":\"vorrang\"")) vorrang++; else sonst++

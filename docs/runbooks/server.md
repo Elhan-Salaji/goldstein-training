@@ -517,7 +517,7 @@ Auf dem Server selbst meldet `goldstein-meldung@` per Mail an `ALARM_AN`, sobald
 | `goldstein-protokolle.service`     | Der stündliche Protokoll-Lauf ist gescheitert                                                                | `sudo journalctl -u <Unit>`                        |
 | `goldstein-waechter.service`       | Protokoll-Lauf über zwei Stunden aus, Aufräumen der API gescheitert oder Mails verworfen; die Mail sagt, was | `docker compose logs api`, `systemctl list-timers` |
 
-`sicherung/waechter.sh` läuft stündlich und liest das API-Log seit seinem letzten Lauf. In die Mail kommen nur feste Texte und Anzahlen. Zeilen aus der Zeit vor einem Deploy, der den Container ersetzt, sieht er nicht mehr. Die Alarme gehen über dasselbe Postfach wie die Mails der App: Ist es gestört, kommt auch kein Alarm.
+`sicherung/waechter.sh` läuft stündlich und liest das API-Log seit seinem letzten Lauf. In die Mail kommen nur feste Texte und Anzahlen. Zeilen aus der Zeit vor einem Deploy, der den Container ersetzt, sieht er nicht mehr. Die Alarme gehen über dasselbe Postfach wie die Mails der App: Ist es gestört, kommt auch kein Alarm. Fällt ein Timer oder das Postfach ganz aus, bleibt es still; von Hand prüfen mit `systemctl list-timers 'goldstein-*' && sudo systemctl start goldstein-meldung@test.service` (alle Timer mit nächstem Lauf, die Test-Mail kommt an).
 
 Auf einem schon eingerichteten Server nach dem Deploy `protokolle.sh` erneut ausführen („Protokolle und Aufbewahrung“), dann:
 
